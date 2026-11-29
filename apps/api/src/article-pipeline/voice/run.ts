@@ -20,7 +20,7 @@
  * Everything here fails soft where a failure would only cost quality (the take,
  * the selection, the checks) and hard where the article could not be produced.
  */
-import { prisma } from '@omniply/shared'
+import { prisma, accountIdForUser } from '@omniply/shared'
 import { logger } from '../../lib/logger'
 import { runNewsletterPrompt } from '../../newsletter/llm'
 import type { LLMResponse } from '../llm/adapter'
@@ -32,7 +32,7 @@ import type { PipelineContext } from '../variable-resolver'
 import type { StepRunResult } from '../step-runner'
 import { coreStats, factsForSelector, outlineH2s, parseResearchFacts, parseSelection, renderCore, restatesFact, selectCore } from './facts'
 import { parseTake, renderTake, takeBeliefs, takeMaterial, type Resting, type Take } from './take'
-import { restingFrom, LOOKBACK, type PastArticle } from './rotation'
+import { longestSharedRun, restingFrom, LOOKBACK, STORY_RUN, type PastArticle } from './rotation'
 import { inOwnWords } from './own-words'
 import { contain, ordinaryTerms } from './containment'
 import { applyFixes, fixRequests, parseFactCheck, parseFixes } from './fact-fix'
@@ -110,6 +110,33 @@ async function saveStep(ctx: PipelineContext, stepNumber: number, stepName: stri
   }
 }
 
+const storyWords = (s: string) => s.toLowerCase().replace(/[‘’]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(Boolean)
+
+/**
+ * Stories the author added by hand under Settings → Your stories, marked as their own
+ * (Veit, 2026-11-29): they join the stories the profile took from onboarding, so an author
+ * with thin onboarding material can give the writer more to draw on. Client cases are not
+ * taken here; they reach an article through the case material, as before. A story the
+ * profile already holds is not added twice. Order is stable (profile first, then by the
+ * date added), because rotation remembers a story by its place in this list.
+ */
+export async function withOwnStoriesFromSettings(userId: string, profile: VoiceProfile): Promise<VoiceProfile> {
+  const accountId = await accountIdForUser(userId)
+  if (!accountId) return profile
+  const rows = await prisma.clientStory.findMany({ where: { accountId, kind: 'owner_moment', source: 'manual' }, orderBy: { createdAt: 'asc' }, select: { storyText: true } })
+  if (!rows.length) return profile
+  const have = profile.stories.filter((s) => s.kind === 'own').map((s) => storyWords(s.text))
+  const added: VoiceProfile['stories'] = []
+  for (const r of rows) {
+    const text = r.storyText.trim()
+    const w = storyWords(text)
+    if (w.length < 12) continue
+    if ([...have, ...added.map((a) => storyWords(a.text))].some((h) => longestSharedRun(w, h) >= STORY_RUN)) continue
+    added.push({ kind: 'own', text, topics: [] })
+  }
+  return added.length ? { ...profile, stories: [...profile.stories, ...added] } : profile
+}
+
 /**
  * Decide whether this job runs on the voice path, and load what it needs.
  * A step-80 row forces the job ('on' or 'off'); otherwise the account's profile
@@ -124,7 +151,10 @@ export async function resolveVoice(ctx: PipelineContext): Promise<VoiceContext |
     return null
   }
   if (forced !== 'on' && !row.enabled) return null
-  const profile = row.profile as unknown as VoiceProfile
+  const profile = await withOwnStoriesFromSettings(ctx.userId, row.profile as unknown as VoiceProfile).catch((err) => {
+    logger.warn({ jobId: ctx.jobId, err }, '[voice] the author\'s own stories from Settings could not be read; the profile is used as stored')
+    return row.profile as unknown as VoiceProfile
+  })
   if (!forced) await saveStep(ctx, VOICE_STEPS.mode, 'voice_mode', 'on', { inputTokens: 0, outputTokens: 0, cost: 0, durationMs: 0 })
   const rest = await recentUse(ctx.userId, ctx.jobId, profile).catch((err) => {
     logger.warn({ jobId: ctx.jobId, err }, '[voice] recent articles could not be read; nothing rests for this one')

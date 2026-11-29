@@ -10,7 +10,7 @@ import { longestSharedRun, restingFrom } from '../rotation'
 import { overLimit, trimHabits } from '../habits'
 import { replaceSentences, htmlSentences } from '../sentence-edits'
 import { parseTake, renderTake, takeMaterial } from '../take'
-import { termsExplainedInArticle } from '../../enrichment/plain-language'
+import { explainedInSentence, repeatsSentence, termsExplainedInArticle } from '../../enrichment/plain-language'
 import { renderAuthorVoice } from '../../../lib/voice/render'
 import type { VoiceProfile } from '../../../lib/voice/profile'
 
@@ -288,5 +288,21 @@ describe('voice bench 3: what the writer is shown, and what the explanation step
     expect(text).toContain('only when Your Take names it')
     const rare = renderAuthorVoice({ ...p, manner: { ...p.manner, measured: { answers: { ...(p.manner.measured as any).answers, contractions: 0.1 }, sample: null } } } as unknown as VoiceProfile)
     expect(rare).toContain('You rarely contract')
+  })
+})
+
+describe('voice bench 4: an explanation is not given twice', () => {
+  it('sees that the sentence already says what the term is', () => {
+    expect(explainedInSentence('neovascularization', 'It may also support neovascularization, the formation of new micro-blood vessels, which matters for repair.')).toBe(true)
+    expect(explainedInSentence('OligoScan', 'We sometimes use an OligoScan, a screening for heavy metals that sits beside standard testing.')).toBe(true)
+    expect(explainedInSentence('PEMF', 'PEMF stands for pulsed electromagnetic field.')).toBe(true)
+    expect(explainedInSentence('tissue creep', 'Tissue creep is the slow stretch of ligaments held in one position.')).toBe(true)
+    expect(explainedInSentence('nerve root', 'The pressure on the nerve root rises by approximately 40% when you sit.')).toBe(false)
+    expect(explainedInSentence('fascia', 'How freely the fascia glides is worth a look.')).toBe(false)
+  })
+  it('refuses an explanation that says the neighbouring sentence again', () => {
+    const sentence = 'That is why some people notice their back mostly in the chair and hardly at all on their feet.'
+    expect(repeatsSentence('A nerve root sits beside the disc, which is why some people notice their back mostly in the chair and hardly on their feet.', sentence)).toBe(true)
+    expect(repeatsSentence('A nerve root is the spot where a nerve leaves your spinal cord between two bones of the spine.', sentence)).toBe(false)
   })
 })

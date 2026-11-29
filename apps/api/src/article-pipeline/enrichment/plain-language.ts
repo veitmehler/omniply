@@ -69,6 +69,35 @@ export interface PlainLanguageVoice {
   author?: { name: string; voice: string; ownTerms: string[] }
 }
 
+/**
+ * Does this sentence already say what the term is? "neovascularization, the formation of new blood
+ * vessels", "an OligoScan, a screening for…", "X (the …)", "X, which is…", "X is a…", "X means…".
+ * Voice bench 4: the writer explained a term in passing and the explanation step then explained it
+ * again right behind it, in 9 of 23 cases. An outside read called it the clearest tell in the articles.
+ */
+export function explainedInSentence(term: string, sentence: string | undefined): boolean {
+  if (!sentence) return false
+  const t = term.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')
+  if (!t) return false
+  return new RegExp(`${t}(?:e?s)?\\s*(?:,\\s+(?:the|a|an|which|or|meaning|that is|what)\\b|\\(|\\s+(?:is|are)\\s+(?:the|a|an|what|when|where|how|just|simply)\\b|\\s+means\\b|\\s+stands for\\b|:\\s)`, 'i').test(sentence)
+}
+
+/** The longest an explanation in the author's voice may be: one sentence. */
+export const MAX_VOICE_GLOSS_CHARS = 260
+
+const glossWords = (s: string) => new Set((s.toLowerCase().match(/[a-z]{4,}/g) ?? []).filter((w) => !GLOSS_STOP.has(w)))
+const GLOSS_STOP = new Set('that this these those with from your they them their there here than then into over under about after before between during without within while when where which what will would should could have been being just more most very much also only because'.split(' '))
+/** An explanation that mostly says again what the sentence beside it says adds nothing and reads as a machine repeating itself. */
+export function repeatsSentence(gloss: string, sentence: string | undefined): boolean {
+  if (!sentence) return false
+  const s = glossWords(sentence)
+  const g = glossWords(gloss)
+  if (s.size < 4 || g.size < 4) return false
+  let shared = 0
+  for (const w of g) if (s.has(w)) shared++
+  return shared / Math.min(s.size, g.size) >= 0.6
+}
+
 /** Terms the article explains itself, anywhere: "<term> is a…", "<term>, the…", "by <term> I mean". */
 export function termsExplainedInArticle(html: string): Set<string> {
   const out = new Set<string>()
@@ -585,8 +614,17 @@ async function generateVerified(args: GenerateArgs): Promise<{ text: string; tit
       if (why) logger.info({ ...args.logCtx, attempt, why, title: split.title }, '[plain-language] box title dropped, rendering untitled')
       else title = split.title
     }
+    // The author can say "nothing to add": the passage already makes the term clear.
+    if (args.authorVoice && /^\s*\[?SKIP\]?\.?\s*$/i.test(text)) {
+      logger.info({ ...args.logCtx }, '[plain-language] the author has nothing to add: the passage already explains the term')
+      return null
+    }
     if (!text || text.length > args.maxChars) {
       logger.warn({ ...args.logCtx, attempt, len: text.length }, '[plain-language] generated text empty/oversized — skipping')
+      return null
+    }
+    if (args.authorVoice && repeatsSentence(text, args.vars.sentence)) {
+      logger.info({ ...args.logCtx }, '[plain-language] explanation repeats the sentence it follows — skipping')
       return null
     }
 
@@ -797,7 +835,7 @@ export async function runPlainLanguagePass(args: ArticlePassArgs): Promise<Plain
         if (plannedGlossTotal >= MAX_GLOSSES_PER_ARTICLE) break
         const norm = t.term.trim().toLowerCase()
         if (explainedTerms.has(norm)) continue
-        const skip = glossSkipReason(t.term, t.sentence, explainedTerms)
+        const skip = glossSkipReason(t.term, t.sentence, explainedTerms) ?? (voice.author && explainedInSentence(t.term, t.sentence) ? 'the sentence already says what it is' : null)
         if (skip) {
           logger.info({ jobId, position: section.position, term: t.term, skip }, '[plain-language] term not glossed')
           continue
@@ -809,7 +847,7 @@ export async function runPlainLanguagePass(args: ArticlePassArgs): Promise<Plain
             ? { ...baseVars, alreadyUsedMetaphors: usedImagery.join(', ') || 'none yet', term: t.term.trim(), sentence: t.sentence ?? '', author_name: voice.author.name, author_voice: voice.author.voice, own_term_rule: ownTermRule(t.term) }
             : { ...baseVars, alreadyUsedMetaphors: usedImagery.join(', ') || 'none yet', term: t.term.trim(), sentence: t.sentence ?? '', openerStyle: `${pickGlossOpener(rng, glossState)}\n\n${glossImage}` },
           config,
-          maxChars: MAX_GLOSS_CHARS,
+          maxChars: voice.author ? MAX_VOICE_GLOSS_CHARS : MAX_GLOSS_CHARS,
           logCtx: { jobId, position: section.position, term: t.term },
           bannedVehicles: usedImagery,
           allowLike: glossImage === IMAGE_LIKE,

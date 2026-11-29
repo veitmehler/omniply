@@ -22,7 +22,7 @@ import { authorLimits, authorSays, renderAuthorVoice, renderAuthorVoiceShort } f
 import { wordCount } from '../src/lib/voice/voice-score'
 import { coreStats, factsForSelector, outlineH2s, parseResearchFacts, parseSelection, renderCore, selectCore } from '../src/article-pipeline/voice/facts'
 import { parseTake, renderTake, takeMaterial } from '../src/article-pipeline/voice/take'
-import { recentUse } from '../src/article-pipeline/voice/run'
+import { recentUse, withOwnStoriesFromSettings } from '../src/article-pipeline/voice/run'
 import { flushCallStats } from '../src/lib/net/call-stats'
 
 const [JOB, USER, OUT] = process.argv.slice(2)
@@ -33,7 +33,7 @@ async function main() {
   const job = await prisma.articleJob.findUniqueOrThrow({ where: { id: JOB }, include: { topic: true } })
   const row = await prisma.voiceProfile.findUnique({ where: { userId: USER } })
   if (!row) throw new Error('this account has no stored voice profile')
-  const profile = row.profile as unknown as VoiceProfile
+  const profile = await withOwnStoriesFromSettings(USER, row.profile as unknown as VoiceProfile)
   const steps = await prisma.pipelineStep.findMany({ where: { jobId: JOB, status: 'completed' } })
   const ctx: PipelineContext = { jobId: JOB, userId: USER, topicId: job.topicId, topicText: job.topic.topic, topicSlug: job.topic.slug, completedSteps: new Map(steps.map((s) => [s.stepNumber, s.output ?? ''])), parsedSteps: new Map() }
   for (const n of [2, 12, 13]) {

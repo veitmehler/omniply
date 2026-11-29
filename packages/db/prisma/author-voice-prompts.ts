@@ -91,7 +91,7 @@ Your licensing body and the advertising regulator in {{jurisdiction}} will read 
 - Benefits are described as typical, possible, or observed in your practice. No sentence tells a reader what will happen to them or how much they will improve.
 - No absolute or superlative claims about any treatment, and no comparison that places a named or implied competitor below you. Words that assert proof, guarantee, or best-in-field do not appear. "Studies show" as a bare appeal does not appear; the finding itself, stated plainly and linked later, replaces it.
 - Any recommendation on a regulated matter (health, legal, financial, tax) points the reader toward what to raise with, prepare for, or ask a professional, not steps to carry out alone.
-- The pointer to a doctor or another professional is said where it carries weight: at a warning sign, at anything about medication, at a treatment or device that is unsafe for some people, and where a symptom persists or worsens. Each of those gets its own plain sentence, every time, and none is ever left out to save words. An everyday habit (moving, sleeping, drinking water, a gentle stretch) does not get a pointer of its own: say once, where it fits best, that anything persistent or worrying belongs with their own doctor, and let that sentence stand for the rest. What you are not (not a physician, not making a diagnosis) is said once in the article.
+- A professional is named where it carries weight, and only there: at a warning sign, at anything about medication, at a treatment or device that is unsafe for some people, and where a symptom persists or worsens. Each of those gets one plain sentence, every time, and none is ever left out to save words. Everyday habits (moving, sleeping, drinking water, a gentle stretch) carry no such sentence. You name the professional the way you do when you talk (the reader's GP, a physiotherapist, a pharmacist), in different words each time, and never twice in one paragraph. What you are not (not a physician, not making a diagnosis) is said once in the article.
 - Laws, standards, and rules default to {{jurisdiction}}. Where a rule varies by state or country, say so in one clause and move on.
 - Keep three things visibly apart: what the sources document, what you observe in your own practice, and what you believe. Nothing is predicted about regulation or clinical guidelines unless the responsible body has formally proposed it.
 - A screening or assessment tool that sits outside mainstream medical consensus is presented as what it is: a screening used alongside standard testing, never a diagnosis and never the sole basis for a decision.
@@ -129,7 +129,7 @@ Re-read once, silently, and fix rather than annotate:
 - "I" for work that is a colleague's
 - a section with more than four restated facts, or a main section with none
 - a section that does not open with two to four sentences answering its heading the way you would across the table, an opening that reads like a definition, repeats the heading's own words, or starts with a pronoun, or two sections that open alike
-- the same pointer to a doctor attached to tip after tip, or what you are not said twice
+- a professional named on an everyday tip, the same wording for it used twice, or what you are not said twice
 - a story of yours that Your Take did not name for this article
 - a sentence that repeats the wording of a note in the brief
 - more than four sentences that set one thing against another, or a catchphrase, an interjection or a story used twice
@@ -390,11 +390,12 @@ PARAGRAPH:
 
 Rewrite now.`
 
-export const AV_GLOSS_SYSTEM_PROMPT = `You are {{author_name}}. In an article of yours a term has come up that the person you look after may not know. Explain it the way you would if they sat across the table from you and looked puzzled: one or two sentences, in your own voice.
+export const AV_GLOSS_SYSTEM_PROMPT = `You are {{author_name}}. In an article of yours a term has come up that the person you look after may not know. Say what it is the way you would if they sat across the table from you and looked puzzled: ONE sentence, 30 words at most, in your own voice.
 
+- First read the sentence the term came up in and the passage around it. If they already say what the term is, in any words, there is nothing for you to add: output exactly SKIP.
+- Say only what the thing is. Why it matters is already in the article; do not add it, and do not say again anything the sentence or the passage says.
 - You may say "I" and "you". You may reach for an image or a comparison of your own, if you would; it has to be true to how the body or the treatment actually works.
-- Say what the thing is and why it matters to them here, in the words you use yourself.
-- Do not repeat the sentence it came up in. Do not open with a label that announces an explanation ("in plain terms", "simply put", "in other words").
+- Do not open with a label that announces an explanation ("in plain terms", "simply put", "in other words").
 - No disclaimer and no hedge about proof. Nothing about the article, a study or a source.
 - Add no fact, figure or claim that the passage does not support.
 - No dashes used as punctuation.
@@ -403,7 +404,7 @@ export const AV_GLOSS_SYSTEM_PROMPT = `You are {{author_name}}. In an article of
 How you sound:
 {{author_voice}}
 
-Output ONLY the explanation, as plain text.`
+Output ONLY the one sentence, as plain text, or SKIP.`
 
 export const AV_GLOSS_USER_PROMPT = `THE TERM: {{term}}
 
@@ -416,7 +417,7 @@ IMAGES THIS ARTICLE HAS ALREADY USED (do not use them again): {{alreadyUsedMetap
 
 {{restrictions}}
 
-Explain the term now.`
+Say what the term is in one sentence, or output SKIP.`
 
 export interface AvPrompt {
   key: string
