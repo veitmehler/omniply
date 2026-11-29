@@ -10,7 +10,12 @@ import { meteredCost } from './llm/metered-cost'
 import type { AnchorJudge } from './source-verify'
 
 const JUDGE_MODEL = process.env.ANCHOR_JUDGE_MODEL || 'gemini-3.1-flash-lite'
-const BATCH = 30
+/**
+ * Pairs put to the model in one request. It was 30. On 2026-11-29 a replay of one article showed the
+ * small model answering "no" to nearly everything in a group that size (1 of 39 pairs confirmed, three
+ * study findings left without their link) and getting the same pairs right eight at a time (16 of 39).
+ */
+export const BATCH = 8
 const TIMEOUT_MS = 40_000
 
 export function anchorJudgePrompt(pairs: Array<{ fact: string; sentence: string }>): string {

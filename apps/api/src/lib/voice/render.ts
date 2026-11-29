@@ -137,6 +137,13 @@ function habitLines(p: VoiceProfile): string[] {
     out.push(`- A question: ${oneIn(ownRate(p, 'questionShare'))} of your sentences. An exclamation mark: ${oneIn(ownRate(p, 'exclaimShare'))}.`)
     out.push(`- You say "I" about ${m.fpSingular.toFixed(1)} times, "we" about ${m.fpPlural.toFixed(1)} times and "you" about ${ownRate(p, 'secondPerson').toFixed(1)} times in a hundred words.`)
     if (m.conjOpenShare >= 0.04) out.push(`- You start ${oneIn(m.conjOpenShare)} of your sentences with And, But, So or Well.`)
+    // Shown since voice bench 3: four of six drafts came out with almost no contractions, whatever the author does.
+    const contractions = ownRate(p, 'contractions')
+    out.push(
+      contractions >= 0.3
+        ? `- Contractions (don't, it's, you're): about ${contractions.toFixed(1)} in a hundred words, written as you say them. A page of yours with none reads stiff and is not you.`
+        : `- You rarely contract (don't, it's): fewer than one in three hundred words.`,
+    )
     out.push(`- Setting one thing against another inside a sentence ("this, not that", "X rather than Y"): ${oneIn(ownContrastShare(p))} of your sentences. A whole article of yours holds three or four at most.`)
   }
   if (p.manner.reader) out.push(`- How you speak to the reader: ${p.manner.reader}`)
@@ -180,7 +187,7 @@ export function renderAuthorVoice(p: VoiceProfile, opts: { maxOwnWords?: number;
   // A story told in a recent article rests: it is not shown, so it cannot be retold.
   const own = p.stories.filter((s) => s.kind === 'own').filter((_, i) => !opts.restStories?.has(i))
   if (own.length) {
-    out.push('', '## Stories of your own', 'Told by you, in your words. One may be used where it bears on the topic, retold at the length the article needs and with nothing added to it. Your Take names the one that fits this article best, when one does.')
+    out.push('', '## Stories of your own', 'Told by you, in your words. A story is told in an article only when Your Take names it for that article; then it is retold at the length the article needs, with nothing added to it.')
     out.push(...own.map((s) => `- "${s.text}"`))
   }
 

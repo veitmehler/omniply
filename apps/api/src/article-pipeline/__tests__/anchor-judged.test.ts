@@ -166,3 +166,19 @@ describe('a sentence about the author\'s own work is never linked', () => {
   })
 })
 
+describe('anchorFactSourcesJudged: a second look where the word rule and the judge disagree', () => {
+  it('asks a strongly matching pair again on its own, and places it when the single answer is yes', async () => {
+    // The judge of 2026-11-29: "no" to everything when asked about several pairs at once, right when asked about one.
+    const sizes: number[] = []
+    const judge = async (pairs: Array<{ fact: string; sentence: string }>) => (sizes.push(pairs.length), pairs.map(() => pairs.length === 1))
+    const r = await anchorFactSourcesJudged(HTML, [BAROTRAUMA, HRV], judge)
+    expect(sizes[0]).toBeGreaterThan(1)
+    expect(sizes.slice(1).every((n) => n === 1)).toBe(true)
+    expect(r.placed).toContain(BAROTRAUMA.url)
+    expect(r.judged).toBe(true)
+  })
+  it('keeps the "no" when the single answer is no as well', async () => {
+    const r = await anchorFactSourcesJudged(HTML, [BAROTRAUMA], async (pairs) => pairs.map(() => false))
+    expect(r.placed).toHaveLength(0)
+  })
+})

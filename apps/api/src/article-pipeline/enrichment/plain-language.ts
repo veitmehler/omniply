@@ -60,6 +60,25 @@ export interface PlainLanguageVoice {
   writingStyle: string
   audience: string
   industry: string
+  /**
+   * Set for an article written on the author-voice path (Veit, 2026-11-29): a term is then explained by
+   * the author, the way they would explain it to the person across the table, with "I" and their own
+   * image allowed. The neutral one-sentence definition this step writes otherwise read as a dictionary
+   * entry pasted into the author's paragraph in every outside read.
+   */
+  author?: { name: string; voice: string; ownTerms: string[] }
+}
+
+/** Terms the article explains itself, anywhere: "<term> is a…", "<term>, the…", "by <term> I mean". */
+export function termsExplainedInArticle(html: string): Set<string> {
+  const out = new Set<string>()
+  for (const m of html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)) {
+    const p = stripTags(m[1])
+    for (const x of p.matchAll(/\b([A-Za-z][A-Za-z-]{3,}(?:\s[A-Za-z-]{3,})?)\s+(?:is|are)\s+(?:the|a|an)\b/g)) out.add(x[1].trim().toLowerCase())
+    for (const x of p.matchAll(/\b[Bb]y\s+(?:an?\s+|the\s+)?([A-Za-z][A-Za-z-]{3,}(?:\s[A-Za-z-]{3,})?),?\s+I\s+mean\b/g)) out.add(x[1].trim().toLowerCase())
+    for (const x of p.matchAll(/\b[Ww]hat\s+I\s+call\s+(?:an?\s+|the\s+)?([A-Za-z][A-Za-z-]{3,}(?:\s[A-Za-z-]{3,})?)\b/g)) out.add(x[1].trim().toLowerCase())
+  }
+  return out
 }
 
 interface DetectJson {
@@ -539,6 +558,8 @@ interface GenerateArgs {
   allowLike?: boolean
   /** Boxed concept: the device writes a "TITLE:" first line (B11). */
   wantTitle?: boolean
+  /** The author explains the term themselves (author-voice path). */
+  authorVoice?: boolean
 }
 
 /**
@@ -546,7 +567,7 @@ interface GenerateArgs {
  * A null result means "skip this injection" — the content simply stays as-is.
  */
 async function generateVerified(args: GenerateArgs): Promise<{ text: string; title: string | null; usage: GenerationUsage; verified: boolean } | null> {
-  const key = args.kind === 'term' ? 'pl_write_gloss' : 'pl_write_story'
+  const key = args.kind === 'term' ? (args.authorVoice ? 'av_gloss' : 'pl_write_gloss') : 'pl_write_story'
   const responses: LLMResponse[] = []
   let restrictions = args.config.restrictions
 
@@ -570,15 +591,23 @@ async function generateVerified(args: GenerateArgs): Promise<{ text: string; tit
     }
 
     // Free deterministic gates before the paid verify call.
-    const gateReason =
-      lexicalGateReason(text, false) ??
-      (args.bannedVehicles ? vehicleReuseReason(text, args.bannedVehicles) : null) ??
-      (!allowJustMeans && JUST_MEANS_RE.test(text)
-        ? 'it uses the "just means" construction, which your GLOSS CONSTRUCTION forbids'
-        : null) ??
-      (args.kind === 'term' ? glossGateReason(text) : null) ??
-      overlapReason(text, args.vars.sectionExcerpt ?? '') ??
-      deviceShapeReason(text, { allowLike: args.allowLike })
+    // The author explaining a term in their own words keeps only the checks that are about truth and
+    // repetition: no talk about "the article", no image already used, no label or disclaimer, no repeat
+    // of the passage. The rules on construction ("just means", comparisons, first person) are for the
+    // neutral definition and would reject how a person talks.
+    const gateReason = args.authorVoice
+      ? (lexicalGateReason(text, true) ??
+        (args.bannedVehicles ? vehicleReuseReason(text, args.bannedVehicles) : null) ??
+        glossGateReason(text) ??
+        overlapReason(text, args.vars.sectionExcerpt ?? ''))
+      : (lexicalGateReason(text, false) ??
+        (args.bannedVehicles ? vehicleReuseReason(text, args.bannedVehicles) : null) ??
+        (!allowJustMeans && JUST_MEANS_RE.test(text)
+          ? 'it uses the "just means" construction, which your GLOSS CONSTRUCTION forbids'
+          : null) ??
+        (args.kind === 'term' ? glossGateReason(text) : null) ??
+        overlapReason(text, args.vars.sectionExcerpt ?? '') ??
+        deviceShapeReason(text, { allowLike: args.allowLike }))
     if (gateReason) {
       logger.warn({ ...args.logCtx, attempt, gateReason }, '[plain-language] lexical gate failed')
       if (attempt === 1) {
@@ -717,6 +746,12 @@ export async function runPlainLanguagePass(args: ArticlePassArgs): Promise<Plain
 
   const exemplars = formatExemplars(config)
   const explainedTerms = seedExplainedTerms(args.title, html)
+  // Author voice: the writer explains terms in passing too, anywhere in the article; those are not explained twice.
+  if (voice.author) for (const t of termsExplainedInArticle(html)) explainedTerms.add(t)
+  const ownTermRule = (term: string) =>
+    voice.author && voice.author.ownTerms.some((o) => term.toLowerCase().includes(o.toLowerCase()) || o.toLowerCase().includes(term.toLowerCase()))
+      ? 'This term belongs to your own philosophy. Say what YOU mean by it, as your own usage ("by … I mean", "what I call …"). Never state it as an established fact.'
+      : ''
   if (explainedTerms.size > 0) logger.info({ jobId, seeded: [...explainedTerms] }, '[plain-language] terms the article already names (title + lead) will not be glossed')
   // Vehicle registry: seeded from the base article's own imagery so devices
   // never double a metaphor the author already spent (B6's main residual tell).
@@ -770,12 +805,15 @@ export async function runPlainLanguagePass(args: ArticlePassArgs): Promise<Plain
         const glossImage = pickImageMode(rng, imageState)
         const generated = await generateVerified({
           kind: 'term',
-          vars: { ...baseVars, alreadyUsedMetaphors: usedImagery.join(', ') || 'none yet', term: t.term.trim(), sentence: t.sentence ?? '', openerStyle: `${pickGlossOpener(rng, glossState)}\n\n${glossImage}` },
+          vars: voice.author
+            ? { ...baseVars, alreadyUsedMetaphors: usedImagery.join(', ') || 'none yet', term: t.term.trim(), sentence: t.sentence ?? '', author_name: voice.author.name, author_voice: voice.author.voice, own_term_rule: ownTermRule(t.term) }
+            : { ...baseVars, alreadyUsedMetaphors: usedImagery.join(', ') || 'none yet', term: t.term.trim(), sentence: t.sentence ?? '', openerStyle: `${pickGlossOpener(rng, glossState)}\n\n${glossImage}` },
           config,
           maxChars: MAX_GLOSS_CHARS,
           logCtx: { jobId, position: section.position, term: t.term },
           bannedVehicles: usedImagery,
           allowLike: glossImage === IMAGE_LIKE,
+          authorVoice: !!voice.author,
         })
         result.cost += generated?.usage.cost ?? 0
         result.inputTokens += generated?.usage.inputTokens ?? 0

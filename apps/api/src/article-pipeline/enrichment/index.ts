@@ -404,6 +404,8 @@ export async function runArticleEnrichment(jobId: string): Promise<void> {
           writingStyle: plVoice ? voiceForExplanations(plVoice) : (plSettings?.writingStyle ?? ''),
           audience: plBrand?.who ?? '',
           industry: plBrand?.industry ?? '',
+          // The author explains each term themselves, as they would across the table.
+          ...(plVoice ? { author: { name: plVoice.profile.author.name, voice: voiceForExplanations(plVoice), ownTerms: plVoice.ownTerms } } : {}),
         },
         config: plConfig,
         accentHex: plTheme.primaryColor,

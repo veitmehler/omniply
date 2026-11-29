@@ -209,9 +209,3 @@ export function dropFactualOwnTermGlosses(html: string, terms: string[]): { html
   })
   return { html: out, dropped }
 }
-
-/** What the explanation step is told about the author's own terms. */
-export function ownTermsForExplanations(terms: string[]): string {
-  if (!terms.length) return ''
-  return `These terms belong to the author's own philosophy: ${terms.map((t) => `"${t}"`).join(', ')}. Do not explain any of them. If the passage needs one explained, the author has already said what they mean by it.`
-}

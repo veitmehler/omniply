@@ -887,6 +887,8 @@ export type AnchorJudge = (pairs: Array<{ fact: string; sentence: string }>) => 
 
 /** Proposals a fact may put to the judge. */
 const MAX_PROPOSALS_PER_FACT = 2
+/** Pairs that may be asked again on their own after a "no". */
+const MAX_SECOND_LOOKS = 12
 
 /**
  * Word matching proposes, a judge confirms (2026-11-24). Each fact puts its
@@ -911,6 +913,17 @@ export async function anchorFactSourcesJudged(html: string, sources: FactSource[
   } catch {
     const strict = proposals.filter((p) => p.strict)
     return { ...placeAnchors(html, sources, strict), proposed: proposals.length, confirmed: strict.length, judged: false }
+  }
+  // A second look, one pair at a time, where the word rule alone would have linked and the judge said no:
+  // the two disagree, and a pair asked on its own gets the model's full attention.
+  const doubted = proposals.map((p, i) => ({ p, i })).filter(({ p, i }) => p.strict && !verdicts[i])
+  for (const { p, i } of doubted.slice(0, MAX_SECOND_LOOKS)) {
+    try {
+      const [again] = await judge([{ fact: sources[p.si].fact, sentence: p.sentence.text }])
+      if (again === true) verdicts[i] = true
+    } catch {
+      /* the first answer stands */
+    }
   }
   const confirmed = proposals.filter((_, i) => verdicts[i])
   return { ...placeAnchors(html, sources, confirmed), proposed: proposals.length, confirmed: confirmed.length, judged: true }

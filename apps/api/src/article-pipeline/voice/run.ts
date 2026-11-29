@@ -34,7 +34,7 @@ import { coreStats, factsForSelector, outlineH2s, parseResearchFacts, parseSelec
 import { parseTake, renderTake, takeBeliefs, takeMaterial, type Resting, type Take } from './take'
 import { restingFrom, LOOKBACK, type PastArticle } from './rotation'
 import { inOwnWords } from './own-words'
-import { contain, ordinaryTerms, ownTermsForExplanations } from './containment'
+import { contain, ordinaryTerms } from './containment'
 import { applyFixes, fixRequests, parseFactCheck, parseFixes } from './fact-fix'
 import { markdownToHtml } from './markdown'
 import { applyBeliefFindings, articleForCheck, parseBeliefFindings } from './belief-check'
@@ -207,7 +207,6 @@ export function voiceForExplanations(v: { profile: VoiceProfile; short: string; 
     'Write this as the author would explain it, in their own voice. The author, in their own words:',
     v.short,
     images.length ? `The kind of image this author reaches for: ${images.join(' ')}` : '',
-    ownTermsForExplanations(v.ownTerms ?? []),
   ]
     .filter(Boolean)
     .join('\n')

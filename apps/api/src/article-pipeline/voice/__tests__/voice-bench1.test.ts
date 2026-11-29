@@ -10,6 +10,8 @@ import { longestSharedRun, restingFrom } from '../rotation'
 import { overLimit, trimHabits } from '../habits'
 import { replaceSentences, htmlSentences } from '../sentence-edits'
 import { parseTake, renderTake, takeMaterial } from '../take'
+import { termsExplainedInArticle } from '../../enrichment/plain-language'
+import { renderAuthorVoice } from '../../../lib/voice/render'
 import type { VoiceProfile } from '../../../lib/voice/profile'
 
 describe('"this, not that"', () => {
@@ -271,5 +273,20 @@ describe('habits held to the author\'s rate', () => {
     expect(r.counts.find((x) => x.habit === 'interjection')).toMatchObject({ surplus: 2, fixed: 2 })
     expect(hasInterjection('Hmmmm, a bit of pain is normal.')).toBe(true)
     expect(r.html.match(/Hmmmm/g)).toHaveLength(1)
+  })
+})
+
+describe('voice bench 3: what the writer is shown, and what the explanation step leaves alone', () => {
+  it('finds the terms an article explains itself, wherever they are', () => {
+    const html = '<p>Opening.</p><h2>One</h2><p>Sciatica is a pain that runs down the leg. By subluxation I mean a joint that has stopped moving well.</p><h2>Two</h2><p>What I call tissue creep builds over hours. Plain sentence.</p>'
+    expect([...termsExplainedInArticle(html)].sort()).toEqual(['sciatica', 'subluxation', 'tissue creep'])
+  })
+  it('shows the author\'s contraction rate and says a story needs the take', () => {
+    const p = { ...profile, manner: { ...profile.manner, measured: { answers: { sentLenMean: 15, shortSentShare: 0.2, longSentShare: 0.1, questionShare: 0.04, exclaimShare: 0, fpSingular: 1, fpPlural: 1, secondPerson: 3, contractions: 1.7, conjOpenShare: 0.05, dashes: 0, capsWords: 0 }, sample: null } } } as unknown as VoiceProfile
+    const text = renderAuthorVoice(p)
+    expect(text).toContain("Contractions (don't, it's, you're): about 1.7 in a hundred words")
+    expect(text).toContain('only when Your Take names it')
+    const rare = renderAuthorVoice({ ...p, manner: { ...p.manner, measured: { answers: { ...(p.manner.measured as any).answers, contractions: 0.1 }, sample: null } } } as unknown as VoiceProfile)
+    expect(rare).toContain('You rarely contract')
   })
 })
