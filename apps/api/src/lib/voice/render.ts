@@ -134,7 +134,9 @@ function habitLines(p: VoiceProfile): string[] {
   const out: string[] = []
   if (m) {
     out.push(`- Your sentences run about ${Math.round(m.sentLenMean)} words on average. Very short ones (six words or fewer): ${oneIn(m.shortSentShare)}. Long ones (28 words or more): ${oneIn(m.longSentShare)}.`)
-    out.push(`- A question: ${oneIn(ownRate(p, 'questionShare'))} of your sentences. An exclamation mark: ${oneIn(ownRate(p, 'exclaimShare'))}.`)
+    // No calculated rate for questions and exclamation marks (Veit, 2026-11-30: punctuation is natural, not
+    // algorithmic). Shown a rate of "one in fifty", the writer wrote none at all in six articles of bench 5.
+    out.push('- Your punctuation is your own: question marks, exclamation marks, a word in capitals, a drawn-out word. Use them the way your own words above use them.')
     out.push(`- You say "I" about ${m.fpSingular.toFixed(1)} times, "we" about ${m.fpPlural.toFixed(1)} times and "you" about ${ownRate(p, 'secondPerson').toFixed(1)} times in a hundred words.`)
     if (m.conjOpenShare >= 0.04) out.push(`- You start ${oneIn(m.conjOpenShare)} of your sentences with And, But, So or Well.`)
     // Shown since voice bench 3: four of six drafts came out with almost no contractions, whatever the author does.
@@ -171,10 +173,12 @@ export function clip(text: string, words: number): string {
 }
 
 /** The full rendering for the article writer. */
-export function renderAuthorVoice(p: VoiceProfile, opts: { maxOwnWords?: number; restStories?: Set<number> } = {}): string {
+export function renderAuthorVoice(p: VoiceProfile, opts: { maxOwnWords?: number; restStories?: Set<number>; english?: string } = {}): string {
   const budget = opts.maxOwnWords ?? 4200
   const out: string[] = []
   out.push('## Who you are', ...identityLines(p))
+  // The English of the author's readers (article-pipeline/english.ts), one line.
+  if (opts.english) out.push(opts.english)
 
   if (p.beliefs.length) {
     out.push('', '## What you believe', 'These are your own sentences. They are your positions, and an article of yours is built on them.')
@@ -225,9 +229,10 @@ export function renderAuthorVoice(p: VoiceProfile, opts: { maxOwnWords?: number;
 }
 
 /** The short rendering, for a step that repairs one sentence or one paragraph as the author. */
-export function renderAuthorVoiceShort(p: VoiceProfile, opts: { excerptWords?: number } = {}): string {
+export function renderAuthorVoiceShort(p: VoiceProfile, opts: { excerptWords?: number; english?: string } = {}): string {
   const each = opts.excerptWords ?? 130
   const out: string[] = [identityLines(p)[0]]
+  if (opts.english) out.push(opts.english)
   const beliefs = p.beliefs.slice(0, 4).map((b) => `- "${b.statement}"`)
   if (beliefs.length) out.push('Things you have said:', ...beliefs)
   const words = ownWordsForWriter(p)

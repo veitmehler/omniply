@@ -65,7 +65,8 @@ export function applyBeliefFindings(html: string, findings: BeliefFinding[], opt
       continue
     }
     // A restated research finding must stay a general statement: as "We find…" it could no longer carry its
-    // citation. An unmarked conviction is the opposite case, and gaining its "I believe" is the point.
+    // citation. (Since 2026-11-30 a plainly stated conviction is no longer flagged at all: the article is an opinion
+    // piece under the author's name, and a label of opinion on sentence after sentence read as a compliance filter.)
     if (opts.isFinding?.(at.text) && !hasPresence(at.text) && hasPresence(f.rewrite) && !SAFETY_PROBLEM_RE.test(f.problem)) {
       open.push({ ...f, why: 'the rewrite turns a restated finding into a first-person claim' })
       continue

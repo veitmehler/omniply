@@ -26,6 +26,7 @@ import { runNewsletterPrompt } from '../../newsletter/llm'
 import type { LLMResponse } from '../llm/adapter'
 import type { VoiceProfile } from '../../lib/voice/profile'
 import { authorLimits, authorSays, renderAuthorVoice, renderAuthorVoiceShort, type AuthorLimits } from '../../lib/voice/render'
+import { englishLine } from '../english'
 import { bannedPhraseIn, type EditorIssue, type ParagraphRewriter, type SentenceRewriter } from '../../lib/text/editor-pass'
 import type { HedgeRewriter } from '../../lib/text/hedge-gate'
 import type { PipelineContext } from '../variable-resolver'
@@ -137,6 +138,12 @@ export async function withOwnStoriesFromSettings(userId: string, profile: VoiceP
   return added.length ? { ...profile, stories: [...profile.stories, ...added] } : profile
 }
 
+/** The line that tells every step writing as the author which English their readers use, from the practice's location. */
+async function englishFor(userId: string): Promise<string> {
+  const bs = await prisma.brandSettings.findUnique({ where: { userId }, select: { geolocation: true } }).catch(() => null)
+  return englishLine(bs?.geolocation)
+}
+
 /**
  * Decide whether this job runs on the voice path, and load what it needs.
  * A step-80 row forces the job ('on' or 'off'); otherwise the account's profile
@@ -160,7 +167,8 @@ export async function resolveVoice(ctx: PipelineContext): Promise<VoiceContext |
     logger.warn({ jobId: ctx.jobId, err }, '[voice] recent articles could not be read; nothing rests for this one')
     return { stories: new Set<number>(), phrases: [] } as Resting
   })
-  const voice: VoiceContext = { profile, full: renderAuthorVoice(profile, { restStories: rest.stories }), short: renderAuthorVoiceShort(profile), says: authorSays(profile), limits: authorLimits(profile), rest }
+  const english = await englishFor(ctx.userId)
+  const voice: VoiceContext = { profile, full: renderAuthorVoice(profile, { restStories: rest.stories, english }), short: renderAuthorVoiceShort(profile, { english }), says: authorSays(profile), limits: authorLimits(profile), rest }
   // A resumed job: pick up what the earlier run produced.
   restore(ctx, voice)
   return voice
@@ -227,7 +235,7 @@ export async function voiceForJob(jobId: string, userId: string): Promise<{ prof
   } catch {
     /* no stored take: no terms to keep out of the explanations */
   }
-  return { profile, short: renderAuthorVoiceShort(profile), ownTerms }
+  return { profile, short: renderAuthorVoiceShort(profile, { english: await englishFor(userId) }), ownTerms }
 }
 
 /** How this author explains things, for the step that adds explanations: their voice, and the images they reach for themselves. */

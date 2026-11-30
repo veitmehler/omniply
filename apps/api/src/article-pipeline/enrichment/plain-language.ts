@@ -828,9 +828,14 @@ export async function runPlainLanguagePass(args: ArticlePassArgs): Promise<Plain
         alreadyUsedMetaphors: usedImagery.join(', ') || 'none yet',
       }
 
-      const terms = (detect.data.terms ?? [])
-        .filter((t): t is { term: string; sentence?: string } => Boolean(t.term?.trim()))
-        .slice(0, MAX_TERMS_PER_SECTION)
+      // Author voice: no definitions are added (Veit, 2026-11-30). The writer explains a term in passing, as the
+      // author. A definition added afterwards landed beside that explanation in every bench: a term explained three
+      // times in a row, two definitions two sentences apart, "It's the word for…" pointing at the wrong noun.
+      const terms = voice.author
+        ? []
+        : (detect.data.terms ?? [])
+            .filter((t): t is { term: string; sentence?: string } => Boolean(t.term?.trim()))
+            .slice(0, MAX_TERMS_PER_SECTION)
       for (const t of terms) {
         if (plannedGlossTotal >= MAX_GLOSSES_PER_ARTICLE) break
         const norm = t.term.trim().toLowerCase()

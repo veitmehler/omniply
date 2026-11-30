@@ -141,13 +141,15 @@ export function echoesHeading(heading: string, sentence: string): boolean {
 
 export interface Opener {
   heading: string
+  /** 2 for an H2, 3 for an H3. */
+  level: number
   text: string
   from: number
   to: number
 }
 
-/** The first sentence under each H2 of a markdown draft. */
-export function sectionOpeners(md: string): Opener[] {
+/** The first sentence under each heading of the given levels (H2 unless said otherwise) of a markdown draft. */
+export function sectionOpeners(md: string, levels: number[] = [2]): Opener[] {
   const sentences = draftSentences(md)
   const out: Opener[] = []
   let offset = 0
@@ -158,10 +160,10 @@ export function sectionOpeners(md: string): Opener[] {
     offset += line.length + 1
   }
   heads.forEach((h, i) => {
-    if (h.level !== 2) return
+    if (!levels.includes(h.level)) return
     const until = heads[i + 1]?.end ?? md.length
     const first = sentences.find((s) => s.from > h.end && s.from < until)
-    if (first) out.push({ heading: h.text, ...first })
+    if (first) out.push({ heading: h.text, level: h.level, ...first })
   })
   return out
 }
@@ -169,6 +171,19 @@ export function sectionOpeners(md: string): Opener[] {
 export const echoOpeners = (md: string): Opener[] => sectionOpeners(md).filter((o) => !/[*_`\[\]]|https?:\/\//.test(o.text) && echoesHeading(o.heading, o.text))
 
 const PRONOUN_OPENER = /^\s*(?:they|it|this|these|those|that|he|she)\b/i
+/** "It's worth…", "It is easy to…", "It takes…": an "it" that stands for nothing in the heading. */
+const EMPTY_IT = /^\s*it(?:'s|’s| is| was| takes| helps| pays| can be| may be| might be)\s+(?:worth|easy|hard|tempting|common|normal|fine|okay|no|not|true|rare|usual|possible|important|better|best|a good idea|time|practice|patience|a while|weeks|months|to\b)/i
+
+/**
+ * Openers that lean on their heading with a pronoun (bench 5: "It means that morning you sit below your own usual
+ * range." under "What does a low reading mean?"). Quoted alone, as an answer engine quotes it, the sentence names
+ * nothing. Under H2 and H3; an H2 opener that says the heading back is the echo rule's and is not listed twice.
+ */
+export const pronounOpeners = (md: string): Opener[] =>
+  sectionOpeners(md, [2, 3]).filter((o) => !/[*_`\[\]]|https?:\/\//.test(o.text) && PRONOUN_OPENER.test(o.text) && !EMPTY_IT.test(o.text) && !(o.level === 2 && echoesHeading(o.heading, o.text)))
+
+export const PRONOUN_REASON = (heading: string) =>
+  `This is the first sentence under the heading "${heading}", and it opens with a pronoun that only the heading explains. Quoted on its own it names nothing. Say the same thing with its subject named, in your own words, and keep everything else the sentence says. Do not reuse the heading's phrasing, do not open with a pronoun, and do not ask a question.`
 
 export function openerAcceptable(heading: string, original: string, rewrite: string): boolean {
   const r = rewrite.trim()
@@ -215,12 +230,12 @@ export async function inOwnWords(md: string, facts: SourceFact[], rewrite: OwnWo
     return out
   }
 
-  const openers = echoOpeners(res.text)
+  const openers = [...echoOpeners(res.text).map((o) => ({ ...o, reason: ECHO_REASON(o.heading) })), ...pronounOpeners(res.text).map((o) => ({ ...o, reason: PRONOUN_REASON(o.heading) }))]
   res.openers.found = openers.length
   const openerEdits: Array<{ from: number; to: number; rewrite: string }> = []
   await pool(openers, size, async (o) => {
     try {
-      const r = await rewrite(o.text, ECHO_REASON(o.heading), '')
+      const r = await rewrite(o.text, o.reason, '')
       res.llmCalls++
       res.cost += r.cost
       const text = tidyRewrite(r.text)

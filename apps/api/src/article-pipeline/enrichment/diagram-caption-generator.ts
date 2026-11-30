@@ -83,8 +83,9 @@ export async function generateDiagramCaption(opts: {
     .replace('{{sectionTitle}}', opts.sectionTitle)
     .replace('{{syntaxExcerpt}}', opts.mermaidSyntax.slice(0, MAX_SYNTAX))
 
-  // Fallbacks name the content, never the chart type.
-  const fallbackAltText = `Illustration of ${opts.sectionTitle.replace(/[?.!]+$/, '').trim()}`
+  // Fallbacks name the content, never the chart type. The heading alone is the last resort: "Illustration of Is it
+  // just soreness, or something worse after you get home" read as a placeholder in four of six bench-5 articles.
+  const fallbackAltText = opts.sectionTitle.replace(/[?.!]+$/, '').trim()
   const fallbackCaption = `${opts.sectionTitle.replace(/[?.!]+$/, '').trim()}, in one picture.`
 
   let inputTokens = 0
@@ -110,9 +111,10 @@ export async function generateDiagramCaption(opts: {
       const issue = altTextIssue(altText)
       if (!issue) break
       logger.info({ jobId: opts.jobId, position: opts.position, attempt, issue, altText: altText.slice(0, 100) }, '[enrichment] alt text rejected by gate')
-      if (attempt === 2) altText = fallbackAltText
     }
-    if (altTextIssue(altText)) altText = fallbackAltText
+    // Rejected twice: the caption says what the picture shows and has passed no chart-word test of its own, so it is
+    // checked the same way; only then the bare heading.
+    if (altTextIssue(altText)) altText = caption !== fallbackCaption && !altTextIssue(caption) ? caption : fallbackAltText
 
     altText = await sanitizeDashesText(altText, { jobId: opts.jobId, surface: 'diagram_alt' })
     caption = await sanitizeDashesText(caption, { jobId: opts.jobId, surface: 'diagram_caption' })

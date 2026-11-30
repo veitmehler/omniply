@@ -4,6 +4,7 @@ import { prisma, brandSettingsForUser } from '@omniply/shared'
 import { getGlobalExcludedKeywords } from './keyword-validator'
 import { seededRng } from './enrichment/plain-language'
 import { jurisdictionFor } from './jurisdiction'
+import { readerEnglishFor } from './english'
 import type { VoiceContext } from './voice/run'
 import { takeBeliefs } from './voice/take'
 
@@ -304,6 +305,10 @@ async function resolveVariable(name: string, ctx: PipelineContext): Promise<stri
     case 'jurisdiction': {
       const bs = await getBrandSettings(ctx)
       return jurisdictionFor(bs?.geolocation)
+    }
+    case 'reader_english': {
+      const bs = await getBrandSettings(ctx)
+      return readerEnglishFor(bs?.geolocation)
     }
     case 'author_voice':
       return ctx.voice?.full ?? ''

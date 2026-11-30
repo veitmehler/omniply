@@ -204,6 +204,9 @@ export function normalizeH2Questions(html: string): string {
   return html.replace(/<h2([^>]*)>([\s\S]*?)<\/h2>/gi, (match, attrs: string, inner: string) => {
     const text = inner.replace(/<[^>]+>/g, '').trim()
     if (!isInterrogativeHeading(text) || TERMINAL_PUNCT.test(text)) return match
+    // "How should you train in the off-season? Start by putting the grind down": the question already has its
+    // mark and what follows is a statement (bench 5 printed a second "?" at the end).
+    if (text.includes('?')) return match
 
     // Inject `?` just before any trailing closing HTML tags, or at the end of inner.
     const fixedInner = inner.trimEnd().replace(/(<\/[a-z][^>]*>(?:\s*<\/[a-z][^>]*>)*)$/i, '?$1')
