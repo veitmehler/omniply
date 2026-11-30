@@ -29,6 +29,7 @@ import { recordLLMUsage } from '../lib/llm-usage'
 import type { StepRunResult } from './step-runner'
 import { resolveVoice, runTake, runCoreFacts, runVoiceCorrection, runBeliefCheck, runContainment, runHabitTrim, runOwnWords, voiceRewriters, VOICE_STEPS } from './voice/run'
 import { jurisdictionFor } from './jurisdiction'
+import { serpGeoFor } from './faq-oxylabs'
 import { brandSettingsForUser } from '@omniply/shared'
 
 // B16: step 12 (find_citations) retired — every URL it produced was typed by the
@@ -617,7 +618,7 @@ async function runRetrievalStep(jobId: string, stepNumber: number, ctx: Pipeline
   })
   let r: Awaited<ReturnType<typeof runRetrievalResearch>>
   try {
-    r = await runRetrievalResearch({ jobId, stepNumber, units, topic: ctx.topicText, industry: bs?.industry ?? '', vertical: await verticalForUser(ctx.userId).catch(() => null), measures: measurementSystemFor(bs?.geolocation), location: jurisdictionFor(bs?.geolocation) })
+    r = await runRetrievalResearch({ jobId, stepNumber, units, topic: ctx.topicText, industry: bs?.industry ?? '', vertical: await verticalForUser(ctx.userId).catch(() => null), measures: measurementSystemFor(bs?.geolocation), location: jurisdictionFor(bs?.geolocation), searchLocale: bs?.geolocation ? serpGeoFor(bs.geolocation) : undefined })
   } catch (err) {
     logger.warn({ jobId, stepNumber, err }, '[executor] retrieval research failed; the article is written without sourced facts for this step')
     return emptyRetrievalStep(jobId, stepNumber, t0)

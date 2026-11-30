@@ -5,6 +5,7 @@ import { getGlobalExcludedKeywords } from './keyword-validator'
 import { seededRng } from './enrichment/plain-language'
 import { jurisdictionFor } from './jurisdiction'
 import { readerEnglishFor } from './english'
+import { practiceServicesFor } from './practice-services'
 import type { VoiceContext } from './voice/run'
 import { takeBeliefs } from './voice/take'
 
@@ -348,6 +349,12 @@ async function resolveVariable(name: string, ctx: PipelineContext): Promise<stri
     case 'business_description': {
       const bs = await getBrandSettings(ctx)
       return bs?.businessDescription ?? ''
+    }
+
+    // What the practice offers, from its own notes for the chat assistant, with every price taken out (Veit: NEVER pricing).
+    case 'practice_services': {
+      const bs = await getBrandSettings(ctx)
+      return practiceServicesFor(bs?.agentExtraKnowledge)
     }
 
     case 'who': {

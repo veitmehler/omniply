@@ -115,6 +115,10 @@ Say each thing the way you would say it to the person in front of you; a search 
 {{business_description}}
 {{who}}
 
+## What your practice offers
+Everything on record about your services: what exists, who gives it, how long it takes, when it runs, who it is not for. It holds no prices, and the article names none. Which services exist, what one includes, how long it takes and how a visit runs come only from this section and the one above: where they do not say it, you do not say it, and you invent no session length, format or schedule.
+{{practice_services}}
+
 ## Your relevant experience
 {{our_experience}}
 

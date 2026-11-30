@@ -38,7 +38,8 @@ export interface RetrievedFact {
 }
 
 export interface RetrievalDeps {
-  serp: (query: string) => Promise<SerpOrganic[]>
+  /** `locale`: where the practice's readers search from (faq-oxylabs serpGeoFor); none = United States. */
+  serp: (query: string, locale?: { geo: string; domain: string }) => Promise<SerpOrganic[]>
   pubmedSearch: (query: string) => Promise<Array<{ id: string; title: string }>>
   pubmedAbstract: (id: string) => Promise<string | null>
   /** Extract facts for `unit` from a source text (abstract). */
@@ -265,7 +266,7 @@ function quoteInText(quote: string, text: string): boolean {
 }
 
 export const liveRetrievalDeps: RetrievalDeps = {
-  serp: (q) => googleSerpOrganic(q, 'United States', 'com'),
+  serp: (q, locale) => googleSerpOrganic(q, locale?.geo ?? 'United States', locale?.domain ?? 'com'),
   pubmedSearch: liveResolvers.pubmedSearch,
   async pubmedAbstract(pmid) {
     try {
@@ -317,6 +318,12 @@ export async function runRetrievalResearch(opts: {
   measures?: MeasurementSystem
   /** Where the practice is, for the source check (another country's health system is not this reader's). */
   location?: string
+  /**
+   * Google as the practice's own readers see it (2026-11-30). Every search ran as a US user: a Queensland clinic's
+   * articles cited Mayo Clinic, the CDC and Harvard and never Healthdirect or Queensland Health, though both are on
+   * the approved list. The keyword-question step has searched locally since it was built; research now does too.
+   */
+  searchLocale?: { geo: string; domain: string }
   deps?: RetrievalDeps
 }): Promise<RetrievalResult> {
   const deps = opts.deps ?? liveRetrievalDeps
@@ -412,7 +419,7 @@ export async function runRetrievalResearch(opts: {
     for (const q of buildQueries(unit, opts.topic, opts.vertical)) {
       try {
         stats.queries++
-        const res = await deps.serp(q)
+        const res = await deps.serp(q, opts.searchLocale)
         candidates.push(...res)
       } catch (err) {
         logger.warn({ ...ctx, unit, err }, '[research-retrieval] serp failed')

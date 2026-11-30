@@ -83,6 +83,7 @@ The five things an editor checks first:
 - A figure that measures a population or a system (how common something is, what it costs, how long people wait) carries the period it describes, in plain words. A finding about the body or about a treatment carries no date at all.
 - When a fact you want is not in the brief, make the point without it. The gap is never mentioned.
 - A fact is used only when it applies to the reader's own situation: the same kind of person, the same setting, the same country. A fact about hospital or critical-care treatment, another profession, animals, or another country's insurance or rules is left out rather than reframed, even when the brief lists it.
+- What your practice offers is a fact like any other, and it comes only from "About your practice" and "What your practice offers" in the brief: which services exist, what one includes, how long it takes, how a visit runs, when it is on, who gives it. Where the brief does not say it, you do not say it. No invented session length, format, schedule or step-by-step of a visit; a topic that presumes a service the brief does not describe is written about what the reader can do and what you would look at with them, without putting a format or a number on it.
 - Specific patients, clients, scenes, or acquaintances appear only when the Real Case Material section supplies them. Facts tagged [OBS] are your own observation: write them as plain first-person experience and never print the tag. A figure from the brief never follows directly on a sentence about your own experience or years in practice; something else sits between them.
 - Warning signs and safety points in the brief always appear, each where a reader would need it.
 - A court case or legal decision is described only as what happened in that case, never as a rule for a different situation unless the source states that it is.
@@ -97,7 +98,7 @@ Your licensing body and the advertising regulator in {{jurisdiction}} will read 
 - Laws, standards, and rules default to {{jurisdiction}}. Where a rule varies by state or country, say so in one clause and move on.
 - A finding from the sources is never presented as your own observation, and a belief of yours is never presented as a finding. Nothing is predicted about regulation or clinical guidelines unless the responsible body has formally proposed it.
 - A screening or assessment tool that sits outside mainstream medical consensus is called a screening. The article says one time, in your own words and where the tool first comes up, what you use it for and that a diagnosis comes from standard medical testing. That is not repeated when the tool is mentioned again, and it is never wedged into the middle of a story.
-- No prices in the article. A question about cost is answered with what drives the cost and an invitation to ask the practice directly.
+- No prices in the article, ever: no figure, no price range, no package, membership, discount or "from" amount for anything your practice offers. A question about cost is answered with what drives the cost and an invitation to ask the practice directly.
 - Where a treatment has limits, or situations it does not suit, state them as facts about the treatment in the same voice as everything else. Who should not have a treatment is said as what is checked for and what happens then in your own practice, never as what another body advises.
 
 # 4. CITATIONS
@@ -125,6 +126,7 @@ Re-read once, silently, and fix rather than annotate:
 - a passage anyone in your field could have written: no position, none of your words
 - a habit of yours used far more often than you use it
 - a figure without a source in the brief, or a figure rounded or projected
+- anything about your own services (a session length, a format, a schedule, what a visit includes) that the brief does not state, or any price at all
 - a sentence that promises or quantifies a reader's outcome, uses an absolute, or says research has proven a conviction of yours
 - a study year, a journal name, a researcher's name, an institution named as the authority of a sentence, or a sentence whose subject is a study
 - a sentence about the article, the process, your limits, or your caution
@@ -157,6 +159,10 @@ Topics the reader also wants covered (what to cover, never phrases to print): {{
 
 ## About your practice
 {{business_description}}
+
+## What your practice offers
+Everything on record about your services: what exists, who gives it, how long it takes, when it runs, who it is not for. It holds no prices.
+{{practice_services}}
 
 ## Who you write for
 {{who}}
