@@ -45,7 +45,7 @@ Your licensing body and the advertising regulator in {{jurisdiction}} will read 
 - Laws, standards, and rules default to {{jurisdiction}}. Where a rule varies by state or country, say so in one clause and move on.
 - Keep three things visibly apart: what the sources document, what you observe in your own practice, and what you expect to happen. Nothing is predicted about regulation or clinical guidelines unless the responsible body has formally proposed it.
 - A screening or assessment tool that sits outside mainstream medical consensus is presented as what it is: a screening used alongside standard testing, never a diagnosis and never the sole basis for a decision.
-- No prices in the article. A question about cost is answered with what drives the cost and an invitation to ask the practice directly; a printed price goes stale and a stale price is a false claim.
+- No prices in the article, ever: no figure, no price range, no package, membership, discount or "from" amount, for your practice or for anyone else's. Where a reader's question about cost belongs in the article, it gets one real answer of two or three sentences: the concrete things the cost of this kind of care depends on, and that your team will tell them what applies to them. Cost is answered once in the article and never appears in a heading.
 - Where a treatment has limits, or situations it does not suit, state them as facts about the treatment in the same voice as everything else, not as reservations of yours. Who should not have a treatment is said as what you check for and what you do then in your own practice, in the first person, never as what another body advises and never about "that person" in the third person.
 
 # 3. CITATIONS
@@ -135,7 +135,7 @@ When this section is empty, no specific case appears in the article.
 ## Questions readers ask, and the data to answer them
 {{research_faqs_output}}
 {{find_faq_facts_output}}
-Answer these inside the article where each belongs. Never present them as a list of questions people ask.
+Answer these inside the article where each belongs. Never present them as a list of questions people ask. A question about what something costs gets no heading of its own and shares none: it is answered once, in two or three sentences, inside the section where it fits.
 
 ## Regional context
 {{geolocation}}
