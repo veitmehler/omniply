@@ -24,7 +24,14 @@
  * The clinic's CRM workflow is unchanged.
  */
 
-export const CALLBACK_HOLD_SECONDS = 120
+/**
+ * How long a number-only callback waits for a name. Measured on production over 90 days (2026-11-30): on website
+ * chat, where the hold applies, a question about the name is answered within 14 seconds at the median and within
+ * 2 minutes in 95% of cases (3 minutes: 97%). A longer hold delays every nameless callback to win very few names.
+ * Adjustable without a deploy: CALLBACK_HOLD_SECONDS in the environment.
+ */
+const fromEnv = Number(process.env.CALLBACK_HOLD_SECONDS)
+export const CALLBACK_HOLD_SECONDS = Number.isFinite(fromEnv) && fromEnv >= 10 && fromEnv <= 900 ? Math.round(fromEnv) : 120
 
 /** One request_callback the assistant attached in this conversation, for the same person. */
 export interface CallbackRow {
