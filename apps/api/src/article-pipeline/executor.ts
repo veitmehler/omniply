@@ -617,7 +617,7 @@ async function runRetrievalStep(jobId: string, stepNumber: number, ctx: Pipeline
   })
   let r: Awaited<ReturnType<typeof runRetrievalResearch>>
   try {
-    r = await runRetrievalResearch({ jobId, stepNumber, units, topic: ctx.topicText, industry: bs?.industry ?? '', vertical: await verticalForUser(ctx.userId).catch(() => null), measures: measurementSystemFor(bs?.geolocation) })
+    r = await runRetrievalResearch({ jobId, stepNumber, units, topic: ctx.topicText, industry: bs?.industry ?? '', vertical: await verticalForUser(ctx.userId).catch(() => null), measures: measurementSystemFor(bs?.geolocation), location: jurisdictionFor(bs?.geolocation) })
   } catch (err) {
     logger.warn({ jobId, stepNumber, err }, '[executor] retrieval research failed; the article is written without sourced facts for this step')
     return emptyRetrievalStep(jobId, stepNumber, t0)
@@ -736,9 +736,17 @@ async function ensurePhaseAInlineCitations(jobId: string, ctx: PipelineContext):
     const anchorable = factSources.filter((f) => liveUrls.has(norm(f.url)))
     const leftovers = live.filter((c) => !factUrls.has(norm(c.url)))
     let working = normalized
-    if (leftovers.length > 0) {
+    // Research that returns verified facts (retrieval) links a fact, on the sentence that states it, and nothing
+    // else. The model pass below is for research without verified facts. Run on top of verified facts it took the
+    // pages no fact survived from and wrote sentences of its own to carry their links: a dictionary line on
+    // drowning from a 2003 WHO document, a second definition of a disc two sentences after the first, a link to
+    // page 23 of a topic listing (bench 5, 2026-11-30). It also regenerates the article, which on the author-voice
+    // path is no longer the author's text.
+    if (leftovers.length > 0 && anchorable.length === 0) {
       const r = await insertInlineCitations(normalized, leftovers, jobId, ctx)
       working = r.linkedHtml
+    } else if (leftovers.length > 0) {
+      logger.info({ jobId, leftovers: leftovers.length, factSources: anchorable.length }, '[executor] step 12.5 — pages without a verified fact are not linked')
     }
     // Word matching proposes sentence-and-fact pairs, a small model confirms each one (2026-11-24). If the
     // model cannot be reached the strict word rule stands in: fewer links, never a wrong one.

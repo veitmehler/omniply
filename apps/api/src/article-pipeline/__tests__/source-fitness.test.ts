@@ -7,7 +7,7 @@ import { assessSource, cardPrompt, classifyPaper, factUse, parseCard, quoteCites
  */
 
 const meta = (over: Partial<SourceMeta> = {}): SourceMeta => ({ url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC1/', family: 'paper', title: 'Sciatica: a review', pubTypes: ['Journal Article', 'Review'], journal: null, year: 2022, pmid: '1', ...over })
-const cardOf = (over: Partial<SourceCard> = {}): SourceCard => ({ about: 'sciatica', docType: 'narrative review', population: 'adults with sciatica', conclusion: '', stance: 'neutral', factsAbout: 'sciatica', sameSubject: true, readerMatch: true, facts: [{ own: true, common: false }], ...over })
+const cardOf = (over: Partial<SourceCard> = {}): SourceCard => ({ about: 'sciatica', docType: 'narrative review', population: 'adults with sciatica', conclusion: '', stance: 'neutral', factsAbout: 'sciatica', sameSubject: true, readerMatch: true, facts: [{ own: true, common: false, central: true }], ...over })
 
 describe('sourceFamily', () => {
   it('tells papers, reference texts and authority pages apart', () => {
@@ -71,7 +71,7 @@ describe('parseCard', () => {
     expect(c.docType).toBe('engineering or technology paper')
     expect(c.sameSubject).toBe(false)
     expect(c.readerMatch).toBe(true)
-    expect(c.facts).toEqual([{ own: false, common: true }, { own: true, common: false }])
+    expect(c.facts).toEqual([{ own: false, common: true, central: true }, { own: true, common: false, central: true }])
   })
   it('treats an unknown stance as neutral and garbage as no card', () => {
     expect(parseCard('{"stance":"mixed","same_subject":true,"reader_match":true,"facts":[]}', 0)!.stance).toBe('neutral')
@@ -104,12 +104,12 @@ describe('factUse: what a fact from an accepted source may be used for', () => {
   const study = meta({ pubTypes: ['Journal Article'], title: 'Differences in risk factors for flare-ups in patients with lumbar radicular pain' })
   it('a single study is cited only for its own finding, as that finding', () => {
     expect(factUse(study, cardOf(), 0, 'prolonged sitting (OR: 3.0) was significantly associated').use).toBe('cite-as-finding')
-    expect(factUse(study, cardOf({ facts: [{ own: false, common: false }] }), 0, 'x').use).toBe('drop')
-    expect(factUse(study, cardOf({ facts: [{ own: true, common: true }] }), 0, 'x').use).toBe('drop')
+    expect(factUse(study, cardOf({ facts: [{ own: false, common: false, central: true }] }), 0, 'x').use).toBe('drop')
+    expect(factUse(study, cardOf({ facts: [{ own: true, common: true, central: true }] }), 0, 'x').use).toBe('drop')
     expect(factUse(study, cardOf(), 0, 'Sciatica resolves within 12 weeks [2, 4].').use).toBe('drop')
   })
   it('a review, a reference text and an authority page may state common knowledge and report the literature', () => {
-    const background = cardOf({ facts: [{ own: false, common: true }] })
+    const background = cardOf({ facts: [{ own: false, common: true, central: true }] })
     expect(factUse(meta(), background, 0, 'Massage is widely used [3].').use).toBe('cite')
     expect(factUse(meta({ family: 'reference', url: 'https://www.ncbi.nlm.nih.gov/books/NBK507908/', pubTypes: [] }), background, 0, 'x').use).toBe('cite')
     expect(factUse(meta({ family: 'page', url: 'https://www.mayoclinic.org/x', pubTypes: [] }), background, 0, 'x').use).toBe('cite')

@@ -315,6 +315,8 @@ export async function runRetrievalResearch(opts: {
   vertical?: string | null
   /** The measurement system the clinic's readers use. When given, a measurement in the other system gets the local figure in brackets. */
   measures?: MeasurementSystem
+  /** Where the practice is, for the source check (another country's health system is not this reader's). */
+  location?: string
   deps?: RetrievalDeps
 }): Promise<RetrievalResult> {
   const deps = opts.deps ?? liveRetrievalDeps
@@ -341,7 +343,7 @@ export async function runRetrievalResearch(opts: {
   /** Keep the facts a vetted source may be cited for. */
   const vet = async (unit: string, url: string, title: string, extracted: Array<{ fact: string; quote: string }>, text: string | null): Promise<Array<{ fact: string; quote: string }>> => {
     if (!vetting || extracted.length === 0) return extracted
-    const a = await assessSource({ url, title, practice: industry, topic: opts.topic, sections: [unit], facts: extracted, text }, fitness)
+    const a = await assessSource({ url, title, practice: industry, location: opts.location, topic: opts.topic, sections: [unit], facts: extracted, text }, fitness)
     cost += a.cost
     tokens.input += a.tokens.input
     tokens.output += a.tokens.output

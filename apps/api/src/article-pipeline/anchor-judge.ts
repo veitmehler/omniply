@@ -22,7 +22,8 @@ export function anchorJudgePrompt(pairs: Array<{ fact: string; sentence: string 
   return (
     `A citation link will be put on an article SENTENCE, pointing to the source of a FACT. For each numbered pair, decide whether the sentence states that fact.\n` +
     `"same" is true only when the sentence makes the same claim as the fact: about the same thing (the same condition, treatment, body part and group of people), in the same direction, and with the same figure where either gives one. The sentence may be shorter, plainer or reworded, and may add a remark of the author's.\n` +
-    `"same" is false when the sentence is about a different condition, treatment or group even if the wording is close; when it only shares a topic with the fact; or when it states something the fact does not say.\n\n` +
+    `"same" is false when the sentence is about a different condition, treatment or group even if the wording is close; when it only shares a topic with the fact; or when it states something the fact does not say.\n` +
+    `The sentence has to carry the fact's MAIN claim. It is false when the sentence states only a side part of the fact (what a term in it means, where something sits in the body) and leaves out what the fact is actually saying: a fact that deep breathing activates the body's relaxation response is not stated by a sentence that says what that response is and never mentions breathing.\n\n` +
     pairs.map((p, i) => `${i + 1}.\nFACT: ${p.fact}\nSENTENCE: ${p.sentence}`).join('\n\n') +
     `\n\nReturn ONLY a JSON array with one entry per pair, in order: [{"n": 1, "same": true|false}, ...]`
   )

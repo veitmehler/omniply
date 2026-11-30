@@ -188,8 +188,25 @@ export function sourceTier(url: string, vertical?: string | null): SourceTier {
   return 'rejected'
 }
 
+/**
+ * A page that lists other pages is not a source (bench 5, 2026-11-30: a claim about warming up linked to
+ * "health.harvard.edu/topics/safety-injury-prevention/all?page=23", and a fact was taken from
+ * "newsnetwork.mayoclinic.org/tag/dr-eric-olson/feed"). Tag, category, author and topic indexes, feeds,
+ * search results and numbered listing pages: whatever sentence was found there belongs to another page.
+ */
+const LISTING_PATH_RE = /\/(?:tag|tags|category|categories|author|authors|archive|archives|search|feed|rss)(?:\/|$)|\/topics?\/[^?#]*\/all\/?$|\/page\/\d+\/?$/i
+const LISTING_QUERY_RE = /[?&](?:page|paged|p|s|q|query|search)=/i
+export function isListingUrl(url: string): boolean {
+  try {
+    const u = new URL(url)
+    return LISTING_PATH_RE.test(u.pathname) || LISTING_QUERY_RE.test(u.search) || /\.(?:xml|rss|atom)$/i.test(u.pathname)
+  } catch {
+    return false
+  }
+}
+
 export function isCitable(url: string, vertical?: string | null): boolean {
-  return sourceTier(url, vertical) !== 'rejected'
+  return sourceTier(url, vertical) !== 'rejected' && !isListingUrl(url)
 }
 
 export interface PoolCandidate {

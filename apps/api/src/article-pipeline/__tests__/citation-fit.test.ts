@@ -1,0 +1,72 @@
+/**
+ * Citation fit (2026-11-30), after the Gemini read of voice bench 5: links on a listing page, on a page that
+ * only mentions the claim in passing, on another country's care system, and on the wrong sentence.
+ */
+import { describe, it, expect } from 'vitest'
+import { isCitable, isListingUrl } from '../citation-policy'
+import { cardPrompt, factUse, parseCard, sourceRejection, type SourceCard, type SourceMeta } from '../source-fitness'
+import { anchorJudgePrompt } from '../anchor-judge'
+
+describe('a page that lists other pages is not a source', () => {
+  it('rejects the two addresses bench 5 cited or took a fact from', () => {
+    expect(isListingUrl('https://www.health.harvard.edu/topics/safety-injury-prevention/all?page=23')).toBe(true)
+    expect(isListingUrl('https://newsnetwork.mayoclinic.org/tag/dr-eric-olson/feed')).toBe(true)
+    expect(isCitable('https://www.health.harvard.edu/topics/safety-injury-prevention/all?page=23')).toBe(false)
+  })
+  it('rejects category, author, search and numbered listing pages', () => {
+    for (const u of ['https://health.clevelandclinic.org/category/orthopaedics/', 'https://www.health.harvard.edu/author/jane-doe', 'https://www.nhs.uk/search/results?q=back+pain', 'https://newsnetwork.mayoclinic.org/page/4/', 'https://example.org/feed/'])
+      expect(isListingUrl(u)).toBe(true)
+  })
+  it('keeps articles, papers and documents', () => {
+    for (const u of [
+      'https://www.health.harvard.edu/staying-healthy/understanding-the-stress-response',
+      'https://www.mayoclinic.org/healthy-lifestyle/stress-management/in-depth/relaxation-technique/art-20045368',
+      'https://pmc.ncbi.nlm.nih.gov/articles/PMC7145054/',
+      'https://pubmed.ncbi.nlm.nih.gov/31248456/',
+      'https://medlineplus.gov/ency/patientinstructions/000414.htm',
+      'https://www.ncbi.nlm.nih.gov/books/NBK482512/',
+      'https://iris.who.int/server/api/core/bitstreams/b677ea7d/content',
+      'https://www.health.harvard.edu/a_to_z/herniated-disk-a-to-z',
+    ])
+      expect(isListingUrl(u)).toBe(false)
+  })
+})
+
+const page: SourceMeta = { url: 'https://www.health.harvard.edu/heart-health/cold-plunges', family: 'page', title: 'Cold plunges: Healthy or harmful for your heart?', pubTypes: [], journal: null, year: null, pmid: null }
+const review: SourceMeta = { url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9800008/', family: 'paper', title: 'Dose-response relationship of blood flow restriction training: a systematic review and meta-analysis', pubTypes: ['Meta-Analysis'], journal: 'J', year: 2022, pmid: '1' }
+const card = (rows: SourceCard['facts']): SourceCard => ({ about: '', docType: 'other', population: '', conclusion: '', stance: 'neutral', factsAbout: '', sameSubject: true, readerMatch: true, facts: rows })
+
+describe('a fact is cited to a source that is about it', () => {
+  it('drops a fact the source only mentions in passing, whatever kind of source it is', () => {
+    expect(factUse(page, card([{ own: true, common: true, central: false }]), 0, 'HRV is the variation in time between heartbeats.').use).toBe('drop')
+    expect(factUse(review, card([{ own: true, common: false, central: false }]), 0, 'BFR promotes greater increases in muscle size.').use).toBe('drop')
+  })
+  it('keeps a point the source makes inside its own subject', () => {
+    expect(factUse(page, card([{ own: true, common: true, central: true }]), 0, 'Cold water raises heart rate and blood pressure.').use).toBe('cite')
+    expect(factUse(review, card([{ own: true, common: false, central: true }]), 0, 'Higher cuff pressures did not add strength.').use).toBe('cite')
+  })
+  it('still cites common knowledge to an authority page', () => {
+    expect(factUse(page, card([{ own: true, common: true, central: true }]), 0, 'A cold plunge is a short immersion in cold water.').use).toBe('cite')
+  })
+  it('a card without the field drops nothing on that ground', () => {
+    const c = parseCard('{"about":"x","doc_type":"other","population":"adults","facts_about":"x","conclusion":"x","stance":"neutral","same_subject":true,"reader_match":true,"facts":[{"n":1,"own":true,"common":false}]}', 1)
+    expect(c?.facts[0].central).toBe(true)
+  })
+  it('the judge is told where the practice is and that another country\'s system is not this reader\'s', () => {
+    const p = cardPrompt({ practice: 'Chiropractor', location: 'Australia, Queensland', topic: 'Holiday stress', meta: review, text: null, facts: [{ fact: 'f', quote: 'q' }] })
+    expect(p).toContain('Practice: Chiropractor, in Australia, Queensland.')
+    expect(p).toContain("a country other than the practice's own")
+    expect(p).toContain('"central": <true|false>')
+  })
+  it('a source whose facts do not carry over to the reader is still rejected as a whole', () => {
+    expect(sourceRejection(review, { ...card([{ own: true, common: false, central: true }]), readerMatch: false, population: 'Danish chiropractors in private practice' })).toContain('different group')
+  })
+})
+
+describe('a link sits on the sentence that makes the fact\'s main claim', () => {
+  it('the judge is told a side part of the fact is not enough', () => {
+    const p = anchorJudgePrompt([{ fact: 'Deep breathing activates the parasympathetic nervous system.', sentence: 'The parasympathetic nervous system is the brake that lets you settle.' }])
+    expect(p).toContain("MAIN claim")
+    expect(p).toContain('states only a side part of the fact')
+  })
+})

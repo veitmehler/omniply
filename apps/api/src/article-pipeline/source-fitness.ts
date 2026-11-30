@@ -126,7 +126,8 @@ export interface SourceCard {
   sameSubject: boolean
   /** The people and setting it covers are the practice's everyday clients. */
   readerMatch: boolean
-  facts: Array<{ own: boolean; common: boolean }>
+  /** central: the fact is what the source is about, not something it mentions on the way to its real subject. */
+  facts: Array<{ own: boolean; common: boolean; central: boolean }>
 }
 
 /** Document kinds a model may name that are never sources, whatever PubMed's record says. */
@@ -141,6 +142,8 @@ const REJECT_DOC_TYPES: Record<string, string> = {
 export interface CardInput {
   /** The practice's profession as the account states it ("Chiropractor", "Wellness & Recovery"). */
   practice: string
+  /** Where the practice is ("Australia, Queensland"), so another country's health system is recognised as one. */
+  location?: string
   topic: string
   /** The article section(s) the source was found for, when known. */
   sections?: string[]
@@ -154,7 +157,7 @@ export function cardPrompt(i: CardInput): string {
   const m = i.meta
   return (
     `You vet a source before a practice cites it in an article for its own clients.\n` +
-    `Practice: ${i.practice || 'health practice'}.\n` +
+    `Practice: ${i.practice || 'health practice'}${i.location ? `, in ${i.location}` : ''}.\n` +
     `Article: "${i.topic}".\n` +
     (i.sections?.length ? `Article section(s) this source was found for: ${i.sections.map((s) => `"${s}"`).join('; ')}.\n` : '') +
     `\nSOURCE\nTitle: ${m.title}\n` +
@@ -173,13 +176,15 @@ export function cardPrompt(i: CardInput): string {
     ` "stance": "<supportive | neutral | critical>",\n` +
     ` "same_subject": <true|false>,\n` +
     ` "reader_match": <true|false>,\n` +
-    ` "facts": [{"n": 1, "own": <true|false>, "common": <true|false>}, ...one entry per fact]}\n\n` +
+    ` "facts": [{"n": 1, "own": <true|false>, "common": <true|false>, "central": <true|false>}, ...one entry per fact]}\n\n` +
     `How to decide:\n` +
     `- stance is toward the practice's own profession and the care it offers, and it describes the source as a whole. "critical" means the source argues against this care, or was written to catalogue its harms, injuries or failures. One experiment showing that the care does not do one particular thing, or works by a different mechanism than people assume, is "neutral". A balanced page that lists both benefits and risks is "neutral".\n` +
     `- same_subject compares the facts with the SOURCE, never with the article. It is true when the source is about the same condition, treatment or body system as "facts_about", whether the source is broader or narrower: a review of low back pain is the same subject as a fact about sitting and back pain; a review of one warning sign is the same subject as facts about that warning sign. It is false only when the source was written about something else, such as a device, an app, a product, another disease or another profession's workplace, and the facts are incidental to it.\n` +
     `- reader_match is false only when the source's findings do not carry over to an ordinary adult reading this article: they come from children, from patients after surgery or in hospital care, from people with a specific disease the article is not about, or from a treatment of a different class, dose or pressure than a practice like this offers. Healthy adults, working adults and recreational or competitive athletes match. General patient guidance, warning signs and when-to-seek-care advice match by definition.\n` +
     `- own is true when the fact is the source's own finding, measurement, recommendation or statement of record. False when the sentence reports what other work found or what "is believed" (reference markers, "previous studies", "it is well accepted").\n` +
-    `- common is true when the fact is general knowledge a clinician states without a study: a definition, a typical symptom, ordinary advice.`
+    `- common is true when the fact is general knowledge a clinician states without a study: a definition, a typical symptom, ordinary advice.\n` +
+    `- central asks whether the fact lies inside the source's own subject. A reader who follows a link from this fact to this source should land on a page that covers it. It is true for any point the source makes while covering its own subject, even one of many and even when the abstract does not mention it: a mechanism explained in a review of that treatment, a safety finding in a review of that treatment, a figure a patient page gives about the body part or activity the page is about. It is false only when the fact is about a NEIGHBOURING thing the source touches in a sentence or two on the way to its real subject, or is a detail of how a study was run: a page about cold-water plunges that says in one line what heart rate variability is (false for that line); a review of a method used together with a second method, which opens by saying the first method works with ordinary exercise (false: that is another combination, and not what this review examined); a study of jump height that describes when its cuffs were taken off (false: a detail of its procedure).\n` +
+    `- reader_match is also false when the facts describe how care is organised, paid for, packaged or regulated in a country other than the practice's own.`
   )
 }
 
@@ -196,7 +201,8 @@ export function parseCard(raw: string, factCount: number): SourceCard | null {
     const facts = Array.from({ length: factCount }, (_, i) => {
       const row = rows.find((r) => Number(r.n) === i + 1) ?? rows[i]
       // A fact the model did not rate is treated as the source's own, specific statement: the source-level checks still apply.
-      return row ? { own: asBool(row.own), common: asBool(row.common) } : { own: true, common: false }
+      // "central" defaults to true: a card written before the field existed, or a row without it, drops nothing on that ground.
+      return row ? { own: asBool(row.own), common: asBool(row.common), central: row.central === undefined ? true : asBool(row.central) } : { own: true, common: false, central: true }
     })
     return {
       about: String(j.about ?? '').slice(0, 160),
@@ -240,8 +246,11 @@ export type FactUse = 'cite' | 'cite-as-finding' | 'drop'
  */
 export function factUse(meta: SourceMeta, card: SourceCard | null, index: number, quote: string): { use: FactUse; reason: string | null } {
   const isStudy = meta.family === 'paper' && classifyPaper(meta.pubTypes, meta.title).cls === 'study'
-  if (!isStudy) return { use: 'cite', reason: null }
   const row = card?.facts[index]
+  // Whatever the source is, a fact it only mentions in passing is not cited to it (bench 5: a definition of heart
+  // rate variability linked to a page on cold plunges; a review's opening sentence cited as the review's finding).
+  if (row && !row.central) return { use: 'drop', reason: 'mentioned in passing, not what the source is about' }
+  if (!isStudy) return { use: 'cite', reason: null }
   if (quoteCitesOthers(quote) || (row && !row.own)) return { use: 'drop', reason: 'the study is reporting what others found' }
   if (row?.common) return { use: 'drop', reason: 'common knowledge, not this study’s finding' }
   return { use: 'cite-as-finding', reason: null }
@@ -358,7 +367,7 @@ export interface Assessment {
 }
 
 export async function assessSource(
-  input: { url: string; title: string; practice: string; topic: string; sections?: string[]; facts: Array<{ fact: string; quote: string }>; text?: string | null },
+  input: { url: string; title: string; practice: string; location?: string; topic: string; sections?: string[]; facts: Array<{ fact: string; quote: string }>; text?: string | null },
   deps: FitnessDeps = liveFitnessDeps,
 ): Promise<Assessment> {
   const family = sourceFamily(input.url)
@@ -383,7 +392,7 @@ export async function assessSource(
   let cost = 0
   const tokens = { input: 0, output: 0 }
   try {
-    const r = await deps.judge(cardPrompt({ practice: input.practice, topic: input.topic, sections: input.sections, meta, text, facts: input.facts }))
+    const r = await deps.judge(cardPrompt({ practice: input.practice, location: input.location, topic: input.topic, sections: input.sections, meta, text, facts: input.facts }))
     cost = r.cost
     tokens.input = r.tokens.input
     tokens.output = r.tokens.output
