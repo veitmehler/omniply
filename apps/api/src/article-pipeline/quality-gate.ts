@@ -153,6 +153,29 @@ export const EVAL_RETRY_MAX_TOKENS = 65536
  */
 export const EVAL_FORMAT_NOTE =
   'The article is given below in Markdown, converted from the published page: headings, lists, tables, emphasis and links are the article\'s own. A line of the form ![text](diagram-1.svg) is a finished diagram that is in place on the page; the text is what the diagram shows. Diagrams are not placeholders and are not to be reported as missing.'
+/**
+ * What the evaluator is told about an article written on the author-voice path (Veit, 2026-11-30).
+ *
+ * The evaluator judges every article as a generic health page. Once the author's convictions were no
+ * longer wrapped in labels of opinion, it held a complete article for review for the author's own
+ * philosophy: "remove the vitalistic chiropractic jargon (the 3 T's and 'Educated mind') so the piece
+ * aligns strictly with evidence-based sports science" (bench 6). That is not the gate's call: the article
+ * is an opinion piece under the practitioner's name, and what they believe is what a reader comes for.
+ * How a belief may be stated is checked earlier, by the belief compliance check; the same four limits
+ * are named here so the evaluator still reports a real breach.
+ */
+export function opinionPieceNote(industry?: string | null): string {
+  const who = industry?.trim() ? `a practitioner (industry: ${industry.trim()})` : 'a practitioner'
+  return (
+    `This article is a first-person opinion piece published under the name of ${who}, on their own practice's website. ` +
+    'Their professional philosophy, and the terms of the tradition they work in, are part of what a reader comes to this author for. They are not a defect in themselves: ' +
+    'do not mark the article down, and do not ask for them to be removed or toned down, because they sit outside mainstream medical consensus or because another profession would put it differently. ' +
+    'Judge only how they are stated. It IS a substantive problem when the article presents such a belief as proven by research, promises the reader a health outcome, ' +
+    'tells the reader to stop, delay or avoid medical care or medication, or runs down another profession. ' +
+    'Everything else is judged as for any article: the accuracy of the factual claims and their sources, the safety advice, depth, helpfulness, structure and readability.'
+  )
+}
+
 /** Fewer words than this is no evaluation, whatever the model says about why it stopped. */
 const EVAL_MIN_WORDS = 40
 
@@ -173,6 +196,7 @@ export function evaluationCutOff(text: string, finishReason?: string): string | 
  */
 export async function evaluateArticleQuality(
   articleHtml: string,
+  opts: { opinionPiece?: string } = {},
 ): Promise<{ text: string; cost: number; tokens: number }> {
   const text = prepareEvalText(articleHtml)
   // The evaluator must know today's date: without it, models with older
@@ -187,7 +211,7 @@ export async function evaluateArticleQuality(
     const res = await getLLMAdapter('gemini').call({
       model: GEMINI_MODEL,
       systemPrompt: EVAL_SYSTEM,
-      userPrompt: `Today's date: ${today}. Statistics dated in recent years up to today are NOT future-dated.\n\n${EVAL_FORMAT_NOTE}\n\nEvaluate this article:\n\n${text}`,
+      userPrompt: `Today's date: ${today}. Statistics dated in recent years up to today are NOT future-dated.\n\n${EVAL_FORMAT_NOTE}${opts.opinionPiece ? `\n\n${opts.opinionPiece}` : ''}\n\nEvaluate this article:\n\n${text}`,
       temperature: 0.2,
       maxTokens,
     })
@@ -426,9 +450,17 @@ export async function runQualityCheck(jobId: string): Promise<QualityVerdict> {
   if (!body) throw new Error(`No article body found for job ${jobId}`)
   const cut = truncationIssue(body)
   if (cut) return truncationVerdict(cut)
-  const evaluation = await evaluateArticleQuality(body)
+  const evaluation = await evaluateArticleQuality(body, { opinionPiece: await opinionPieceFor(jobId) })
   const verdict = await judgeQualityVerdict(evaluation.text)
   return verdict
+}
+
+/** The note for the evaluator when the job was written on the author-voice path; undefined for every other article. */
+export async function opinionPieceFor(jobId: string, userId?: string): Promise<string | undefined> {
+  const uid = userId ?? (await prisma.articleJob.findUnique({ where: { id: jobId }, select: { userId: true } }))?.userId
+  if (!uid) return undefined
+  const author = await voiceForJob(jobId, uid).catch(() => null)
+  return author ? opinionPieceNote(author.profile.author.industry) : undefined
 }
 
 /**

@@ -242,3 +242,18 @@ describe('htmlToText: the evaluator reads the article with its structure', () =>
     expect(out).toBe("Don't rush & don’t twist.")
   })
 })
+
+describe('opinionPieceNote: what the evaluator is told about an author-voice article', () => {
+  it('says the philosophy is not a defect and names the four things that still are', async () => {
+    const { opinionPieceNote } = await import('../quality-gate')
+    const note = opinionPieceNote('Chiropractor')
+    expect(note).toContain('first-person opinion piece')
+    expect(note).toContain('industry: Chiropractor')
+    expect(note).toContain('not a defect in themselves')
+    for (const limit of ['proven by research', 'promises the reader a health outcome', 'stop, delay or avoid medical care', 'runs down another profession']) expect(note).toContain(limit)
+  })
+  it('still asks for facts, sources and safety advice to be judged as for any article', async () => {
+    const { opinionPieceNote } = await import('../quality-gate')
+    expect(opinionPieceNote(null)).toContain('the accuracy of the factual claims and their sources, the safety advice')
+  })
+})

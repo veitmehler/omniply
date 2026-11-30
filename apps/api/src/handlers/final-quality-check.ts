@@ -13,7 +13,7 @@ import type { Prisma } from '@prisma/client'
 import { prisma } from '@omniply/shared'
 import { logger } from '../lib/logger'
 import { Sentry } from '../lib/sentry'
-import { evaluateArticleQuality, judgeQualityVerdict, truncationIssue, truncationVerdict } from '../article-pipeline/quality-gate'
+import { evaluateArticleQuality, judgeQualityVerdict, opinionPieceFor, truncationIssue, truncationVerdict } from '../article-pipeline/quality-gate'
 import { recordLLMUsage } from '../lib/llm-usage'
 import { triggerArticleRewrite } from '../article-pipeline/rewrite-trigger'
 
@@ -55,7 +55,8 @@ export async function finalQualityCheckHandler(jobs: PgBoss.Job<FinalQualityChec
       // Deterministic completeness check first: a body that ends mid-sentence
       // never reaches the LLM judge (which has passed such endings as minor).
       const cut = truncationIssue(bodyHtml)
-      const evalRes = cut ? { text: '', cost: 0 } : await evaluateArticleQuality(bodyHtml)
+      // An article written on the author-voice path is evaluated as the opinion piece it is.
+      const evalRes = cut ? { text: '', cost: 0 } : await evaluateArticleQuality(bodyHtml, { opinionPiece: await opinionPieceFor(jobId, articleJob.userId) })
       // Bridge to the admin cost ledger (audit 2026-10-09): this spend
       // previously only incremented ArticleJob.totalCost.
       if (!cut) {
