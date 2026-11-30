@@ -16,7 +16,13 @@
  *                     pitches, promo codes, collab asks, friend chatter and
  *                     spam → silent. Fails OPEN (a classifier outage must not
  *                     silence real prospects).
- *   all        — every text message gets a turn (the pre-2026-11-12 behaviour).
+ *   all        — every text message gets a turn, EXCEPT in an owner-active
+ *                thread (2026-11-30: Dasha started WhatsApp conversations
+ *                herself and the agent answered the replies; the owner rule
+ *                had only ever run in 'inquiries' mode).
+ *
+ * The owner rule holds in every mode but 'off': a thread the owner is writing
+ * in by hand belongs to the owner.
  *
  * Defaults when the account has no setting: WhatsApp 'all' (that inbox is
  * business traffic by nature), Instagram and Facebook 'inquiries'.
@@ -113,6 +119,28 @@ export interface ThreadMessage {
   direction: string | null
   body: string | null
   dateAdded: string | Date | null
+  /** CRM message type (TYPE_WHATSAPP, TYPE_ACTIVITY_APPOINTMENT, …). */
+  messageType?: string | null
+  /** 'workflow' | 'campaign' | 'bulk_actions' for automations; 'app' for hand-written and for our own replies. */
+  source?: string | null
+  status?: string | null
+}
+
+/** Sources the CRM uses for messages no person typed. */
+const AUTOMATED_SOURCES = new Set(['workflow', 'campaign', 'bulk_actions', 'bulk_action'])
+
+/**
+ * Outgoing entries that are not a person writing (Veit, 2026-11-30: only hand-written counts):
+ *  - an automation's message (appointment reminders, review requests, broadcasts);
+ *  - an activity record the CRM files in the thread ("HBOT Appointment at …", "DnD disabled by user"),
+ *    which before this check silenced the agent for a week after every booking;
+ *  - a message that failed to send: the person never saw it.
+ */
+export function isAutomatedOutbound(m: ThreadMessage): boolean {
+  if (AUTOMATED_SOURCES.has((m.source ?? '').toLowerCase())) return true
+  if (/^TYPE_ACTIVITY/i.test(m.messageType ?? '')) return true
+  if ((m.status ?? '').toLowerCase() === 'failed') return true
+  return false
 }
 
 function normalizeText(s: string): string {
@@ -120,8 +148,8 @@ function normalizeText(s: string): string {
 }
 
 /**
- * True when an outbound message in the thread within the window was NOT
- * written by the agent. The agent's replies are known verbatim (stored
+ * True when an outbound message in the thread within the window was written
+ * by a person: not by the agent, and not by an automation (isAutomatedOutbound). The agent's replies are known verbatim (stored
  * assistant turns; the sent text may carry an appended link, so a prefix
  * match counts). Empty outbound bodies (shared reels, stickers, voice notes)
  * are human too — the agent never sends an empty message.
@@ -141,6 +169,7 @@ export function ownerActiveInThread(opts: {
     const at = m.dateAdded ? new Date(m.dateAdded) : null
     if (!at || Number.isNaN(at.getTime())) continue
     if (now.getTime() - at.getTime() > windowMs) continue
+    if (isAutomatedOutbound(m)) continue
     const body = normalizeText(m.body ?? '')
     const isOurs = body.length > 0 && ours.some((r) => body === r || body.startsWith(r))
     if (isOurs) continue
@@ -181,13 +210,15 @@ export async function gateDmTurn(opts: {
   now?: Date
 }): Promise<DmGateVerdict> {
   if (opts.mode === 'off') return { reply: false, reason: 'channel-off' }
-  if (opts.mode === 'all') return { reply: true }
 
-  if (isReactionOnly(opts.message)) return { reply: false, reason: 'reaction-only' }
+  if (opts.mode === 'inquiries' && isReactionOnly(opts.message)) return { reply: false, reason: 'reaction-only' }
 
-  const { thread, agentReplies } = await opts.loadThread()
+  // The owner rule, in every mode: a thread the owner is writing in by hand is the owner's. A thread that cannot
+  // be read (CRM outage) counts as not owner-active: the prospect is served, as before.
+  const { thread, agentReplies } = await opts.loadThread().catch(() => ({ thread: [] as ThreadMessage[], agentReplies: [] as string[] }))
   const owner = ownerActiveInThread({ thread, agentReplies, now: opts.now })
   if (owner.active) return { reply: false, reason: 'owner-active', detail: owner.lastOwnerMessageAt?.toISOString() ?? null }
+  if (opts.mode === 'all') return { reply: true }
 
   const verdict = await opts.classify(opts.message)
   // Fail open: no verdict (outage, unparseable) → the prospect is served.

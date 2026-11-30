@@ -27,6 +27,7 @@ import { getGhlCredentials } from '../lib/ghl/settings'
 import {
   addGhlContactTags,
   removeGhlContactTags,
+  getGhlContactBasics,
   findGhlContactIdByPhone,
   createGhlContactNote,
   getBookingTimeFieldId,
@@ -45,6 +46,7 @@ import { NON_PATIENT_DOC_SLUGS, type AgentContext } from './context'
 import type { AgentAction } from './tools'
 import { knownDetailsFor, primaryEmailOf, splitFullName } from './known'
 import { normalizePhoneE164 } from './phone'
+import { CALLBACK_HOLD_SECONDS, callbackRowOf, decideCallback, type CallbackDecision } from './callback-hold'
 
 /** The conversation's converged contact id, if one exists yet. */
 async function contactIdFor(conversationId: string): Promise<string | null> {
@@ -281,6 +283,8 @@ export async function executeCallback(
   ctx: AgentContext,
   conversationId: string,
   action: Extract<AgentAction, { type: 'request_callback' }>,
+  /** force 'notify': the finalizer filing a callback the chat agreed and the assistant never attached (no stored action row, no hold: the chat is over). */
+  opts: { force?: 'notify' } = {},
 ): Promise<void> {
   const creds = await getGhlCredentials(ctx.ownerUserId)
   if (!creds) throw new Error('No GHL credentials for account owner')
@@ -296,20 +300,20 @@ export async function executeCallback(
   // already persisted, so >1 same-person occurrences means a true repeat.
   const priorCallbackRows = await prisma.agentMessage.findMany({
     where: { conversationId, role: 'assistant', action: { path: ['type'], equals: 'request_callback' } },
-    select: { action: true },
+    orderBy: { createdAt: 'asc' },
+    select: { id: true, action: true },
   })
   const digitsOf = (v: unknown): string => (typeof v === 'string' ? v.replace(/\D/g, '') : '')
   const nameOf = (v: unknown): string => (typeof v === 'string' ? v.trim().toLowerCase() : '')
   const curPhone = digitsOf(action.phone)
   const curName = nameOf(action.name)
-  const samePersonCount = priorCallbackRows.filter((r) => {
-    const a = r.action as Record<string, unknown> | null
+  const samePerson = (raw: unknown): boolean => {
+    const a = raw as Record<string, unknown> | null
     if (!a) return false
     const p = digitsOf(a.phone)
     const n = nameOf(a.name)
-    return (p && curPhone && p.slice(-9) === curPhone.slice(-9)) || (n && curName && n === curName)
-  }).length
-  const isUpdatedCallback = samePersonCount > 1
+    return Boolean((p && curPhone && p.slice(-9) === curPhone.slice(-9)) || (n && curName && n === curName))
+  }
   // The summary also lands in the "Chat Summary" custom field (find-or-create)
   // so the snapshot's notification workflow can merge {{contact.chat_summary}}
   // straight into the front-desk SMS/email text.
@@ -317,6 +321,24 @@ export async function executeCallback(
   const existingId = await contactIdFor(conversationId)
   const primaryName = nameOf(known.name)
   const primaryPhone = digitsOf(known.phone)
+  // When the front desk is told (agent/callback-hold.ts): at once when a name is known, after a short hold when
+  // there is only a number, quietly when they were told already and only a name was added. The turn's own action
+  // is the last stored row; a filing forced by the finalizer has no row of its own.
+  const currentRow = opts.force ? null : (priorCallbackRows[priorCallbackRows.length - 1] ?? null)
+  const priorRows = (opts.force ? priorCallbackRows : priorCallbackRows.slice(0, -1)).filter((r) => samePerson(r.action))
+  // The CRM may already know who this is (a WhatsApp contact carries the profile name): then nobody has to be asked.
+  const crm = existingId && !curName && !primaryName ? await getGhlContactBasics(creds.apiKey, existingId) : { name: null, phone: null }
+  const hasName = Boolean(curName || primaryName || crm.name)
+  const decision: CallbackDecision =
+    opts.force === 'notify'
+      ? { kind: 'notify', updated: false }
+      : decideCallback({
+          current: { phone: action.phone, preferredTime: action.preferredTime },
+          priors: priorRows.map((r) => callbackRowOf(r.action as Record<string, unknown> | null)),
+          hasName,
+        })
+  const notifyNow = decision.kind === 'notify'
+  const isUpdatedCallback = decision.kind === 'notify' && decision.updated
   // Shared family number (user design 2026-10-08): "one person per phone
   // number" — a family member giving the VISITOR's own number stays on the
   // visitor's contact (the visitor remains the main contact until the front
@@ -359,7 +381,8 @@ export async function executeCallback(
     ...(timeFieldId && action.preferredTime ? [{ id: timeFieldId, value: action.preferredTime }] : []),
   ]
   const customFieldsOrUndef = customFields.length > 0 ? customFields : undefined
-  const tags = ['callback-requested', 'chat-agent-lead']
+  // 'callback-requested' is the notification: it starts the clinic's CRM workflow. Without it the contact is only marked as a chat lead.
+  const tags = notifyNow ? ['callback-requested', 'chat-agent-lead'] : ['chat-agent-lead']
 
   // Normalize to E.164 with the CLINIC's country — GHL otherwise guesses
   // from the location default and can misfile foreign formats (+1074… bug).
@@ -439,7 +462,9 @@ export async function executeCallback(
       await addGhlContactTags(creds.apiKey, contactId, tags)
     }
   }
-  if (contactId) {
+  if (contactId && decision.kind === 'quiet') {
+    if (action.name) await createGhlContactNote(creds.apiKey, contactId, `📞 Callback request: name added in the chat (${action.name}).`).catch(() => {})
+  } else if (contactId) {
     // Rescue call: the front desk should know a LIVE transfer went unanswered
     // before this callback was taken (deterministic, not model-authored).
     const rescueRow = await prisma.agentConversation.findUnique({
@@ -459,7 +484,67 @@ export async function executeCallback(
       logger.warn({ err, conversationId }, '[agent] contact note failed (contact + tag landed)'),
     )
   }
-  logger.info({ accountId: ctx.accountId, conversationId, converged: Boolean(existingId) }, '[agent] callback → GHL contact + tag')
+  // Remember what happened to this request, on its own stored action, so the next one in this chat and the hold job know.
+  const stamp = async (ids: string[], patch: Record<string, unknown>): Promise<void> => {
+    for (const id of ids) {
+      const row = priorCallbackRows.find((r) => r.id === id)
+      if (!row) continue
+      await prisma.agentMessage
+        .update({ where: { id }, data: { action: { ...((row.action as Record<string, unknown> | null) ?? {}), ...patch } as never } })
+        .catch((err) => logger.warn({ err, conversationId }, '[agent] callback state not stored'))
+    }
+  }
+  if (currentRow && decision.kind === 'hold') {
+    await stamp([currentRow.id], { held: true, notified: false })
+    try {
+      const { getBoss, QUEUES } = await import('../queues/index')
+      const boss = await getBoss()
+      await boss.send(QUEUES.AGENT_CALLBACK_HOLD, { conversationId }, { startAfter: CALLBACK_HOLD_SECONDS, expireInSeconds: 300, retryLimit: 3, retryDelay: 30 })
+    } catch (err) {
+      // A callback is never lost to a queue problem: without the hold, the front desk is told now.
+      logger.warn({ err, conversationId }, '[agent] callback hold could not be queued — notifying now')
+      await fireHeldCallbacks(conversationId).catch(() => {})
+    }
+  } else if (currentRow && decision.kind === 'notify') {
+    const waiting = priorRows.filter((r) => !callbackRowOf(r.action as Record<string, unknown> | null).notified).map((r) => r.id)
+    await stamp([currentRow.id, ...waiting], { held: false, notified: true })
+  } else if (currentRow) {
+    await stamp([currentRow.id], { held: false, notified: true })
+  }
+  logger.info({ accountId: ctx.accountId, conversationId, converged: Boolean(existingId), decision: decision.kind, named: hasName }, '[agent] callback → GHL contact' + (notifyNow ? ' + tag' : decision.kind === 'hold' ? ' (number saved, waiting for a name)' : ' (updated quietly)'))
+}
+
+/**
+ * The end of a hold: a callback that was filed on a number alone, and for which no name arrived, reaches the front
+ * desk now. Also called by the finalizer, so a lost queue job cannot lose a callback. Returns true when it notified.
+ */
+export async function fireHeldCallbacks(conversationId: string): Promise<boolean> {
+  const rows = await prisma.agentMessage.findMany({
+    where: { conversationId, role: 'assistant', action: { path: ['type'], equals: 'request_callback' } },
+    select: { id: true, action: true },
+  })
+  const waiting = rows.filter((r) => !callbackRowOf(r.action as Record<string, unknown> | null).notified)
+  if (waiting.length === 0) return false
+  const convo = await prisma.agentConversation.findUnique({
+    where: { id: conversationId },
+    select: { ghlContactId: true, account: { select: { ownerUserId: true } } },
+  })
+  if (!convo?.ghlContactId || !convo.account.ownerUserId) {
+    logger.warn({ conversationId }, '[agent] held callback has no CRM contact to notify on')
+    return false
+  }
+  const creds = await getGhlCredentials(convo.account.ownerUserId)
+  if (!creds) return false
+  // Remove first: a tag left over from an earlier request would not start the workflow again.
+  await removeGhlContactTags(creds.apiKey, convo.ghlContactId, ['callback-requested']).catch(() => {})
+  await addGhlContactTags(creds.apiKey, convo.ghlContactId, ['callback-requested', 'chat-agent-lead'])
+  for (const r of waiting) {
+    await prisma.agentMessage
+      .update({ where: { id: r.id }, data: { action: { ...((r.action as Record<string, unknown> | null) ?? {}), held: false, notified: true } as never } })
+      .catch(() => {})
+  }
+  logger.info({ conversationId, requests: waiting.length }, '[agent] held callback → tag (no name arrived)')
+  return true
 }
 
 /**
