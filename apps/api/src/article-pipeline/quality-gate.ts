@@ -80,7 +80,35 @@ export function prepareEvalText(articleHtml: string): string {
   )
 }
 
-/** Gemini 3.1 Pro evaluation — returns the reviewer's prose verdict. */
+/**
+ * Room for the evaluator's answer. Gemini 3.1 Pro thinks before it writes and
+ * the thinking counts against the same limit. With the old limit of 1,200
+ * tokens the evaluation came back cut off mid-sentence in about half of all
+ * gate runs (bench 5, 2026-11-29: a complete article was held for review
+ * twice on 29 words of evaluation, because those words happened to hold a
+ * criticism). An evaluation is 150 to 250 words; the rest of the room is for
+ * thinking. Only tokens used are billed.
+ */
+export const EVAL_MAX_TOKENS = 32768
+export const EVAL_RETRY_MAX_TOKENS = 65536
+/** Fewer words than this is no evaluation, whatever the model says about why it stopped. */
+const EVAL_MIN_WORDS = 40
+
+/** Why an evaluation cannot be judged, or null when it is whole. Pure. */
+export function evaluationCutOff(text: string, finishReason?: string): string | null {
+  if (finishReason === 'length') return 'the evaluator ran out of room'
+  const words = text.trim().split(/\s+/).filter(Boolean).length
+  if (words < EVAL_MIN_WORDS) return `the evaluation holds ${words} words`
+  return null
+}
+
+/**
+ * Gemini 3.1 Pro evaluation — returns the reviewer's prose verdict. A cut-off
+ * evaluation is never handed to the judge: it is asked for once more with
+ * twice the room, and when that is cut off too the call throws, which the
+ * callers treat as an evaluation failure (held for review as an error, not as
+ * a verdict on the article).
+ */
 export async function evaluateArticleQuality(
   articleHtml: string,
 ): Promise<{ text: string; cost: number; tokens: number }> {
@@ -90,14 +118,24 @@ export async function evaluateArticleQuality(
   // read in 2026) as unverifiable "future-dated" claims — observed on the
   // Azavea pilot v3, which needs_review'd twice on exactly this.
   const today = new Date().toISOString().slice(0, 10)
-  const res = await getLLMAdapter('gemini').call({
-    model: GEMINI_MODEL,
-    systemPrompt: EVAL_SYSTEM,
-    userPrompt: `Today's date: ${today}. Statistics dated in recent years up to today are NOT future-dated.\n\nEvaluate this article:\n\n${text}`,
-    temperature: 0.2,
-    maxTokens: 1200,
-  })
-  return { text: res.content, cost: res.cost, tokens: res.tokens.total }
+  let cost = 0
+  let tokens = 0
+  let why: string | null = null
+  for (const maxTokens of [EVAL_MAX_TOKENS, EVAL_RETRY_MAX_TOKENS]) {
+    const res = await getLLMAdapter('gemini').call({
+      model: GEMINI_MODEL,
+      systemPrompt: EVAL_SYSTEM,
+      userPrompt: `Today's date: ${today}. Statistics dated in recent years up to today are NOT future-dated.\n\nEvaluate this article:\n\n${text}`,
+      temperature: 0.2,
+      maxTokens,
+    })
+    cost += res.cost
+    tokens += res.tokens.total
+    why = evaluationCutOff(res.content, res.finishReason)
+    if (!why) return { text: res.content, cost, tokens }
+    logger.warn({ why, finishReason: res.finishReason, maxTokens, outputTokens: res.tokens.output }, '[quality-gate] evaluation cut off — not judged')
+  }
+  throw new Error(`Quality evaluation came back cut off twice (${why}); the article was not judged.`)
 }
 
 /**

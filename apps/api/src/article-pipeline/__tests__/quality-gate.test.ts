@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseVerdict, rewriteUsable, validateSchemaJsonLd } from '../quality-gate'
+import { EVAL_MAX_TOKENS, evaluationCutOff, parseVerdict, rewriteUsable, validateSchemaJsonLd } from '../quality-gate'
 
 describe('parseVerdict', () => {
   it('parses a clean pass verdict', () => {
@@ -180,5 +180,30 @@ describe('rewriteUsable', () => {
   it('refuses a rewrite that ends mid-sentence or lost most of the article', () => {
     expect(rewriteUsable(article, '<p>Opening.</p><h2>One</h2><p>Chiropractic care for a sore lower back uses manual therapy on</p>', 'stop').ok).toBe(false)
     expect(rewriteUsable(article, `<p>Opening.</p><h2>One</h2>${para(40)}<h2>Two</h2>${para(10)}`, 'stop').ok).toBe(false)
+  })
+})
+
+describe('evaluationCutOff', () => {
+  const whole = Array.from({ length: 160 }, (_, i) => `word${i}`).join(' ') + '.'
+
+  it('accepts a whole evaluation', () => {
+    expect(evaluationCutOff(whole, 'stop')).toBeNull()
+  })
+
+  it('refuses an evaluation the model could not finish, however long it is', () => {
+    expect(evaluationCutOff(whole, 'length')).toMatch(/ran out of room/)
+  })
+
+  it('refuses the 29 words that held a complete article back (bench 5)', () => {
+    const cut = 'This is a helpful, practical article that requires significant structural formatting and minor editorial polish to fully meet high-quality E-E-A-T standards. **Strengths:** The piece offers excellent, actionable advice on'
+    expect(evaluationCutOff(cut, 'stop')).toMatch(/words/)
+  })
+
+  it('refuses an empty evaluation', () => {
+    expect(evaluationCutOff('', 'stop')).toMatch(/0 words/)
+  })
+
+  it('gives the evaluator room for its thinking as well as its answer', () => {
+    expect(EVAL_MAX_TOKENS).toBeGreaterThanOrEqual(32768)
   })
 })
