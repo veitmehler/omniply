@@ -339,6 +339,23 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
     : 'Not computed — rely on WEEKLY HOURS if present, otherwise the front desk confirms hours.'
 
   const known = await knownDetailsFor(conversation.id)
+  // A social-DM visitor is already a CRM contact: the profile name and, on WhatsApp, the number they write from are
+  // on file. The assistant did not see them, asked a visitor for a "full name" that was on her contact, and the
+  // callback she had agreed was never filed (2026-11-23). What the CRM knows is now part of what is known.
+  if (channel === 'ghl-dm' && input.ghlContactId && (!known.name || !known.phone)) {
+    try {
+      const { getGhlCredentials } = await import('../lib/ghl/settings')
+      const { getGhlContactBasics } = await import('../lib/ghl/client')
+      const creds = await getGhlCredentials(ctx.ownerUserId)
+      if (creds) {
+        const crm = await getGhlContactBasics(creds.apiKey, input.ghlContactId)
+        known.name = known.name ?? crm.name
+        known.phone = known.phone ?? crm.phone
+      }
+    } catch {
+      /* the turn goes on with what the conversation itself knows */
+    }
+  }
 
   // Successful bookings are as invisible to the model as dropped ones were
   // (history renders text only) — and once a slot is booked it vanishes from
@@ -504,6 +521,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
             'Replies MUST be 1 to 3 short sentences. No markdown, no headers, no bullet lists. Links pasted as plain URLs.',
             'Guides: when the visitor wants a guide, attach send_guide_link IMMEDIATELY. Never ask for an email address; the link arrives right here in the chat.',
             'Human handoff: if the visitor asks for a human, a real person, or to stop talking to a bot, attach request_human and say a team member will take over this conversation shortly.',
+            'Callbacks: KNOWN VISITOR DETAILS may already list this person\'s name and the number they are writing from. NEVER ask for a name or a number that is listed there. Before attaching request_callback ask ONE question: whether the team should call that number, and what time suits them. Attach request_callback as soon as they confirm the number or give another one; a missing name never holds it back.',
           ].join('\n')
         : channel === 'voice' && messageMode
           ? [
@@ -550,7 +568,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
               '=== CHANNEL: WEBSITE CHAT ===',
               'Replies MUST be 1 to 3 short sentences. No markdown, no headers, no bullet lists.',
               phoneFormatRule,
-              'Callbacks: before attaching request_callback, gather their name, the best number, AND the best time for the call back. Ask for a concrete time ("What time works best for the call back?") and accept whatever precision they give — a clock time, "tomorrow morning", a weekday — putting their words verbatim in the preferredTime field. When they DID state a time, preferredTime must NEVER be empty: copy their words into it ("around 5 PM today"). Never offer a coarse either-or like morning-or-afternoon yourself; only when they truly have no preference, proceed without one.',
+              'Callbacks: before attaching request_callback, ask for the best number AND the best time for the call back, and for their first name. The NUMBER is what a callback needs: once you have it and they have answered about the time (or have no preference), attach request_callback even if they gave no name ("name":""), and ask for their first name ONCE in that same reply. Ask for a concrete time ("What time works best for the call back?") and accept whatever precision they give — a clock time, "tomorrow morning", a weekday — putting their words verbatim in the preferredTime field. When they DID state a time, preferredTime must NEVER be empty: copy their words into it ("around 5 PM today"). Never offer a coarse either-or like morning-or-afternoon yourself; only when they truly have no preference, proceed without one.',
               waDigits
                 ? 'Human handoff: when the visitor asks for a real person, attach offer_human_choice and reply with ONE short lead-in sentence only (for example "Of course — pick whichever is easier:"). Do NOT list the options in words, do NOT mention WhatsApp or callbacks in the text, and NEVER write out the WhatsApp phone number — two buttons appear below your reply. EXCEPTION: skip the buttons when the visitor has ALREADY stated a preference in their message: if they asked for WhatsApp, attach request_human with channel "whatsapp" and say their message is ready behind the WhatsApp button below; if they asked for a callback or gave a phone number, make sure you have their name and best number (reuse KNOWN VISITOR DETAILS), then attach request_human with channel "callback" plus name and phone, and say the team will reach OUT shortly. NEVER say someone will take over this chat — nobody joins this chat window.'
                 : 'Human handoff: when the visitor asks for a real person, FIRST make sure you have their name and best phone number (reuse KNOWN VISITOR DETAILS instead of re-asking), THEN attach request_human WITH their name and phone as fields on the action ({"type":"request_human","name":"…","phone":"…","channel":"callback"}) and tell them the team will reach OUT to them at that number shortly. NEVER say someone will take over this chat — nobody joins this chat window. If they will not share a number, give them the practice phone number to call instead.',

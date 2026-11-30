@@ -147,7 +147,9 @@ export function validateAction(raw: unknown, ctx: ActionContext): AgentAction | 
       // Caller's words verbatim ("around 10:30 AM") — no date parsing (voice-
       // sms plan §5): it feeds humans and merge fields, not schedulers.
       const preferredTime = str(a.preferredTime, 80)
-      if (!name || !validPhone(phone)) return null
+      // The number is what a callback needs (2026-11-30): a request held back for a name was lost when the visitor
+      // never answered. The name may be empty; agent/callback-hold.ts decides when the front desk is told.
+      if (!validPhone(phone)) return null
       return { type: 'request_callback', name, phone, reason, preferredTime: preferredTime || null }
     }
 

@@ -15,6 +15,7 @@ import {
 import { analyticsSyncHandler, AnalyticsSyncJobData } from './handlers/analytics'
 import { agentRetentionCleanupHandler } from './handlers/agent-retention'
 import { agentFinalizeHandler } from './handlers/agent-finalize'
+import { agentCallbackHoldHandler, type CallbackHoldJobData } from './handlers/agent-callback-hold'
 import { processDmTurn, type DmJobData } from './agent/dm'
 import { voiceTransferWatchdogHandler, type VoiceTransferWatchdogJobData } from './handlers/voice-transfer-watchdog'
 import { azaveaCadenceHandler } from './handlers/azavea-cadence'
@@ -176,6 +177,12 @@ async function main() {
     QUEUES.AGENT_FINALIZE,
     { batchSize: 1 },
     withSentry('agent-finalize', agentFinalizeHandler),
+  )
+
+  await boss.work<CallbackHoldJobData>(
+    QUEUES.AGENT_CALLBACK_HOLD,
+    { batchSize: 1 },
+    withSentry('agent-callback-hold', agentCallbackHoldHandler),
   )
 
   await boss.work<DmJobData>(

@@ -5,6 +5,9 @@ import { getGhlCredentials } from '../lib/ghl/settings'
 import { createGhlContactNote, updateGhlContact } from '../lib/ghl/client'
 import { knownDetailsFor, primaryEmailOf, splitFullName } from '../agent/known'
 import { recordLLMUsage } from '../lib/llm-usage'
+import { executeCallback, fireHeldCallbacks } from '../agent/actions'
+import { agentContextForAccount } from '../agent/context'
+import { missedCallbackPhone } from '../agent/callback-hold'
 import { runNewsletterPrompt } from '../newsletter/llm'
 
 /**
@@ -20,6 +23,10 @@ import { runNewsletterPrompt } from '../newsletter/llm'
  *    callback note (captures without callbacks),
  *  - marks the conversation finalized.
  * Conversations without a contact are just marked finalized (nothing to do).
+ *
+ * Two safety nets for callbacks (2026-11-30, after a callback on Dasha's account was agreed in the chat and never
+ * reached her): a hold that is still open is ended here, and a chat that agreed a callback, got a phone number
+ * and filed nothing gets its callback filed now. A callback never depends on one job or one model turn.
  */
 const IDLE_MINUTES = 15
 const BATCH_LIMIT = 50
@@ -41,6 +48,9 @@ export async function agentFinalizeHandler(_jobs: PgBoss.Job<object>[]): Promise
 
   for (const convo of conversations) {
     try {
+      await fileOpenCallbacks(convo.id, convo.accountId).catch((err) => logger.warn({ err, conversationId: convo.id }, '[agent-finalize] callback safety net failed'))
+      // The safety net may just have created the contact.
+      if (!convo.ghlContactId) convo.ghlContactId = (await prisma.agentConversation.findUnique({ where: { id: convo.id }, select: { ghlContactId: true } }))?.ghlContactId ?? null
       if (convo.ghlContactId && convo.account.ownerUserId) {
         const creds = await getGhlCredentials(convo.account.ownerUserId)
         if (creds) {
@@ -62,6 +72,28 @@ export async function agentFinalizeHandler(_jobs: PgBoss.Job<object>[]): Promise
     }
   }
   logger.info({ count: conversations.length }, '[agent-finalize] idle conversations finalized')
+}
+
+/** End a hold that never fired, then file a callback the chat agreed and the assistant never attached. */
+async function fileOpenCallbacks(conversationId: string, accountId: string): Promise<void> {
+  if (await fireHeldCallbacks(conversationId)) return
+  const rows = await prisma.agentMessage.findMany({
+    where: { conversationId },
+    orderBy: { createdAt: 'asc' },
+    take: 80,
+    select: { role: true, content: true, action: true },
+  })
+  const phone = missedCallbackPhone(rows)
+  if (!phone) return
+  const ctx = await agentContextForAccount(accountId)
+  if (!ctx) return
+  await executeCallback(
+    ctx,
+    conversationId,
+    { type: 'request_callback', name: '', phone, reason: 'A callback was agreed in the chat; the request was filed when the chat ended.', preferredTime: null },
+    { force: 'notify' },
+  )
+  logger.info({ conversationId, accountId }, '[agent-finalize] callback agreed in the chat and never filed — filed now')
 }
 
 /** Summary note for contacts whose conversation had no callback (those already carry one). */

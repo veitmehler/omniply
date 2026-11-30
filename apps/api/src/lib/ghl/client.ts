@@ -941,6 +941,18 @@ export async function getGhlContactTags(apiKey: string, contactId: string): Prom
   }
 }
 
+/** Name and phone the CRM already holds for a contact (the WhatsApp profile name, the number they wrote from). */
+export async function getGhlContactBasics(apiKey: string, contactId: string): Promise<{ name: string | null; phone: string | null }> {
+  try {
+    const data = await ghlRequest<{ contact?: { firstName?: string | null; lastName?: string | null; contactName?: string | null; name?: string | null; phone?: string | null } }>(apiKey, `/contacts/${contactId}`)
+    const c = data.contact ?? {}
+    const name = [c.firstName, c.lastName].filter((x) => typeof x === 'string' && x.trim()).join(' ').trim() || (c.contactName ?? c.name ?? '').trim()
+    return { name: name || null, phone: typeof c.phone === 'string' && c.phone.trim() ? c.phone.trim() : null }
+  } catch {
+    return { name: null, phone: null }
+  }
+}
+
 /**
  * Resolve a contact's most recent conversation channel (FB/IG/SMS type
  * string) — used by the DM agent when the workflow payload carries no
@@ -969,6 +981,10 @@ export interface GhlThreadMessage {
   body: string | null
   dateAdded: string | null
   messageType: string | null
+  /** Where the CRM says the message came from: 'workflow' for an automation, 'app' for everything else. */
+  source: string | null
+  /** Delivery status; a 'failed' message never reached the person. */
+  status: string | null
 }
 
 /**
@@ -1003,6 +1019,8 @@ export async function fetchGhlThreadForContact(
         body: typeof r.body === 'string' ? r.body : null,
         dateAdded: typeof r.dateAdded === 'string' ? r.dateAdded : null,
         messageType: typeof r.messageType === 'string' ? r.messageType : typeof r.type === 'string' ? r.type : null,
+        source: typeof r.source === 'string' ? r.source : null,
+        status: typeof r.status === 'string' ? r.status : null,
       })
     }
     return out.reverse()

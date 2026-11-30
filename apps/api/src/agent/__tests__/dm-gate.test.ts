@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   channelKeyForSendType,
   gateDmTurn,
+  isAutomatedOutbound,
   isReactionOnly,
   ownerActiveInThread,
   parseDmChannelModes,
@@ -110,10 +111,25 @@ describe('gateDmTurn orchestration', () => {
     expect(loadThread).not.toHaveBeenCalled()
     expect(classify).not.toHaveBeenCalled()
   })
-  it('all replies to everything without lookups (pre-gate behaviour)', async () => {
+  it('all: replies to a cold message, reactions included, after one look at the thread', async () => {
     loadThread.mockClear()
+    classify.mockClear()
     expect(await gateDmTurn({ mode: 'all', message: 'Wowwwwww yesss', loadThread, classify })).toEqual({ reply: true })
-    expect(loadThread).not.toHaveBeenCalled()
+    expect(loadThread).toHaveBeenCalledTimes(1)
+    expect(classify).not.toHaveBeenCalled()
+  })
+  it('all: a thread the owner is writing in by hand is the owner\'s (Dasha started the WhatsApp conversation, 2026-11-30)', async () => {
+    const v = await gateDmTurn({
+      mode: 'all',
+      message: 'Yes Thursday works, what time?',
+      now: new Date('2026-11-30T15:00:00Z'),
+      loadThread: async () => ({ thread: [{ direction: 'outbound', body: 'Hi Maria, it is Dasha. Are you still coming this week?', dateAdded: '2026-11-30T14:00:00Z', messageType: 'TYPE_WHATSAPP', source: 'app', status: 'read' }], agentReplies: [] }),
+      classify,
+    })
+    expect(v).toMatchObject({ reply: false, reason: 'owner-active' })
+  })
+  it('all: the thread cannot be read → the prospect is served', async () => {
+    expect(await gateDmTurn({ mode: 'all', message: 'Do you have HBOT?', loadThread: async () => { throw new Error('CRM down') }, classify })).toEqual({ reply: true })
   })
   it('inquiries: reaction → silent before any lookup', async () => {
     loadThread.mockClear()
@@ -141,3 +157,29 @@ describe('gateDmTurn orchestration', () => {
     expect(await gateDmTurn({ mode: 'inquiries', message: 'Do you offer compression boots?', loadThread, classify: async () => null })).toEqual({ reply: true })
   })
 })
+
+describe('only a hand-written message makes a thread the owner\'s (Veit, 2026-11-30)', () => {
+  const now = new Date('2026-11-30T15:00:00Z')
+  const at = '2026-11-29T10:00:00Z'
+  const active = (m: Record<string, unknown>) => ownerActiveInThread({ now, agentReplies: ['Hi! How can I help?'], thread: [{ direction: 'outbound', dateAdded: at, ...m } as never] }).active
+  it('counts a message typed by the owner, on the phone or in the CRM', () => {
+    expect(active({ body: 'see you thursday!', messageType: 'TYPE_WHATSAPP', source: 'app', status: 'read' })).toBe(true)
+    expect(active({ body: '', messageType: 'TYPE_WHATSAPP', source: 'app', status: 'delivered' })).toBe(true) // a voice note or a photo
+  })
+  it('does not count an automation\'s message', () => {
+    expect(active({ body: "Hi Veit, you're booked at Whealth Recovery Center", messageType: 'TYPE_WHATSAPP', source: 'workflow', status: 'read' })).toBe(false)
+    expect(active({ body: 'Our December offer is here', messageType: 'TYPE_SMS', source: 'campaign', status: 'delivered' })).toBe(false)
+    expect(isAutomatedOutbound({ direction: 'outbound', body: 'x', dateAdded: at, source: 'bulk_actions' })).toBe(true)
+  })
+  it('does not count an activity record the CRM files in the thread', () => {
+    expect(active({ body: 'HBOT Appointment at Whealth Recovery Center', messageType: 'TYPE_ACTIVITY_APPOINTMENT', source: 'app' })).toBe(false)
+    expect(active({ body: 'DnD disabled by user', messageType: 'TYPE_ACTIVITY_CONTACT', source: 'app' })).toBe(false)
+  })
+  it('does not count a message that failed to send', () => {
+    expect(active({ body: 'are you still coming?', messageType: 'TYPE_WHATSAPP', source: 'app', status: 'failed' })).toBe(false)
+  })
+  it('still does not count the agent\'s own reply', () => {
+    expect(active({ body: 'Hi! How can I help?', messageType: 'TYPE_WHATSAPP', source: 'app', status: 'read' })).toBe(false)
+  })
+})
+
