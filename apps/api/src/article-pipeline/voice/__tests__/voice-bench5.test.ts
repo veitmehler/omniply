@@ -83,7 +83,7 @@ describe('punctuation is the author\'s, not counted', () => {
   it('exclamation marks are neither counted nor trimmed', () => {
     const html = '<p>' + Array.from({ length: 30 }, (_, i) => `Sentence number ${i} ends loudly!`).join(' ') + '</p>'
     const counts = overLimit(html, DEFAULT_LIMITS)
-    expect(counts.map((c) => c.habit)).toEqual(['question', 'contrast', 'interjection'])
+    expect(counts.map((c) => c.habit)).toEqual(['question', 'contrast', 'interjection', 'completion'])
     expect(counts.every((c) => c.surplus.length === 0)).toBe(true)
   })
   it('the writer is given no rate for them', async () => {

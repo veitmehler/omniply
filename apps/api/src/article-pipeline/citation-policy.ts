@@ -205,8 +205,35 @@ export function isListingUrl(url: string): boolean {
   }
 }
 
+/**
+ * A forum or discussion page is not a source (Veit, 2026-11-30). Bench 8: an article on PEMF linked two patient
+ * threads on "connect.mayoclinic.org/discussion/…". One carried a vendor's advertising line, pasted in by an
+ * anonymous poster, as a fact about the body; the other turned one poster's two sentences into two people's
+ * stories. The host passes as Mayo Clinic, and what stands there was written by whoever signed up.
+ *
+ * Two signs: a host that is a community platform (forum., community., connect groups, support networks), and a
+ * path that is a thread (/discussion/, /forum/, /thread/, /comments/). Mayo Clinic's News Network files
+ * its own articles under "/discussion/", so that one host is read by what it is, not by its path. Staff-written
+ * blog posts on a community host ("connect.mayoclinic.org/blog/…") are not threads and stay.
+ */
+const FORUM_HOST_LABEL_RE = /(?:^|\.)(?:forums?|community|communities|discuss|discussions?|boards?|messageboards?|supportnetwork|connectgroups|healthunlocked|inspire)\./i
+const FORUM_PATH_RE = /\/(?:forums?|threads?|discussions?|comments?|message-?boards?|community-forum|rapid-responses)(?:\/|$)/i
+/** Hosts whose editorial pages happen to sit under a path that reads like a thread. */
+const EDITORIAL_DESPITE_PATH = ['newsnetwork.mayoclinic.org']
+export function isForumUrl(url: string): boolean {
+  try {
+    const u = new URL(url)
+    const host = u.hostname.toLowerCase().replace(/^www\./, '')
+    if (FORUM_HOST_LABEL_RE.test(host)) return true
+    if (matches(host, EDITORIAL_DESPITE_PATH)) return false
+    return FORUM_PATH_RE.test(u.pathname)
+  } catch {
+    return false
+  }
+}
+
 export function isCitable(url: string, vertical?: string | null): boolean {
-  return sourceTier(url, vertical) !== 'rejected' && !isListingUrl(url)
+  return sourceTier(url, vertical) !== 'rejected' && !isListingUrl(url) && !isForumUrl(url)
 }
 
 export interface PoolCandidate {

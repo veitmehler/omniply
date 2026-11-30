@@ -17,7 +17,19 @@ import type { AuthorLimits } from '../../lib/voice/render'
 import { hasInterjection, isContrast } from '../../lib/text/contrast'
 import { DELETE_MARK, editAcceptable, htmlSentences, replaceSentences, type HtmlSentence } from './sentence-edits'
 
-export type Habit = 'question' | 'contrast' | 'interjection'
+export type Habit = 'question' | 'contrast' | 'interjection' | 'completion'
+
+/**
+ * A completion check tells the reader a step is finished or working ("You're done with this step when…", "You'll
+ * know it's working when…", "…is your checkpoint"). The outline gives one to every stage of a how-to, and the
+ * writer's rule allows one in the whole article. Bench 8 (2026-11-30): four of six articles closed three or four
+ * stages on that same frame, and the replay with the rule in the prompt still left three in one of them. So the
+ * count is enforced here: the first one stays, every later one is said as a plain instruction or dropped.
+ */
+const COMPLETION_CHECKS_PER_ARTICLE = 1
+const COMPLETION_RE =
+  /\b(?:you(?:'|’)?(?:ll| will)? know|you(?:(?:'|’)re| are)|(?:step|stage|part|pillar) \w+ is|this (?:step|stage|part|pillar) is)\b[^.?!]{0,60}?\b(?:done|finished|ready|working|shifting|settled|right|complete|set)\b[^.?!]{0,40}?\bwhen\b|\b(?:your|the|a good) checkpoint\b/i
+export const isCompletionCheck = (s: string): boolean => COMPLETION_RE.test(s)
 
 /** A spoken filler ("Hmmmm") is the author's own, once. Twice in one piece it is a tic. */
 const INTERJECTIONS_PER_ARTICLE = 1
@@ -45,11 +57,15 @@ export function overLimit(html: string, limits: AuthorLimits): HabitCount[] {
     ['question', isQuestion, limits.questionShare],
     ['contrast', isContrast, limits.contrastShare ?? 0.02],
     ['interjection', hasInterjection, 0],
+    ['completion', isCompletionCheck, 0],
   ] as const) {
     const hits = all.filter((s) => test(s.text))
-    const allowed = habit === 'interjection' ? INTERJECTIONS_PER_ARTICLE : Math.ceil(all.length * share) + 1
+    const allowed = habit === 'interjection' ? INTERJECTIONS_PER_ARTICLE : habit === 'completion' ? COMPLETION_CHECKS_PER_ARTICLE : Math.ceil(all.length * share) + 1
     let surplus: HtmlSentence[] = []
-    if (hits.length > allowed) {
+    if (habit === 'completion') {
+      // The first check is the article's one; every later one goes, in reading order. A linked sentence is never touched.
+      surplus = hits.slice(allowed).filter((s) => !s.hasLink)
+    } else if (hits.length > allowed) {
       const perBlock = new Map<number, number>()
       for (const s of hits) perBlock.set(s.block, (perBlock.get(s.block) ?? 0) + 1)
       const candidates = hits.filter((s) => !s.hasLink && !s.opensSection).sort((a, b) => (perBlock.get(b.block) ?? 0) - (perBlock.get(a.block) ?? 0) || b.from - a.from)
@@ -65,9 +81,11 @@ export const HABIT_REASON: Record<Habit, string> = {
   contrast:
     'The article sets one thing against another ("this, not that", "X rather than Y") far more often than you do when you write. Say this one as a plain statement of what is the case. Keep the point and every figure. Do not bring in another contrast, and do not say what the thing is not.',
   interjection: 'An interjection like this one is yours, but you use it once in a piece and this article already has one. Say the sentence without it.',
+  completion:
+    'The article has already told the reader once how they can tell a step is finished, and this sentence does it again for another step. Say what the reader does or notices as a plain instruction or observation, in your own way, without telling them that they are done, ready or finished, or that something is working. If nothing is left once that is taken out, output [DELETE].',
 }
 
-const STILL: Record<Habit, (s: string) => boolean> = { question: isQuestion, contrast: isContrast, interjection: hasInterjection }
+const STILL: Record<Habit, (s: string) => boolean> = { question: isQuestion, contrast: isContrast, interjection: hasInterjection, completion: isCompletionCheck }
 
 export type HabitRewriter = (sentence: string, reason: string, before: string) => Promise<{ text: string; cost: number }>
 
@@ -96,7 +114,7 @@ export async function trimHabits(html: string, limits: AuthorLimits, rewrite: Ha
         const text = r.text.trim().replace(/^["“]|["”]$/g, '')
         if (text === DELETE_MARK) {
           // Nothing was left of it. A filler on its own line can go; anything else stays as written.
-          if (c.habit === 'interjection' && !s.opensSection) {
+          if ((c.habit === 'interjection' || c.habit === 'completion') && !s.opensSection) {
             edits.push({ sentence: s, rewrite: '' })
             fixed++
           }

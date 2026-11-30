@@ -3,7 +3,7 @@
  * only mentions the claim in passing, on another country's care system, and on the wrong sentence.
  */
 import { describe, it, expect } from 'vitest'
-import { isCitable, isListingUrl } from '../citation-policy'
+import { isCitable, isForumUrl, isListingUrl } from '../citation-policy'
 import { cardPrompt, factUse, parseCard, sourceRejection, type SourceCard, type SourceMeta } from '../source-fitness'
 import { anchorJudgePrompt } from '../anchor-judge'
 
@@ -29,6 +29,47 @@ describe('a page that lists other pages is not a source', () => {
       'https://www.health.harvard.edu/a_to_z/herniated-disk-a-to-z',
     ])
       expect(isListingUrl(u)).toBe(false)
+  })
+})
+
+describe('a forum or discussion page is not a source', () => {
+  it('rejects the two patient threads bench 8 cited', () => {
+    for (const u of [
+      'https://connect.mayoclinic.org/discussion/what-else-is-there-to-do-exercise-walking-massage-heat-cold/',
+      'https://connect.mayoclinic.org/discussion/pemf-or-scrambler-therapy-for-neuropathay/',
+    ]) {
+      expect(isForumUrl(u)).toBe(true)
+      expect(isCitable(u)).toBe(false)
+    }
+  })
+  it('rejects community hosts and thread paths on hosts that are otherwise authorities', () => {
+    for (const u of [
+      'https://community.versusarthritis.org/discussion/12345/knee-pain',
+      'https://supportnetwork.heart.org/s/question/0D5abc/afib',
+      'https://forum.example.edu/t/back-pain/99',
+      'https://connect.mayoclinic.org/comment/1234567/',
+      'https://www.bmj.com/content/380/bmj.p1/rapid-responses',
+      'https://patient.nhs.uk/forums/discuss/sciatica-12345',
+    ])
+      expect(isCitable(u)).toBe(false)
+  })
+  it('keeps Mayo Clinic News Network articles, which are filed under /discussion/', () => {
+    const u = 'https://newsnetwork.mayoclinic.org/discussion/mayo-clinic-minute-the-importance-of-stretching-throughout-your-workday/'
+    expect(isForumUrl(u)).toBe(false)
+    expect(isCitable(u)).toBe(true)
+  })
+  it('keeps staff-written pages, papers and ordinary articles', () => {
+    for (const u of [
+      'https://connect.mayoclinic.org/blog/ehlers-danlos-syndrome/newsfeed-post/swimming-for-eds-and-hsd/',
+      'https://my.clevelandclinic.org/health/treatments/pulsed-electromagnetic-field-pemf-therapy',
+      'https://pmc.ncbi.nlm.nih.gov/articles/PMC11443222/',
+      'https://www.safetyandquality.gov.au/clinical-care-standards/low-back-pain',
+      'https://www.comcare.gov.au/sites/default/files/docs/06349_SPE_Beyond-the-office-LR_v8acc.pdf',
+      'https://www.health.harvard.edu/staying-healthy/understanding-the-stress-response',
+    ]) {
+      expect(isForumUrl(u)).toBe(false)
+      expect(isCitable(u)).toBe(true)
+    }
   })
 })
 
