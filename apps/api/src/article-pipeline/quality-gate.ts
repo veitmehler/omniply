@@ -46,16 +46,72 @@ Output STRICT JSON only, no prose:
 {"verdict":"pass"|"revise"|"fail","severity":"none"|"minor"|"major","reasons":["short reason", ...]}
 For "pass" use severity "none" or "minor" and an empty or short reasons array.`
 
-/** Strip HTML to readable text for the evaluator (the body is stored as HTML). */
-function htmlToText(html: string): string {
-  return html
-    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+const ENTITIES: Record<string, string> = {
+  nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“',
+  ndash: '–', mdash: '—', hellip: '…', deg: '°', times: '×', frac12: '½',
+}
+const decodeEntities = (t: string): string =>
+  t
+    .replace(/&#(\d+);/g, (_m, n: string) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_m, n: string) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&([a-z0-9]+);/gi, (m, name: string) => ENTITIES[name.toLowerCase()] ?? m)
+
+/** The words inside a fragment of HTML, on one line. */
+const inline = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+
+/**
+ * The article as text for the evaluator, with its structure kept: headings,
+ * lists, paragraphs, tables, emphasis, links and diagrams, in Markdown.
+ *
+ * Until 2026-11-30 every tag was replaced by a space and the article reached
+ * the evaluator as one unbroken line, while its instructions ask it to judge
+ * "structure and readability". It answered "a massive wall of text that
+ * needs H2/H3 headings and bulleted lists" on articles that had both (bench
+ * 5: the same article failed 3 of 5 times flat and passed 3 of 3 with its
+ * structure). The evaluator must read what the reader will see.
+ */
+export function htmlToText(html: string): string {
+  let t = html
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(script|style|svg|noscript)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+  // A diagram is a Markdown image whose text says what it shows; the evaluator
+  // cannot see the picture. (A bare "[Diagram: …]" line was read as a
+  // placeholder left in the article: "replace with actual graphics".)
+  let figures = 0
+  t = t.replace(/<figure[^>]*>([\s\S]*?)<\/figure>/gi, (_m, inner: string) => {
+    const cap = inline((inner.match(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/i) ?? [])[1] ?? '')
+    const alt = ((inner.match(/<img[^>]*\salt="([^"]*)"/i) ?? [])[1] ?? '').trim()
+    return `\n\n![${(cap || alt || 'Diagram').replace(/[\[\]]/g, '')}](diagram-${++figures}.svg)\n\n`
+  })
+  t = t.replace(/<img[^>]*\salt="([^"]+)"[^>]*>/gi, (_m, alt: string) => ` ![${alt.trim().replace(/[\[\]]/g, '')}](image) `)
+  // Tables: one line per row, cells divided by a bar.
+  t = t.replace(/<tr[^>]*>([\s\S]*?)<\/tr>/gi, (_m, row: string) => {
+    const cells = [...row.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((c) => inline(c[1] ?? ''))
+    return cells.length ? `\n| ${cells.join(' | ')} |` : '\n'
+  })
+  // Numbered lists keep their numbers (innermost lists first, so nesting survives).
+  for (let i = 0; i < 4 && /<ol[^>]*>/i.test(t); i++) {
+    t = t.replace(/<ol[^>]*>((?:(?!<ol[\s>])[\s\S])*?)<\/ol>/gi, (_m, items: string) => {
+      let n = 0
+      return '\n\n' + items.replace(/<li[^>]*>/gi, () => `\n${++n}. `).replace(/<\/li>/gi, '') + '\n\n'
+    })
+  }
+  t = t
+    .replace(/<li[^>]*>/gi, '\n- ')
+    .replace(/<h([1-6])[^>]*>/gi, (_m, n: string) => `\n\n${'#'.repeat(Number(n))} `)
+    .replace(/<\/h[1-6]>/gi, '\n\n')
+    .replace(/<blockquote[^>]*>/gi, '\n\n> ')
+    .replace(/<(strong|b)(\s[^>]*)?>([\s\S]*?)<\/\1>/gi, (_m, _tag, _attrs, inner: string) => (inline(inner) ? `**${inner.trim()}**` : ''))
+    .replace(/<(em|i)(\s[^>]*)?>([\s\S]*?)<\/\1>/gi, (_m, _tag, _attrs, inner: string) => (inline(inner) ? `*${inner.trim()}*` : ''))
+    .replace(/<a\s[^>]*href="(https?:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_m, href: string, inner: string) => (inline(inner) ? `[${inline(inner)}](${href})` : ''))
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/?(thead|tbody|tfoot)(\s[^>]*)?>/gi, '')
+    .replace(/<\/?(p|div|section|article|aside|nav|header|footer|ul|table|blockquote|details|summary|dl|dt|dd|hr)(\s[^>]*)?\/?>/gi, '\n\n')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/\s+/g, ' ')
+  return decodeEntities(t)
+    .replace(/[ \t\r\f\v]+/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
     .trim()
 }
 
@@ -91,6 +147,12 @@ export function prepareEvalText(articleHtml: string): string {
  */
 export const EVAL_MAX_TOKENS = 32768
 export const EVAL_RETRY_MAX_TOKENS = 65536
+/**
+ * What the evaluator is told about the form of its input, so it judges the
+ * article and not our transcription of it.
+ */
+export const EVAL_FORMAT_NOTE =
+  'The article is given below in Markdown, converted from the published page: headings, lists, tables, emphasis and links are the article\'s own. A line of the form ![text](diagram-1.svg) is a finished diagram that is in place on the page; the text is what the diagram shows. Diagrams are not placeholders and are not to be reported as missing.'
 /** Fewer words than this is no evaluation, whatever the model says about why it stopped. */
 const EVAL_MIN_WORDS = 40
 
@@ -125,7 +187,7 @@ export async function evaluateArticleQuality(
     const res = await getLLMAdapter('gemini').call({
       model: GEMINI_MODEL,
       systemPrompt: EVAL_SYSTEM,
-      userPrompt: `Today's date: ${today}. Statistics dated in recent years up to today are NOT future-dated.\n\nEvaluate this article:\n\n${text}`,
+      userPrompt: `Today's date: ${today}. Statistics dated in recent years up to today are NOT future-dated.\n\n${EVAL_FORMAT_NOTE}\n\nEvaluate this article:\n\n${text}`,
       temperature: 0.2,
       maxTokens,
     })

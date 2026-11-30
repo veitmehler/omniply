@@ -207,3 +207,38 @@ describe('evaluationCutOff', () => {
     expect(EVAL_MAX_TOKENS).toBeGreaterThanOrEqual(32768)
   })
 })
+
+describe('htmlToText: the evaluator reads the article with its structure', () => {
+  it('keeps headings, paragraphs and lists apart (bench 5: "a wall of text that needs headings")', async () => {
+    const { htmlToText } = await import('../quality-gate')
+    const out = htmlToText('<h2 id="a">How do you lift a suitcase?</h2><p>Stand close.</p><p>Then lift.</p><ul><li>Feet apart</li><li>Bend the knees</li></ul><h3>On the stairs</h3><p>One step at a time.</p>')
+    expect(out).toBe('## How do you lift a suitcase?\n\nStand close.\n\nThen lift.\n\n- Feet apart\n- Bend the knees\n\n### On the stairs\n\nOne step at a time.')
+  })
+
+  it('numbers an ordered list and restarts the count for the next one', async () => {
+    const { htmlToText } = await import('../quality-gate')
+    const out = htmlToText('<ol><li>Pack light</li><li>Use wheels</li></ol><p>Later:</p><ol><li>Rest</li></ol>')
+    expect(out).toBe('1. Pack light\n2. Use wheels\n\nLater:\n\n1. Rest')
+  })
+
+  it('keeps emphasis and source links, which the evaluator weighs for trust', async () => {
+    const { htmlToText } = await import('../quality-gate')
+    const out = htmlToText('<p>A <strong>red flag</strong> needs a doctor, says <a href="https://www.mayoclinic.org/back" rel="nofollow">Mayo Clinic</a>.</p>')
+    expect(out).toBe('A **red flag** needs a doctor, says [Mayo Clinic](https://www.mayoclinic.org/back) .'.replace(' .', '.'))
+  })
+
+  it('shows a table row by row and a diagram as what it shows', async () => {
+    const { htmlToText } = await import('../quality-gate')
+    const out = htmlToText('<table><thead><tr><th>Bag</th><th>Limit</th></tr></thead><tbody><tr><td>Cabin</td><td>7 kg</td></tr></tbody></table><figure class="article-diagram"><img src="x.svg" alt="alt text" /><figcaption>How load travels through the spine</figcaption></figure>')
+    expect(out).toContain('| Bag | Limit |\n| Cabin | 7 kg |')
+    // An image in Markdown, not a bracketed note: the evaluator read "[Diagram: …]" as a placeholder to replace.
+    expect(out).toContain('![How load travels through the spine](diagram-1.svg)')
+    expect(out).not.toContain('x.svg')
+  })
+
+  it('drops scripts and styles, and reads entities as characters', async () => {
+    const { htmlToText } = await import('../quality-gate')
+    const out = htmlToText('<script type="application/ld+json">{"a":1}</script><style>p{}</style><p>Don&#39;t rush &amp; don&rsquo;t twist.</p>')
+    expect(out).toBe("Don't rush & don’t twist.")
+  })
+})
