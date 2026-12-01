@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import { isCitable, isForumUrl, isListingUrl } from '../citation-policy'
-import { cardPrompt, factUse, parseCard, sourceRejection, type SourceCard, type SourceMeta } from '../source-fitness'
+import { assessSource, cardPrompt, factUse, focusPrompt, parseCard, parseFocus, sourceRejection, NOT_IN_FOCUS, type FitnessDeps, type SourceCard, type SourceMeta } from '../source-fitness'
 import { anchorJudgePrompt } from '../anchor-judge'
 
 describe('a page that lists other pages is not a source', () => {
@@ -109,5 +109,42 @@ describe('a link sits on the sentence that makes the fact\'s main claim', () => 
     const p = anchorJudgePrompt([{ fact: 'Deep breathing activates the parasympathetic nervous system.', sentence: 'The parasympathetic nervous system is the brake that lets you settle.' }])
     expect(p).toContain("MAIN claim")
     expect(p).toContain('states only a side part of the fact')
+  })
+})
+
+// 2026-12-01, Veit's Gemini read of the first production articles: links on papers that only state the claim in
+// their opening lines, and on a page about something else. The card's own "central" answer let them through, so
+// the question is asked again on its own.
+describe('a fact is linked only to a source that set out to cover it', () => {
+  const paper: SourceMeta = { url: 'https://pubmed.ncbi.nlm.nih.gov/32058360/', family: 'paper', title: 'Blood Flow Restricted Exercise and Discomfort: A Review.', pubTypes: ['Journal Article', 'Review'], journal: 'J', year: 2022, pmid: '32058360' }
+  const facts = [
+    { fact: 'Blood flow restriction exercise can improve muscle size and strength when combined with low-load exercise.', quote: 'The resultant ischemia in conjunction with low-load exercise has shown to be beneficial with increasing muscle size and strength.' },
+    { fact: 'Discomfort during blood flow restriction training can be decreased by using lower pressures.', quote: 'Discomfort can be attenuated by the application of lower applied pressures and stopping short of task failure.' },
+  ]
+  const cardJson = JSON.stringify({ about: 'discomfort during BFR', doc_type: 'narrative review', population: 'adults', facts_about: 'BFR', conclusion: 'c', stance: 'neutral', same_subject: true, reader_match: true, facts: [{ n: 1, own: true, common: false, central: true }, { n: 2, own: true, common: false, central: true }] })
+  const reply = (text: string) => ({ text, cost: 0.001, tokens: { input: 10, output: 5 } })
+  const deps = (focus?: FitnessDeps['focus']): FitnessDeps => ({ paperRecord: async () => ({ pmid: '32058360', title: paper.title, pubTypes: paper.pubTypes, journal: 'J', year: 2022 }), abstract: async () => 'Blood flow restriction exercise is discussed with regard to discomfort. '.repeat(8), judge: async () => reply(cardJson), focus })
+
+  it('asks the one question, with the paper and the page cases spelled out', () => {
+    const p = focusPrompt(paper, 'abstract', facts)
+    expect(p).toContain('would a reader who clicks from this fact land on a source that is about it?')
+    expect(p).toContain('A review of discomfort during a training method is not the source for the statement that the method builds muscle')
+    expect(p).toContain('Answer true unless you are sure of the opposite')
+    expect(p).toContain('Kind: journal paper')
+  })
+  it('drops the background statement and keeps what the review is about', async () => {
+    const a = await assessSource({ url: paper.url, title: paper.title, practice: 'Wellness & Recovery', topic: 'Introduction to KAATSU', facts }, deps(async () => reply('{"facts":[{"n":1,"focus":false},{"n":2,"focus":true}]}')))
+    expect(a.rejected).toBeNull()
+    expect(a.facts[0]).toEqual({ use: 'drop', reason: NOT_IN_FOCUS })
+    expect(a.facts[1].use).toBe('cite')
+    expect(a.cost).toBeCloseTo(0.002)
+  })
+  it('drops nothing when the question fails, is unanswered or is not asked', async () => {
+    const input = { url: paper.url, title: paper.title, practice: 'Wellness & Recovery', topic: 'Introduction to KAATSU', facts }
+    const failed = await assessSource(input, deps(async () => { throw new Error('down') }))
+    const garbled = await assessSource(input, deps(async () => reply('not json')))
+    const absent = await assessSource(input, deps())
+    for (const a of [failed, garbled, absent]) expect(a.facts.map((f) => f.use)).toEqual(['cite', 'cite'])
+    expect(parseFocus('{"facts":[{"n":2,"focus":false}]}', 3)).toEqual([true, false, true])
   })
 })

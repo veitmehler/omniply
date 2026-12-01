@@ -28,6 +28,8 @@ import { sourceTier } from './citation-policy'
 import { identifyUrl, ncbiQueue, NCBI_BASE, ncbiKey } from './source-verify'
 
 const FIT_MODEL = process.env.SOURCE_FIT_MODEL || 'gemini-3.1-flash-lite'
+/** The focus check is one narrow question; it may run on a different model than the card. */
+const FOCUS_MODEL = process.env.SOURCE_FOCUS_MODEL || FIT_MODEL
 const UA = 'OmniplyCitations/1.0 (+https://omniply.io; mailto:ops@omniply.io)'
 const TIMEOUT_MS = 30_000
 
@@ -220,6 +222,60 @@ export function parseCard(raw: string, factCount: number): SourceCard | null {
   }
 }
 
+// ── 3b. Is the fact what the source set out to cover ─────────────────────────
+
+/**
+ * The card's "central" answer shares one call with eight other questions, and on production it let through the
+ * very cases it names (Veit's Gemini read, 2026-12-01): a review of discomfort during blood-flow-restriction
+ * training linked for "it builds muscle", a review of that training combined with electrical stimulation linked
+ * for what the training does alone, a page on cold plunges linked for what the parasympathetic system is. The
+ * claims are true and the sources say them, in their opening lines. A reader who clicks lands on a source about
+ * something else.
+ *
+ * So the question is asked again on its own: is this fact part of what the source set out to cover, or something
+ * it states on the way there? A fact is linked to a source only when both answers say yes.
+ */
+export function focusPrompt(meta: SourceMeta, text: string | null, facts: Array<{ fact: string; quote: string }>): string {
+  return (
+    `A fact in an article will be linked to a source. A reader who clicks the link expects the source to be ABOUT that fact.\n` +
+    `\nSOURCE\nTitle: ${meta.title}\n` +
+    (meta.pubTypes.length ? `Publication types: ${meta.pubTypes.join(', ')}\n` : '') +
+    `Kind: ${meta.family === 'paper' ? 'journal paper' : meta.family === 'reference' ? 'clinical reference text' : 'page of a health organization'}\n` +
+    (text ? `Abstract or opening:\n${text.slice(0, 3500)}\n` : '') +
+    `\nFACTS (each with the sentence of the source it rests on)\n` +
+    facts.map((f, n) => `${n + 1}. ${f.fact}\n   sentence: "${f.quote}"`).join('\n') +
+    `\n\nFor each fact answer one question: would a reader who clicks from this fact land on a source that is about it?\n` +
+    `Answer true unless you are sure of the opposite. Most facts taken from a source are in focus.\n` +
+    `- TRUE: anything the source says about its own subject, the one in its title. That includes the definition of that subject, how it works, its symptoms, causes, risks, advice, figures and warnings, and for a paper its results, conclusions and recommendations. A page titled with a body part, a condition, a habit or a treatment is in focus for every fact about that body part, condition, habit or treatment. A review is in focus for what it reports about the question in its title.\n` +
+    `- FALSE, case one: the fact is about a DIFFERENT thing than the title names, which the source only explains in a clause or a line on the way. A page about cold-water plunges that says in passing what the parasympathetic nervous system is: false for that line (the page is about cold plunges, not about the nervous system).\n` +
+    `- FALSE, case two, journal papers only: the paper asks a NARROWER question than the fact, and the fact is the general statement it opens with. A review of discomfort during a training method is not the source for the statement that the method builds muscle. A review of a method combined with a second method is not the source for what the first method does on its own.\n` +
+    `- FALSE, case three: the source is about another condition or another kind of person altogether than the fact as it stands (a paper on relapse in addiction used for a statement about everyday self-care).\n` +
+    `- A general title ("Current trends in…", "An overview of…", "Basics of…") makes everything the source reports about that field true.\n` +
+    `\nReturn ONLY this JSON object: {"facts": [{"n": 1, "focus": <true|false>}, ...one entry per fact]}`
+  )
+}
+
+/** One answer per fact; a fact the model did not rate counts as in focus, so a failed answer drops nothing. */
+export function parseFocus(raw: string, factCount: number): boolean[] {
+  const all = Array.from({ length: factCount }, () => true)
+  const m = raw.match(/\{[\s\S]*\}/)
+  if (!m) return all
+  try {
+    const rows = (JSON.parse(m[0]) as { facts?: Array<Record<string, unknown>> }).facts
+    if (!Array.isArray(rows)) return all
+    // Rows are matched by their number; only an answer without numbers is read by position.
+    const numbered = rows.some((r) => Number.isFinite(Number(r.n)) && r.n !== undefined && r.n !== null)
+    return all.map((_, i) => {
+      const row = numbered ? rows.find((r) => Number(r.n) === i + 1) : rows[i]
+      return row && row.focus !== undefined ? asBool(row.focus) : true
+    })
+  } catch {
+    return all
+  }
+}
+
+export const NOT_IN_FOCUS = 'background in this source, not what it set out to cover'
+
 // ── 4. The verdicts ──────────────────────────────────────────────────────────
 
 /** Whether the source may be cited at all. null = yes. */
@@ -263,6 +319,8 @@ export interface FitnessDeps {
   paperRecord: (url: string) => Promise<{ pmid: string; title: string; pubTypes: string[]; journal: string | null; year: number | null } | null>
   abstract: (pmid: string) => Promise<string | null>
   judge: (prompt: string) => Promise<{ text: string; cost: number; tokens: { input: number; output: number } }>
+  /** The focus question, asked on its own. Without it the focus check does not run. */
+  focus?: (prompt: string) => Promise<{ text: string; cost: number; tokens: { input: number; output: number } }>
 }
 
 /** NCBI answers 429 under load; a paper's record decides whether it is cited, so try three times. */
@@ -336,22 +394,26 @@ export const liveFitnessDeps: FitnessDeps = {
       return null
     }
   },
-  async judge(prompt) {
-    const key = await getSystemApiKey('gemini')
-    if (!key) throw new Error('No Gemini key')
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${FIT_MODEL}:generateContent?key=${key}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'User-Agent': UA },
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 900, temperature: 0, responseMimeType: 'application/json' } }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    })
-    if (!res.ok) throw new Error(`Gemini ${res.status}`)
-    const j = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>; usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number; cachedContentTokenCount?: number } }
-    const text = (j.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('')
-    const input = j.usageMetadata?.promptTokenCount ?? 0
-    const output = (j.usageMetadata?.candidatesTokenCount ?? 0) + (j.usageMetadata?.thoughtsTokenCount ?? 0)
-    return { text, cost: meteredCost('gemini', FIT_MODEL, input, output, 0, j.usageMetadata?.cachedContentTokenCount ?? 0), tokens: { input, output } }
-  },
+  judge: (prompt) => askGemini(FIT_MODEL, prompt, 900),
+  // Room for a model that thinks before it answers: a cut-off answer would read as "everything is in focus".
+  focus: (prompt) => askGemini(FOCUS_MODEL, prompt, 4000),
+}
+
+async function askGemini(model: string, prompt: string, maxOutputTokens: number): Promise<{ text: string; cost: number; tokens: { input: number; output: number } }> {
+  const key = await getSystemApiKey('gemini')
+  if (!key) throw new Error('No Gemini key')
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'User-Agent': UA },
+    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens, temperature: 0, responseMimeType: 'application/json' } }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  })
+  if (!res.ok) throw new Error(`Gemini ${res.status}`)
+  const j = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>; usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number; cachedContentTokenCount?: number } }
+  const text = (j.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('')
+  const input = j.usageMetadata?.promptTokenCount ?? 0
+  const output = (j.usageMetadata?.candidatesTokenCount ?? 0) + (j.usageMetadata?.thoughtsTokenCount ?? 0)
+  return { text, cost: meteredCost('gemini', model, input, output, 0, j.usageMetadata?.cachedContentTokenCount ?? 0), tokens: { input, output } }
 }
 
 // ── 6. One source, start to finish ───────────────────────────────────────────
@@ -362,6 +424,8 @@ export interface Assessment {
   /** null = the source may be cited. */
   rejected: string | null
   facts: Array<{ use: FactUse; reason: string | null }>
+  /** The focus answer per fact, when the check ran. */
+  focus?: boolean[]
   cost: number
   tokens: { input: number; output: number }
 }
@@ -391,6 +455,13 @@ export async function assessSource(
   let card: SourceCard | null = null
   let cost = 0
   const tokens = { input: 0, output: 0 }
+  // The focus question runs beside the card; whatever it costs is counted, whatever fails drops nothing.
+  const focusRun = deps.focus
+    ? deps.focus(focusPrompt(meta, text, input.facts)).catch((err) => {
+        logger.warn({ url: input.url, err }, '[source-fitness] focus check failed')
+        return null
+      })
+    : Promise.resolve(null)
   try {
     const r = await deps.judge(cardPrompt({ practice: input.practice, location: input.location, topic: input.topic, sections: input.sections, meta, text, facts: input.facts }))
     cost = r.cost
@@ -401,10 +472,21 @@ export async function assessSource(
   } catch (err) {
     logger.warn({ url: input.url, err }, '[source-fitness] judge failed')
   }
+  const f = await focusRun
+  if (f) {
+    cost += f.cost
+    tokens.input += f.tokens.input
+    tokens.output += f.tokens.output
+  }
+  const focus = f ? parseFocus(f.text, input.facts.length) : undefined
   // A paper nobody could vet is not cited; a page on an approved authority site is.
   if (!card && family === 'paper') return { ...dropAll('could not be vetted'), cost, tokens }
 
   const rejected = sourceRejection(meta, card)
-  if (rejected) return { meta, card, rejected, facts: input.facts.map(() => ({ use: 'drop' as const, reason: rejected })), cost, tokens }
-  return { meta, card, rejected: null, facts: input.facts.map((f, i) => factUse(meta, card, i, f.quote)), cost, tokens }
+  if (rejected) return { meta, card, rejected, facts: input.facts.map(() => ({ use: 'drop' as const, reason: rejected })), focus, cost, tokens }
+  const facts = input.facts.map((fact, i) => {
+    const use = factUse(meta, card, i, fact.quote)
+    return use.use !== 'drop' && focus && !focus[i] ? { use: 'drop' as const, reason: NOT_IN_FOCUS } : use
+  })
+  return { meta, card, rejected: null, facts, focus, cost, tokens }
 }

@@ -83,8 +83,9 @@ The five things an editor checks first:
 - Figures are used exactly as given: no rounding, projecting, or combining. Monthly, quarterly, and annual figures stay distinct. Where the sources disagree, give the range they support and move on.
 - A figure that measures a population or a system (how common something is, what it costs, how long people wait) carries the period it describes, in plain words. A finding about the body or about a treatment carries no date at all.
 - When a fact you want is not in the brief, make the point without it. The gap is never mentioned.
-- A fact is used only when it applies to the reader's own situation: the same kind of person, the same setting, the same country. A fact about hospital or critical-care treatment, another profession, animals, or another country's insurance or rules is left out rather than reframed, even when the brief lists it.
+- A fact is used only when it applies to the reader's own situation: the same kind of person, the same setting, the same country, the same climate. A fact about weather or conditions that the place where you practice does not have (frost and snow for a practice in the tropics, tropical heat for one in a cold winter) is left out, even when the title names a season: the season is written as it is where your readers live and train. A fact about hospital or critical-care treatment, another profession, animals, or another country's insurance or rules is left out rather than reframed, even when the brief lists it.
 - What your practice offers is a fact like any other, and it comes only from "About your practice" and "What your practice offers" in the brief: which services exist, what one includes, how long it takes, how a visit runs, when it is on, who gives it. Where the brief does not say it, you do not say it. No invented session length, format, schedule or step-by-step of a visit; a topic that presumes a service the brief does not describe is written about what the reader can do and what you would look at with them, without putting a format or a number on it. A research fact about how a kind of treatment usually runs elsewhere (how long a session lasts, how it is set up, what a visit includes) is not a fact about your practice. When you offer that treatment yourselves and the brief does not give the detail for your practice, the general figure stays out of the article, because a reader takes it as yours.
+- The notes on your services are there so that what you say about them is right. They are not material to work through. A service appears only where this article's topic calls for it, and then with what this reader needs in order to decide or prepare: what it is, how long it takes, who should check with a doctor first. Opening hours, booking details and house rules (what may not be brought in, how the room is run) stay out, unless the article is about a first visit to exactly that service. The article does not tour what else you offer, and a screening or a consultation of yours is not mentioned in every article: only where this topic leads to it.
 - Specific patients, clients, scenes, or acquaintances appear only when the Real Case Material section supplies them. Facts tagged [OBS] are your own observation: write them as plain first-person experience and never print the tag. A figure from the brief never follows directly on a sentence about your own experience or years in practice; something else sits between them.
 - Warning signs and safety points in the brief always appear, each where a reader would need it.
 - A court case or legal decision is described only as what happened in that case, never as a rule for a different situation unless the source states that it is.
@@ -112,6 +113,7 @@ Measurements are written in the units your own readers use: pounds, miles, inche
 - Each H2 section opens with a short paragraph of two to four sentences that answers the heading. Picture the person you look after sitting across the table from you, having just asked you that question: the paragraph is what you would say back, in your own voice and manner, the way you actually talk to them. The answer itself is stated by the end of the second sentence. The paragraph names what it is about and never leans on the heading to make sense, so it reads complete when quoted on its own, and it does not open with a pronoun (they, it, this, these, those). It gives the answer, not the heading said back, and it is neither a definition nor a summary of the section. No two sections open in the same way. After that paragraph the section is entirely yours.
 - Each section runs 300 to 420 words and the whole article 2,500 to 3,000. Both are ceilings. When a section has made its point in fewer words, stop.
 - Sections differ in shape because their content does. No per-section recipe repeats across the article.
+- A heading asks one thing. Where the outline joins two questions in one heading, the heading takes the one the section mainly answers; the other is answered inside the section without a heading of its own.
 - A heading names only what its section delivers. Every specific thing a heading names (a technique, a tool, a condition, a group of people, a number) is dealt with by name in that section. Where the outline's heading names something you would not write about, reword the heading to what the section actually covers; the sequence and the question each part answers stay.
 - When several steps, stages, treatments or tools come one after another, no two consecutive ones are introduced, cautioned about or closed on the same sentence frame. A check that tells the reader a step is finished, or that they are ready for the next one, appears at most once in the whole article, even where the outline gives one for every stage. Every other step ends where its instruction ends.
 - Lists only for things a reader gathers or does, formal requirements, or specifications. Concepts, benefits, and reasons stay in prose.
@@ -131,6 +133,9 @@ Re-read once, silently, and fix rather than annotate:
 - a figure without a source in the brief, or a figure rounded or projected
 - anything about your own services (a session length, a format, a schedule, what a visit includes) that the brief does not state, a general figure from research standing in for one, or any price at all
 - cost in a heading, or cost answered more than once
+- a service this topic does not call for, opening hours or house rules, or a tour of what else you offer
+- a fact about weather your readers do not have
+- a heading that asks two things, or a search phrase written as it is typed: a missing hyphen, article or capital
 - your practice spoken of from outside, or named only by initials
 - a heading that names something its section never deals with
 - two consecutive steps or stages built on the same sentence frame, or a second check that tells the reader a step is done
@@ -161,6 +166,7 @@ Topic: {{topic}}
 Primary keyword: {{primary_keyword}}
 It appears in the opening in the words you would say to someone in front of you, paraphrased whenever the phrase reads like a search query, and after that only where you would say it aloud.
 Topics the reader also wants covered (what to cover, never phrases to print): {{secondary_keywords}}; {{salient_entities}}; {{find_supporting_keywords_output}}
+A search phrase is typed without grammar. Wherever the words of a keyword appear in your article, in a sentence or in a heading, they are written the way the language is written: with the hyphen a compound needs before a noun, with the articles and prepositions a sentence needs, with capitals for names and abbreviations, and in the natural word order.
 
 # YOUR MATERIAL
 
@@ -168,7 +174,7 @@ Topics the reader also wants covered (what to cover, never phrases to print): {{
 {{business_description}}
 
 ## What your practice offers
-Everything on record about your services: what exists, who gives it, how long it takes, when it runs, who it is not for. It holds no prices.
+Everything on record about your services: what exists, who gives it, how long it takes, when it runs, who it is not for. It holds no prices. It is there so that what you say about your services is right. It is not a list of things to mention.
 {{practice_services}}
 
 ## Who you write for

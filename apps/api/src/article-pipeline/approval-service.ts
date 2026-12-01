@@ -27,7 +27,9 @@ import { StepRunner } from './step-runner'
 import { generateFeaturedImage } from './image-generation'
 import { uploadFeaturedImageToS3WithRetry } from './image-uploader'
 import { getBoss, QUEUES } from '../queues/index'
-import type { PipelineContext } from './variable-resolver'
+import { resolveVariables, type PipelineContext } from './variable-resolver'
+import { localUnitsOnly, measurementSystemFor } from './units'
+import { keywordGrammar, keywordPhrases } from './keyword-grammar'
 import { buildArticleSchema, type SchemaTypeRule } from './schema-builder'
 import { validateSchemaJsonLd } from './quality-gate'
 import { sanitizeDashesText, stripSafeDashes } from '../lib/text/dash-sanitizer'
@@ -301,7 +303,20 @@ export async function approveArticleJob(jobId: string): Promise<void> {
   }
 
   // Inline citations are inserted in Phase A (executor) immediately after Step 12.
-  const articleBodyHtml = step11
+  // Two repairs in code as the article becomes a page (2026-12-01): the reader's own unit only, and keyword
+  // phrases written with the hyphens the language needs. Either one failing leaves the text as it was written.
+  let articleBodyHtml = step11
+  try {
+    const place = await prisma.brandSettings.findUnique({ where: { userId }, select: { geolocation: true } })
+    articleBodyHtml = localUnitsOnly(articleBodyHtml, measurementSystemFor(place?.geolocation))
+    const lists = await resolveVariables('{{primary_keyword}}\n{{secondary_keywords}}\n{{find_supporting_keywords_output}}', ctx)
+    const repaired = keywordGrammar(articleBodyHtml, keywordPhrases(lists))
+    articleBodyHtml = repaired.html
+    if (repaired.fixed.length || articleBodyHtml !== step11) logger.info({ jobId, keywordFixes: repaired.fixed.slice(0, 12), changed: articleBodyHtml !== step11 }, '[approval] units and keyword grammar')
+  } catch (err) {
+    logger.warn({ jobId, err }, '[approval] units and keyword repair failed; the article stays as written')
+    articleBodyHtml = step11
+  }
 
   // ── Upsert SitePage (makes {{article_title}} resolvable for steps 17/18) ──
   logger.info({ jobId }, '[approval] upserting SitePage')

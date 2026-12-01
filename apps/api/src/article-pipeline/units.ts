@@ -70,6 +70,8 @@ export function roundForReader(v: number): string {
 }
 
 const NUM = '\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?'
+/** The ordinal indicator and the ring above, used where a degree sign is meant. */
+const DEGREE_LOOKALIKE_RE = /(\d)\s?[º˚]/g
 const parse = (s: string) => Number(s.replace(/,/g, ''))
 
 /**
@@ -79,10 +81,11 @@ const parse = (s: string) => Number(s.replace(/,/g, ''))
  */
 export function withLocalUnits(text: string, system: MeasurementSystem): string {
   const units = system === 'metric' ? TO_METRIC : TO_IMPERIAL
-  let out = text
+  // Sources write the degree sign in several ways ("65º to 68º F" on a CDC page uses the ordinal sign).
+  let out = text.replace(DEGREE_LOOKALIKE_RE, '$1°')
   for (const u of units) {
-    // "10 lb", "5 to 12 lb", "5-12 lb", "5–12 lb"; the unit must end at a word boundary and not already be followed by a bracket.
-    const re = new RegExp(`(?<![\\w.])(${NUM})(?:(\\s*(?:to|-|–|—)\\s*)(${NUM}))?(\\s?-?\\s?)(${u.re})(?![\\w°/])(?!\\s*\\()`, 'gi')
+    // "10 lb", "5 to 12 lb", "5-12 lb", "5–12 lb", "65° to 68° F"; the unit must end at a word boundary and not already be followed by a bracket.
+    const re = new RegExp(`(?<![\\w.])(${NUM})(?:\\s?°)?(?:(\\s*(?:to|-|–|—)\\s*)(${NUM}))?(\\s?-?\\s?)(${u.re})(?![\\w°/])(?!\\s*\\()`, 'gi')
     out = out.replace(re, (whole, a: string, sep: string | undefined, b: string | undefined) => {
       const first = u.to(parse(a))
       if (!Number.isFinite(first)) return whole
@@ -95,3 +98,23 @@ export function withLocalUnits(text: string, system: MeasurementSystem): string 
   }
   return out
 }
+
+/**
+ * The article keeps only the reader's own unit (Veit, 2026-12-01). Research gives the writer both figures,
+ * "10 lb (about 4.5 kg)", and the writer is told to print the second. On production an article for a center in
+ * the Dominican Republic printed "65º to 68º F (about 18 to 20°C)": both, with the source's own degree sign.
+ * Wherever a measurement in the other system is followed by its bracket in the reader's units, the bracket's
+ * figure replaces the pair. A measurement without a bracket is left as it is.
+ */
+export function localUnitsOnly(html: string, system: MeasurementSystem): string {
+  const foreign = system === 'metric' ? TO_METRIC : TO_IMPERIAL
+  const local = foreign.map((u) => u.label.map((l) => l.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|')).join('|')
+  let out = html.replace(DEGREE_LOOKALIKE_RE, '$1°')
+  for (const u of foreign) {
+    const one = `(?:${NUM})(?:\\s?[°º˚])?\\s?-?\\s?(?:${u.re})?`
+    const re = new RegExp(`(?<![\\w.])${one}(?:\\s*(?:to|-|–|—)\\s*${one})?(?<=${u.re})(?![\\w/])\\s*\\((about\\s[^()<>]{1,40}?(?:${local}))\\)`, 'gi')
+    out = out.replace(re, (_whole, about: string) => about)
+  }
+  return out
+}
+

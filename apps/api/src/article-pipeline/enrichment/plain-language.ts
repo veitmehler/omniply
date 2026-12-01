@@ -334,6 +334,25 @@ export const STANCE_LEAK_RE =
   /\b(?:the|this)\s+(?:article|passage|excerpt|piece)\b|\bthe author\b|\bas\s+(?:mentioned|noted|described)\s+(?:above|earlier)\b|\b(?:the|that)\s+(?:study|trial|review|paper|research)\s+I\s+(?:mentioned|cited|referred\s+to|quoted)\b|\bas\s+I\s+(?:said|mentioned|noted)\b|\bmentioned\s+(?:above|earlier)\b/i
 export const SCAFFOLD_OPENER_RE = /^\s*(?:think of|picture|imagine)\b/i
 
+/**
+ * A callout box in an article written as its author (Veit, 2026-12-01). On the first production articles two of
+ * three boxes ended on their own see-your-doctor line, and one left her voice for a neutral report ("Researchers
+ * have studied this…", "many clients use it…", "anyone with a medical concern should…"). The article itself says
+ * who should see a doctor, once, where it belongs; a box explains one idea the way the author would across the
+ * table and stops.
+ */
+export const AUTHOR_BOX_RULE =
+  'AUTHOR (hard rule): this explanation is yours, in your own article. Say it the way you would to the person in front of you, in your own voice as described under BRAND WRITING VOICE, speaking as yourself or straight to the reader. No neutral reporting about what researchers, studies, clients or people in general do or find. The explanation explains one idea and stops: it sends nobody to a doctor and adds no caution, disclaimer or reassurance. The article does that itself, in its own place.'
+const BOX_REFERRAL_RE = /\b(?:doctors?|physicians?|GP|prescribers?|pharmacists?|health ?care (?:provider|professional|team)s?|medical (?:professional|provider|advice|concern)s?)\b/i
+const BOX_REPORT_RE = /\b(?:researchers?|scientists?|studies|research|trials?)\s+(?:have|has|had|suggests?|shows?|found|explored|examined|studied|looked)\b|\b(?:many|most|some)\s+(?:clients|people|patients|guests|athletes)\s+(?:use|find|report|say|notice)\b|\banyone\s+with\b/i
+
+/** Why a box written as the author is sent back, or null. */
+export function authorBoxReason(text: string): string | null {
+  if (BOX_REFERRAL_RE.test(text)) return 'it sends the reader to a doctor or adds a medical caution; the article does that itself, this explanation only explains the idea and stops'
+  if (BOX_REPORT_RE.test(text)) return 'it reports what researchers, clients or people in general do or find; say it as yourself, to the reader, without that frame'
+  return null
+}
+
 /** Returns a rejection reason if the generated text breaks stance or opens
  *  with a banned scaffold, or null if it passes. */
 export function lexicalGateReason(text: string, allowScaffoldOpener: boolean): string | null {
@@ -589,6 +608,8 @@ interface GenerateArgs {
   wantTitle?: boolean
   /** The author explains the term themselves (author-voice path). */
   authorVoice?: boolean
+  /** A concept explanation in an article written as its author: in the author's voice, with no referral line of its own. */
+  authorBox?: boolean
 }
 
 /**
@@ -645,7 +666,8 @@ async function generateVerified(args: GenerateArgs): Promise<{ text: string; tit
           : null) ??
         (args.kind === 'term' ? glossGateReason(text) : null) ??
         overlapReason(text, args.vars.sectionExcerpt ?? '') ??
-        deviceShapeReason(text, { allowLike: args.allowLike }))
+        deviceShapeReason(text, { allowLike: args.allowLike }) ??
+        (args.authorBox ? authorBoxReason(text) : null))
     if (gateReason) {
       logger.warn({ ...args.logCtx, attempt, gateReason }, '[plain-language] lexical gate failed')
       if (attempt === 1) {
@@ -885,9 +907,11 @@ export async function runPlainLanguagePass(args: ArticlePassArgs): Promise<Plain
           const conceptImage = pickImageMode(rng, imageState, { requireImage: true })
           const generated = await generateVerified({
             kind: 'concept',
-            vars: { ...baseVars, alreadyUsedMetaphors: usedImagery.join(', ') || 'none yet', conceptSummary: concept.summary.trim(), closerStyle: CLOSER_PLAIN, openerStyle: conceptImage },
+            // Written as the author: the voice rule rides on the opener line, which every stored prompt row already prints.
+            vars: { ...baseVars, alreadyUsedMetaphors: usedImagery.join(', ') || 'none yet', conceptSummary: concept.summary.trim(), closerStyle: CLOSER_PLAIN, openerStyle: voice.author ? `${conceptImage}\n\n${AUTHOR_BOX_RULE}` : conceptImage },
             config,
             maxChars: MAX_STORY_CHARS,
+            authorBox: !!voice.author,
             logCtx: { jobId, position: section.position, concept: concept.summary, form },
             bannedVehicles: usedImagery,
             allowLike: conceptImage === IMAGE_LIKE,
