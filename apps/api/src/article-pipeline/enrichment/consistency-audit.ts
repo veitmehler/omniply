@@ -111,6 +111,41 @@ export function numericTokens(s: string): number[] {
   return out
 }
 
+/**
+ * What kind of figure a number is, read from the text right around it.
+ *
+ * The audit recomputes money and percentages only (Veit, 2026-12-01). On production it read "A session takes
+ * about 90 minutes: 10 minutes of compression, about 60 at pressure, 10 of decompression" as inputs with a wrong
+ * total and changed 90 to 80, in the text and in the diagram drawn from it. The practice's own notes say to allow
+ * about 90 minutes: a duration, a count or a measurement can include things the listed parts do not, and a total
+ * given as approximate is not a sum to verify.
+ */
+const MONEY_BEFORE_RX = /(?:US\$|RD\$|AU\$|A\$|NZ\$|C\$|CA\$|\$|€|£|¥|₹)\s?$/
+const MONEY_AFTER_RX = /^\s?(?:[KkMm]\b|thousand\b|million\b|billion\b)?\s?(?:dollars?|bucks|pesos|euros?|pounds?|cents?|usd|dop|aud|nzd|cad|eur|gbp)\b/i
+const PERCENT_AFTER_RX = /^\s?(?:%|percent\b|per cent\b|percentage points?\b)/i
+const APPROX_BEFORE_RX = /\b(?:about|around|roughly|approximately|approx\.?|nearly|almost|some|allow(?:\s+about)?|up to|at least|or so)\s+(?:US\$|RD\$|AU\$|A\$|\$|€|£)?$/i
+
+export interface FigureUse {
+  value: number
+  moneyOrPercent: boolean
+  approximate: boolean
+}
+
+/** Every number in a string with what it measures and whether it is given as approximate. */
+export function figureUses(s: string): FigureUse[] {
+  const text = stripTags(s)
+  const out: FigureUse[] = []
+  const rx = /\d[\d,]*(?:\.\d+)?/g
+  let m: RegExpExecArray | null
+  while ((m = rx.exec(text)) !== null) {
+    const before = text.slice(Math.max(0, m.index - 24), m.index)
+    const after = text.slice(m.index + m[0].length, m.index + m[0].length + 24)
+    const money = MONEY_BEFORE_RX.test(before) || MONEY_AFTER_RX.test(after) || (/^\s?[KkMm]\b/.test(after) && MONEY_BEFORE_RX.test(before))
+    out.push({ value: Number(m[0].replace(/,/g, '')), moneyOrPercent: money || PERCENT_AFTER_RX.test(after), approximate: APPROX_BEFORE_RX.test(before) })
+  }
+  return out
+}
+
 /** Evaluate a bare arithmetic expression; null on anything unsafe/invalid. */
 export function safeEvalExpr(expr: string): number | null {
   if (!/^[\d\s+\-*/().,]+$/.test(expr)) return null
@@ -166,6 +201,12 @@ export function guardOp(op: AuditOp, surfaceText: string): string | null {
   const afterNums = numericTokens(op.replace)
   const newNums = afterNums.filter((n) => !beforeNums.includes(n))
   if (newNums.length > 0) {
+    // Only money and percentages are recomputed, and never a figure the text gives as approximate.
+    const goneNums = beforeNums.filter((n) => !afterNums.includes(n))
+    const gone = figureUses(op.find).filter((f) => goneNums.includes(f.value))
+    const added = figureUses(op.replace).filter((f) => newNums.includes(f.value))
+    if ([...gone, ...added].some((f) => !f.moneyOrPercent)) return 'number change outside money and percentages'
+    if (gone.some((f) => f.approximate)) return 'the figure is stated as approximate'
     if (!op.math?.trim()) return 'number change without math'
     const result = safeEvalExpr(op.math)
     if (result === null) return 'math expression invalid'
@@ -208,9 +249,11 @@ export function applyOps(
 const AUDIT_SYSTEM =
   'You are a forensic consistency auditor for a finished article. You do NOT judge style, structure, or quality — ' +
   'two other reviewers own that. You check exactly four things, in priority order:\n' +
-  '1. ARITHMETIC: every derived figure must recompute from its stated inputs, and every summary surface ' +
+  '1. ARITHMETIC, for money amounts and percentages only: every derived figure must recompute from its stated inputs, and every summary surface ' +
   '(title, excerpt, key takeaways, the short answer paragraphs under headings) must agree with the body\'s own math. ' +
-  'A summary number the body\'s arithmetic does not support is the single worst defect you can let through.\n' +
+  'A summary number the body\'s arithmetic does not support is the single worst defect you can let through. ' +
+  'A duration, a count, a distance, a dose or any other measurement is never recomputed, and neither is a figure the text gives as approximate ' +
+  '("about", "around", "roughly", "allow"): such a total can include things the listed parts do not.\n' +
   '2. LEGAL INSTRUMENTS: every named law, agency, or case must match its actual function. ' +
   'HHS/OCR enforces PHI privacy, never marketing claims. The FTC and state licensing boards govern advertising. ' +
   'The False Claims Act concerns fraudulent billing to the government, never marketing statements. ' +
@@ -259,7 +302,7 @@ RULES FOR OPS:
 - When "replace" introduces or changes a number, "math" is REQUIRED: a bare arithmetic expression (digits and + - * / ( ) only) whose result IS the new number, derived from figures the article itself states.
 - "reason": one plain-language sentence a non-technical practice owner understands.
 - When two surfaces disagree, the BODY's derivation wins; fix the summary surface.
-- If the body itself states inputs and a wrong total, fix the total to what the inputs compute (show the math).
+- If the body itself states inputs and a wrong total, fix the total to what the inputs compute (show the math). This applies to money amounts and percentages only. Never change a duration, a count or a measurement, and never change a figure stated as approximate.
 
 Return ONLY: {"ops": [{"surface": "...", "find": "...", "replace": "...", "reason": "...", "math": "..."}]}
 CRITICAL JSON RULE: inside string values, never use unescaped double quotes — the find/replace strings must be valid JSON strings (escape embedded quotes as \\").`

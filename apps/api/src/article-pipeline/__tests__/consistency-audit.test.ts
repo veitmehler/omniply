@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   extractFigures,
+  figureUses,
   numericTokens,
   safeEvalExpr,
   tokenEditCount,
@@ -182,5 +183,33 @@ describe('applyOps', () => {
 describe('numericTokens', () => {
   it('normalizes separators', () => {
     expect(numericTokens('$54,000 and 14.8% of 1,500')).toEqual([54000, 14.8, 1500])
+  })
+})
+
+// 2026-12-01: on production the audit changed "about 90 minutes" to "about 80 minutes" because the sentence listed
+// 10 + 60 + 10. The practice's notes say to allow about 90. Only money and percentages are recomputed now.
+describe('the audit recomputes money and percentages only', () => {
+  const hbot = '<p>A session takes about 90 minutes: 10 minutes of compression, about 60 at pressure, 10 of decompression.</p>'
+  it('refuses the change that reached a production article', () => {
+    const op: AuditOp = { surface: 'body', find: 'A session takes about 90 minutes', replace: 'A session takes about 80 minutes', reason: 'the parts add up to 80', math: '10 + 60 + 10' }
+    expect(guardOp(op, hbot)).toBe('number change outside money and percentages')
+    expect(applyOps({ title: '', excerpt: '', intro: '', keyTakeaways: '', body: hbot }, [op]).surfaces.body).toBe(hbot)
+  })
+  it('refuses counts, distances and other measurements', () => {
+    expect(guardOp({ surface: 'body', find: 'that comes to 12 visits', replace: 'that comes to 14 visits', reason: 'r', math: '7 * 2' }, '<p>Two a week for 7 weeks, that comes to 12 visits.</p>')).toBe('number change outside money and percentages')
+    expect(guardOp({ surface: 'body', find: 'a 6 km loop', replace: 'a 5 km loop', reason: 'r', math: '2 + 3' }, '<p>Two and three make a 6 km loop.</p>')).toBe('number change outside money and percentages')
+  })
+  it('still fixes a money total and a percentage that the article derives', () => {
+    expect(guardOp({ surface: 'keyTakeaways', find: 'about to lose $54,000 a year', replace: 'about to lose $27,000 a year', reason: 'r', math: '2250 * 12' }, '<li>You are about to lose $54,000 a year.</li>')).toBeNull()
+    expect(guardOp({ surface: 'body', find: 'a 25% drop', replace: 'a 20% drop', reason: 'r', math: '(50 - 40) / 50 * 100' }, '<p>From 50 to 40 is a 25% drop.</p>')).toBeNull()
+    expect(guardOp({ surface: 'body', find: '30 percent of them', replace: '40 percent of them', reason: 'r', math: '4 / 10 * 100' }, '<p>Four in ten, so 30 percent of them.</p>')).toBeNull()
+  })
+  it('leaves a figure alone that the text gives as approximate', () => {
+    expect(guardOp({ surface: 'body', find: 'roughly $40,000 a year', replace: 'roughly $39,000 a year', reason: 'r', math: '3250 * 12' }, '<p>That is roughly $40,000 a year.</p>')).toBe('the figure is stated as approximate')
+    expect(guardOp({ surface: 'body', find: 'about 30% of patients', replace: 'about 28% of patients', reason: 'r', math: '14 / 50 * 100' }, '<p>So about 30% of patients.</p>')).toBe('the figure is stated as approximate')
+  })
+  it('reads what each number measures', () => {
+    const uses = figureUses('about 90 minutes, $1,200, 14.8%, 3 million dollars, 12x')
+    expect(uses.map((u) => [u.value, u.moneyOrPercent, u.approximate])).toEqual([[90, false, true], [1200, true, false], [14.8, true, false], [3, true, false], [12, false, false]])
   })
 })
