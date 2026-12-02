@@ -18,6 +18,7 @@ describe('a completion check is recognized in any wording', () => {
       "Your sign that it's working is that your breathing quiets, your jaw unclenches, and your shoulders drop.",
       "You'll feel it when your afternoon slump softens.",
       "That's how you know it's working.",
+      'Your sign that it is working is a quiet jaw.',
     ])
       expect(isCompletionCheck(s), s).toBe(true)
   })

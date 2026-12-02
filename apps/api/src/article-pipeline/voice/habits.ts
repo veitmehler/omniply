@@ -35,7 +35,7 @@ const COMPLETION_RE = new RegExp(
     // The same check in other words (second production versions, 2026-12-02): "Your sign that it's working is…",
     // "You'll feel it when…", "That's how you know it's working."
     "\\byou(?:'|’)?(?:ll| will) (?:feel|notice|see|know) (?:it|this|that|the difference)(?: working| is working)? when\\b",
-    "\\b(?:your|the|a|one) (?:sure |clear |good |first )?(?:sign|signal|cue|clue|tell|test|proof) (?:that |of )?(?:it(?:'|’)s|this is|that(?:'|’)s|you(?:'|’)re|the \\w+ is)? ?(?:working|done|landing|taking hold)\\b",
+    "\\b(?:your|the|a|one) (?:sure |clear |good |first )?(?:sign|signal|cue|clue|tell|test|proof) (?:that |of )?(?:it(?:'|’)s|it is|this is|that(?:'|’)s|that is|you(?:'|’)re|you are|the \\w+ is)? ?(?:working|done|landing|taking hold)\\b",
     "\\b(?:your|the) (?:sign|signal|cue) (?:that )?[^.?!]{0,30}\\bis (?:that|when)\\b",
     "\\bthat(?:'|’)s (?:how you(?:'|’)?(?:ll)? know|your (?:sign|signal|cue))\\b",
   ].join('|'),
