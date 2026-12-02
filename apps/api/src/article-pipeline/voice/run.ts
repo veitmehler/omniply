@@ -40,6 +40,10 @@ import { applyFixes, fixRequests, parseFactCheck, parseFixes } from './fact-fix'
 import { markdownToHtml } from './markdown'
 import { applyBeliefFindings, articleForCheck, parseBeliefFindings } from './belief-check'
 import { trimHabits } from './habits'
+import { trimSeams, type RefrainContext } from './seams'
+import { getLLMAdapter } from '../llm/factory'
+import { recordLLMUsage } from '../../lib/llm-usage'
+import { practiceServicesFor } from '../practice-services'
 
 /** Keep the author's own terms to the opening, the close and one section. Off unless a strict regulator calls for it. */
 export const BELIEF_ZONES = process.env.VOICE_BELIEF_ZONES === '1'
@@ -453,14 +457,59 @@ export function voiceRewriters(ctx: PipelineContext, voice: VoiceContext): {
   }
 }
 
-/** Step 84: bring questions and exclamations back to the author's own rate. */
+/**
+ * What a word has to be measured against to count as a repeated image of the author's: her stories and known
+ * phrases on one side, everything this article is about on the other. A cheap model confirms each candidate.
+ */
+async function refrainContext(ctx: PipelineContext, voice: VoiceContext): Promise<RefrainContext> {
+  const p = voice.profile
+  const bs = await prisma.brandSettings.findUnique({ where: { userId: ctx.userId }, select: { agentExtraKnowledge: true, industry: true, businessDescription: true } }).catch(() => null)
+  const topical = [
+    ctx.topicText,
+    ctx.completedSteps.get(0) ?? '',
+    ctx.completedSteps.get(3) ?? '',
+    ctx.completedSteps.get(4) ?? '',
+    voice.coreText ?? '',
+    practiceServicesFor(bs?.agentExtraKnowledge),
+    bs?.industry ?? '',
+    bs?.businessDescription ?? '',
+    p.author.practice,
+    p.author.industry,
+    p.identity.role ?? '',
+    (voice.take?.ownTerms ?? []).join(' '),
+  ].join(' ')
+  return {
+    author: p.author.name,
+    ownWords: [...p.stories.map((x) => x.text), ...p.manner.phrases].join(' '),
+    topical,
+    confirm: async (prompt) => {
+      const r = await getLLMAdapter('gemini').call({ systemPrompt: null, userPrompt: prompt, model: 'gemini-3.1-flash-lite', maxTokens: 400, jsonMode: true, temperature: 0 })
+      await recordLLMUsage(ctx.userId, 'voice_seams', r).catch(() => undefined)
+      return r.content
+    },
+  }
+}
+
+/** Step 84: bring questions and exclamations back to the author's own rate, then close the seams an editor would catch. */
 export async function runHabitTrim(ctx: PipelineContext, voice: VoiceContext, html: string): Promise<string> {
   const started = Date.now()
   try {
-    const r = await trimHabits(html, voice.limits, voiceRewriters(ctx, voice).sentence)
-    await saveStep(ctx, VOICE_STEPS.habits, 'author_habit_limits', JSON.stringify({ limits: voice.limits, counts: r.counts, llmCalls: r.llmCalls }), { inputTokens: 0, outputTokens: 0, cost: r.cost, durationMs: Date.now() - started })
-    logger.info({ jobId: ctx.jobId, counts: r.counts, llmCalls: r.llmCalls }, '[voice] habits against the author\'s own rate')
-    return r.html
+    const rewriter = voiceRewriters(ctx, voice).sentence
+    const r = await trimHabits(html, voice.limits, rewriter)
+    // A label of the brief printed as text, a line about "them" in a passage spoken to "you", an image used a third time.
+    const seams = await trimSeams(r.html, rewriter, await refrainContext(ctx, voice)).catch((err) => {
+      logger.warn({ jobId: ctx.jobId, err }, '[voice] seam check failed; the article goes on without it')
+      return null
+    })
+    await saveStep(
+      ctx,
+      VOICE_STEPS.habits,
+      'author_habit_limits',
+      JSON.stringify({ limits: voice.limits, counts: r.counts, llmCalls: r.llmCalls + (seams?.llmCalls ?? 0), seams: seams ? { counts: seams.counts, changes: seams.changes.slice(0, 12) } : null }),
+      { inputTokens: 0, outputTokens: 0, cost: r.cost + (seams?.cost ?? 0), durationMs: Date.now() - started },
+    )
+    logger.info({ jobId: ctx.jobId, counts: r.counts, seams: seams?.counts ?? null, llmCalls: r.llmCalls + (seams?.llmCalls ?? 0) }, '[voice] habits against the author\'s own rate, and seams')
+    return seams?.html ?? r.html
   } catch (err) {
     logger.warn({ jobId: ctx.jobId, err }, '[voice] habit limits failed; the article goes on unchanged')
     return html

@@ -275,7 +275,7 @@ The reader finishes able to do a specific thing they could not do before. Precis
 
 ## The arc
 - The task is scoped to what the reader can do independently: the preparatory, administrative, or lifestyle part. Where the full process needs a professional, the article says what it does not cover and why.
-- The steps are real, in order, each beginning with an action and each with something observable that shows it worked. Common errors appear only where the brief or the author's experience documents them.
+- The steps are real, in order, each beginning with an action. One step, the one where the reader most needs it, says how they can tell it worked; the others end where the instruction ends. Common errors appear only where the brief or the author's experience documents them.
 - A short troubleshooting and verification passage closes the loop, followed by what comes next, including the professional engagement where the task was preparation for one.
 - The reader leaves with the thing done and knowing the next step.
 

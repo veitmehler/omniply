@@ -51,18 +51,23 @@ export function keywordGrammar(html: string, keywords: string[]): KeywordGrammar
   const text = html.replace(/<[^>]+>/g, ' ')
   const compounds = [...new Set([...KNOWN_COMPOUNDS, ...ownCompounds(text)])]
   // keyword → the same phrase with every compound that stands before another word hyphenated
-  const repairs: Array<{ re: RegExp; open: string; closed: string }> = []
-  for (const k of keywords) {
-    let closed = k
-    for (const c of compounds) {
-      const open = c.replace(/-/g, ' ')
-      closed = closed.replace(new RegExp(`(^|\\s)${escapeRe(open)}(?=\\s\\S)`, 'g'), `$1${c}`)
+  const repairsFor = (list: string[]): Array<{ re: RegExp; closed: string }> => {
+    const repairs: Array<{ re: RegExp; closed: string }> = []
+    for (const k of keywords) {
+      let closed = k
+      for (const c of list) {
+        const open = c.replace(/-/g, ' ')
+        closed = closed.replace(new RegExp(`(^|\\s)${escapeRe(open)}(?=\\s\\S)`, 'g'), `$1${c}`)
+      }
+      if (closed !== k) repairs.push({ re: new RegExp(`\\b${escapeRe(k).replace(/ /g, '\\s+')}\\b`, 'gi'), closed })
     }
-    if (closed !== k) repairs.push({ re: new RegExp(`\\b${escapeRe(k).replace(/ /g, '\\s+')}\\b`, 'gi'), open: k, closed })
+    return repairs
   }
-  if (!repairs.length) return { html, fixed }
-  // Text between tags only: attributes, addresses and markup are never touched.
-  const out = html.replace(/(^|>)([^<]+)(?=<|$)/g, (_m, lead: string, chunk: string) => {
+  const inText = repairsFor(compounds)
+  // A heading takes only two-word compounds: a three-part one ("Blood-flow-restriction Therapy") reads stiff there.
+  const inHeadings = repairsFor(compounds.filter((c) => c.split('-').length === 2))
+  if (!inText.length) return { html, fixed }
+  const repairChunk = (chunk: string, repairs: Array<{ re: RegExp; closed: string }>): string => {
     let c = chunk
     for (const r of repairs) {
       c = c.replace(r.re, (hit) => {
@@ -78,7 +83,13 @@ export function keywordGrammar(html: string, keywords: string[]): KeywordGrammar
         return to
       })
     }
-    return lead + c
-  })
+    return c
+  }
+  // Text between tags only: attributes, addresses and markup are never touched. Headings get their own, shorter list.
+  const textOnly = (part: string, repairs: Array<{ re: RegExp; closed: string }>): string => part.replace(/(^|>)([^<]+)(?=<|$)/g, (_m, lead: string, chunk: string) => lead + repairChunk(chunk, repairs))
+  const out = html
+    .split(/(<h[1-6]\b[^>]*>[\s\S]*?<\/h[1-6]>)/gi)
+    .map((part) => (/^<h[1-6]\b/i.test(part) ? textOnly(part, inHeadings) : textOnly(part, inText)))
+    .join('')
   return { html: out, fixed }
 }
