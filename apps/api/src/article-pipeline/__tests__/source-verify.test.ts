@@ -119,7 +119,7 @@ describe('anchorFactSources', () => {
     ])
     expect(r.placed).toEqual(['https://pubmed.ncbi.nlm.nih.gov/36864587/'])
     expect(r.unplaced.map((u) => u.url)).toEqual(['https://www.health.harvard.edu/pain/the-end-of-painful-sitting'])
-    expect(r.html).toContain('<a href="https://pubmed.ncbi.nlm.nih.gov/36864587/" target="_blank" rel="noopener noreferrer">Where a disc herniation is the cause, approximately seventy percent resorb on their own with conservative care, and most of that happens within six months</a>.')
+    expect(r.html).toContain('<a href="https://pubmed.ncbi.nlm.nih.gov/36864587/" target="_blank" rel="noopener noreferrer">Where a disc herniation is the cause, approximately seventy percent resorb on their own with conservative care</a>, and most of that happens within six months.')
     expect(r.html).toContain('<p>Most acute episodes settle within four to six weeks. <a href=')
   })
 })

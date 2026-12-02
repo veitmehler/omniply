@@ -833,6 +833,57 @@ export function rankAnchors(html: string, chosen: AnchorPair[]): AnchorPair[] {
  * URL, and no more than `cap` external links in the article, counting the
  * ones it already carries.
  */
+/** Words a linked clause does not start on. */
+const LEADING_CONNECTIVE_RE = /^(?:and|but|so|or|yet|because|while|whereas|which|that|then|though|although)\s+/i
+
+/**
+ * The part of a sentence that carries the fact (Veit, 2026-12-02). A link used to wrap the whole sentence, so a
+ * Harvard page on alcohol and sleep stood behind "Folk wisdom blames the liver, and I'd look at the usual suspects
+ * first: alcohol, which can cause awakenings, trouble falling back asleep and less REM; a late, heavy dinner; and a
+ * mind that hasn't been let off the hook." The source backs the clause about alcohol, not the liver and not the
+ * dinner. In a sentence of three or more clauses the link now covers the shortest run of clauses that holds the
+ * fact's words; a short or two-part sentence is linked whole, as before.
+ */
+export function factSpan(sentence: string, fact: string): { start: number; end: number } {
+  const whole = { start: 0, end: sentence.length }
+  const parts: Array<{ start: number; end: number }> = []
+  let from = 0
+  for (const m of sentence.matchAll(/[,;:]\s+|\s[–—]\s/g)) {
+    parts.push({ start: from, end: m.index ?? 0 })
+    from = (m.index ?? 0) + m[0].length
+  }
+  parts.push({ start: from, end: sentence.length })
+  if (parts.length < 3) return whole
+  const factTerms = new Set([...contentTerms(fact)].map(stemTerm))
+  const carried = (a: number, b: number): number => {
+    const t = new Set([...contentTerms(sentence.slice(parts[a].start, parts[b].end))].map(stemTerm))
+    let n = 0
+    for (const w of factTerms) if (t.has(w)) n++
+    return n
+  }
+  const all = carried(0, parts.length - 1)
+  if (all < 2) return whole
+  // Everything the sentence shares with the fact, so the link never leaves out what the fact is about
+  // ("alcohol, which can cause awakenings…", not "can cause awakenings…").
+  const need = all
+  let best: { start: number; end: number } | null = null
+  for (let a = 0; a < parts.length; a++) {
+    for (let b = a; b < parts.length; b++) {
+      if (carried(a, b) < need) continue
+      const span = { start: parts[a].start, end: parts[b].end }
+      if (!best || span.end - span.start < best.end - best.start) best = span
+      break // a longer run from the same start only adds clauses
+    }
+  }
+  if (!best) return whole
+  const lead = sentence.slice(best.start, best.end).match(LEADING_CONNECTIVE_RE)
+  if (lead) best = { start: best.start + lead[0].length, end: best.end }
+  const text = sentence.slice(best.start, best.end)
+  // A link of two or three words reads as a stray keyword, and one that is nearly the whole sentence gains nothing.
+  if (text.trim().split(/\s+/).length < 4 || best.end - best.start > sentence.length * 0.8) return whole
+  return best
+}
+
 export function placeAnchors(html: string, sources: FactSource[], pairs: AnchorPair[], cap: number = MAX_ARTICLE_LINKS): { html: string; placed: string[]; unplaced: FactSource[] } {
   const usedUrls = new Set<string>()
   const usedSpans: Array<[number, number]> = []
@@ -864,15 +915,18 @@ export function placeAnchors(html: string, sources: FactSource[], pairs: AnchorP
   const placed = kept.map((p) => sources[p.si].url)
   const placedUrls = new Set(placed)
   const unplaced = sources.filter((s) => !placedUrls.has(s.url))
-  const edits = kept.map((p) => ({ start: p.sentence.start, end: p.sentence.end, url: sources[p.si].url })).sort((a, b) => b.start - a.start)
+  const edits = kept.map((p) => ({ start: p.sentence.start, end: p.sentence.end, url: sources[p.si].url, fact: sources[p.si].fact })).sort((a, b) => b.start - a.start)
   let out = html
   for (const e of edits) {
     const sentence = out.slice(e.start, e.end)
+    // The link covers the clause that carries the fact; in a short sentence that is the sentence.
+    const span = factSpan(sentence, e.fact)
+    const linked = sentence.slice(span.start, span.end)
     // Leave the final punctuation outside the link.
-    const m = sentence.match(/^([\s\S]*?)([.!?]+)$/)
-    const body = m ? m[1] : sentence
+    const m = linked.match(/^([\s\S]*?)([.!?]+)$/)
+    const body = m ? m[1] : linked
     const punct = m ? m[2] : ''
-    out = out.slice(0, e.start) + `<a href="${e.url}" target="_blank" rel="noopener noreferrer">${body}</a>${punct}` + out.slice(e.end)
+    out = out.slice(0, e.start) + sentence.slice(0, span.start) + `<a href="${e.url}" target="_blank" rel="noopener noreferrer">${body}</a>${punct}` + sentence.slice(span.end) + out.slice(e.end)
   }
   return { html: out, placed, unplaced }
 }

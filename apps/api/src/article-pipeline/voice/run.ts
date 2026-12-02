@@ -40,7 +40,7 @@ import { applyFixes, fixRequests, parseFactCheck, parseFixes } from './fact-fix'
 import { markdownToHtml } from './markdown'
 import { applyBeliefFindings, articleForCheck, parseBeliefFindings } from './belief-check'
 import { trimHabits } from './habits'
-import { trimSeams, type RefrainContext } from './seams'
+import { searchedQuestions, trimSeams, type EvidenceContext, type RefrainContext } from './seams'
 import { getLLMAdapter } from '../llm/factory'
 import { recordLLMUsage } from '../../lib/llm-usage'
 import { practiceServicesFor } from '../practice-services'
@@ -490,14 +490,34 @@ async function refrainContext(ctx: PipelineContext, voice: VoiceContext): Promis
   }
 }
 
+/**
+ * What a hedged sentence and a question in a paragraph are measured against: every researched fact of the job
+ * (core and reserve) and the questions research found people searching for. A cheap model confirms each hedged
+ * sentence before it is touched.
+ */
+function evidenceContext(ctx: PipelineContext, voice: VoiceContext): EvidenceContext {
+  const facts = parseResearchFacts(ctx.completedSteps.get(8), ctx.completedSteps.get(7))
+  return {
+    author: voice.profile.author.name,
+    facts,
+    questions: [...new Set([...searchedQuestions(ctx.completedSteps.get(6)), ...facts.map((f) => f.unit).filter((u) => u.trim().endsWith('?'))])],
+    confirm: async (prompt) => {
+      const r = await getLLMAdapter('gemini').call({ systemPrompt: null, userPrompt: prompt, model: 'gemini-3.1-flash-lite', maxTokens: 400, jsonMode: true, temperature: 0 })
+      await recordLLMUsage(ctx.userId, 'voice_seams', r).catch(() => undefined)
+      return r.content
+    },
+  }
+}
+
 /** Step 84: bring questions and exclamations back to the author's own rate, then close the seams an editor would catch. */
 export async function runHabitTrim(ctx: PipelineContext, voice: VoiceContext, html: string): Promise<string> {
   const started = Date.now()
   try {
     const rewriter = voiceRewriters(ctx, voice).sentence
     const r = await trimHabits(html, voice.limits, rewriter)
-    // A label of the brief printed as text, a line about "them" in a passage spoken to "you", an image used a third time.
-    const seams = await trimSeams(r.html, rewriter, await refrainContext(ctx, voice)).catch((err) => {
+    // A label of the brief printed as text, a line about "them" in a passage spoken to "you", an image used a third time,
+    // science no researched fact carries offered as something that is thought, a searched question posed in a paragraph.
+    const seams = await trimSeams(r.html, rewriter, await refrainContext(ctx, voice), evidenceContext(ctx, voice)).catch((err) => {
       logger.warn({ jobId: ctx.jobId, err }, '[voice] seam check failed; the article goes on without it')
       return null
     })

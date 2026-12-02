@@ -114,6 +114,23 @@ export function restatesFact(sentence: string, facts: Array<{ text: string }>, t
   return facts.some((x) => overlap(sentence, x.text) >= threshold)
 }
 
+/** The researched facts closest to a sentence, nearest first; a fact sharing almost nothing is not listed. */
+export function nearestFacts<T extends { text: string }>(sentence: string, facts: T[], n = 3, floor = 0.2): T[] {
+  return facts
+    .map((f) => ({ f, o: overlap(sentence, f.text) }))
+    .filter((x) => x.o >= floor)
+    .sort((a, b) => b.o - a.o)
+    .slice(0, n)
+    .map((x) => x.f)
+}
+
+/** Words of a sentence that no researched fact contains. */
+export function wordsNoFactHas(sentence: string, facts: Array<{ text: string }>): string[] {
+  const inFacts = new Set<string>()
+  for (const f of facts) for (const w of tokens(f.text)) inFacts.add(w)
+  return [...tokens(sentence)].filter((w) => !inFacts.has(w))
+}
+
 /** What the selector is shown: every fact with its number, grouped as research gathered it. */
 export function factsForSelector(facts: ResearchFact[]): string {
   const lines: string[] = []

@@ -136,7 +136,7 @@ When this section is empty, no specific case appears in the article.
 ## Questions readers ask, and the data to answer them
 {{research_faqs_output}}
 {{find_faq_facts_output}}
-Answer these inside the article where each belongs. Never present them as a list of questions people ask. A question about what something costs gets no heading of its own and shares none: it is answered once, in two or three sentences, inside the section where it fits.
+Answer these inside the article where each belongs. Never present them as a list of questions people ask. Each is answered as a statement: a heading may ask the question, but inside a paragraph it is never posed as a sentence ahead of its answer. A question about what something costs gets no heading of its own and shares none: it is answered once, in two or three sentences, inside the section where it fits.
 
 ## Regional context
 {{geolocation}}
