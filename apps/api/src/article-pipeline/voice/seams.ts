@@ -308,7 +308,10 @@ const ASKED_ALONE_REASON =
 const stillAsks = (s: string): boolean => s.includes('?')
 /** An answer that says what it is about without the question before it: a full sentence that does not open by pointing back. */
 const LEANS_BACK_RE = /^["“']?(?:it|its|it['’]s|that|that['’]s|this|these|those|they|yes|no|not|longer|shorter|sooner|later|more|less|because|by|with|only|sometimes|usually|often|rarely|depends|both|neither|either|and|but|so|then)\b/i
-export const standsAlone = (answer: string): boolean => answer.trim().split(/\s+/).length >= 8 && !LEANS_BACK_RE.test(answer.trim())
+export const standsAlone = (answer: string): boolean => answer.trim().split(/\s+/).length >= 6 && !LEANS_BACK_RE.test(answer.trim())
+/** The statement is the answer plus the few words that say what it is about: a rewrite that grows past that has added a thought. */
+const ANSWER_MAY_GROW_BY = 6
+export const answerGrew = (answer: string, rewrite: string): boolean => rewrite.trim().split(/\s+/).length > answer.trim().split(/\s+/).length + ANSWER_MAY_GROW_BY
 
 // ── all of them ──────────────────────────────────────────────────────────────
 
@@ -469,7 +472,7 @@ async function findAsked(html: string, all: HtmlSentence[], ev: EvidenceContext,
         sentence: { text: pair, block: f.s.block, from: f.s.from, to: f.next.to, hasLink: false, opensSection: f.s.opensSection },
         reason: ASKED_PAIR_REASON,
         // Still a question, or no longer the answer that was there.
-        still: (t: string) => stillAsks(t) || !answerKept(pair, t),
+        still: (t: string) => stillAsks(t) || !answerKept(pair, t) || answerGrew(f.next!.text, t),
         mayDrop: false,
         // A refused rewrite still leaves the question standing; where the answer carries itself, the question alone goes.
         dropInstead: standsAlone(f.next.text) ? f.s : undefined,

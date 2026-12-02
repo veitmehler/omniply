@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest'
 import { resolve } from 'path'
-import { answerKept, findSeams, hedgeFramed, hedgedWithoutFact, parseAnswered, parseUnsourced, posesSearched, searchedQuestions, standsAlone, trimSeams, unsourcedPrompt } from '../seams'
+import { answerGrew, answerKept, findSeams, hedgeFramed, hedgedWithoutFact, parseAnswered, parseUnsourced, posesSearched, searchedQuestions, standsAlone, trimSeams, unsourcedPrompt } from '../seams'
 import { htmlSentences } from '../sentence-edits'
 import { anchorFactSources, factSpan } from '../../source-verify'
 
@@ -101,6 +101,11 @@ describe('a question answered on the spot', () => {
     expect(answerKept('Does that mean we fix it? We assess it and re-check.', 'For posture, we assess it and re-check.')).toBe(true)
     expect(standsAlone('When low-load training is done with the bands on, it builds more strength.')).toBe(true)
     expect(standsAlone('Longer than a weekend.')).toBe(false)
+    expect(standsAlone('Nobody should tighten a band and wait.')).toBe(true)
+    // The production dry run: the answer came back with a tail that changed what it says.
+    expect(answerGrew('Nobody should tighten a band and wait.', 'Nobody should tighten a band around a limb and wait to see how long the blood flow can be restricted.')).toBe(true)
+    expect(answerGrew('You send your body clear signals of safety for several hours before bed.', 'To get more deep sleep, you send your body clear signals of safety for several hours before bed.')).toBe(false)
+    expect(answerGrew('Longer than a weekend.', 'Repair takes longer than a weekend.')).toBe(false)
     expect(standsAlone('It depends on how long you have been running on empty and how you sleep.')).toBe(false)
   })
 
@@ -126,6 +131,11 @@ describe('a question answered on the spot', () => {
     expect(r.html).toContain("<p>Who haven't you forgiven? What have you been too busy to feel?</p>")
     expect(r.html).toContain('<strong>How long does repair take?</strong>')
     expect(r.html).toContain('what do you promise?')
+  })
+  it('drops the question alone when the answer comes back with a thought added', async () => {
+    const html = '<p>How long can you restrict blood flow? Nobody should tighten a band and wait. The pressure cycles.</p>'
+    const r = await trimSeams(html, async () => ({ text: 'Nobody should tighten a band around a limb and wait to see how long the blood flow can be restricted.', cost: 0 }), undefined, { author: 'x', facts: [], questions: ['How long can you restrict blood flow?'] })
+    expect(r.html).toBe('<p>Nobody should tighten a band and wait. The pressure cycles.</p>')
   })
   it('drops the question alone when the rewrite is refused and the answer carries itself', async () => {
     const html = '<p>Does blood flow restriction work? When low-load training is done with the bands on, it builds more strength than the same training without them.</p><p>Can the system heal? Longer than you think.</p>'
