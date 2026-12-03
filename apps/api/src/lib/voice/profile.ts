@@ -15,6 +15,7 @@
  * drops any that is not. A description of a voice is what lost the voice; the
  * profile never stores one in place of the words.
  */
+import { dropBackchannels, stripCaptionMarks, stripStageNotes } from './spoken'
 import { voiceFeatures, wordCount } from './voice-score'
 
 export type QuestionId = 'q_declaration' | 'q_enemy' | 'q_myths' | 'q_tribe' | 'q_line' | 'q_moments' | 'q_proof'
@@ -40,6 +41,25 @@ export interface AuthorMaterial {
   sample: { text: string; title?: string } | null
   /** True when the answers were not spoken by the author but drawn from their writing (a simulated onboarding). */
   derivedAnswers?: boolean
+  /**
+   * More of what the author said aloud: a talk, passages from interviews (lib/voice/spoken.ts). This is where
+   * the way they talk comes from. Beliefs and stories are taken only from material marked current: an
+   * interview from years ago shows how a person sounds, not what they hold or where they live today.
+   */
+  spoken?: SpokenMaterial[]
+  /**
+   * How the author writes a word of their own that a transcript spells otherwise ("microjoys" for their
+   * "micro-joys"). Applied to transcribed material only, whole words, before anything reads it.
+   */
+  spellings?: Record<string, string>
+}
+
+export interface SpokenMaterial {
+  title: string
+  year?: number
+  text: string
+  /** Recent enough that what it says still stands (beliefs and stories may be taken from it). */
+  current: boolean
 }
 
 export type BeliefKind = 'stands_for' | 'fights' | 'myth' | 'line'
@@ -83,8 +103,8 @@ export interface VoiceProfile {
      * a script, and its fragments would pass for a habit of short sentences.
      */
     measured: { answers: Record<string, number> | null; sample: Record<string, number> | null }
-    /** The words themselves: every answer and the sample, lightly cleaned. This is what a writer is shown. */
-    ownWords: Array<{ source: QuestionId | 'sample'; text: string }>
+    /** The words themselves: every answer, the sample and what they said in talks and interviews, lightly cleaned. This is what a writer is shown. */
+    ownWords: Array<{ source: QuestionId | 'sample' | 'spoken'; text: string; title?: string }>
   }
 }
 
@@ -94,6 +114,9 @@ export function cleanSpoken(text: string): string {
     .replace(/\b(?:um+|uh+|erm+|hmm+)\b[,.]?\s*/gi, '')
     // A stammer ("I I think") goes; a real double ("she had had", "that that") stays.
     .replace(/\b(\w+)(\s+\1\b){1,}/gi, (all, w: string) => (/^(had|that)$/i.test(w) ? all : w))
+    // A restart of two or three words ("in the, in the, in the States") is a stammer too. A repeat for
+    // emphasis ("more and more and more") is not: it carries no small word at its head and is left alone.
+    .replace(/\b((?:in|on|at|to|of|for|with|the|a|an|i|we|you|it|that|this|is|was|if|so|but|and)\s+\w+(?:\s+\w+)?)((?:,?\s+\1\b){1,})/gi, (all, chunk: string) => (/\b(?:more|very|really|so|much|many|again)\b/i.test(chunk) ? all : chunk))
     .replace(/[ \t]+/g, ' ')
     .replace(/\s+([,.!?;:])/g, '$1')
     .trim()
@@ -153,8 +176,15 @@ export function prepareMaterial(m: AuthorMaterial): AuthorMaterial {
       .replace(/\((?:[A-Z]{3,}[ .,]*)+\)/g, ' ')
       .replace(/[ \t]{2,}/g, ' ')
       .replace(/[ \t]+([,.!?;:])/g, '$1')
-  const sample = m.sample?.text.trim() ? { ...m.sample, text: tidy(m.sample.text) } : null
-  return { ...m, answers, sample }
+  // A script or an outline also holds orders to oneself that stand in no bracket ("Take your time.").
+  const sample = m.sample?.text.trim() ? { ...m.sample, text: stripStageNotes(tidy(m.sample.text)) } : null
+  // A transcript brings caption marks ("[applause]", ">>", time codes); then the same cleaning as the answers.
+  const respell = (t: string): string =>
+    Object.entries(m.spellings ?? {}).reduce((out, [heard, theirs]) => out.replace(new RegExp(`\\b${heard.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi'), (hit) => (/^[A-Z]/.test(hit) ? theirs.charAt(0).toUpperCase() + theirs.slice(1) : theirs)), t)
+  const spoken = (m.spoken ?? [])
+    .map((x) => ({ ...x, text: respell(fixPracticeName(cleanSpoken(stripCaptionMarks(dropBackchannels(x.text))), m.author.practice)) }))
+    .filter((x) => wordCount(x.text) >= 30)
+  return { ...m, answers, sample, spoken }
 }
 
 const norm = (s: string) =>
@@ -226,7 +256,12 @@ export function slicePassage(material: string, starts: string, ends: string): st
 }
 
 export function allOwnText(m: AuthorMaterial): string {
-  return [...Object.values(m.answers), m.sample?.text ?? ''].filter(Boolean).join('\n\n')
+  return [...Object.values(m.answers), m.sample?.text ?? '', ...(m.spoken ?? []).map((x) => x.text)].filter(Boolean).join('\n\n')
+}
+
+/** What still stands today: the answers, the written piece and spoken material marked current. Beliefs and stories come from here only. */
+export function currentOwnText(m: AuthorMaterial): string {
+  return [...Object.values(m.answers), m.sample?.text ?? '', ...(m.spoken ?? []).filter((x) => x.current).map((x) => x.text)].filter(Boolean).join('\n\n')
 }
 
 export function profilePrompt(m: AuthorMaterial): string {
@@ -241,6 +276,11 @@ export function profilePrompt(m: AuthorMaterial): string {
     (m.ownWork?.trim() ? `What they do themselves and what their team does (from the account, context only, never to be quoted): ${m.ownWork.trim()}\n` : '') +
     `\nTHEIR ANSWERS${m.derivedAnswers ? ' (taken from their own writing)' : ' (spoken, transcribed)'}:\n${answers}\n\n` +
     (m.sample ? `A PIECE THEY WROTE${m.sample.title ? ` ("${m.sample.title}")` : ''}:\n${m.sample.text.slice(0, 16000)}\n\n` : 'They gave no written piece.\n\n') +
+    ((m.spoken ?? []).length
+      ? `MORE OF WHAT THEY SAID ALOUD (talks and interviews, transcribed):\n` +
+        (m.spoken ?? []).map((x) => `[${x.current ? 'CURRENT' : 'EARLIER, for how they talk only'}] "${x.title}"${x.year ? ` (${x.year})` : ''}:\n${x.text.slice(0, 14000)}`).join('\n\n') +
+        `\n\n`
+      : '') +
     `Return ONLY this JSON object. Every "quote", "example", "starts" and "ends" must be copied character for character from the material above. If you cannot quote it, leave it out.\n` +
     `{\n` +
     ` "role": "<their role in their own terms, at most 12 words>",\n` +
@@ -255,10 +295,13 @@ export function profilePrompt(m: AuthorMaterial): string {
     ` "reader": "<how they address the person they are talking to, at most 20 words>"\n` +
     `}\n\n` +
     `Guidance:\n` +
-    `- beliefs: 8 to 14, covering what they stand for, what they argue against, the myths they correct and the lines they will not cross. Prefer the sentences where they sound most like themselves.\n` +
+    `- beliefs: 8 to 14, covering what they stand for, what they argue against, the myths they correct and the lines they will not cross. Prefer the sentences where they sound most like themselves. A belief is a position of theirs, something they hold to be true or right. A report of what happened to a client, or a description of a service, is not one.\n` +
     `- stories: every real moment or case they tell, each cut at its natural start and end.\n` +
     `- habits: 6 to 10 that a reader would recognise them by. Rhythm, how they build a point, humour, the kind of images they reach for, how sure they sound. Only habits the material actually shows, with an honest count.\n` +
-    `- If the written piece is an outline, a script or notes, take beliefs and stories from it but do not report its layout as a habit.`
+    `- If the written piece is an outline, a script or notes, take beliefs and stories from it but do not report its layout as a habit.` +
+    ((m.spoken ?? []).length
+      ? `\n- Beliefs and stories come only from the answers, the written piece and what is marked CURRENT. What is marked EARLIER shows how they talk: take habits and phrases from it, never a belief or a story.\n- Give weight to how they sound when they talk freely: their humor, their energy, what they say when they are enjoying themselves. A person is more than their most serious sentences.`
+      : '')
   )
 }
 
@@ -281,10 +324,17 @@ const topicsOf = (v: unknown): string[] => strings(v).map((t) => t.toLowerCase()
 /** Turn the model's pointers into a profile, keeping only what is truly in the material. */
 export function assembleProfile(m: AuthorMaterial, rawJson: string): VoiceProfile {
   const own = allOwnText(m)
+  const current = currentOwnText(m)
   const droppedList: string[] = []
   const keep = (q: string): boolean => {
     const ok = isVerbatim(q, own)
     if (!ok) droppedList.push(q.slice(0, 200))
+    return ok
+  }
+  /** A belief must still stand: it is looked for in the current material only. */
+  const keepCurrent = (q: string): boolean => {
+    const ok = isVerbatim(q, current)
+    if (!ok) droppedList.push(`${isVerbatim(q, own) ? 'belief from earlier material: ' : ''}${q.slice(0, 200)}`)
     return ok
   }
   let raw: RawProfile = {}
@@ -295,10 +345,10 @@ export function assembleProfile(m: AuthorMaterial, rawJson: string): VoiceProfil
   }
   const beliefs = (Array.isArray(raw.beliefs) ? (raw.beliefs as Array<Record<string, unknown>>) : [])
     .map((b) => ({ kind: String(b.kind ?? '').trim() as BeliefKind, statement: String(b.quote ?? '').trim(), topics: topicsOf(b.topics) }))
-    .filter((b) => ['stands_for', 'fights', 'myth', 'line'].includes(b.kind) && b.statement && keep(b.statement))
+    .filter((b) => ['stands_for', 'fights', 'myth', 'line'].includes(b.kind) && b.statement && keepCurrent(b.statement))
   const stories = (Array.isArray(raw.stories) ? (raw.stories as Array<Record<string, unknown>>) : [])
     .map((s) => {
-      const text = slicePassage(own, String(s.starts ?? ''), String(s.ends ?? ''))
+      const text = slicePassage(current, String(s.starts ?? ''), String(s.ends ?? ''))
       if (!text) droppedList.push(`story: ${String(s.starts ?? '').slice(0, 80)} … ${String(s.ends ?? '').slice(0, 60)}`)
       return { kind: (String(s.kind) === 'client' ? 'client' : 'own') as 'own' | 'client', text: text ?? '', topics: topicsOf(s.topics) }
     })
@@ -327,7 +377,10 @@ export function assembleProfile(m: AuthorMaterial, rawJson: string): VoiceProfil
   const ownWords: VoiceProfile['manner']['ownWords'] = []
   for (const q of Object.keys(ONBOARDING_QUESTIONS) as QuestionId[]) if (m.answers[q]?.trim()) ownWords.push({ source: q, text: m.answers[q]!.trim() })
   if (m.sample?.text.trim()) ownWords.push({ source: 'sample', text: m.sample.text.trim() })
-  const measured = { answers: measure(Object.values(m.answers).join('\n')), sample: measure(m.sample?.text ?? '') }
+  for (const x of m.spoken ?? []) ownWords.push({ source: 'spoken', title: `${x.title}${x.year ? `, ${x.year}` : ''}`, text: x.text.trim() })
+  // "answers" is the author's running speech: the onboarding answers and everything else they said aloud.
+  const spokenAll = [...Object.values(m.answers), ...(m.spoken ?? []).map((x) => x.text)].join('\n')
+  const measured = { answers: measure(spokenAll), sample: measure(m.sample?.text ?? '') }
 
   // The settings line is the account's statement, not something the author said in their material. A builder
   // that quotes it back is not inventing, so those are skipped quietly instead of being listed as dropped.
@@ -343,11 +396,58 @@ export function assembleProfile(m: AuthorMaterial, rawJson: string): VoiceProfil
   return {
     version: 1,
     author: m.author,
-    basis: { spokenWords: wordCount(Object.values(m.answers).join('\n')), sampleWords: m.sample ? wordCount(m.sample.text) : 0, derivedAnswers: !!m.derivedAnswers, quotesDropped: droppedList.length, dropped: droppedList },
+    basis: { spokenWords: wordCount(spokenAll), sampleWords: m.sample ? wordCount(m.sample.text) : 0, derivedAnswers: !!m.derivedAnswers, quotesDropped: droppedList.length, dropped: droppedList },
     identity: { role: String(raw.role ?? '').trim().slice(0, 120), stated: m.ownWork?.trim() || null, does, teamDoes },
     beliefs,
     stories,
     manner: { habits, phrases, opening, closing, reader: String(raw.reader ?? '').trim().slice(0, 200), measured, ownWords },
+  }
+}
+
+/**
+ * One portrait from several readings of the same material. A single reading picks nine beliefs and one story
+ * one time, ten and two the next; every pick has been checked against the material, so the union is as true as
+ * each part and steadier than any. What says the same thing twice is kept once, the longer wording.
+ */
+export function mergeProfiles(readings: VoiceProfile[]): VoiceProfile {
+  const [first, ...rest] = readings
+  if (!first || rest.length === 0) return first
+  const same = (a: string, b: string): boolean => {
+    const x = norm(a)
+    const y = norm(b)
+    return x.includes(y) || y.includes(x)
+  }
+  const union = <T>(lists: T[][], text: (t: T) => string, cap: number): T[] => {
+    const out: T[] = []
+    for (const item of lists.flat()) {
+      const i = out.findIndex((o) => same(text(o), text(item)))
+      if (i === -1) out.push(item)
+      else if (text(item).length > text(out[i]).length) out[i] = item
+    }
+    return out.slice(0, cap)
+  }
+  // Round-robin, so the cap does not favour the first reading.
+  const weave = <T>(lists: T[][]): T[][] => {
+    const out: T[] = []
+    for (let i = 0; i < Math.max(...lists.map((l) => l.length)); i++) for (const l of lists) if (l[i] !== undefined) out.push(l[i])
+    return [out]
+  }
+  const dropped = [...new Set(readings.flatMap((r) => r.basis.dropped))]
+  return {
+    ...first,
+    basis: { ...first.basis, quotesDropped: dropped.length, dropped },
+    identity: { ...first.identity, role: first.identity.role || rest.find((r) => r.identity.role)?.identity.role || '', does: union(readings.map((r) => r.identity.does), (x) => x, 8), teamDoes: union(readings.map((r) => r.identity.teamDoes), (x) => x, 8) },
+    beliefs: union(weave(readings.map((r) => r.beliefs)), (b) => b.statement, 14),
+    // Client cases keep their order in front, as every reading has them; then the author's own.
+    stories: [...union(readings.map((r) => r.stories.filter((x) => x.kind === 'client')), (x) => x.text, 8), ...union(readings.map((r) => r.stories.filter((x) => x.kind === 'own')), (x) => x.text, 8)],
+    manner: {
+      ...first.manner,
+      habits: union(weave(readings.map((r) => r.manner.habits)), (h) => h.example, 8),
+      phrases: union(weave(readings.map((r) => r.manner.phrases)), (x) => x, 12),
+      opening: first.manner.opening ?? rest.find((r) => r.manner.opening)?.manner.opening ?? null,
+      closing: first.manner.closing ?? rest.find((r) => r.manner.closing)?.manner.closing ?? null,
+      reader: first.manner.reader || rest.find((r) => r.manner.reader)?.manner.reader || '',
+    },
   }
 }
 
@@ -398,7 +498,7 @@ export function profileToMarkdown(p: VoiceProfile): string {
   out.push(`# Voice profile: ${p.author.name}`)
   out.push(`${p.identity.role || p.author.industry}, ${p.author.practice}, ${p.author.location}`)
   out.push(`\n## What this profile rests on\n`)
-  out.push(`- Answers to the seven onboarding questions: ${p.basis.spokenWords} words${p.basis.derivedAnswers ? ' (not spoken: taken from their own essays, as a stand-in for onboarding)' : ' (spoken)'}`)
+  out.push(`- Answers to the seven onboarding questions${p.manner.ownWords.some((w) => w.source === 'spoken') ? ', plus talks and interviews' : ''}: ${p.basis.spokenWords} words${p.basis.derivedAnswers ? ' (not spoken: taken from their own essays, as a stand-in for onboarding)' : ' (spoken)'}`)
   out.push(`- One piece of their own writing: ${p.basis.sampleWords} words`)
   out.push(`- Passages the builder pointed at that were not found word for word, and were left out: ${p.basis.quotesDropped}`)
   for (const d of p.basis.dropped) out.push(`  - "${d}"`)
@@ -439,6 +539,6 @@ export function profileToMarkdown(p: VoiceProfile): string {
   out.push(row('Sentences opening with And, But, So, Well', 'conjOpenShare', pct))
   out.push(row('Contractions per 100 words', 'contractions', rate))
   out.push(`\n## Their own words, as a writer would be shown them\n`)
-  out.push(p.manner.ownWords.map((w) => `**${w.source === 'sample' ? 'Their written piece' : ONBOARDING_QUESTIONS[w.source]}** (${wordCount(w.text)} words)\n\n${w.text.length > 1400 ? w.text.slice(0, 1400).trimEnd() + ' […]' : w.text}`).join('\n\n'))
+  out.push(p.manner.ownWords.map((w) => `**${w.source === 'sample' ? 'Their written piece' : w.source === 'spoken' ? `Said aloud: ${w.title ?? 'a talk or interview'}` : ONBOARDING_QUESTIONS[w.source]}** (${wordCount(w.text)} words)\n\n${w.source !== 'spoken' && w.text.length > 1400 ? w.text.slice(0, 1400).trimEnd() + ' […]' : w.text}`).join('\n\n'))
   return out.join('\n')
 }

@@ -32,7 +32,7 @@ export function ownWordsForWriter(p: VoiceProfile): VoiceProfile['manner']['ownW
     for (const c of cases) {
       if (flat(text).includes(c)) text = flat(text).replace(c, ' ').replace(/\s+/g, ' ').trim()
     }
-    if (wordCount(text) >= 15) out.push({ source: w.source, text })
+    if (wordCount(text) >= 15) out.push({ ...w, text })
   }
   return out
 }
@@ -174,7 +174,7 @@ export function clip(text: string, words: number): string {
 
 /** The full rendering for the article writer. */
 export function renderAuthorVoice(p: VoiceProfile, opts: { maxOwnWords?: number; restStories?: Set<number>; english?: string } = {}): string {
-  const budget = opts.maxOwnWords ?? 4200
+  const budget = opts.maxOwnWords ?? 4800
   const out: string[] = []
   out.push('## Who you are', ...identityLines(p))
   // The English of the author's readers (article-pipeline/english.ts), one line.
@@ -202,8 +202,9 @@ export function renderAuthorVoice(p: VoiceProfile, opts: { maxOwnWords?: number;
       '## Your own words',
       'Everything below was said or written by you. This is how you sound: your words, your images, how you build a point, how sure you are, how you speak to the person in front of you. The article is written the way this person writes. Their subject below is not the article\'s subject; their manner is.',
     )
-    const answers = words.filter((w) => w.source !== 'sample')
+    const answers = words.filter((w) => w.source !== 'sample' && w.source !== 'spoken')
     const sample = words.find((w) => w.source === 'sample')
+    const spoken = words.filter((w) => w.source === 'spoken')
     if (answers.length) {
       out.push(
         p.basis.derivedAnswers
@@ -212,8 +213,19 @@ export function renderAuthorVoice(p: VoiceProfile, opts: { maxOwnWords?: number;
       )
       for (const w of answers) out.push(`Asked: ${ONBOARDING_QUESTIONS[w.source as keyof typeof ONBOARDING_QUESTIONS]}`, `You: ${w.text}`, '')
     }
+    if (spoken.length) {
+      // The talk and the interviews are where the author talks freely. They get their room before a written piece does.
+      out.push('You, speaking in a talk and in conversation. This is you at ease: your energy, your humor, how you turn to the person listening. An article of yours has this life in it. What you were talking about there is not the article\'s subject.')
+      let room = Math.max(600, budget - answers.reduce((n, w) => n + wordCount(w.text), 0) - (sample ? 400 : 0))
+      for (const w of spoken) {
+        if (room < 60) break
+        const text = clip(w.text, room)
+        out.push(`${w.title ?? 'Said aloud'}:`, text, '')
+        room -= wordCount(text)
+      }
+    }
     if (sample) {
-      const room = Math.max(400, budget - answers.reduce((n, w) => n + wordCount(w.text), 0))
+      const room = Math.max(400, budget - answers.reduce((n, w) => n + wordCount(w.text), 0) - spoken.reduce((n, w) => n + wordCount(w.text), 0))
       out.push(
         isFragments(p)
           ? 'A piece you wrote. It is in notes and fragments; the wording and the images are yours, the clipped layout is not how you write an article:'
@@ -240,7 +252,9 @@ export function renderAuthorVoiceShort(p: VoiceProfile, opts: { excerptWords?: n
   const sample = isFragments(p) ? undefined : words.find((w) => w.source === 'sample')
   const PREFER = ['q_enemy', 'q_myths', 'q_line', 'q_declaration', 'q_proof', 'q_moments']
   const answers = PREFER.map((q) => words.find((w) => w.source === q)).filter((w): w is NonNullable<typeof w> => !!w)
-  const excerpts = [sample, ...answers].filter((w): w is NonNullable<typeof w> => !!w).slice(0, 2)
+  // Free speech first where there is some: the shortest spoken piece is a conversation, not a prepared talk.
+  const talk = words.filter((w) => w.source === 'spoken').sort((a, b) => wordCount(a.text) - wordCount(b.text))[0]
+  const excerpts = [talk, sample, ...answers].filter((w): w is NonNullable<typeof w> => !!w).slice(0, 2)
   if (excerpts.length) out.push('How you sound, in your own words:', ...excerpts.map((w) => `"${clip(w.text, each)}"`))
   const m = proseMeasure(p)
   if (m) out.push(`Your sentences run about ${Math.round(m.sentLenMean)} words. You say "you" about ${ownRate(p, 'secondPerson').toFixed(1)} times in a hundred words.`)
