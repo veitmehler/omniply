@@ -354,7 +354,9 @@ async function resolveVariable(name: string, ctx: PipelineContext): Promise<stri
     // What the practice offers, from its own notes for the chat assistant, with every price taken out (Veit: NEVER pricing).
     case 'practice_services': {
       const bs = await getBrandSettings(ctx)
-      return practiceServicesFor(bs?.agentExtraKnowledge)
+      // A service the article is not about comes without its screening list, house rules and hours.
+      const about = [ctx.topicText, ctx.completedSteps.get(0) ?? '', await resolveVariable('primary_keyword', ctx).catch(() => '')].join(' ')
+      return practiceServicesFor(bs?.agentExtraKnowledge, about)
     }
 
     case 'who': {

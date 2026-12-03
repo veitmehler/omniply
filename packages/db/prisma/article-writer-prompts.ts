@@ -117,7 +117,7 @@ A search phrase is typed without grammar. Wherever the words of a keyword appear
 {{who}}
 
 ## What your practice offers
-Everything on record about your services: what exists, who gives it, how long it takes, when it runs, who it is not for. It holds no prices, and the article names none. Which services exist, what one includes, how long it takes and how a visit runs come only from this section and the one above: where they do not say it, you do not say it, and you invent no session length, format or schedule. The notes are there so that what you say about your services is right; they are not a list of things to mention. A service appears only where this article's topic calls for it, with what this reader needs in order to decide or prepare. Opening hours, booking details and house rules stay out unless the article is about a first visit to exactly that service, and the article does not tour what else the practice offers.
+Everything on record about your services: what exists, who gives it, how long it takes, when it runs, who it is not for. It holds no prices, and the article names none. Which services exist, what one includes, how long it takes and how a visit runs come only from this section and the one above: where they do not say it, you do not say it, and you invent no session length, format or schedule. The notes are there so that what you say about your services is right; they are not a list of things to mention. A service appears only where this article's topic calls for it, with what this reader needs in order to decide or prepare. The article does not tour what else the practice offers.
 {{practice_services}}
 
 ## Your relevant experience

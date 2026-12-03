@@ -456,8 +456,15 @@ export async function assessSource(
   let cost = 0
   const tokens = { input: 0, output: 0 }
   // The focus question runs beside the card; whatever it costs is counted, whatever fails drops nothing.
+  // A reader who clicks a link sees the page's title, so a page of a health organization is judged by its title
+  // alone. Shown the page's opening as well, the model called everything the page mentions its subject: the
+  // third production versions (2026-12-03) linked "the parasympathetic nervous system is your rest-and-digest
+  // side" to a page on stopping heart palpitations, although this question, asked on the title, rejects it. The
+  // check had been tuned and measured on titles only (the replay holds no page text). A paper keeps its abstract:
+  // its title alone does not say what it found.
+  const focusText = meta.family === 'paper' ? text : null
   const focusRun = deps.focus
-    ? deps.focus(focusPrompt(meta, text, input.facts)).catch((err) => {
+    ? deps.focus(focusPrompt(meta, focusText, input.facts)).catch((err) => {
         logger.warn({ url: input.url, err }, '[source-fitness] focus check failed')
         return null
       })

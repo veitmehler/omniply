@@ -33,7 +33,12 @@ export interface CoreFacts {
   reserve: ResearchFact[]
 }
 
-export const CORE_LIMITS = { perSection: 4, perHost: 4, total: 26, extraSafety: 4, floorPerSection: 1 }
+/**
+ * No floor per section since 2026-12-03. A section the selector left empty used to get "the nearest fact
+ * research has", nearest by shared words: a sentence about the immune system landed in a paragraph about
+ * heart rate variability. A section without a fitting fact is the author's alone.
+ */
+export const CORE_LIMITS = { perSection: 4, perHost: 4, total: 26, extraSafety: 4, floorPerSection: 0 }
 
 const SAFETY_RE =
   /\b(emergency|urgent(ly)?|immediately|right away|seek (medical |urgent |emergency )?(care|attention|help|advice)|red flags?|warning signs?|loss of (bladder|bowel)|bladder or bowel|numbness in the (groin|saddle|genital)|call (911|000|999|112|your doctor|an ambulance)|contraindicat\w+|should not (have|use|undergo|receive|be used)|not (safe|suitable|recommended) for|pregnan\w+|pacemaker|blood thinners?|seizures?|side effects?|adverse (events?|effects?))\b/i
@@ -198,10 +203,11 @@ export function selectCore(facts: ResearchFact[], picks: Array<{ heading: string
     }
   }
 
-  // Floor: a section the selector left empty gets the nearest fact research has for it.
+  // When the selector gave no answer at all, every section gets the nearest facts research has. When it did
+  // answer, a section it left empty stays empty unless a floor is asked for.
   for (const sec of sections) {
-    if (sec.facts.length >= limits.floorPerSection) continue
     const want = picks.length ? limits.floorPerSection : Math.min(3, limits.perSection)
+    if (sec.facts.length >= want) continue
     for (const f of nearest(sec.heading, facts.filter((x) => !used.has(x.id)), want * 3)) {
       if (sec.facts.length >= want) break
       if (take(f)) sec.facts.push(f)

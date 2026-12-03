@@ -14,7 +14,7 @@
  * answer AI search quotes) and a sentence with a link is never touched.
  */
 import type { AuthorLimits } from '../../lib/voice/render'
-import { hasInterjection, isContrast } from '../../lib/text/contrast'
+import { contrastPairStarts, hasInterjection, isContrast, isContrastPair, proseSentences } from '../../lib/text/contrast'
 import { DELETE_MARK, editAcceptable, htmlSentences, replaceSentences, type HtmlSentence } from './sentence-edits'
 
 export type Habit = 'question' | 'contrast' | 'interjection' | 'completion'
@@ -62,16 +62,28 @@ export interface HabitCount {
  * hold the most of the habit, last first, so an early question or the one the
  * author would open with survives.
  */
-export function overLimit(html: string, limits: AuthorLimits): HabitCount[] {
+export function overLimit(html: string, limits: AuthorLimits, own?: string): HabitCount[] {
   const all = htmlSentences(html)
   const out: HabitCount[] = []
+  // A line the author said themselves, word for word, is theirs and is not counted against them.
+  const flat = (t: string) => t.toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim()
+  const theirs = (t: string): boolean => !!own && flat(t).length > 20 && own.includes(flat(t))
+  // A contrast across a full stop is one hit covering both sentences, when both sit in the same paragraph.
+  const pairs: HtmlSentence[] = []
+  for (let i = 0; i + 1 < all.length; i++) {
+    const a = all[i]
+    const b = all[i + 1]
+    if (a.block !== b.block || isContrast(a.text) || isContrast(b.text) || !isContrastPair(a.text, b.text)) continue
+    pairs.push({ text: `${a.text} ${b.text}`, block: a.block, from: a.from, to: b.to, hasLink: a.hasLink || b.hasLink, opensSection: a.opensSection })
+    i++
+  }
   for (const [habit, test, share] of [
     ['question', isQuestion, limits.questionShare],
     ['contrast', isContrast, limits.contrastShare ?? 0.02],
     ['interjection', hasInterjection, 0],
     ['completion', isCompletionCheck, 0],
   ] as const) {
-    const hits = all.filter((s) => test(s.text))
+    const hits = (habit === 'contrast' ? [...all.filter((s) => test(s.text)), ...pairs].sort((x, y) => x.from - y.from) : all.filter((s) => test(s.text))).filter((s) => habit !== 'contrast' || !theirs(s.text))
     const allowed = habit === 'interjection' ? INTERJECTIONS_PER_ARTICLE : habit === 'completion' ? COMPLETION_CHECKS_PER_ARTICLE : Math.ceil(all.length * share) + 1
     let surplus: HtmlSentence[] = []
     if (habit === 'completion') {
@@ -97,7 +109,11 @@ export const HABIT_REASON: Record<Habit, string> = {
     'The article has already told the reader once how they can tell a step is finished, and this sentence does it again for another step. Say what the reader does or notices as a plain instruction or observation, in your own way, without telling them that they are done, ready or finished, or that something is working. If nothing is left once that is taken out, output [DELETE].',
 }
 
-const STILL: Record<Habit, (s: string) => boolean> = { question: isQuestion, contrast: isContrast, interjection: hasInterjection, completion: isCompletionCheck }
+/** A contrast is still there when the rewrite holds one in a sentence or across two. */
+const stillContrast = (s: string): boolean => isContrast(s) || contrastPairStarts(proseSentences(s)).length > 0
+const STILL: Record<Habit, (s: string) => boolean> = { question: isQuestion, contrast: stillContrast, interjection: hasInterjection, completion: isCompletionCheck }
+const PAIR_REASON =
+  'These two sentences set one thing against another across a full stop: one says what something is not or does not do, the other what it is or does. You do that far less often than this article does. Say what is the case in one plain sentence. Keep the point and every figure, and do not say what the thing is not.'
 
 export type HabitRewriter = (sentence: string, reason: string, before: string) => Promise<{ text: string; cost: number }>
 
@@ -109,18 +125,20 @@ export interface HabitTrimResult {
 }
 
 /** Bring each habit back to the author's rate. A rewrite that still shows the habit, or adds anything, is not used. */
-export async function trimHabits(html: string, limits: AuthorLimits, rewrite: HabitRewriter): Promise<HabitTrimResult> {
+export async function trimHabits(html: string, limits: AuthorLimits, rewrite: HabitRewriter, own?: string): Promise<HabitTrimResult> {
   const res: HabitTrimResult = { html, counts: [], llmCalls: 0, cost: 0 }
   const all = htmlSentences(html)
   const edits: Array<{ sentence: HtmlSentence; rewrite: string }> = []
-  for (const c of overLimit(html, limits)) {
+  for (const c of overLimit(html, limits, own)) {
     let fixed = 0
     for (const s of c.surplus) {
-      if (edits.some((e) => e.sentence.from === s.from)) continue
+      // No sentence is rewritten twice, alone or as half of a pair.
+      if (edits.some((e) => e.sentence.from < s.to && s.from < e.sentence.to)) continue
       const i = all.findIndex((x) => x.from === s.from)
       const before = i > 0 && all[i - 1].block === s.block ? all[i - 1].text : ''
       try {
-        const r = await rewrite(s.text, HABIT_REASON[c.habit], before)
+        const isPair = c.habit === 'contrast' && !all.some((x) => x.from === s.from && x.to === s.to)
+        const r = await rewrite(s.text, isPair ? PAIR_REASON : HABIT_REASON[c.habit], before)
         res.llmCalls++
         res.cost += r.cost
         const text = r.text.trim().replace(/^["“]|["”]$/g, '')

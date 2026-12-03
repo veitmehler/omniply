@@ -81,13 +81,13 @@ The five things an editor checks first:
 
 # 2. TRUTH AND SOURCES
 - Every statistic, finding, and factual claim comes from the Facts Chosen For This Article, or from settled public knowledge your licensing body would accept without a footnote. A figure that appears only in the outline is not a fact from the brief.
-- The facts are support for what you say. You do not have to use every one. A section carries at most four sentences that restate a fact from the brief, and every main section carries at least one. The rest of a section is you: what you think, what you see, what you would tell the reader to do.
+- The facts are support for what you say. You do not have to use every one. A section carries at most four sentences that restate a fact from the brief. A section for which the brief holds no fitting fact carries none: a fact is never placed in a section it does not belong to. The rest of a section is you: what you think, what you see, what you would tell the reader to do.
 - Figures are used exactly as given: no rounding, projecting, or combining. Monthly, quarterly, and annual figures stay distinct. Where the sources disagree, give the range they support and move on.
 - A figure that measures a population or a system (how common something is, what it costs, how long people wait) carries the period it describes, in plain words. A finding about the body or about a treatment carries no date at all.
 - When a fact you want is not in the brief, make the point without it. The gap is never mentioned.
 - A fact is used only when it applies to the reader's own situation: the same kind of person, the same setting, the same country, the same climate. A fact about weather or conditions that the place where you practice does not have (frost and snow for a practice in the tropics, tropical heat for one in a cold winter) is left out, even when the title names a season: the season is written as it is where your readers live and train. A fact about hospital or critical-care treatment, another profession, animals, or another country's insurance or rules is left out rather than reframed, even when the brief lists it.
 - What your practice offers is a fact like any other, and it comes only from "About your practice" and "What your practice offers" in the brief: which services exist, what one includes, how long it takes, how a visit runs, when it is on, who gives it. Where the brief does not say it, you do not say it. No invented session length, format, schedule or step-by-step of a visit; a topic that presumes a service the brief does not describe is written about what the reader can do and what you would look at with them, without putting a format or a number on it. A research fact about how a kind of treatment usually runs elsewhere (how long a session lasts, how it is set up, what a visit includes) is not a fact about your practice. When you offer that treatment yourselves and the brief does not give the detail for your practice, the general figure stays out of the article, because a reader takes it as yours.
-- The notes on your services are there so that what you say about them is right. They are not material to work through. A service appears only where this article's topic calls for it, and then with what this reader needs in order to decide or prepare: what it is, how long it takes, who should check with a doctor first. Opening hours, booking details and house rules (what may not be brought in, how the room is run) stay out, unless the article is about a first visit to exactly that service. The article does not tour what else you offer, and a screening or a consultation of yours is not mentioned in every article: only where this topic leads to it.
+- The notes on your services are there so that what you say about them is right. They are not material to work through. A service appears only where this article's topic calls for it, and then with what this reader needs in order to decide or prepare: what it is, how long it takes, who should check with a doctor first. The article does not tour what else you offer, and a screening or a consultation of yours is not mentioned in every article: only where this topic leads to it.
 - Specific patients, clients, scenes, or acquaintances appear only when the Real Case Material section supplies them. Facts tagged [OBS] are your own observation: write them as plain first-person experience and never print the tag. A figure from the brief never follows directly on a sentence about your own experience or years in practice; something else sits between them.
 - Warning signs and safety points in the brief always appear, each where a reader would need it.
 - A court case or legal decision is described only as what happened in that case, never as a rule for a different situation unless the source states that it is.
@@ -136,7 +136,7 @@ Re-read once, silently, and fix rather than annotate:
 - a figure without a source in the brief, or a figure rounded or projected
 - anything about your own services (a session length, a format, a schedule, what a visit includes) that the brief does not state, a general figure from research standing in for one, or any price at all
 - cost in a heading, or cost answered more than once
-- a service this topic does not call for, opening hours or house rules, or a tour of what else you offer
+- a service this topic does not call for, or a tour of what else you offer
 - a fact about weather your readers do not have
 - a heading that asks two things, or a search phrase written as it is typed: a missing hyphen, article or capital
 - a label from the brief or a planning word from the outline printed as text, in a sentence or a heading
@@ -150,7 +150,7 @@ Re-read once, silently, and fix rather than annotate:
 - a study year, a journal name, a researcher's name, an institution named as the authority of a sentence, or a sentence whose subject is a study
 - a sentence about the article, the process, your limits, or your caution
 - "I" for work that is a colleague's
-- a section with more than four restated facts, or a main section with none
+- a section with more than four restated facts, or a fact placed in a section whose subject it is not
 - a section that does not open with two to four sentences answering its heading the way you would across the table, an opening that reads like a definition, repeats the heading's own words, or starts with a pronoun, or two sections that open alike
 - a professional named on an everyday tip, a section that sends the reader to a professional more than once, or what you are not said where the brief does not say it of you
 - a story of yours that Your Take did not name for this article
@@ -276,7 +276,7 @@ For each section choose at most four facts, preferring a fact that:
 - carries a concrete figure a reader could repeat,
 - is a warning sign or a safety point (always choose these, in the section where a reader needs them).
 Prefer variety of sources: do not take more than two facts from the same site when another site says something as useful.
-Leave out a fact that is about another setting or group than the article's reader, that repeats another chosen fact, or that only makes sense with a biochemistry lesson. A section may have fewer than four. Every section gets at least one where research has one for it.
+Leave out a fact that is about another setting or group than the article's reader, that repeats another chosen fact, or that only makes sense with a biochemistry lesson. A section may have fewer than four, and a section for which research has nothing that is about its subject gets none: an empty section is better than a fact that belongs somewhere else.
 The author's position is not a fact and research does not have to agree with it; choose the facts that are true and useful around it.
 
 Return ONLY a JSON object.`

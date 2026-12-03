@@ -514,7 +514,7 @@ export async function runHabitTrim(ctx: PipelineContext, voice: VoiceContext, ht
   const started = Date.now()
   try {
     const rewriter = voiceRewriters(ctx, voice).sentence
-    const r = await trimHabits(html, voice.limits, rewriter)
+    const r = await trimHabits(html, voice.limits, rewriter, voice.says)
     // A label of the brief printed as text, a line about "them" in a passage spoken to "you", an image used a third time,
     // science no researched fact carries offered as something that is thought, a searched question posed in a paragraph.
     const seams = await trimSeams(r.html, rewriter, await refrainContext(ctx, voice), evidenceContext(ctx, voice)).catch((err) => {

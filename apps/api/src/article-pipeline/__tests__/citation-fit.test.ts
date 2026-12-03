@@ -139,6 +139,17 @@ describe('a fact is linked only to a source that set out to cover it', () => {
     expect(a.facts[1].use).toBe('cite')
     expect(a.cost).toBeCloseTo(0.002)
   })
+  it('judges a page of a health organization by its title alone, and a paper with its abstract', async () => {
+    const PAGE_TEXT = 'Heart palpitations can feel like fluttering. Your sympathetic nervous system gears your body up, and the parasympathetic nervous system is a rest-and-digest response. '.repeat(6)
+    let asked = ''
+    const pageDeps: FitnessDeps = { paperRecord: async () => null, abstract: async () => null, judge: async () => reply(cardJson), focus: async (prompt) => { asked = prompt; return reply('{"facts":[{"n":1,"focus":false},{"n":2,"focus":true}]}') } }
+    await assessSource({ url: 'https://health.clevelandclinic.org/how-to-stop-palpitations', title: 'How To Stop Your Heart Palpitations at Home', practice: 'Wellness & Recovery', topic: 'Winter base building', facts, text: PAGE_TEXT }, pageDeps)
+    expect(asked).toContain('Title: How To Stop Your Heart Palpitations at Home')
+    expect(asked).not.toContain('Abstract or opening:')
+    expect(asked).not.toContain('fluttering')
+    await assessSource({ url: paper.url, title: paper.title, practice: 'Wellness & Recovery', topic: 'Introduction to KAATSU', facts }, deps(async (prompt) => { asked = prompt; return reply('{"facts":[]}') }))
+    expect(asked).toContain('Abstract or opening:')
+  })
   it('drops nothing when the question fails, is unanswered or is not asked', async () => {
     const input = { url: paper.url, title: paper.title, practice: 'Wellness & Recovery', topic: 'Introduction to KAATSU', facts }
     const failed = await assessSource(input, deps(async () => { throw new Error('down') }))

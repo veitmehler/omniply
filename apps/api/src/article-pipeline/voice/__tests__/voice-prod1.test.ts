@@ -16,7 +16,10 @@ describe('both writers after the first production read', () => {
     const { AV_WRITER_SYSTEM_PROMPT: v, AV_WRITER_USER_PROMPT: vu } = await voice()
     const { WRITER_USER_PROMPT: s } = await standard()
     expect(v).toMatch(/A service appears only where this article's topic calls for it/)
-    expect(v).toMatch(/Opening hours, booking details and house rules[^.]*stay out/)
+    // Since 2026-12-03 the writer no longer receives hours, house rules and screening lists of a service the
+    // article is not about (practice-services.ts), so the rule against printing them is gone from the prompt.
+    expect(v).not.toMatch(/Opening hours, booking details and house rules/)
+    expect(s).not.toMatch(/Opening hours, booking details and house rules/)
     expect(v).toMatch(/is not mentioned in every article/)
     expect(vu).toMatch(/It is not a list of things to mention/)
     expect(s).toMatch(/A service appears only where this article's topic calls for it/)

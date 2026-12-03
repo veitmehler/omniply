@@ -69,8 +69,91 @@ export function withoutPrices(sheet: string | null | undefined): string {
 export const NO_SERVICE_NOTES = '(Nothing is on record about your services beyond "About your practice" above.)'
 const MAX_CHARS = 4000
 
-/** What the writer is given under "What your practice offers". */
-export function practiceServicesFor(sheet: string | null | undefined): string {
-  const text = withoutPrices(sheet).slice(0, MAX_CHARS).trim()
+/**
+ * A service that is not this article's subject reaches the writer without its screening list, its house
+ * rules and its hours (Veit's Gemini read of the third production versions, 2026-12-03). An article on
+ * off-season training carried "untreated pneumothorax… Lighters, oils, petroleum products and prohibited
+ * electronics stay out of the chamber" and "check the earlier list": the writer had a rule against exactly
+ * that and printed what it was handed. So it is no longer handed it. The service the article IS about keeps
+ * every line.
+ */
+const SCREENING_RE =
+  /\b(?:contraindicat\w*|not (?:be )?appropriate|not suitable|should(?: not|n't)|tell the team|ask (?:their|your|a) (?:healthcare|doctor|physician)|pregnan\w*|pacemaker|insulin pump|blood clot|seizures?|epilep\w*|implanted|pneumothorax|peripheral arterial|heart failure|open wounds?|medications?)\b/i
+const HOUSE_RULE_RE = /\b(?:no prohibited|prohibited|not allowed|must not|do not bring|don't bring|stay(?:s)? out|follow staff|lockers?|arrive \d+ minutes)\b/i
+const HOURS_RE = /\b\d{1,2}:\d{2}\b|\b(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b|\bopening hours\b|\bsessions run\b/i
+export const SCREENING_NOTE = 'A screening before the first session decides whether it is suitable for a guest.'
+
+const plainWords = (t: string): string => ` ${t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `
+
+/** The names a service goes by in the sheet: the head of its line, and what the list of services puts beside it ("Hyperbaric Oxygen (HBOT)"). */
+function serviceNames(head: string, sheet: string): string[] {
+  const names = new Set<string>([head.trim()])
+  const h = plainWords(head).trim()
+  for (const line of sheet.split(/\r?\n/)) {
+    const m = line.match(/^\s*(?:[-*•]|\d+[.)])\s+([^(:\n]{3,60}?)\s*\(([^)]{2,60})\)/)
+    if (!m) continue
+    const main = m[1].trim()
+    const inParens = m[2].split(',')[0].trim()
+    if (plainWords(main).trim() === h || plainWords(inParens).trim() === h) {
+      names.add(main)
+      if (inParens.split(/\s+/).length <= 4) names.add(inParens)
+    }
+  }
+  return [...names].filter((n) => plainWords(n).trim().length >= 3)
+}
+
+/** Is this article about that service? Its name, in any of its forms, stands in the topic, the title or the main keyword. */
+export function isAbout(names: string[], about: string): boolean {
+  const hay = plainWords(about)
+  return names.some((n) => hay.includes(plainWords(n)))
+}
+
+/** The sheet as an article on `about` needs it: full lines for its own subject, the short form for every other service. */
+export function forThisArticle(sheet: string, about: string): string {
+  const out: string[] = []
+  for (const line of sheet.split(/\r?\n/)) {
+    const m = line.match(/^(\s*(?:[-*•]|\d+[.)])\s+)([^:(\n]{2,60}?)(\s*\([^)]*\))?(:\s+)([\s\S]+)$/)
+    const listed = !m ? line.match(/^(\s*(?:[-*•]|\d+[.)])\s+)([^:(\n]{2,60}?)\s*\(([^)]*)\)\s*$/) : null
+    if (listed) {
+      // "Acupuncture (60-minute session, Saturdays 10:00 to 15:00, with …)": the hours go, the rest stays.
+      if (isAbout(serviceNames(listed[2], sheet), about)) out.push(line)
+      else {
+        const kept = listed[3].split(/,\s*/).filter((c) => !HOURS_RE.test(c))
+        out.push(`${listed[1]}${listed[2].trim()}${kept.length ? ` (${kept.join(', ')})` : ''}`)
+      }
+      continue
+    }
+    if (!m) {
+      out.push(line)
+      continue
+    }
+    const [, bullet, head, parens = '', colon, body] = m
+    const sentences = body.split(/(?<=[.;])\s+/)
+    const flagged = sentences.filter((x) => SCREENING_RE.test(x) || HOUSE_RULE_RE.test(x) || HOURS_RE.test(x))
+    if (!flagged.length || isAbout(serviceNames(head, sheet), about)) {
+      out.push(line)
+      continue
+    }
+    const kept = sentences
+      .filter((x) => !SCREENING_RE.test(x) && !HOUSE_RULE_RE.test(x))
+      // A sentence that also carries the hours keeps everything but the clause with them.
+      .map((x) => (HOURS_RE.test(x) ? x.split(/;\s*/).filter((c) => !HOURS_RE.test(c)).join('; ') : x))
+      .map((x) => x.trim())
+      .filter((x) => /[A-Za-z]{3}/.test(x))
+    const screened = sentences.some((x) => SCREENING_RE.test(x))
+    // The note stands in for the list that was taken out, unless what is left already speaks of the screening.
+    const text = [...kept.map((x) => x.replace(/;$/, '.')), ...(screened && !kept.some((x) => /\bscreen/i.test(x)) ? [SCREENING_NOTE] : [])].join(' ')
+    if (text) out.push(`${bullet}${head.trim()}${parens}${colon}${text}`)
+  }
+  return out.join('\n')
+}
+
+/**
+ * What the writer is given under "What your practice offers". With `about` (the article's topic, title and
+ * main keyword) the services the article is not about come in their short form.
+ */
+export function practiceServicesFor(sheet: string | null | undefined, about?: string): string {
+  const priced = withoutPrices(sheet)
+  const text = (about?.trim() ? forThisArticle(priced, about) : priced).slice(0, MAX_CHARS).trim()
   return text || NO_SERVICE_NOTES
 }

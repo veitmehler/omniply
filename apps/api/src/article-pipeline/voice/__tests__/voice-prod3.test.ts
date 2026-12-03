@@ -188,3 +188,69 @@ describe('the writers are told', () => {
     await expect(import(/* @vite-ignore */ `${DB_PRISMA}/azavea-writer-prompts.ts`)).resolves.toBeTruthy()
   })
 })
+
+describe('a contrast across a full stop is counted like one inside a sentence', () => {
+  it('sees both forms and leaves ordinary pairs of sentences alone', async () => {
+    const { isContrastPair, contrastShare } = await import('../../../lib/text/contrast')
+    for (const [a, b] of [
+      ['"I\'m so busy" is not a flex.', "It's a warning sign."],
+      ['Oxytocin is not the opposite of fear.', 'Oxytocin is the antidote to it.'],
+      ["Longevity isn't about looking into the future.", "It's about extending the moment you're in."],
+      ['The band creates conditions.', "It doesn't build anything."],
+      ['I can set up the conditions with you.', "I can't do the healing for you."],
+      ['KAATSU is a tool.', 'It is not a magic pill.'],
+    ])
+      expect(isContrastPair(a, b), `${a} ${b}`).toBe(true)
+    for (const [a, b] of [
+      ['You lie on the mat for fifteen minutes.', 'Then you get up and drink some water.'],
+      ['I use the OligoScan to start a conversation.', "I'm not a physician, and I don't diagnose."],
+      ['Tell the team right away.', "Don't tough it out."],
+      ['Is it a magic pill?', "It isn't."],
+      ['Sleep is not optional.', 'Most adults need at least seven hours of it every night to recover from training and to think clearly the next day.'],
+    ])
+      expect(isContrastPair(a, b), `${a} ${b}`).toBe(false)
+    expect(contrastShare(['The band creates conditions. It doesn\'t build anything. You do the work. It is the path, not the source.'])).toBe(0.5)
+  })
+  it('trims the surplus as a pair, and never a line the author said word for word', async () => {
+    const { overLimit, trimHabits } = await import('../habits')
+    const filler = Array.from({ length: 10 }, (_, i) => `Sentence number ${i + 1} says something plain about recovery and rest.`).join(' ')
+    const html =
+      `<p>${filler}</p>` +
+      `<p>The band creates conditions. It doesn't build anything. More plain text follows here for the reader.</p>` +
+      `<p>KAATSU is a tool. It is not a magic pill. And again some plain text for the reader to follow.</p>` +
+      `<p>"I'm so busy" is not a flex. It's a warning sign. The last paragraph ends on something plain.</p>`
+    const limits = { questionShare: 1, exclaimShare: 1, capsPer100: 1, contrastShare: 0 }
+    const own = `i said this once: "i'm so busy" is not a flex. it's a warning sign. and more.`
+    const c = overLimit(html, limits, own).find((x) => x.habit === 'contrast')!
+    // Three pairs in the text, one of them hers: two are counted, one is allowed, one is surplus.
+    expect(c.found).toBe(2)
+    expect(c.allowed).toBe(1)
+    expect(c.surplus).toHaveLength(1)
+    const r = await trimHabits(html, limits, async (s) => ({ text: s.startsWith('KAATSU') ? 'KAATSU is one tool among several.' : 'The band sets up the conditions for your body to build.', cost: 0 }), own)
+    expect(r.html).toContain("\"I'm so busy\" is not a flex. It's a warning sign.")
+    expect((r.html.match(/It doesn't build anything|It is not a magic pill/g) ?? []).length).toBe(1)
+    // A rewrite that keeps the contrast across the full stop is refused.
+    const kept = await trimHabits(html, limits, async (s) => ({ text: s, cost: 0 }), own)
+    expect(kept.html).toBe(html)
+  })
+})
+
+describe('no fact is forced into a section', () => {
+  it('leaves a section empty when the selector chose nothing for it, and still fills every section when the selector failed', async () => {
+    const { selectCore, CORE_LIMITS } = await import('../facts')
+    const fact = (id: number, text: string, unit: string) => ({ id, text, tag: '', url: `https://example.org/${id}`, host: 'example.org', unit, figure: false, safety: false })
+    const facts = [fact(1, 'Heart rate variability falls with poor sleep and rises again with rest.', 'Baseline'), fact(2, 'The immune system is shaped by what you eat and how you sleep.', 'Routine'), fact(3, 'Morning light helps set the body clock for the day.', 'Routine')]
+    const h2s = ['How do you measure your baseline?', 'What should a daily routine look like?']
+    expect(CORE_LIMITS.floorPerSection).toBe(0)
+    const chosen = selectCore(facts, [{ heading: h2s[1], facts: [3] }], h2s, CORE_LIMITS)
+    expect(chosen.sections.find((x) => x.heading === h2s[0])?.facts ?? []).toEqual([])
+    expect(chosen.sections.find((x) => x.heading === h2s[1])?.facts.map((f) => f.id)).toEqual([3])
+    const fallback = selectCore(facts, [], h2s, CORE_LIMITS)
+    expect(fallback.sections.every((x) => x.facts.length > 0)).toBe(true)
+  })
+  it('and the writer is told that a section without a fitting fact carries none', async () => {
+    const v = (await import(/* @vite-ignore */ `${DB_PRISMA}/author-voice-prompts.ts`)) as Record<string, string>
+    expect(v.AV_WRITER_SYSTEM_PROMPT).toContain('A section for which the brief holds no fitting fact carries none')
+    expect(v.AV_WRITER_SYSTEM_PROMPT).not.toContain('every main section carries at least one')
+  })
+})
