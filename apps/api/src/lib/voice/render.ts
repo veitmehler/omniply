@@ -129,6 +129,16 @@ function identityLines(p: VoiceProfile): string[] {
   return lines
 }
 
+/**
+ * A tag of speech is not a habit of writing. With her talk and her interviews in the profile, the builder
+ * listed "ends a thought with a tag asking for agreement" among Dasha's habits, and the writer put the tag
+ * into the middle of a written sentence (fourth production versions, 2026-12-04). What belongs to the voice
+ * of someone speaking (a tag, a filler, a restart) is heard in her own words below; it is not handed to the
+ * writer as something to do.
+ */
+const SPEECH_TIC_RE = /\bright\?|\byou know\b|\bi mean\b|\bkind of\b|\bfillers?\b|self-correct|mid-thought|mid-sentence|\brestarts?\b|trail(?:s|ing) off|seek(?:s|ing)? (?:agreement|confirmation)|\bum+\b|\buh+\b/i
+export const isSpeechTic = (habit: string, example = ''): boolean => SPEECH_TIC_RE.test(habit) || /\bright\?["”']?\s*$/i.test(example.trim())
+
 function habitLines(p: VoiceProfile): string[] {
   const m = proseMeasure(p)
   const out: string[] = []
@@ -151,9 +161,11 @@ function habitLines(p: VoiceProfile): string[] {
   if (p.manner.reader) out.push(`- How you speak to the reader: ${p.manner.reader}`)
   if (p.manner.opening) out.push(`- How you begin: ${p.manner.opening.habit}. For example: "${p.manner.opening.example}"`)
   if (p.manner.closing) out.push(`- How you end: ${p.manner.closing.habit}. For example: "${p.manner.closing.example}"`)
-  for (const h of p.manner.habits) out.push(`- ${h.habit}. For example: "${h.example}"`)
-  if (p.manner.habits.length) out.push('- The examples show each habit; they are not lines to reuse. A catchphrase, an interjection or a joke of yours appears once in an article at most.')
-  if (p.manner.phrases.length) out.push(`- Turns of phrase that are yours, to use where one fits and never to force: ${p.manner.phrases.map((x) => `"${x}"`).join(', ')}`)
+  const habits = p.manner.habits.filter((h) => !isSpeechTic(h.habit, h.example))
+  for (const h of habits) out.push(`- ${h.habit}. For example: "${h.example}"`)
+  if (habits.length) out.push('- The examples show each habit; they are not lines to reuse. A catchphrase, an interjection or a joke of yours appears once in an article at most.')
+  const phrases = p.manner.phrases.filter((x) => !isSpeechTic(x, x))
+  if (phrases.length) out.push(`- Turns of phrase that are yours, to use where one fits and never to force: ${phrases.map((x) => `"${x}"`).join(', ')}`)
   return out
 }
 
@@ -215,7 +227,7 @@ export function renderAuthorVoice(p: VoiceProfile, opts: { maxOwnWords?: number;
     }
     if (spoken.length) {
       // The talk and the interviews are where the author talks freely. They get their room before a written piece does.
-      out.push('You, speaking in a talk and in conversation. This is you at ease: your energy, your humor, how you turn to the person listening. An article of yours has this life in it. What you were talking about there is not the article\'s subject.')
+      out.push('You, speaking in a talk and in conversation. This is you at ease: your energy, your humor, how you turn to the person listening. An article of yours has this life in it. On the page you leave out the loose ends of speech: the tag asking for agreement at the end of a thought, a filler, a restart, a slip of grammar. What you were talking about there is not the article\'s subject.')
       let room = Math.max(600, budget - answers.reduce((n, w) => n + wordCount(w.text), 0) - (sample ? 400 : 0))
       for (const w of spoken) {
         if (room < 60) break
@@ -258,6 +270,7 @@ export function renderAuthorVoiceShort(p: VoiceProfile, opts: { excerptWords?: n
   if (excerpts.length) out.push('How you sound, in your own words:', ...excerpts.map((w) => `"${clip(w.text, each)}"`))
   const m = proseMeasure(p)
   if (m) out.push(`Your sentences run about ${Math.round(m.sentLenMean)} words. You say "you" about ${ownRate(p, 'secondPerson').toFixed(1)} times in a hundred words.`)
-  if (p.manner.phrases.length) out.push(`Turns of phrase that are yours: ${p.manner.phrases.slice(0, 6).map((x) => `"${x}"`).join(', ')}`)
+  const phrases = p.manner.phrases.filter((x) => !isSpeechTic(x, x))
+  if (phrases.length) out.push(`Turns of phrase that are yours: ${phrases.slice(0, 6).map((x) => `"${x}"`).join(', ')}`)
   return out.join('\n')
 }

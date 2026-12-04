@@ -30,6 +30,15 @@ import { identifyUrl, ncbiQueue, NCBI_BASE, ncbiKey } from './source-verify'
 const FIT_MODEL = process.env.SOURCE_FIT_MODEL || 'gemini-3.1-flash-lite'
 /** The focus check is one narrow question; it may run on a different model than the card. */
 const FOCUS_MODEL = process.env.SOURCE_FOCUS_MODEL || FIT_MODEL
+/**
+ * A paper's focus is judged by the larger model (2026-12-04). The fourth production versions cited a review of
+ * polyphenols for "cardiovascular disease is more common in winter", a background sentence of its abstract: the
+ * small model keeps that fact every time, the larger one drops it every time. Over the stored 497 facts the
+ * larger model dropped almost the same number of paper facts as the small one (15 against 14) and kept every
+ * fact it must keep. On pages it is the wrong tool (27 dropped against 2, many of them a page's own subject),
+ * so pages stay with the small model.
+ */
+const FOCUS_MODEL_PAPERS = process.env.SOURCE_FOCUS_PAPER_MODEL || 'gemini-3.5-flash'
 const UA = 'OmniplyCitations/1.0 (+https://omniply.io; mailto:ops@omniply.io)'
 const TIMEOUT_MS = 30_000
 
@@ -320,7 +329,7 @@ export interface FitnessDeps {
   abstract: (pmid: string) => Promise<string | null>
   judge: (prompt: string) => Promise<{ text: string; cost: number; tokens: { input: number; output: number } }>
   /** The focus question, asked on its own. Without it the focus check does not run. */
-  focus?: (prompt: string) => Promise<{ text: string; cost: number; tokens: { input: number; output: number } }>
+  focus?: (prompt: string, kind?: SourceMeta['family']) => Promise<{ text: string; cost: number; tokens: { input: number; output: number } }>
 }
 
 /** NCBI answers 429 under load; a paper's record decides whether it is cited, so try three times. */
@@ -396,7 +405,7 @@ export const liveFitnessDeps: FitnessDeps = {
   },
   judge: (prompt) => askGemini(FIT_MODEL, prompt, 900),
   // Room for a model that thinks before it answers: a cut-off answer would read as "everything is in focus".
-  focus: (prompt) => askGemini(FOCUS_MODEL, prompt, 4000),
+  focus: (prompt, kind) => askGemini(kind === 'paper' ? FOCUS_MODEL_PAPERS : FOCUS_MODEL, prompt, 4000),
 }
 
 async function askGemini(model: string, prompt: string, maxOutputTokens: number): Promise<{ text: string; cost: number; tokens: { input: number; output: number } }> {
@@ -464,7 +473,7 @@ export async function assessSource(
   // its title alone does not say what it found.
   const focusText = meta.family === 'paper' ? text : null
   const focusRun = deps.focus
-    ? deps.focus(focusPrompt(meta, focusText, input.facts)).catch((err) => {
+    ? deps.focus(focusPrompt(meta, focusText, input.facts), meta.family).catch((err) => {
         logger.warn({ url: input.url, err }, '[source-fitness] focus check failed')
         return null
       })

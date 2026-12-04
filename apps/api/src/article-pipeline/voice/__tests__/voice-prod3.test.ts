@@ -254,3 +254,47 @@ describe('no fact is forced into a section', () => {
     expect(v.AV_WRITER_SYSTEM_PROMPT).not.toContain('every main section carries at least one')
   })
 })
+
+describe('after the read of the fourth production versions', () => {
+  it('rests a story for one article when the author has two, and for two when they have three or more', async () => {
+    const { storyRestFor, restingFrom } = await import('../rotation')
+    expect([storyRestFor(1), storyRestFor(2), storyRestFor(3), storyRestFor(6)]).toEqual([1, 1, 2, 2])
+    const story = (text: string) => ({ kind: 'own' as const, text, topics: [] })
+    const two = { stories: [story('I started my career in management consulting and it was full of stress every single day of the week.'), story('I have had six concussions and my own recovery was a long one with many setbacks.')], manner: { phrases: [] } } as never
+    const three = { stories: [...(two as { stories: unknown[] }).stories, story('My grandma was a maverick and a trickster who would hold court in the apartment complex.')], manner: { phrases: [] } } as never
+    const past = [{ take: { story: 1 } as never, text: 'x' }, { take: { story: 0 } as never, text: 'y' }]
+    expect([...restingFrom(two, past).stories]).toEqual([1])
+    expect([...restingFrom(three, past).stories].sort()).toEqual([0, 1])
+  })
+  it('does not hand a tag of speech to the writer as a habit, and tells them what stays off the page', async () => {
+    const { isSpeechTic, renderAuthorVoice } = await import('../../../lib/voice/render')
+    expect(isSpeechTic("Ending clauses with 'right?' to seek agreement", 'Do people want to hang out with you, right?')).toBe(true)
+    expect(isSpeechTic('Self-correcting or pivoting mid-thought', 'oh, actually I do have someone.')).toBe(true)
+    expect(isSpeechTic('Asking rhetorical questions to engage the audience', 'How many of us have tried to run off that stress?')).toBe(false)
+    expect(isSpeechTic("Starting sentences with 'Now,' to introduce a new point", 'Now, fast forward to 10 years later.')).toBe(false)
+    const p = {
+      version: 1, author: { name: 'A', practice: 'P', industry: 'I', location: 'L' }, basis: { spokenWords: 300, sampleWords: 0, derivedAnswers: false, quotesDropped: 0, dropped: [] },
+      identity: { role: 'guide', stated: null, does: [], teamDoes: [] }, beliefs: [], stories: [],
+      manner: {
+        habits: [{ habit: "Ending clauses with 'right?' to seek agreement", example: 'Do people want to hang out with you, right?', where: 'anywhere', seen: 4 }, { habit: 'Asking rhetorical questions', example: 'How many of us have tried to run off that stress?', where: 'anywhere', seen: 3 }],
+        phrases: ['getting stuff done, right?', 'the drug of love'], opening: null, closing: null, reader: 'as you', measured: { answers: null, sample: null },
+        ownWords: [{ source: 'spoken', title: 'A talk, 2026', text: 'I see my friends out on the water and it gets me moving and it gets me grooving every single morning of the week, right?' }],
+      },
+    } as never
+    const shown = renderAuthorVoice(p)
+    expect(shown).toContain('Asking rhetorical questions')
+    expect(shown).not.toContain('to seek agreement')
+    expect(shown).not.toContain('"getting stuff done, right?"')
+    expect(shown).toContain('"the drug of love"')
+    expect(shown).toContain('the tag asking for agreement at the end of a thought')
+  })
+  it('lets the question selector and both writers leave out a question that is not about the article', async () => {
+    const w = (await import(/* @vite-ignore */ `${DB_PRISMA}/article-writer-prompts.ts`)) as Record<string, string>
+    const v = (await import(/* @vite-ignore */ `${DB_PRISMA}/author-voice-prompts.ts`)) as Record<string, string>
+    expect(w.FAQ_USER_PROMPT).toContain("A question belongs only when it is about this article's own subject")
+    expect(w.FAQ_USER_PROMPT).not.toContain('select the 8 that the article should answer')
+    expect(w.FAQ_USER_PROMPT).not.toContain('to reach 6')
+    for (const p of [w.WRITER_USER_PROMPT, v.AV_WRITER_USER_PROMPT]) expect(p).toContain('a question that would take the article somewhere else is left out')
+    await expect(import(/* @vite-ignore */ `${DB_PRISMA}/azavea-writer-prompts.ts`)).resolves.toBeTruthy()
+  })
+})

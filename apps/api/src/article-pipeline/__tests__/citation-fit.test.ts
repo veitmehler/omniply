@@ -150,6 +150,14 @@ describe('a fact is linked only to a source that set out to cover it', () => {
     await assessSource({ url: paper.url, title: paper.title, practice: 'Wellness & Recovery', topic: 'Introduction to KAATSU', facts }, deps(async (prompt) => { asked = prompt; return reply('{"facts":[]}') }))
     expect(asked).toContain('Abstract or opening:')
   })
+  it('tells the focus check what kind of source it is, so a paper can go to the larger model', async () => {
+    const kinds: Array<string | undefined> = []
+    const tell: FitnessDeps['focus'] = async (_prompt, kind) => { kinds.push(kind); return reply('{"facts":[]}') }
+    await assessSource({ url: paper.url, title: paper.title, practice: 'Wellness & Recovery', topic: 'KAATSU', facts }, deps(tell))
+    await assessSource({ url: 'https://health.clevelandclinic.org/how-to-stop-palpitations', title: 'How To Stop Your Heart Palpitations at Home', practice: 'Wellness & Recovery', topic: 'x', facts }, { paperRecord: async () => null, abstract: async () => null, judge: async () => reply(cardJson), focus: tell })
+    expect(kinds[0]).toBe('paper')
+    expect(kinds[1]).not.toBe('paper')
+  })
   it('drops nothing when the question fails, is unanswered or is not asked', async () => {
     const input = { url: paper.url, title: paper.title, practice: 'Wellness & Recovery', topic: 'Introduction to KAATSU', facts }
     const failed = await assessSource(input, deps(async () => { throw new Error('down') }))

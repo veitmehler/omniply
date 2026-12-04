@@ -136,7 +136,7 @@ When this section is empty, no specific case appears in the article.
 ## Questions readers ask, and the data to answer them
 {{research_faqs_output}}
 {{find_faq_facts_output}}
-Answer these inside the article where each belongs. Never present them as a list of questions people ask. Each is answered as a statement: a heading may ask the question, but inside a paragraph it is never posed as a sentence ahead of its answer. A question about what something costs gets no heading of its own and shares none: it is answered once, in two or three sentences, inside the section where it fits.
+Readers search for these. Answer the ones that belong to this article's subject, each where it fits; a question that would take the article somewhere else is left out. Never present them as a list of questions people ask. Each is answered as a statement: a heading may ask the question, but inside a paragraph it is never posed as a sentence ahead of its answer. A question about what something costs gets no heading of its own and shares none: it is answered once, in two or three sentences, inside the section where it fits.
 
 ## Regional context
 {{geolocation}}
@@ -334,11 +334,11 @@ export const FAQ_USER_PROMPT = `# CONTEXT:
 
 # TASK:
 
-1. From the questions above, select the 8 that the article should answer: the ones a reader with this title in front of them would want answered, covering the outline's sections where possible.
+1. From the questions above, select the ones this article should answer, at most 8: the ones a reader with this title in front of them would want answered. A question belongs only when it is about this article's own subject, the one its title names. A question about a neighbouring condition, about a medicine or supplement the article is not about, or about the symptoms or causes of a disorder is left out, however often people search for it. Four questions that belong are better than eight that pull the article somewhere else.
 2. Keep each question in its original wording, as a person typed it. Only fix capitalisation and a trailing question mark.
 3. Related searches that are not phrased as questions may be turned into the question the searcher meant, in the same plain words.
 4. Skip anything that duplicates another selected question or an Additional Keyword, and anything with a local or "near me" intent.
-5. Only if fewer than 6 usable questions exist in the list above, add the questions a reader would type to reach 6, phrased the same plain way. Never add beyond that.`
+5. Only if fewer than 4 usable questions exist in the list above, add the questions a reader would type about this article's own subject to reach 4, phrased the same plain way. Never add beyond that.`
 
 /**
  * Step 10 (fact check), B16: the checker first reconciles the article against

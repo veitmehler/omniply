@@ -223,10 +223,12 @@ describe('rotation', () => {
       { take: null, text: 'In the 1970s I was in Paris and the Seine river was disgusting, he said. Innate is Boss.' },
       { take: null, text: 'I was nursing a beer to last me the night.' }, // a few shared words are not the story
     ])
-    expect([...rest.stories]).toEqual([]) // the article before told no story; older ones no longer count
+    // This author has three stories of their own, so a story rests for two articles (2026-12-04): the one
+    // told two articles back still rests, the one told three back does not.
+    expect([...rest.stories]).toEqual([2])
     expect(rest.phrases).toEqual(['song in your heart'])
     const after = restingFrom(profile, [{ take: { story: 2 } as never, text: 'x' }, { take: null, text: 'In the 1970s I was in Paris and the Seine river was disgusting, he said.' }])
-    expect([...after.stories]).toEqual([2])
+    expect([...after.stories].sort()).toEqual([1, 2])
     const told = restingFrom(profile, [{ take: null, text: 'In the 1970s I was in Paris and the Seine river was disgusting, he said.' }])
     expect([...told.stories]).toEqual([1]) // read from the article itself when the take named none
   })

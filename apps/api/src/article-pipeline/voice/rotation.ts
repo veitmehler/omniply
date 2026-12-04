@@ -22,6 +22,13 @@ export const LOOKBACK = 6
  */
 export const STORY_REST = 1
 export const PHRASE_REST = 1
+/**
+ * With three or more stories of their own on record, a story rests for two articles. Fourth production
+ * versions (2026-12-04): one story opened two of three articles written a day apart, because only the
+ * article directly before counted. With fewer than three stories the old rest stays, or most articles
+ * would have none.
+ */
+export const storyRestFor = (ownStoryCount: number): number => (ownStoryCount >= 3 ? 2 : STORY_REST)
 
 const words = (s: string): string[] =>
   s
@@ -72,7 +79,7 @@ export function restingFrom(p: VoiceProfile, past: PastArticle[]): Resting {
   const own = ownStories(p)
   const storyWords = own.map((s) => words(s.text))
   const stories = new Set<number>()
-  past.slice(0, STORY_REST).forEach((a) => {
+  past.slice(0, storyRestFor(own.length)).forEach((a) => {
     if (a.take && a.take.story !== null && a.take.story !== undefined && a.take.story < own.length) stories.add(a.take.story)
     const w = a.text ? words(a.text) : []
     if (!w.length) return

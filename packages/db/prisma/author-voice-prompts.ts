@@ -200,7 +200,7 @@ When this section is empty, no specific case of a client or patient appears in t
 
 ## Questions readers ask
 {{research_faqs_output}}
-Answer these inside the article where each belongs, from the facts above or from what you know and think. Never present them as a list of questions people ask. Each is answered as a statement: a heading may ask the question, but inside a paragraph it is never posed as a sentence ahead of its answer. A question about what something costs gets no heading of its own and shares none: it is answered once, in two or three sentences, inside the section where it fits.
+Readers search for these. Answer the ones that belong to this article's subject, each where it fits, from the facts above or from what you know and think; a question that would take the article somewhere else is left out. Never present them as a list of questions people ask. Each is answered as a statement: a heading may ask the question, but inside a paragraph it is never posed as a sentence ahead of its answer. A question about what something costs gets no heading of its own and shares none: it is answered once, in two or three sentences, inside the section where it fits.
 
 ## Regional context
 {{geolocation}}

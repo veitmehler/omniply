@@ -198,7 +198,7 @@ export const AZAVEA_FAQ_SYSTEM_PROMPT = swap(
 
 export const AZAVEA_FAQ_USER_PROMPT = swap(
   FAQ_USER_PROMPT,
-  '5. Only if fewer than 6 usable questions exist in the list above, add the questions a reader would type to reach 6, phrased the same plain way. Never add beyond that.',
+  '5. Only if fewer than 4 usable questions exist in the list above, add the questions a reader would type about this article\'s own subject to reach 4, phrased the same plain way. Never add beyond that.',
   '5. Prefer the questions a practice OWNER would type: cost and return, time and staff, patient flow, marketing, compliance, what generic AI tools can and cannot do. Skip patient health questions entirely, even when they appear in the list.\n6. If no selected question covers what generic AI tools (ChatGPT and the like) can and cannot do for a practice\'s content, add one phrased as a real search ("Can ChatGPT write marketing content for a {{industry}} practice?").\n7. Only if fewer than 6 usable questions exist after that, add the questions an owner would type to reach 6, phrased the same plain way. Never add beyond that.',
   'faq-rules',
 )
