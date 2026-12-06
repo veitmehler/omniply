@@ -309,8 +309,36 @@ export type FactUse = 'cite' | 'cite-as-finding' | 'drop'
  *  - a review, guideline, reference text or authority page: its statements,
  *    common knowledge included
  */
+/** Publication types that say a paper reports its own measurements on its own group of people. */
+const STUDY_PUB_TYPES = new Set([
+  'clinical trial', 'randomized controlled trial', 'controlled clinical trial', 'pragmatic clinical trial', 'equivalence trial', 'adaptive clinical trial',
+  'clinical trial, phase i', 'clinical trial, phase ii', 'clinical trial, phase iii', 'clinical trial, phase iv', 'clinical study', 'observational study',
+  'comparative study', 'multicenter study', 'evaluation study', 'validation study', 'twin study',
+])
+const STUDY_DOC_RE = /\b(?:clinical trial|trial|observational study|cohort|cross-sectional|case-control|survey)\b/i
+const SYNTHESIS_DOC_RE = /\b(?:review|meta-analysis|guideline|overview|commentary|consensus|position statement)\b/i
+
+/**
+ * Is this paper one study, a synthesis, or not known? PubMed files many papers as a plain "Journal Article",
+ * and a paper that is not marked as a review used to count as a single study. Fifth production versions
+ * (2026-12-04): an expert-opinion review of training guidelines, filed as "Journal Article", came to the writer
+ * as "(One study, in athletes and individuals in rehabilitation.)", and the article spoke three times of a
+ * "study group" that never existed. A paper is now a single study only on evidence: a publication type that
+ * says so, or the source card's own reading of its abstract. What the card reads as a review is a review.
+ */
+export function paperKind(meta: SourceMeta, card: SourceCard | null): 'study' | 'synthesis' | 'unknown' {
+  if (classifyPaper(meta.pubTypes, meta.title).cls === 'synthesis') return 'synthesis'
+  if (meta.pubTypes.some((t) => STUDY_PUB_TYPES.has(t.toLowerCase().trim()))) return 'study'
+  const doc = card?.docType ?? ''
+  if (SYNTHESIS_DOC_RE.test(doc)) return 'synthesis'
+  if (STUDY_DOC_RE.test(doc)) return 'study'
+  return 'unknown'
+}
+
 export function factUse(meta: SourceMeta, card: SourceCard | null, index: number, quote: string): { use: FactUse; reason: string | null } {
-  const isStudy = meta.family === 'paper' && classifyPaper(meta.pubTypes, meta.title).cls === 'study'
+  const kind = meta.family === 'paper' ? paperKind(meta, card) : 'synthesis'
+  // A paper of unknown kind is held to a study's limits (only what it found itself), without being called one.
+  const isStudy = kind !== 'synthesis'
   const row = card?.facts[index]
   // Whatever the source is, a fact it only mentions in passing is not cited to it (bench 5: a definition of heart
   // rate variability linked to a page on cold plunges; a review's opening sentence cited as the review's finding).
@@ -318,7 +346,8 @@ export function factUse(meta: SourceMeta, card: SourceCard | null, index: number
   if (!isStudy) return { use: 'cite', reason: null }
   if (quoteCitesOthers(quote) || (row && !row.own)) return { use: 'drop', reason: 'the study is reporting what others found' }
   if (row?.common) return { use: 'drop', reason: 'common knowledge, not this study’s finding' }
-  return { use: 'cite-as-finding', reason: null }
+  // Only a paper known to be one study carries "(One study, in …)" to the writer.
+  return { use: kind === 'study' ? 'cite-as-finding' : 'cite', reason: null }
 }
 
 // ── 5. Live lookups ──────────────────────────────────────────────────────────

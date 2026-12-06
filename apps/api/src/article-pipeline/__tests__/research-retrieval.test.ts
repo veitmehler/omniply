@@ -154,10 +154,14 @@ describe('source vetting inside retrieval (2026-11-24)', () => {
   it('marks a single study with the group it studied and leaves Azavea sources unvetted', async () => {
     const serp = async () => [{ url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC777/', title: 'Sciatica heal time in runners', snippet: 'sciatica heal weeks' }]
     const extractFromUrl = async () => ({ facts: [{ fact: 'Runners with sciatica returned to training after six weeks.', quote: 'returned to training after six weeks' }], cost: 0, tokens: { input: 0, output: 0 }, retrieved: true })
-    const study = { ...okFitness, paperRecord: async () => ({ pmid: '7', title: 'Sciatica heal time in runners', pubTypes: ['Journal Article'], journal: null, year: 2023 }), judge: async () => ({ text: card({ population: 'Recreational runners.' }), cost: 0, tokens: { input: 0, output: 0 } }) }
+    const study = { ...okFitness, paperRecord: async () => ({ pmid: '7', title: 'Sciatica heal time in runners', pubTypes: ['Journal Article'], journal: null, year: 2023 }), judge: async () => ({ text: card({ population: 'Recreational runners.', doc_type: 'observational study' }), cost: 0, tokens: { input: 0, output: 0 } }) }
     const r = await runRetrievalResearch({ jobId: 'j', stepNumber: 8, units: [unit], topic: TOPIC, industry: 'Chiropractor', deps: { ...base, serp, extractFromUrl, fitness: study } })
     expect(r.facts[0].fact).toBe('Runners with sciatica returned to training after six weeks. (One study, in recreational runners.)')
     expect(r.supports[0].text).toBe(r.facts[0].fact)
+    // The same paper read by the card as a review carries no such label (2026-12-06).
+    const review = { ...study, judge: async () => ({ text: card({ population: 'Athletes and individuals in rehabilitation.', doc_type: 'narrative review' }), cost: 0, tokens: { input: 0, output: 0 } }) }
+    const rr = await runRetrievalResearch({ jobId: 'j', stepNumber: 8, units: [unit], topic: TOPIC, industry: 'Chiropractor', deps: { ...base, serp, extractFromUrl, fitness: review } })
+    expect(rr.facts[0].fact).toBe('Runners with sciatica returned to training after six weeks.')
     let judged = 0
     const counting = { ...okFitness, judge: async () => (judged++, { text: card({ stance: 'critical' }), cost: 0, tokens: { input: 0, output: 0 } }) }
     await runRetrievalResearch({ jobId: 'j', stepNumber: 8, units: ['What does a marketing retainer include?'], topic: 'Marketing retainers for practices', industry: 'agency', vertical: 'azavea', deps: { ...base, serp: async () => [{ url: 'https://www.ftc.gov/retainer', title: 'marketing retainer rules practices', snippet: 'retainer' }], extractFromUrl, fitness: counting } })

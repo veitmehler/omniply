@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { assessSource, cardPrompt, classifyPaper, factUse, parseCard, quoteCitesOthers, sourceFamily, sourceRejection, type FitnessDeps, type SourceCard, type SourceMeta } from '../source-fitness'
+import { assessSource, cardPrompt, classifyPaper, factUse, parseCard, quoteCitesOthers, sourceFamily, sourceRejection, type FitnessDeps, type SourceCard, type SourceMeta, paperKind } from '../source-fitness'
 
 /**
  * The cases are the sources Gemini's read of the GEMINI2 bench (2026-11-24)
@@ -102,11 +102,24 @@ describe('sourceRejection: may the source be cited at all', () => {
 
 describe('factUse: what a fact from an accepted source may be used for', () => {
   const study = meta({ pubTypes: ['Journal Article'], title: 'Differences in risk factors for flare-ups in patients with lumbar radicular pain' })
+  it('a paper is called one study only on evidence: its publication type, or what the source card reads in its abstract', () => {
+    const filedAsStudy = meta({ pubTypes: ['Journal Article', 'Observational Study'], title: study.title })
+    expect(factUse(filedAsStudy, cardOf(), 0, 'prolonged sitting (OR: 3.0) was significantly associated').use).toBe('cite-as-finding')
+    expect(factUse(study, cardOf({ docType: 'clinical trial' }), 0, 'x').use).toBe('cite-as-finding')
+    // PubMed files this review of training guidelines as a plain journal article; the card reads it as a review.
+    const review = meta({ pubTypes: ['Journal Article'], title: 'Blood Flow Restriction Training: A Tool to Enhance Rehabilitation and Build Athlete Resiliency' })
+    expect(paperKind(review, cardOf({ docType: 'narrative review' }))).toBe('synthesis')
+    expect(factUse(review, cardOf({ docType: 'narrative review' }), 0, 'x').use).toBe('cite')
+    // Nothing says what it is: held to a study's limits, never called "one study".
+    expect(paperKind(study, cardOf({ docType: 'other' }))).toBe('unknown')
+    expect(factUse(study, cardOf({ docType: 'other' }), 0, 'prolonged sitting was associated').use).toBe('cite')
+    expect(factUse(study, cardOf({ docType: 'other', facts: [{ own: false, common: false, central: true }] }), 0, 'x').use).toBe('drop')
+  })
   it('a single study is cited only for its own finding, as that finding', () => {
-    expect(factUse(study, cardOf(), 0, 'prolonged sitting (OR: 3.0) was significantly associated').use).toBe('cite-as-finding')
-    expect(factUse(study, cardOf({ facts: [{ own: false, common: false, central: true }] }), 0, 'x').use).toBe('drop')
-    expect(factUse(study, cardOf({ facts: [{ own: true, common: true, central: true }] }), 0, 'x').use).toBe('drop')
-    expect(factUse(study, cardOf(), 0, 'Sciatica resolves within 12 weeks [2, 4].').use).toBe('drop')
+    expect(factUse(study, cardOf({ docType: 'observational study' }), 0, 'prolonged sitting (OR: 3.0) was significantly associated').use).toBe('cite-as-finding')
+    expect(factUse(study, cardOf({ docType: 'observational study', facts: [{ own: false, common: false, central: true }] }), 0, 'x').use).toBe('drop')
+    expect(factUse(study, cardOf({ docType: 'observational study', facts: [{ own: true, common: true, central: true }] }), 0, 'x').use).toBe('drop')
+    expect(factUse(study, cardOf({ docType: 'observational study' }), 0, 'Sciatica resolves within 12 weeks [2, 4].').use).toBe('drop')
   })
   it('a review, a reference text and an authority page may state common knowledge and report the literature', () => {
     const background = cardOf({ facts: [{ own: false, common: true, central: true }] })
