@@ -178,6 +178,26 @@ export function ownerActiveInThread(opts: {
   return { active: last !== null, lastOwnerMessageAt: last }
 }
 
+/** Stored on an assistant turn that was written but never sent (engine.ts turns it into a note in the history). */
+export const NOT_SENT_MARK = '_not_sent'
+
+/**
+ * The second look, right before a reply goes out (2026-12-07, Dasha's inbox). The gate above checks once,
+ * before the assistant starts writing, and writing takes five to six seconds. On 4 December a customer asked
+ * a question at 16:21:23, Dasha answered by hand at 16:21:26, and the assistant's reply, already on its way,
+ * went out at 16:21:29: two answers to one question. So the thread is read again when the reply is ready. A
+ * hand-written message that has arrived in the meantime means the owner took the question, and the reply
+ * is withheld.
+ *
+ * A reply that carries an action is sent all the same: the turn has already booked the appointment or
+ * filed the callback, and the customer has to hear about it.
+ */
+export function withholdReply(opts: { hasAction: boolean; thread: ThreadMessage[]; agentReplies: string[]; now?: Date }): { withhold: boolean; ownerWroteAt: Date | null } {
+  if (opts.hasAction) return { withhold: false, ownerWroteAt: null }
+  const owner = ownerActiveInThread({ thread: opts.thread, agentReplies: opts.agentReplies, now: opts.now })
+  return { withhold: owner.active, ownerWroteAt: owner.lastOwnerMessageAt }
+}
+
 // ---------------------------------------------------------------------------
 // Layer 3 — intent classification (prompt agent_dm_intent)
 // ---------------------------------------------------------------------------

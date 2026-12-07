@@ -8,6 +8,8 @@ import {
   parseDmChannelModes,
   parseDmIntent,
   resolveDmChannelModes,
+  withholdReply,
+  NOT_SENT_MARK,
 } from '../dm-gate'
 
 describe('channel modes', () => {
@@ -183,3 +185,34 @@ describe('only a hand-written message makes a thread the owner\'s (Veit, 2026-11
   })
 })
 
+
+describe('the second look before a reply goes out (2026-12-07)', () => {
+  // Dasha's thread of 4 December, as the CRM held it when the assistant's second reply was ready.
+  const ourFirst = "Hi Seagal, thank you for sharing that, and I'm sorry your knees have been through so much."
+  const thread = [
+    { direction: 'inbound', body: 'Hi, I wanted to check 2 things. The first is my knees.', dateAdded: '2026-12-04T16:20:11Z', messageType: 'TYPE_WHATSAPP', source: null, status: 'delivered' },
+    { direction: 'outbound', body: ourFirst, dateAdded: '2026-12-04T16:20:25Z', messageType: 'TYPE_WHATSAPP', source: 'app', status: 'read' },
+    { direction: 'inbound', body: 'Thank you. Do they speak Hebrew?', dateAdded: '2026-12-04T16:21:23Z', messageType: 'TYPE_WHATSAPP', source: null, status: 'delivered' },
+    { direction: 'outbound', body: 'No unfortunately', dateAdded: '2026-12-04T16:21:26Z', messageType: 'TYPE_WHATSAPP', source: 'app', status: 'read' },
+  ]
+  const now = new Date('2026-12-04T16:21:28Z')
+  const agentReplies = ["Thanks for asking. The team speaks English, Spanish and Russian, so I can't confirm Hebrew.", ourFirst]
+
+  it('withholds the reply when the owner answered by hand while the assistant was writing', () => {
+    const r = withholdReply({ hasAction: false, thread, agentReplies, now })
+    expect(r.withhold).toBe(true)
+    expect(r.ownerWroteAt?.toISOString()).toBe('2026-12-04T16:21:26.000Z')
+  })
+  it('sends when nobody wrote by hand: our own earlier reply and an automation do not count', () => {
+    const before = thread.slice(0, 3)
+    expect(withholdReply({ hasAction: false, thread: before, agentReplies, now }).withhold).toBe(false)
+    const reminder = [...before, { direction: 'outbound', body: 'Reminder: your appointment is tomorrow at 10:00.', dateAdded: '2026-12-04T16:21:25Z', messageType: 'TYPE_WHATSAPP', source: 'workflow', status: 'delivered' }]
+    expect(withholdReply({ hasAction: false, thread: reminder, agentReplies, now }).withhold).toBe(false)
+  })
+  it('sends a reply that carries an action even then: the booking or the callback has already been made', () => {
+    expect(withholdReply({ hasAction: true, thread, agentReplies, now })).toEqual({ withhold: false, ownerWroteAt: null })
+  })
+  it('names the mark a withheld turn is stored with', () => {
+    expect(NOT_SENT_MARK).toBe('_not_sent')
+  })
+})

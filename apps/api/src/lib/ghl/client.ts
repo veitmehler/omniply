@@ -1024,7 +1024,13 @@ export async function fetchGhlThreadForContact(
       })
     }
     return out.reverse()
-  } catch {
+  } catch (err) {
+    // Until 2026-12-07 this was silent: the owner rule then ran blind (nobody seems to have written by hand, so
+    // the assistant answers) and nothing showed that it had.
+    logger.warn(
+      { locationId, contactId, err: err instanceof Error ? err.message : String(err) },
+      '[ghl] thread could not be read: the owner rule cannot see who wrote in it, the assistant will answer',
+    )
     return []
   }
 }

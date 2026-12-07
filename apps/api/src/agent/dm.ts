@@ -5,7 +5,7 @@ import { getGhlContactTags, sendGhlConversationMessage } from '../lib/ghl/client
 import { runAgentTurn } from './engine'
 import { applyBotGuard } from './bot-guard'
 import { agentContextForAccount } from './context'
-import { channelKeyForSendType, gateDmTurn, parseDmIntent, resolveDmChannelModes, type DmIntent } from './dm-gate'
+import { channelKeyForSendType, gateDmTurn, parseDmIntent, resolveDmChannelModes, type DmIntent, withholdReply, NOT_SENT_MARK, ownerActiveInThread } from './dm-gate'
 import { runNewsletterPrompt } from '../newsletter/llm'
 import { recordLLMUsage } from '../lib/llm-usage'
 import { cleanAndParseJSON } from '../article-pipeline/output-cleaner'
@@ -172,22 +172,24 @@ export async function processDmTurn(data: DmJobData): Promise<void> {
   const account = await prisma.account.findUnique({ where: { id: data.accountId }, select: { dmChannelModes: true } })
   const modes = resolveDmChannelModes(account?.dmChannelModes)
   const mode = channelKey ? modes[channelKey] : 'all'
+  /** The CRM thread and our own replies in it: what the owner rule compares. Read before the turn and again before sending. */
+  const readThread = async () => {
+    const { fetchGhlThreadForContact } = await import('../lib/ghl/client')
+    const [thread, replies] = await Promise.all([
+      fetchGhlThreadForContact(creds.apiKey, creds.locationId, data.contactId),
+      prisma.agentMessage.findMany({
+        where: { role: 'assistant', conversation: { accountId: data.accountId, visitorKey: `ghl:${data.contactId}` } },
+        orderBy: { createdAt: 'desc' },
+        take: 30,
+        select: { content: true },
+      }),
+    ])
+    return { thread, agentReplies: replies.map((r) => r.content) }
+  }
   const verdict = await gateDmTurn({
     mode,
     message: data.message,
-    loadThread: async () => {
-      const { fetchGhlThreadForContact } = await import('../lib/ghl/client')
-      const [thread, replies] = await Promise.all([
-        fetchGhlThreadForContact(creds.apiKey, creds.locationId, data.contactId),
-        prisma.agentMessage.findMany({
-          where: { role: 'assistant', conversation: { accountId: data.accountId, visitorKey: `ghl:${data.contactId}` } },
-          orderBy: { createdAt: 'desc' },
-          take: 30,
-          select: { content: true },
-        }),
-      ])
-      return { thread, agentReplies: replies.map((r) => r.content) }
-    },
+    loadThread: readThread,
     classify: (message) => classifyDmIntent(data.accountId, data.ownerUserId, message),
   })
   if (!verdict.reply) {
@@ -205,6 +207,27 @@ export async function processDmTurn(data: DmJobData): Promise<void> {
     channel: 'ghl-dm',
     ghlContactId: data.contactId,
   })
+
+  // The second look (see withholdReply in dm-gate.ts): the owner may have answered by hand while the assistant
+  // was writing. A thread that cannot be read now sends the reply, as an unreadable thread does at the gate.
+  const fresh = await readThread().catch(() => null)
+  if (fresh) {
+    const second = withholdReply({ hasAction: !!result.action, thread: fresh.thread, agentReplies: fresh.agentReplies })
+    if (second.withhold) {
+      // The turn is stored; mark it as never sent so that later turns do not take it for something the customer read.
+      const stored = await prisma.agentMessage.findFirst({ where: { conversationId: result.conversationId, role: 'assistant' }, orderBy: { createdAt: 'desc' }, select: { id: true, action: true } }).catch(() => null)
+      if (stored && !stored.action) await prisma.agentMessage.update({ where: { id: stored.id }, data: { action: { type: NOT_SENT_MARK, reason: 'owner-active' } } }).catch(() => {})
+      void prisma.agentConversation.update({ where: { id: result.conversationId }, data: { dmPlatform: sendType } }).catch(() => {})
+      logger.info(
+        { accountId: data.accountId, contactId: data.contactId, channel: sendType, ownerWroteAt: second.ownerWroteAt?.toISOString() ?? null },
+        '[agent-dm] reply withheld: the owner answered by hand while the assistant was writing',
+      )
+      return
+    }
+    if (result.action && ownerActiveInThread({ thread: fresh.thread, agentReplies: fresh.agentReplies }).active) {
+      logger.info({ accountId: data.accountId, contactId: data.contactId, action: result.action.type }, '[agent-dm] the owner answered by hand meanwhile, but the turn carried an action: reply sent')
+    }
+  }
 
   // AI Activity rollup fact: persist the resolved platform (FB/IG/WhatsApp)
   // — resolution is per-turn and would otherwise be lost to the dashboard.

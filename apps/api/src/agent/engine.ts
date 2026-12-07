@@ -314,6 +314,10 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
       // Surface rejected actions to the model: without this it assumes its
       // attempt worked and confidently "confirms" it turns later.
       const a = m.action as { type?: string; attempted?: string } | null
+      // Written but never sent (dm.ts, second look): a person from the team answered that message themselves.
+      if (a?.type === '_not_sent') {
+        return `${line}\n[SYSTEM: that reply was NOT sent. A person from the team answered the visitor's message by hand at that moment, so the visitor never saw the reply above. Do not refer to it as something you said.]`
+      }
       if (a?.type === '_dropped' || a?.type === '_failed') {
         const verb = a.type === '_dropped' ? 'was REJECTED' : 'FAILED while executing'
         return `${line}\n[SYSTEM: the ${a.attempted ?? 'action'} attempted in that reply ${verb} and did NOT take effect. Nothing was booked, sent, or updated by it — never claim it succeeded. If the visitor's request still stands, attach a corrected version of that action NOW (complete fields, correct shape); otherwise tell the visitor plainly it did not go through.]`
