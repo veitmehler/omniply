@@ -13,6 +13,7 @@ import { probePlace, placesConfigured, resolvePlaceId, type PlaceProbe, type Pla
 import { listingTrusted } from '../lib/google/listing-trust'
 import { parseWeekdayText, offsetForZone } from '../lib/hours-parse'
 import { computeOpenStatus, type OpenStatus } from './hours'
+import { isDirectMode } from '../lib/booking/providers'
 
 const BUNDLE_TTL_MS = 15 * 60 * 1000
 const PLACES_TTL_MS = 24 * 60 * 60 * 1000
@@ -73,6 +74,26 @@ export async function placesSnapshot(placeId: string): Promise<PlaceProbe | null
   return probe
 }
 
+/**
+ * What the practice details say about booking.
+ *
+ * A practice that takes bookings directly through the assistant and has no separate booking page used to be
+ * described here as "no online booking — visitors book by phone or callback", while the channel's own section
+ * listed bookable times. The assistant believed this line: it told a visitor that a name and a number only start
+ * a callback, and then filed a callback for a time it had listed and could have booked (Meta Muse on the demo
+ * clinic, 2026-12-07; the replay of that conversation gave the same answer on every run).
+ *
+ * The line is shared by every channel, and the list of times is not given on all of them (not in social
+ * messages), so it says where the truth for this conversation stands instead of promising a booking.
+ */
+export function bookingLine(hasBookingUrl: boolean, bookingMode: string | null | undefined): string {
+  if (hasBookingUrl) return 'BOOKING: online booking is available (use the send_booking_link action).'
+  if (isDirectMode(bookingMode ?? 'off')) {
+    return 'BOOKING: this practice takes bookings directly through you. When a list of bookable times is given further down, you reserve the appointment yourself in this conversation, and a visitor who asks is told so. When no such list is given, visitors book by phone or callback.'
+  }
+  return 'BOOKING: no online booking — visitors book by phone or callback.'
+}
+
 /** Assemble (or serve cached) the per-account knowledge bundle. */
 export async function agentContextForAccount(accountId: string): Promise<AgentContext | null> {
   const hit = bundleCache.get(accountId)
@@ -80,7 +101,7 @@ export async function agentContextForAccount(accountId: string): Promise<AgentCo
 
   const account = await prisma.account.findUnique({
     where: { id: accountId },
-    select: { id: true, ownerUserId: true, vertical: true },
+    select: { id: true, ownerUserId: true, vertical: true, agentBookingMode: true },
   })
   if (!account) return null
   const ownerUserId =
@@ -184,9 +205,7 @@ export async function agentContextForAccount(accountId: string): Promise<AgentCo
     brand.specializations?.length ? `SPECIALIZATIONS: ${brand.specializations.join(', ')}` : null,
     address ? `ADDRESS: ${address}` : null,
     phone ? `PHONE: ${phone}` : null,
-    brand.bookingUrl
-      ? 'BOOKING: online booking is available (use the send_booking_link action).'
-      : 'BOOKING: no online booking — visitors book by phone or callback.',
+    bookingLine(Boolean(brand.bookingUrl), account.agentBookingMode),
     probe?.rating ? `GOOGLE RATING: ${probe.rating} from ${probe.totalReviews ?? '?'} reviews` : null,
     weekdayText ? `WEEKLY HOURS:\n${weekdayText}` : 'WEEKLY HOURS: not on file — the front desk can confirm.',
     faqs ? `PRACTICE FAQS:\n${faqs}` : null,
