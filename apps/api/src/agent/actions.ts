@@ -45,6 +45,7 @@ import { runNewsletterPrompt } from '../newsletter/llm'
 import { NON_PATIENT_DOC_SLUGS, type AgentContext } from './context'
 import type { AgentAction } from './tools'
 import { knownDetailsFor, primaryEmailOf, splitFullName } from './known'
+import { conversationEmailRows, markEmailStored, pendingTypedEmail, practiceOwnAddress, typedEmailFor, TYPED_CHANNELS } from './typed-email'
 import { normalizePhoneE164 } from './phone'
 import { CALLBACK_HOLD_SECONDS, callbackRowOf, decideCallback, type CallbackDecision } from './callback-hold'
 
@@ -579,16 +580,21 @@ export async function executeBooking(
   const phone = normalizePhoneE164(action.phone, ctx.countryCode)
   const tags = ['appointment-booked', 'chat-agent-lead']
   const known = await knownDetailsFor(conversationId)
+  // An address the visitor wrote in this chat before or with the booking request, and nobody stored: it goes on
+  // the contact now, BEFORE the appointment exists, so the confirmation that the new appointment starts in the
+  // CRM (text and email) already has it. The newest address wins.
+  const typedEmail = await typedEmailFor(conversationId, ctx.knowledge)
+  const email = typedEmail ?? primaryEmailOf(known)
   const existingId = await contactIdFor(conversationId)
   let contactId: string | null = existingId
   if (existingId) {
-    await updateGhlContact(creds.apiKey, existingId, { phone, ...splitFullName(action.name) })
+    await updateGhlContact(creds.apiKey, existingId, { phone, ...splitFullName(action.name), ...(email ? { email } : {}) })
     await addGhlContactTags(creds.apiKey, existingId, tags)
   } else {
     const result = await upsertGhlContact(creds.apiKey, creds.locationId, {
       phone,
       ...splitFullName(action.name),
-      ...(primaryEmailOf(known) ? { email: primaryEmailOf(known)! } : {}),
+      ...(email ? { email } : {}),
       tags,
       source: 'chat-agent',
     })
@@ -598,6 +604,9 @@ export async function executeBooking(
     }
   }
   if (!contactId) throw new Error('Booking contact upsert returned no contact id')
+  if (typedEmail) {
+    await markEmailStored(conversationId, typedEmail).catch((err) => logger.warn({ err, conversationId }, '[agent] could not record the stored email on the booking reply'))
+  }
 
   // Provider-side booking (ghl calendar / Cliniko diary / …). The GHL CRM
   // contact above is universal; the provider owns its own system's records.
@@ -611,7 +620,7 @@ export async function executeBooking(
       slotStart: action.slotStart,
       name: action.name,
       phone,
-      email: primaryEmailOf(known) ?? null,
+      email: email ?? null,
       ghlContactId: contactId,
     },
   )
@@ -818,6 +827,44 @@ export async function executeAddEmail(
     )
     logger.info({ accountId: ctx.accountId, conversationId }, '[agent] booking email confirmation tagged')
   }
+}
+
+/**
+ * After a reply in a written chat: an address the visitor wrote, after a booking or a callback was arranged, that
+ * the assistant did not store. The existing step stores it (contact, then the tag that starts the email
+ * confirmation when this conversation booked). See agent/typed-email.ts.
+ *
+ * Not on the reply that books (the address went on the contact before the appointment, executeBooking), and not
+ * when the reply stored an address itself. A callback for somebody else (a spouse, a child) is left alone: the
+ * address would land on the visitor's own contact.
+ */
+export async function settleTypedEmail(
+  ctx: AgentContext,
+  conversationId: string,
+  assistantMessageId: string,
+  action: AgentAction | null,
+): Promise<string | null> {
+  if (action && ['book_appointment', 'add_contact_email', 'capture_contact'].includes(action.type)) return null
+  const convo = await prisma.agentConversation.findUnique({ where: { id: conversationId }, select: { channel: true, ghlContactId: true } })
+  if (!convo?.ghlContactId || !TYPED_CHANNELS.includes(convo.channel)) return null
+  const rows = await conversationEmailRows(conversationId)
+  // A reply whose action failed or was rejected is left alone; the next reply settles the address.
+  const ownType = (rows.find((r) => r.id === assistantMessageId)?.action as { type?: unknown } | null)?.type
+  if (typeof ownType === 'string' && ownType.startsWith('_')) return null
+  const typed = pendingTypedEmail(rows, practiceOwnAddress(ctx.knowledge))
+  if (!typed) return null
+  const callbackArranged = rows.some((r) => r.role === 'assistant' && (r.action as { type?: unknown } | null)?.type === 'request_callback')
+  const booked = await prisma.agentAppointment.findFirst({ where: { conversationId }, select: { id: true } })
+  if (!booked && !callbackArranged) return null
+  if (action?.type === 'request_callback') {
+    const known = await knownDetailsFor(conversationId)
+    const theirs = !known.name || !action.name || known.name.trim().toLowerCase() === action.name.trim().toLowerCase()
+    if (!theirs) return null
+  }
+  await executeAddEmail(ctx, conversationId, { type: 'add_contact_email', email: typed })
+  await markEmailStored(conversationId, typed, assistantMessageId)
+  logger.info({ accountId: ctx.accountId, conversationId, booked: Boolean(booked) }, '[agent] an email the visitor wrote was stored by code')
+  return typed
 }
 
 /**

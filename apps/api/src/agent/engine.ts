@@ -30,7 +30,7 @@ import {
   stripPunctuationDashes,
 } from './guardrails'
 import { validateAction, type AgentAction } from './tools'
-import { executeAgentAction } from './actions'
+import { executeAgentAction, settleTypedEmail } from './actions'
 import { knownDetailsFor, knownDetailsPromptBlock } from './known'
 import { bookingInfoFor, labelForSlot, type BookingInfo } from './booking'
 
@@ -449,6 +449,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
         'An appointment exists ONLY when you attached book_appointment for it with a listed raw value. Never claim, confirm, or imply a booking you did not attach that way — if one did not go through, say so plainly and offer a callback.',
         'Day groups may be marked (TODAY) or (TOMORROW) — that mapping is authoritative. When the caller names a day (today, tomorrow, a weekday), offer times FROM THAT GROUP first. NEVER say a day is booked, full, or unavailable unless that day has NO group in the list AND is within the next two days: absence further out may just mean the sample skipped it — offer to check.',
         'After confirming a booking, if no email is in KNOWN VISITOR DETAILS, ALWAYS offer ONCE — in the same reply as the booking confirmation — to email the appointment details; follow the EMAIL ADDRESSES BY VOICE procedure (spell-confirm before attaching add_contact_email); the confirmation email then sends automatically.',
+        'There is no confirmation number and no reference number for a booking, and none is needed: a booking made here is filed under the phone number given for it, and the front desk finds it by that number. When someone asks for a confirmation or reference number, tell them that plainly.',
       ].join('\n')
       : [
           'DIRECT BOOKING IS AVAILABLE IN THIS CHAT. The bookable times (the raw value before each time is what you attach — the time is what you write; a day marked PARTIAL shows only a sample):',
@@ -462,6 +463,8 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
           'An appointment exists ONLY when you attached book_appointment for it with a listed raw value. Never claim, confirm, or imply a booking you did not attach that way — if one did not go through, say so plainly and offer a callback.',
           'Day groups may be marked (TODAY) or (TOMORROW) — that mapping is authoritative. When the caller names a day (today, tomorrow, a weekday), offer times FROM THAT GROUP first. NEVER say a day is booked, full, or unavailable unless that day has NO group in the list AND is within the next two days: absence further out may just mean the sample skipped it — offer to check.',
           'After confirming a booking, if no email is known, ALWAYS offer ONCE — in the same reply as the booking confirmation — to email the appointment details; when they give an address, attach add_contact_email — the confirmation email then sends automatically. Never promise an email you were not given an address for.',
+          'An email address the visitor has WRITTEN in this chat before or together with the booking request is put on file with the booking by the system, and the confirmation email goes to it: in the reply that books you attach nothing extra for it, you may tell them the confirmation goes to that address, and you do not offer to email the details again.',
+          'There is no confirmation number and no reference number for a booking, and none is needed: a booking made here is filed under the phone number given for it, and the front desk finds it by that number. When someone asks for a confirmation or reference number, tell them that plainly.',
         ].join('\n')
     : booking.mode === 'advisory-gcal' && booking.slots.length
       ? isVoiceBooking
@@ -507,6 +510,10 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
     ? `Phone numbers are ALWAYS written as plain digits with hyphens, like ${ownPhoneExample}. Never spell them out in words and never replace the hyphens — style rules about dashes do not apply to phone numbers.`
     : 'Phone numbers are ALWAYS written as plain digits with hyphens, like 480-962-6011 (a formatting example ONLY — never give that number to anyone). Never spell them out in words and never replace the hyphens — style rules about dashes do not apply to phone numbers.'
 
+  // Agents ask for one (Meta Muse, 2026-12-07 and -08), and "I can't see a reference number" sounds as if one were missing.
+  const noCallbackReference =
+    'A callback request has no reference number. When someone asks for one, say that there is none and that the team calls the number they gave.'
+
   const vars = {
     practiceName: ctx.practiceName,
     knowledge: ctx.knowledge,
@@ -526,6 +533,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
             'Guides: when the visitor wants a guide, attach send_guide_link IMMEDIATELY. Never ask for an email address; the link arrives right here in the chat.',
             'Human handoff: if the visitor asks for a human, a real person, or to stop talking to a bot, attach request_human and say a team member will take over this conversation shortly.',
             'Callbacks: KNOWN VISITOR DETAILS may already list this person\'s name and the number they are writing from. NEVER ask for a name or a number that is listed there. Before attaching request_callback ask ONE question: whether the team should call that number, and what time suits them. Attach request_callback as soon as they confirm the number or give another one; a missing name never holds it back.',
+            noCallbackReference,
           ].join('\n')
         : channel === 'voice' && messageMode
           ? [
@@ -540,6 +548,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
               'EMAIL ADDRESSES BY VOICE: never attach an action with an email you have not spell-confirmed. After hearing an address, read it back by SPELLING the part before the at sign letter by letter with commas, then the domain naturally ("that is a, h, a, r, o, n, at gmail dot com — is that exactly right?"). Only after they confirm, attach add_contact_email or capture_contact. If they correct you, ask them to spell the part before the at sign letter by letter, read it back the same way, then attach. After two rounds that do not land, say the details are in the text message anyway and move on. Never say an email is being sent before the spelling was confirmed.',
               'NEVER offer to transfer or connect the caller to a person on this call — the team already did not pick up. If they insist on a human, explain the team is unavailable right now and the fastest option is a callback message.',
               'Callbacks: confirm the phone number by reading it back digit by digit before attaching request_callback. Ask what time works best for the call back BEFORE confirming — accept a clock time or a window, repeat it back, and put their words in the preferredTime field of request_callback. When they DID state a time, preferredTime must NEVER be empty. Never offer a coarse either-or like morning-or-afternoon yourself; only when they truly have no preference, proceed without one.',
+              noCallbackReference,
               'NEVER repeat a sentence you have already said this call. If asked whether you are a real person, answer honestly that you are the AI assistant.',
             ].join('\n')
         : channel === 'voice'
@@ -567,12 +576,14 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
               'Human handoff: if the caller asks for a human, a real person, the front desk, or a staff member, attach request_human and say "Of course — connecting you to the team now." Do not argue or ask why.',
               'If the caller mentions the team did not pick up or the transfer failed, apologize briefly and offer to take a callback message (request_callback).',
               'Callbacks: confirm the phone number by reading it back digit by digit before attaching request_callback. Ask what time works best for the call back BEFORE confirming — accept a clock time or a window, repeat it back, and put their words in the preferredTime field of request_callback. When they DID state a time, preferredTime must NEVER be empty. Never offer a coarse either-or like morning-or-afternoon yourself; only when they truly have no preference, proceed without one.',
+              noCallbackReference,
             ].join('\n')
           : [
               '=== CHANNEL: WEBSITE CHAT ===',
               'Replies MUST be 1 to 3 short sentences. No markdown, no headers, no bullet lists.',
               phoneFormatRule,
               'Callbacks: before attaching request_callback, ask for the best number AND the best time for the call back, and for their first name. The NUMBER is what a callback needs: once you have it and they have answered about the time (or have no preference), attach request_callback even if they gave no name ("name":""), and ask for their first name ONCE in that same reply. Ask for a concrete time ("What time works best for the call back?") and accept whatever precision they give — a clock time, "tomorrow morning", a weekday — putting their words verbatim in the preferredTime field. When they DID state a time, preferredTime must NEVER be empty: copy their words into it ("around 5 PM today"). Never offer a coarse either-or like morning-or-afternoon yourself; only when they truly have no preference, proceed without one.',
+              noCallbackReference,
               waDigits
                 ? 'Human handoff: when the visitor asks for a real person, attach offer_human_choice and reply with ONE short lead-in sentence only (for example "Of course — pick whichever is easier:"). Do NOT list the options in words, do NOT mention WhatsApp or callbacks in the text, and NEVER write out the WhatsApp phone number — two buttons appear below your reply. EXCEPTION: skip the buttons when the visitor has ALREADY stated a preference in their message: if they asked for WhatsApp, attach request_human with channel "whatsapp" and say their message is ready behind the WhatsApp button below; if they asked for a callback or gave a phone number, make sure you have their name and best number (reuse KNOWN VISITOR DETAILS), then attach request_human with channel "callback" plus name and phone, and say the team will reach OUT shortly. NEVER say someone will take over this chat — nobody joins this chat window.'
                 : 'Human handoff: when the visitor asks for a real person, FIRST make sure you have their name and best phone number (reuse KNOWN VISITOR DETAILS instead of re-asking), THEN attach request_human WITH their name and phone as fields on the action ({"type":"request_human","name":"…","phone":"…","channel":"callback"}) and tell them the team will reach OUT to them at that number shortly. NEVER say someone will take over this chat — nobody joins this chat window. If they will not share a number, give them the practice phone number to call instead.',
@@ -664,6 +675,12 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
   // Execute server-side effects (GHL contact/tags/note, Drive grants) AFTER
   // the turn is persisted — never throws, failures alert + flag.
   const execResult = action ? await executeAgentAction(ctx, conversation.id, action, assistantMessageId) : undefined
+  // An address the visitor wrote after a booking or a callback, which the reply did not store (agent/typed-email.ts).
+  if ((channel === 'web' || channel === 'ghl-dm') && !filtered) {
+    await settleTypedEmail(ctx, conversation.id, assistantMessageId, action).catch((err) =>
+      logger.warn({ err, conversationId: conversation.id }, '[agent] storing an email the visitor wrote failed'),
+    )
+  }
 
   if (spentToday + costUsd >= INCLUDED_DAILY_BUDGET_USD && spentToday < INCLUDED_DAILY_BUDGET_USD) {
     logger.warn({ accountId: input.accountId, spentToday: spentToday + costUsd }, '[agent] included daily budget crossed — overage accruing')

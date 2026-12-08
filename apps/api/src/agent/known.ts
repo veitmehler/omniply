@@ -51,6 +51,8 @@ export async function knownDetailsFor(conversationId: string): Promise<KnownDeta
     const a = row.action as Record<string, unknown> | null
     if (!a || typeof a.type !== 'string') continue
     const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
+    // An address the visitor wrote and the code stored together with this reply (agent/typed-email.ts).
+    known.preferredEmail = str(a.emailStored) ?? known.preferredEmail
     switch (a.type) {
       case 'capture_contact':
         known.leadEmail = str(a.email) ?? known.leadEmail
