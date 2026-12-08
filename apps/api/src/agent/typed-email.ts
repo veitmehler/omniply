@@ -47,15 +47,26 @@ export function emailStoredBy(action: unknown): string | null {
 /**
  * The address the visitor wrote that is not on file yet: the last one they wrote, when no reply at or after that
  * message stored an address. Rows are in turn order, the visitor's message before the reply to it.
+ *
+ * A visitor who writes the address that is already on file once more ("…, email jane@example.com, please confirm")
+ * has given nothing new. Storing it again would set the confirmation tag again and send the email a second time
+ * (seen in the replay of the Muse conversation, 2026-12-08).
  */
 export function pendingTypedEmail(rows: EmailRow[], notTheirs: (email: string) => boolean = () => false): string | null {
+  const same = (x: string | null, y: string | null) => !!x && !!y && x.toLowerCase() === y.toLowerCase()
   let pending: string | null = null
+  let onFile: string | null = null
   for (const row of rows) {
     if (row.role === 'visitor') {
       const found = emailsIn(row.content).filter((e) => !notTheirs(e))
-      if (found.length) pending = found[found.length - 1]
-    } else if (emailStoredBy(row.action)) {
-      pending = null
+      const last = found.length ? found[found.length - 1] : null
+      if (last && !same(last, onFile)) pending = last
+    } else {
+      const stored = emailStoredBy(row.action)
+      if (stored) {
+        onFile = stored
+        pending = null
+      }
     }
   }
   return pending

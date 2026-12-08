@@ -111,6 +111,10 @@ describe('an email written together with the booking request', () => {
     say('visitor', 'Is that a confirmed appointment?')
     const next = say('assistant', 'Yes.')
     expect(await settleTypedEmail(ctx, 'c1', next.id, null)).toBeNull()
+    // The visitor repeats every detail, the address included: nothing new, so no second confirmation email.
+    say('visitor', 'Please recap: Jane Doe, Thursday 9:00 AM, mobile 555-010-0199, email jane@example.com')
+    const recap = say('assistant', 'Here is your booking.')
+    expect(await settleTypedEmail(ctx, 'c1', recap.id, null)).toBeNull()
     expect(h.calls).toEqual([])
   })
 

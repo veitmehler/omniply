@@ -50,6 +50,17 @@ describe('the address still to be stored', () => {
     const rows = [v('guide to old@example.com please'), a({ type: 'capture_contact', email: 'old@example.com' }), v('book Thursday 9:00, confirmation to new@example.com'), a({ type: 'book_appointment', name: 'Jane Doe', phone: '555' })]
     expect(pendingTypedEmail(rows)).toBe('new@example.com')
   })
+  it('is nothing when the visitor writes the address on file once more', () => {
+    const rows = [
+      v('Jane Doe, Thursday 9:00, email jane@example.com'),
+      a({ type: 'book_appointment', name: 'Jane Doe', phone: '555', emailStored: 'jane@example.com' }),
+      v('Yes, go ahead: Jane Doe, Thursday 9:00, email Jane@Example.com. Is it confirmed?'),
+      a(),
+    ]
+    expect(pendingTypedEmail(rows)).toBeNull()
+    // A different address after that is new.
+    expect(pendingTypedEmail([...rows, v('Sorry, use jane.work@example.com instead'), a()])).toBe('jane.work@example.com')
+  })
   it('stays pending across replies that store nothing', () => {
     const rows = [v('email jane@example.com'), a({ type: 'request_callback', name: 'Jane', phone: '555' }), v('is that a real booking?'), a()]
     expect(pendingTypedEmail(rows)).toBe('jane@example.com')
