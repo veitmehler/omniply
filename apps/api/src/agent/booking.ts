@@ -323,6 +323,14 @@ export function parseBookingFocus(
   timezone: string | null,
   now: Date = new Date(),
 ): BookingFocus | null {
+  const matched = servicesNamedIn(message, services)
+  if (!matched.length) return null
+  const dayIso = requestedDayIso(message, timezone, now)
+  return dayIso ? { serviceKeys: matched, dayIso } : null
+}
+
+/** The services a message names, by key, label or synonym: at most two. */
+export function servicesNamedIn(message: string, services: Pick<BookingService, 'key' | 'label' | 'synonyms'>[]): string[] {
   const text = message.toLowerCase()
   const matched: string[] = []
   for (const svc of services) {
@@ -334,9 +342,34 @@ export function parseBookingFocus(
       if (matched.length >= 2) break
     }
   }
-  if (!matched.length) return null
-  const dayIso = requestedDayIso(message, timezone, now)
-  return dayIso ? { serviceKeys: matched, dayIso } : null
+  return matched
+}
+
+/**
+ * A practice with several services: which service and which day this CONVERSATION is about.
+ *
+ * The full day used to be shown only for the one message that named both. A visitor asks "do you have hyperbaric
+ * oxygen on Friday?", is offered Friday's times, and answers "12:45 works, Jane Doe, 829-…": that message names
+ * neither, Friday fell out of the list, and the assistant refused the time it had just offered (4 of 4 replays on
+ * the wellness pilot's setup, 2026-12-08).
+ *
+ * So the service and the day are read from the visitor's recent messages, the latest first, and they may come in
+ * different messages ("do you have HBOT?", then "what about Friday?"). The size of what is shown stays what one
+ * message could ask for before: two services on the latest day, or one service on the two latest days.
+ */
+export function conversationFocus(
+  lines: VisitorLine[],
+  services: Pick<BookingService, 'key' | 'label' | 'synonyms'>[],
+  timezone: string | null,
+  now: Date = new Date(),
+): BookingFocus[] {
+  const keys: string[] = []
+  for (const line of [...lines].sort((x, y) => y.at.getTime() - x.at.getTime())) {
+    for (const key of servicesNamedIn(line.text, services)) if (!keys.includes(key) && keys.length < 2) keys.push(key)
+    if (keys.length >= 2) break
+  }
+  if (!keys.length) return []
+  return namedDayIsos(lines, timezone, now, keys.length > 1 ? 1 : 2).map((dayIso) => ({ serviceKeys: keys, dayIso }))
 }
 
 // ── A practice with ONE calendar: the days the visitor named, in full ──────
@@ -575,7 +608,7 @@ async function applyFocus(
             return windowLineFor(svc.label, cal, dur, d, dayName)
           })
           .filter((l): l is string => Boolean(l))
-        if (lines.length) svc.windowLines = lines
+        if (lines.length) svc.windowLines = [...new Set([...(svc.windowLines ?? []), ...lines])]
       }
     }
   } catch (err) {
@@ -592,20 +625,27 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
     const now = new Date()
     return focusNamedDays(info, raw, namedDayIsos([{ text: visitorMessage, at: now }, ...earlier], timezone, now), now, timezone)
   }
+  // Several services: the service and the day this conversation is about, in full (conversationFocus).
+  const several = async (info: BookingInfo, rawByService: Map<string, string[]> | null, timezone: string | null): Promise<BookingInfo> => {
+    if (!visitorMessage || !rawByService || !info.services) return info
+    try {
+      const account = await prisma.account.findUnique({ where: { id: accountId }, select: { agentBookingMode: true, agentBookingConfig: true } })
+      const servicesCfg = servicesForMode(parseBookingServices(account?.agentBookingConfig), normalizeBookingMode(account?.agentBookingMode)) ?? []
+      const now = new Date()
+      let out = info
+      for (const focus of conversationFocus([{ text: visitorMessage, at: now }, ...earlier], servicesCfg, timezone, now)) {
+        out = await applyFocus(out, rawByService, focus, ownerUserId, timezone, servicesCfg)
+      }
+      return out
+    } catch (err) {
+      logger.warn({ err, accountId }, '[agent] focus expansion failed — base inventory holds')
+      return info
+    }
+  }
   const hit = cache.get(accountId)
   if (hit && hit.expires > Date.now()) {
     if (hit.rawSingle) return single(hit.info, hit.rawSingle, hit.timezone)
-    if (visitorMessage && hit.rawByService && hit.info.services) {
-      try {
-        const account = await prisma.account.findUnique({ where: { id: accountId }, select: { agentBookingMode: true, agentBookingConfig: true } })
-        const servicesCfg = servicesForMode(parseBookingServices(account?.agentBookingConfig), normalizeBookingMode(account?.agentBookingMode)) ?? []
-        const focus = parseBookingFocus(visitorMessage, servicesCfg, hit.timezone)
-        if (focus) return await applyFocus(hit.info, hit.rawByService, focus, ownerUserId, hit.timezone, servicesCfg)
-      } catch (err) {
-        logger.warn({ err, accountId }, '[agent] focus expansion failed — base inventory holds')
-      }
-    }
-    return hit.info
+    return several(hit.info, hit.rawByService, hit.timezone)
   }
 
   let info: BookingInfo = DISABLED
@@ -689,16 +729,7 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
     const oldest = cache.keys().next().value
     if (oldest) cache.delete(oldest)
   }
-  if (visitorMessage && rawByService && info.services) {
-    try {
-      const account = await prisma.account.findUnique({ where: { id: accountId }, select: { agentBookingMode: true, agentBookingConfig: true } })
-      const servicesCfg = servicesForMode(parseBookingServices(account?.agentBookingConfig), normalizeBookingMode(account?.agentBookingMode)) ?? []
-      const focus = parseBookingFocus(visitorMessage, servicesCfg, cachedTimezone)
-      if (focus) return await applyFocus(info, rawByService, focus, ownerUserId, cachedTimezone, servicesCfg)
-    } catch (err) {
-      logger.warn({ err, accountId }, '[agent] focus expansion failed — base inventory holds')
-    }
-  }
+  if (rawByService && info.services) return several(info, rawByService, cachedTimezone)
   return single(info, rawSingle, cachedTimezone)
 }
 

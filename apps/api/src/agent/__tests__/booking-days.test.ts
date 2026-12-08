@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { dateInMessage, requestedDayIso, namedDayIsos, focusNamedDays, pickSlots, parseBookingFocus, type BookingInfo } from '../booking'
+import { dateInMessage, requestedDayIso, namedDayIsos, focusNamedDays, pickSlots, parseBookingFocus, conversationFocus, type BookingInfo } from '../booking'
 
 /**
  * A practice with one calendar (Meta Muse on the demo clinic, 2026-12-08): later days were shown to the assistant
@@ -132,5 +132,52 @@ describe('one calendar: the named day in full', () => {
   it('leaves a practice with several services to its own day view', () => {
     const multi: BookingInfo = { ...base, services: [{ key: 'hbot', label: 'HBOT', slots: base.slots }] }
     expect(focusNamedDays(multi, raw, ['2026-12-10'], NOW, TZ)).toBe(multi)
+  })
+})
+
+/**
+ * A practice with several services (the wellness pilot's setup, 2026-12-08): the full day was shown only for the
+ * one message that named service and day. "Do you have hyperbaric oxygen on Friday?" was answered with Friday's
+ * times, and "12:45 works, Jane Doe, 829-…" then lost Friday from the list: the assistant refused the time it had
+ * just offered, in 4 of 4 replays.
+ */
+describe('several services: the service and the day a conversation is about', () => {
+  const services = [
+    { key: 'hbot', label: 'Hyperbaric Oxygen Therapy', synonyms: ['hyperbaric', 'oxygen chamber'] },
+    { key: 'massage', label: 'Sports Massage', synonyms: ['massage', 'masaje'] },
+    { key: 'pemf', label: 'PEMF', synonyms: ['pemf'] },
+  ]
+  const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000)
+  const focus = (...texts: string[]) => conversationFocus(texts.map((text, i) => ({ text, at: ago(i) })), services, TZ, NOW)
+
+  it('keeps service and day for the message that names neither', () => {
+    expect(focus('12:45 PM works for me. My name is Jane Doe, my phone is 829-555-0142. Please book it.', 'Hi, do you have hyperbaric oxygen on Friday?')).toEqual([
+      { serviceKeys: ['hbot'], dayIso: '2026-12-11' },
+    ])
+  })
+  it('puts a service from one message and a day from another together', () => {
+    expect(focus('What about Friday?', 'Hi, do you offer hyperbaric oxygen?')).toEqual([{ serviceKeys: ['hbot'], dayIso: '2026-12-11' }])
+    expect(focus('and for a massage?', 'anything on December 11?')).toEqual([{ serviceKeys: ['massage'], dayIso: '2026-12-11' }])
+  })
+  it('shows nothing extra when no service was ever named, or no day', () => {
+    expect(focus('do you have anything on friday?')).toEqual([])
+    expect(focus('tell me about the oxygen chamber', 'hello')).toEqual([])
+  })
+  it('keeps the earlier service when a later message mentions another one', () => {
+    expect(focus('12:45, right after my massage', 'do you have hyperbaric oxygen on Friday?')).toEqual([{ serviceKeys: ['massage', 'hbot'], dayIso: '2026-12-11' }])
+  })
+  it('gives one service its two latest days, and two services only the latest day', () => {
+    expect(focus('or on Saturday?', 'do you have hyperbaric oxygen on Friday?')).toEqual([
+      { serviceKeys: ['hbot'], dayIso: '2026-12-12' },
+      { serviceKeys: ['hbot'], dayIso: '2026-12-11' },
+    ])
+    expect(focus('or on Saturday?', 'hyperbaric oxygen and a massage on Friday?')).toEqual([{ serviceKeys: ['hbot', 'massage'], dayIso: '2026-12-12' }])
+  })
+  it('never names more than two services', () => {
+    expect(focus('pemf too', 'and a massage', 'hyperbaric oxygen on Friday?')[0].serviceKeys).toEqual(['pemf', 'massage'])
+  })
+  it('still reads a single message as before', () => {
+    expect(parseBookingFocus('oxygen chamber tomorrow pls', services, TZ, NOW)).toEqual({ serviceKeys: ['hbot'], dayIso: '2026-12-09' })
+    expect(parseBookingFocus('do you have anything on friday?', services, TZ, NOW)).toBeNull()
   })
 })
