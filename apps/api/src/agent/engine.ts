@@ -305,7 +305,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
     where: { conversationId: conversation.id },
     orderBy: { createdAt: 'desc' },
     take: 20,
-    select: { role: true, content: true, action: true },
+    select: { role: true, content: true, action: true, createdAt: true },
   })
   const history = historyRows
     .reverse()
@@ -385,7 +385,13 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
   // Social DMs and rescue calls stay tier-less.
   const booking: BookingInfo =
     (channel === 'voice' && !messageMode) || channel === 'web'
-      ? await bookingInfoFor(input.accountId, ctx.ownerUserId, message)
+      ? await bookingInfoFor(
+          input.accountId,
+          ctx.ownerUserId,
+          message,
+          // What the visitor wrote earlier in this conversation: a day named two messages ago still counts.
+          historyRows.filter((m) => m.role === 'visitor').map((m) => ({ text: m.content, at: m.createdAt })),
+        )
       : { mode: 'off', bookable: false, slots: [], services: null }
   // WhatsApp handoff availability (Veit branch design 2026-11-05): known
   // before the prompt so the handoff instruction can offer the choice.
@@ -419,9 +425,19 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
         ])
       : groupedSlotLines()
   const hasPartialDays = booking.slots.some((s) => s.sampled)
+  // One calendar: what the list holds for the days the visitor named (agent/booking.ts, focusNamedDays).
+  const namedDayRules: string[] = (booking.namedDays ?? []).map((d) =>
+    d.state === 'full'
+      ? `The visitor named ${d.label}: that day is listed IN FULL above. Every free time of it is there; a time of that day that is not in the list is taken.`
+      : d.state === 'none'
+        ? `The visitor named ${d.label}: no free time is left on that day. Say so, and offer the nearest listed day.`
+        : `The visitor named ${d.label}: that day lies further ahead than the times you can see, so you can neither list nor book it here. Say so plainly; the front desk can book it.`,
+  )
   const partialRules: string[] = hasPartialDays
     ? [
-        'Day groups marked PARTIAL show only a SAMPLE of that day: NEVER call a PARTIAL day\'s last listed time "the latest" or "the last" availability, and never deny an unlisted time on a PARTIAL day — say you\'ll check, and ask them to confirm the service and the day; the full list for that day appears once they do.',
+        booking.services
+          ? 'Day groups marked PARTIAL show only a SAMPLE of that day: NEVER call a PARTIAL day\'s last listed time "the latest" or "the last" availability, and never deny an unlisted time on a PARTIAL day — say you\'ll check, and ask them to confirm the service and the day; the full list for that day appears once they do.'
+          : 'Day groups marked PARTIAL show only a SAMPLE of that day: NEVER call a PARTIAL day\'s last listed time "the latest" or "the last" availability, and never deny an unlisted time on a PARTIAL day — ask which day they mean; once they name the day (a weekday or a date), its full list appears.',
         'When a HOURS line is present for a service, it is the ONLY source for "how late / until when" answers: give the closing time AND the last-appointment start time from it, and never present a last start time as "open until".',
         'If the visitor asks for a time TODAY that is after today\'s last listed slot, say plainly that today\'s last appointment has passed (or is taken) BEFORE offering another day — never switch days silently.',
       ]
@@ -442,6 +458,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
         ...slotListLines(),
         ...serviceRules,
         ...partialRules,
+        ...namedDayRules,
         'When the caller wants an appointment: make sure you have their name and number first (reuse details already known; read a new number back digit by digit). Offer AT MOST THREE times in one reply, each at a DIFFERENT hour, spread across what is available (for example one morning, one midday, one late afternoon) — more than three spoken times in a row is impossible to follow on the phone, and NEVER read the whole list. When they ask about a specific time or day, answer just for that: offer it if listed, otherwise the nearest listed time, said plainly ("the closest I have is four o\'clock"). When they choose, attach book_appointment with slotStart set to the EXACT raw value for that time plus their name and phone, and confirm it aloud in the same reply ("You are booked for Tuesday, October sixth at ten A M — the team will see you then.").',
         'NEVER invent, accept, or imply a time that is not in the list. Only when nothing listed suits the caller: offer a callback instead (request_callback) with their preferred time in their own words.',
         'The moment the caller NAMES a time ("tomorrow at 6"), CHECK the list BEFORE anything else — even before asking for their name or number. If that exact time is not listed, say so in that same reply and offer the nearest listed time instead. Never repeat or carry an unlisted time forward, and never say "you are all set", "booked" or any confirmation while you are still collecting details: a confirmation exists only in the reply that attaches book_appointment with a listed raw value.',
@@ -456,6 +473,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
           ...slotListLines(),
           ...serviceRules,
           ...partialRules,
+          ...namedDayRules,
           'When the visitor wants an appointment: collect their full name and best phone number first (plain digits with hyphens). Offer at most THREE times, each at a different hour, spread across what is available — never paste the whole list. When they ask about a specific time or day, answer just for that: offer it if listed, otherwise the nearest listed time. When they choose, attach book_appointment with slotStart set to the EXACT raw value for that time plus their name and phone, and confirm it in the same reply ("You\'re booked for Tuesday, October 6 at 10:00 AM — the team will see you then.").',
           'NEVER invent, accept, or imply a time that is not in the list. Only when nothing listed suits them: offer a callback instead (request_callback) with their preferred time in their own words.',
           'The moment the visitor NAMES a time ("tomorrow at 6pm"), CHECK the list BEFORE anything else — even before asking for their name or phone. If that exact time is not listed, say so in that same reply and offer the nearest listed time instead. Never repeat or carry an unlisted time forward, and never say "you\'re all set", "booked" or any confirmation while you are still collecting details: a confirmation exists only in the reply that attaches book_appointment with a listed raw value.',

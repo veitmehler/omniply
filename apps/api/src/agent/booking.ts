@@ -64,6 +64,21 @@ export interface BookingInfo {
    *  calendar returned no offerable slots are omitted (absence-is-
    *  unavailable, same rule the day groups follow). */
   services: ServiceSlots[] | null
+  /** Single-calendar accounts: the days the visitor named in this conversation and what the list holds for
+   *  each (see focusNamedDays). The engine tells the assistant, so it neither denies a listed time nor
+   *  promises a look at a day it cannot see. */
+  namedDays?: NamedDay[]
+}
+
+/** A day the visitor named, and what the list of times holds for it. */
+export interface NamedDay {
+  /** Clinic-local calendar date, YYYY-MM-DD. */
+  dayIso: string
+  /** "Thursday, December 10". */
+  label: string
+  /** full = every free time of that day is listed; none = no free time is left on it;
+   *  beyond = the day lies further ahead than the times that are fetched. */
+  state: 'full' | 'none' | 'beyond'
 }
 
 const DISABLED: BookingInfo = { mode: 'off', bookable: false, slots: [], services: null }
@@ -73,7 +88,7 @@ const DISABLED: BookingInfo = { mode: 'off', bookable: false, slots: [], service
 // mid-call usually disappears before it's offered again. rawByService keeps
 // each calendar's FULL slot list (pickSlots discards most of it) so a
 // focused day can be expanded from cache with zero extra API calls.
-const cache = new Map<string, { info: BookingInfo; rawByService: Map<string, string[]> | null; timezone: string | null; expires: number }>()
+const cache = new Map<string, { info: BookingInfo; rawByService: Map<string, string[]> | null; rawSingle: string[] | null; timezone: string | null; expires: number }>()
 const CACHE_MS = 60 * 1000
 
 /** Earliest offerable slot: not within the next 2 hours (no ambush bookings). */
@@ -187,6 +202,117 @@ const DAY_WORDS: Array<{ rx: RegExp; kind: 'today' | 'tomorrow' | number }> = [
   { rx: /\b(saturday|s[aá]bado)\b/i, kind: 6 },
 ]
 
+// ── A day named as a date ("December 15", "15 Dec", "12/15", "the 15th", "2026-12-15", "15 de diciembre") ──
+const MONTHS: Record<string, number> = {
+  jan: 1, january: 1, enero: 1,
+  feb: 2, february: 2, febrero: 2,
+  mar: 3, march: 3, marzo: 3,
+  apr: 4, april: 4, abril: 4,
+  may: 5, mayo: 5,
+  jun: 6, june: 6, junio: 6,
+  jul: 7, july: 7, julio: 7,
+  aug: 8, august: 8, agosto: 8,
+  sep: 9, sept: 9, september: 9, septiembre: 9, setiembre: 9,
+  oct: 10, october: 10, octubre: 10,
+  nov: 11, november: 11, noviembre: 11,
+  dec: 12, december: 12, diciembre: 12,
+}
+const MONTH_NAMES = Object.keys(MONTHS).sort((x, y) => y.length - x.length).join('|')
+const ISO_DATE_RE = /\b(20\d{2})-(\d{2})-(\d{2})\b/
+const MONTH_DAY_RE = new RegExp(`\\b(${MONTH_NAMES})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s+(20\\d{2}))?`, 'i')
+const DAY_MONTH_RE = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+|de\\s+)?(${MONTH_NAMES})\\b(?:\\.?,?\\s+(?:de\\s+)?(20\\d{2}))?`, 'i')
+const SLASH_DATE_RE = /(?<![\d/])(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?(?![\d/])/
+// "the 15th", "on the 15th", "el 15", "el día 15": a day of the month with nothing else. Not "the 2nd visit".
+const ORDINAL_DAY_RE = /\b(?:the\s+(\d{1,2})(?:st|nd|rd|th)\b(?!\s+(?:visit|time|appointment|session|patient|person|floor|one|option|slot|week|month|day)\b)|el\s+(?:d[ií]a\s+)?(\d{1,2})\b(?!\s*[:%/.]))/i
+
+const pad2 = (n: number) => String(n).padStart(2, '0')
+const validYmd = (y: number, m: number, d: number): boolean => {
+  if (m < 1 || m > 12 || d < 1 || d > 31) return false
+  const t = new Date(Date.UTC(y, m - 1, d))
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d
+}
+const addDays = (dayIso: string, n: number): string => new Date(Date.parse(`${dayIso}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
+
+/**
+ * The date written in a message, as a clinic-local YYYY-MM-DD, or null.
+ *
+ * A date with a month name or in ISO form is taken as written (the next time it comes round when no year is
+ * given). The short forms are taken only when they fall within the days the assistant can book, because "12/10",
+ * "24/7" and "the 2nd" are too often something else: a slash date is read both ways (month first and day first)
+ * and the reading inside the booking window wins.
+ */
+export function dateInMessage(message: string, timezone: string | null, now: Date = new Date()): string | null {
+  const todayIso = localDayIso(now, timezone)
+  if (!todayIso) return null
+  const [ty, tm, td] = todayIso.split('-').map(Number)
+  const upcoming = (m: number, d: number, y?: number): string | null => {
+    if (y !== undefined) return validYmd(y, m, d) ? `${y}-${pad2(m)}-${pad2(d)}` : null
+    for (const year of [ty, ty + 1]) {
+      if (!validYmd(year, m, d)) continue
+      const iso = `${year}-${pad2(m)}-${pad2(d)}`
+      if (iso >= todayIso) return iso
+    }
+    return null
+  }
+  const inWindow = (iso: string | null): iso is string => !!iso && iso >= todayIso && iso <= addDays(todayIso, WINDOW_DAYS)
+
+  const iso = message.match(ISO_DATE_RE)
+  if (iso) {
+    const d = upcoming(Number(iso[2]), Number(iso[3]), Number(iso[1]))
+    if (d && d >= todayIso) return d
+  }
+  const md = message.match(MONTH_DAY_RE)
+  if (md) {
+    const d = upcoming(MONTHS[md[1].toLowerCase()], Number(md[2]), md[3] ? Number(md[3]) : undefined)
+    if (d && d >= todayIso) return d
+  }
+  const dm = message.match(DAY_MONTH_RE)
+  if (dm) {
+    const d = upcoming(MONTHS[dm[2].toLowerCase()], Number(dm[1]), dm[3] ? Number(dm[3]) : undefined)
+    if (d && d >= todayIso) return d
+  }
+  const sl = message.match(SLASH_DATE_RE)
+  if (sl) {
+    const a = Number(sl[1])
+    const b = Number(sl[2])
+    const y = sl[3] ? (sl[3].length === 2 ? 2000 + Number(sl[3]) : Number(sl[3])) : undefined
+    const readings = [upcoming(a, b, y), upcoming(b, a, y)].filter(inWindow)
+    if (readings.length) return readings[0]
+  }
+  const od = message.match(ORDINAL_DAY_RE)
+  if (od) {
+    const day = Number(od[1] ?? od[2])
+    const thisMonth = validYmd(ty, tm, day) && day >= td ? `${ty}-${pad2(tm)}-${pad2(day)}` : null
+    const [ny, nm] = tm === 12 ? [ty + 1, 1] : [ty, tm + 1]
+    const nextMonth = validYmd(ny, nm, day) ? `${ny}-${pad2(nm)}-${pad2(day)}` : null
+    const d = thisMonth ?? nextMonth
+    if (inWindow(d)) return d
+  }
+  return null
+}
+
+/**
+ * The day a message asks about, as a clinic-local YYYY-MM-DD: a written date first (it is the more exact, and
+ * "Tuesday, December 15" said on a Tuesday is not today), otherwise today, tomorrow or the next such weekday.
+ */
+export function requestedDayIso(message: string, timezone: string | null, now: Date = new Date()): string | null {
+  const dated = dateInMessage(message, timezone, now)
+  if (dated) return dated
+  let offsetDays: number | null = null
+  for (const w of DAY_WORDS) {
+    if (!w.rx.test(message)) continue
+    if (w.kind === 'today') { offsetDays = 0; break }
+    if (w.kind === 'tomorrow') { offsetDays = 1; break }
+    const todayShort = new Intl.DateTimeFormat('en-US', { ...(timezone ? { timeZone: timezone } : {}), weekday: 'short' }).format(now)
+    const todayDow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(todayShort)
+    if (todayDow < 0) break
+    offsetDays = ((w.kind as number) - todayDow + 7) % 7
+    break
+  }
+  if (offsetDays === null) return null
+  return localDayIso(now.getTime() + offsetDays * 24 * 60 * 60 * 1000, timezone)
+}
+
 /** The visitor named a service AND a day in one message → fetch that day in
  *  full for that calendar. Pure; exported for tests. "mañana" alone is
  *  ambiguous in Spanish (tomorrow/morning) — the today-pattern claims
@@ -209,20 +335,63 @@ export function parseBookingFocus(
     }
   }
   if (!matched.length) return null
-  let offsetDays: number | null = null
-  for (const w of DAY_WORDS) {
-    if (!w.rx.test(message)) continue
-    if (w.kind === 'today') { offsetDays = 0; break }
-    if (w.kind === 'tomorrow') { offsetDays = 1; break }
-    const todayShort = new Intl.DateTimeFormat('en-US', { ...(timezone ? { timeZone: timezone } : {}), weekday: 'short' }).format(now)
-    const todayDow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(todayShort)
-    if (todayDow < 0) break
-    offsetDays = ((w.kind as number) - todayDow + 7) % 7
-    break
-  }
-  if (offsetDays === null) return null
-  const dayIso = localDayIso(now.getTime() + offsetDays * 24 * 60 * 60 * 1000, timezone)
+  const dayIso = requestedDayIso(message, timezone, now)
   return dayIso ? { serviceKeys: matched, dayIso } : null
+}
+
+// ── A practice with ONE calendar: the days the visitor named, in full ──────
+/** What the visitor wrote and when: "tomorrow" means the day after the message, not the day after now. */
+export interface VisitorLine {
+  text: string
+  at: Date
+}
+
+/**
+ * The days named in a conversation, the latest first, at most `max`, none in the past.
+ *
+ * The earlier lines count too: a visitor names the day in one message ("Thursday at 4:30") and gives name and
+ * number in the next. The time they were offered has to be in the list on that later turn as well, or the booking
+ * the assistant attaches is rejected as a time that was never offered.
+ */
+export function namedDayIsos(lines: VisitorLine[], timezone: string | null, now: Date = new Date(), max = 2): string[] {
+  const todayIso = localDayIso(now, timezone)
+  const out: string[] = []
+  for (const line of [...lines].sort((x, y) => y.at.getTime() - x.at.getTime())) {
+    const day = requestedDayIso(line.text, timezone, line.at)
+    if (!day || (todayIso && day < todayIso) || out.includes(day)) continue
+    out.push(day)
+    if (out.length >= max) break
+  }
+  return out
+}
+
+/**
+ * A practice with one calendar shows today's and tomorrow's free times in full and every later day as a sample
+ * (pickSlots). A sample made the assistant deny a time that was in it, in one of five replays, and a free time
+ * outside it could not be booked at all: the rule said the full day "appears once they confirm the day", and for
+ * one calendar it never did (Meta Muse on the demo clinic, 2026-12-08).
+ *
+ * Here the days the visitor named replace their sample with the whole day. A day at or past the edge of what is
+ * fetched is not shown (its list would stop in the middle of the day) and is reported as beyond. Pure.
+ */
+export function focusNamedDays(base: BookingInfo, raw: string[], dayIsos: string[], now: Date, timezone: string | null): BookingInfo {
+  if (base.services || !dayIsos.length) return base
+  const edgeIso = localDayIso(now.getTime() + WINDOW_DAYS * 24 * 60 * 60 * 1000, timezone)
+  let slots = [...base.slots]
+  const namedDays: NamedDay[] = []
+  for (const dayIso of dayIsos) {
+    const label = fmtParts(`${dayIso}T12:00:00Z`, 'UTC')?.day ?? dayIso
+    if (edgeIso && dayIso >= edgeIso) {
+      slots = slots.filter((sl) => localDayIso(sl.startIso, timezone) !== dayIso)
+      namedDays.push({ dayIso, label, state: 'beyond' })
+      continue
+    }
+    const full = expandDay(raw, dayIso, now, timezone)
+    slots = [...slots.filter((sl) => localDayIso(sl.startIso, timezone) !== dayIso), ...full]
+    namedDays.push({ dayIso, label, state: full.length ? 'full' : 'none' })
+  }
+  slots.sort((a, b) => Date.parse(a.startIso) - Date.parse(b.startIso))
+  return { ...base, slots, namedDays }
 }
 
 // ── Service-hours lines (authoritative "how late" answers) ─────────────────
@@ -416,9 +585,16 @@ async function applyFocus(
   return { ...base, services: withSlots, slots: withSlots.flatMap((s) => s.slots) }
 }
 
-export async function bookingInfoFor(accountId: string, ownerUserId: string, visitorMessage?: string): Promise<BookingInfo> {
+export async function bookingInfoFor(accountId: string, ownerUserId: string, visitorMessage?: string, earlier: VisitorLine[] = []): Promise<BookingInfo> {
+  // One calendar: the days named in this conversation are shown in full (focusNamedDays).
+  const single = (info: BookingInfo, raw: string[] | null, timezone: string | null): BookingInfo => {
+    if (!visitorMessage || !raw || info.services || !info.slots.length) return info
+    const now = new Date()
+    return focusNamedDays(info, raw, namedDayIsos([{ text: visitorMessage, at: now }, ...earlier], timezone, now), now, timezone)
+  }
   const hit = cache.get(accountId)
   if (hit && hit.expires > Date.now()) {
+    if (hit.rawSingle) return single(hit.info, hit.rawSingle, hit.timezone)
     if (visitorMessage && hit.rawByService && hit.info.services) {
       try {
         const account = await prisma.account.findUnique({ where: { id: accountId }, select: { agentBookingMode: true, agentBookingConfig: true } })
@@ -434,6 +610,7 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
 
   let info: BookingInfo = DISABLED
   let rawByService: Map<string, string[]> | null = null
+  let rawSingle: string[] | null = null
   let cachedTimezone: string | null = null
   try {
     const account = await prisma.account.findUnique({
@@ -498,6 +675,8 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
         // No slots → the agent must not announce visible times at all:
         // direct degrades to the callback flow, advisory to nothing.
         info = slots.length ? { mode, bookable: isDirectMode(mode), slots, services: null } : DISABLED
+        cachedTimezone = timezone
+        rawSingle = all
       }
     }
   } catch (err) {
@@ -505,7 +684,7 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
     info = DISABLED
   }
 
-  cache.set(accountId, { info, rawByService, timezone: cachedTimezone, expires: Date.now() + CACHE_MS })
+  cache.set(accountId, { info, rawByService, rawSingle, timezone: cachedTimezone, expires: Date.now() + CACHE_MS })
   if (cache.size > 500) {
     const oldest = cache.keys().next().value
     if (oldest) cache.delete(oldest)
@@ -520,7 +699,7 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
       logger.warn({ err, accountId }, '[agent] focus expansion failed — base inventory holds')
     }
   }
-  return info
+  return single(info, rawSingle, cachedTimezone)
 }
 
 /** Test/ops hook (and post-booking bust so the taken slot vanishes immediately). */
