@@ -70,6 +70,8 @@ export interface BookingInfo {
   namedDays?: NamedDay[]
   /** The times the visitor asked for in this message, checked by code (see askedTimes). */
   asked?: AskedTime[]
+  /** The last day the assistant can see and book ("Tuesday, December 22"), and how many days ahead that is. */
+  horizon?: { lastDayLabel: string; days: number }
 }
 
 /** A day the visitor named, and what the list of times holds for it. */
@@ -110,7 +112,23 @@ const CACHE_MS = 60 * 1000
 
 /** Earliest offerable slot: not within the next 2 hours (no ambush bookings). */
 const MIN_LEAD_MS = 2 * 60 * 60 * 1000
-const WINDOW_DAYS = 7
+/**
+ * How far ahead the assistant sees and books: today and the 14 days after it, each of them whole (Veit, 2026-12-08).
+ * It was 7 × 24 hours, which cut the same weekday of the following week in half: "next Tuesday", asked on a
+ * Monday by Meta Muse, was reported as too far ahead. The calendar's own limit, when it is shorter, still holds.
+ */
+export const WINDOW_DAYS = 14
+
+/** The last day that can be booked, practice-local YYYY-MM-DD. */
+export function lastBookableDayIso(now: Date, timezone: string | null): string | null {
+  return localDayIso(now.getTime() + WINDOW_DAYS * 24 * 60 * 60 * 1000, timezone)
+}
+
+/** The fetch reaches one day further so that the last bookable day is whole; what lies past it is dropped here. */
+export function withinHorizon(all: string[], now: Date, timezone: string | null): string[] {
+  const last = lastBookableDayIso(now, timezone)
+  return last ? all.filter((iso) => (localDayIso(iso, timezone) ?? '') <= last) : all
+}
 /**
  * Inventory sizing (reworked 2026-10-05 after the first real caller
  * negotiated: v1's 2-per-day teaser hid genuinely free afternoon slots and
@@ -219,6 +237,9 @@ const DAY_WORDS: Array<{ rx: RegExp; kind: 'today' | 'tomorrow' | number }> = [
   { rx: /\b(saturday|s[aá]bado)\b/i, kind: 6 },
 ]
 
+const NEXT_WEEK_RE = /\b(next week|the week after|la semana que viene|la pr[oó]xima semana|semana pr[oó]xima)\b/i
+const NEXT_WEEKDAY_RE = /\b(?:next|pr[oó]ximo|pr[oó]xima)\s+(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday|domingo|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado)\b|\b(?:domingo|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado)\s+que\s+viene\b/i
+
 // ── A day named as a date ("December 15", "15 Dec", "12/15", "the 15th", "2026-12-15", "15 de diciembre") ──
 const MONTHS: Record<string, number> = {
   jan: 1, january: 1, enero: 1,
@@ -324,6 +345,11 @@ export function requestedDayIso(message: string, timezone: string | null, now: D
     const todayDow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(todayShort)
     if (todayDow < 0) break
     offsetDays = ((w.kind as number) - todayDow + 7) % 7
+    // "Friday next week" is the Friday of the following week, also when this week's Friday is still ahead.
+    // "Next Tuesday", said on a Tuesday, is not today.
+    const daysLeftThisWeek = (7 - ((todayDow + 6) % 7)) - 1 // Monday starts the week
+    if (NEXT_WEEK_RE.test(message) && offsetDays <= daysLeftThisWeek) offsetDays += 7
+    else if (offsetDays === 0 && NEXT_WEEKDAY_RE.test(message)) offsetDays = 7
     break
   }
   if (offsetDays === null) return null
@@ -421,17 +447,17 @@ export function namedDayIsos(lines: VisitorLine[], timezone: string | null, now:
  * outside it could not be booked at all: the rule said the full day "appears once they confirm the day", and for
  * one calendar it never did (Meta Muse on the demo clinic, 2026-12-08).
  *
- * Here the days the visitor named replace their sample with the whole day. A day at or past the edge of what is
- * fetched is not shown (its list would stop in the middle of the day) and is reported as beyond. Pure.
+ * Here the days the visitor named replace their sample with the whole day. A day after the last bookable one
+ * (lastBookableDayIso) is not shown and is reported as beyond. Pure.
  */
 export function focusNamedDays(base: BookingInfo, raw: string[], dayIsos: string[], now: Date, timezone: string | null): BookingInfo {
   if (base.services || !dayIsos.length) return base
-  const edgeIso = localDayIso(now.getTime() + WINDOW_DAYS * 24 * 60 * 60 * 1000, timezone)
+  const lastIso = lastBookableDayIso(now, timezone)
   let slots = [...base.slots]
   const namedDays: NamedDay[] = []
   for (const dayIso of dayIsos) {
     const label = fmtParts(`${dayIso}T12:00:00Z`, 'UTC')?.day ?? dayIso
-    if (edgeIso && dayIso >= edgeIso) {
+    if (lastIso && dayIso > lastIso) {
       slots = slots.filter((sl) => localDayIso(sl.startIso, timezone) !== dayIso)
       namedDays.push({ dayIso, label, state: 'beyond' })
       continue
@@ -856,7 +882,9 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
       const settings = await prisma.settings.findUnique({ where: { userId: ownerUserId }, select: { socialTimezone: true } })
       const timezone = settings?.socialTimezone ?? null
       const now = Date.now()
-      const windowEnd = now + WINDOW_DAYS * 24 * 60 * 60 * 1000
+      const windowEnd = now + (WINDOW_DAYS + 1) * 24 * 60 * 60 * 1000
+      const lastIso = lastBookableDayIso(new Date(now), timezone)
+      const horizon = lastIso ? { lastDayLabel: fmtParts(`${lastIso}T12:00:00Z`, 'UTC')?.day ?? lastIso, days: WINDOW_DAYS } : undefined
       const services = isDirectMode(mode)
         ? servicesForMode(parseBookingServices(account?.agentBookingConfig), mode)
         : null
@@ -870,10 +898,10 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
           services.map(async (svc: BookingService): Promise<ServiceSlots> => {
             try {
               const target = serviceProviderTarget(mode, account?.agentBookingConfig ?? null, svc, null)
-              const all = await provider.freeSlots(
-                { accountId, ownerUserId, config: target.config, calendarId: target.calendarId },
-                now,
-                windowEnd,
+              const all = withinHorizon(
+                await provider.freeSlots({ accountId, ownerUserId, config: target.config, calendarId: target.calendarId }, now, windowEnd),
+                new Date(now),
+                timezone,
               )
               rawByService!.set(svc.key, all)
               return { key: svc.key, label: svc.label, slots: pickSlots(all, new Date(now), timezone, SERVICE_CAPS) }
@@ -891,18 +919,22 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
         }
         const withSlots = fetched.filter((s) => s.slots.length > 0)
         info = withSlots.length
-          ? { mode, bookable: true, slots: withSlots.flatMap((s) => s.slots), services: withSlots }
+          ? { mode, bookable: true, slots: withSlots.flatMap((s) => s.slots), services: withSlots, horizon }
           : DISABLED
       } else {
-        const all = await provider.freeSlots(
-          { accountId, ownerUserId, config: account?.agentBookingConfig ?? null, calendarId: account?.agentBookingCalendarId ?? null },
-          now,
-          windowEnd,
+        const all = withinHorizon(
+          await provider.freeSlots(
+            { accountId, ownerUserId, config: account?.agentBookingConfig ?? null, calendarId: account?.agentBookingCalendarId ?? null },
+            now,
+            windowEnd,
+          ),
+          new Date(now),
+          timezone,
         )
         const slots = pickSlots(all, new Date(now), timezone)
         // No slots → the agent must not announce visible times at all:
         // direct degrades to the callback flow, advisory to nothing.
-        info = slots.length ? { mode, bookable: isDirectMode(mode), slots, services: null } : DISABLED
+        info = slots.length ? { mode, bookable: isDirectMode(mode), slots, services: null, horizon } : DISABLED
         cachedTimezone = timezone
         rawSingle = all
       }

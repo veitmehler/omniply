@@ -113,19 +113,38 @@ function isoDate(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10)
 }
 
+/**
+ * A date range cut into spans of at most `maxDays` days, each as [from, to] dates, both included.
+ * The assistant now looks 14 days ahead (agent/booking.ts); a single availability request is kept to one week
+ * as before, so a longer range can never be refused as too wide. Exported for tests.
+ */
+export function dateSpans(startMs: number, endMs: number, maxDays = 7): Array<[string, string]> {
+  const DAY = 24 * 60 * 60 * 1000
+  const out: Array<[string, string]> = []
+  let from = Date.parse(`${isoDate(startMs)}T00:00:00Z`)
+  const last = Date.parse(`${isoDate(endMs)}T00:00:00Z`)
+  while (from <= last) {
+    const to = Math.min(from + (maxDays - 1) * DAY, last)
+    out.push([isoDate(from), isoDate(to)])
+    from = to + DAY
+  }
+  return out
+}
+
 export const clinikoProvider: BookingProvider = {
   async freeSlots(ctx, startMs, endMs) {
     const apiKey = await clinicoApiKeyFor(ctx.ownerUserId)
     if (!apiKey) throw new Error('No Cliniko API key on file')
     const cfg = configOf(ctx)
-    const from = isoDate(startMs)
-    const to = isoDate(endMs)
+    const spans = dateSpans(startMs, endMs)
     const perPractitioner = await Promise.all(
-      cfg.practitionerIds.map((pid) =>
-        availableTimes(apiKey, cfg, pid, from, to).catch((err) => {
-          logger.warn({ err, pid, accountId: ctx.accountId }, '[cliniko] available_times failed for practitioner')
-          return [] as string[]
-        }),
+      cfg.practitionerIds.flatMap((pid) =>
+        spans.map(([from, to]) =>
+          availableTimes(apiKey, cfg, pid, from, to).catch((err) => {
+            logger.warn({ err, pid, from, to, accountId: ctx.accountId }, '[cliniko] available_times failed for practitioner')
+            return [] as string[]
+          }),
+        ),
       ),
     )
     return [...new Set(perPractitioner.flat())].sort()

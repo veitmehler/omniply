@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { dateInMessage, requestedDayIso, namedDayIsos, focusNamedDays, pickSlots, parseBookingFocus, conversationFocus, timesInMessage, askedTimes, withAsked, type BookingInfo } from '../booking'
+import { dateInMessage, requestedDayIso, namedDayIsos, focusNamedDays, pickSlots, parseBookingFocus, conversationFocus, timesInMessage, askedTimes, withAsked, lastBookableDayIso, withinHorizon, WINDOW_DAYS, type BookingInfo } from '../booking'
+import { dateSpans } from '../../lib/booking/cliniko'
 
 /**
  * A practice with one calendar (Meta Muse on the demo clinic, 2026-12-08): later days were shown to the assistant
@@ -33,6 +34,7 @@ describe('a day written as a date', () => {
   it('reads "the 10th" as the next such day of the month, within the window', () => {
     expect(day('how about the 10th?')).toBe('2026-12-10')
     expect(day('el día 11 por la tarde')).toBe('2026-12-11')
+    expect(day('how about the 20th?')).toBe('2026-12-20')
     expect(day('how about the 25th?')).toBeNull()
   })
   it('does not take other numbers for a date', () => {
@@ -122,8 +124,9 @@ describe('one calendar: the named day in full', () => {
     expect(of(out, '2026-12-10')).toHaveLength(0)
     expect(out.namedDays?.[0].state).toBe('none')
   })
-  it('does not show a day at or past the edge of what is fetched, and reports it as beyond', () => {
-    for (const d of ['2026-12-15', '2026-12-20']) {
+  it('shows the last bookable day and reports a later one as beyond', () => {
+    expect(focusNamedDays(base, raw, ['2026-12-15'], NOW, TZ).namedDays?.[0].state).toBe('full')
+    for (const d of ['2026-12-23', '2026-12-30']) {
       const out = focusNamedDays(base, raw, [d], NOW, TZ)
       expect(of(out, d)).toHaveLength(0)
       expect(out.namedDays?.[0].state).toBe('beyond')
@@ -266,5 +269,38 @@ describe('the asked time, looked up in the calendar', () => {
   it('a day that fits is still reported as in full', () => {
     const base: BookingInfo = { mode: 'direct-ghl', bookable: true, slots: pickSlots(raw, NOW, TZ), services: null }
     expect(focusNamedDays(base, raw, ['2026-12-10'], NOW, TZ).namedDays?.[0].state).toBe('full')
+  })
+})
+
+/**
+ * The assistant sees today and the 14 days after it, each whole (Veit, 2026-12-08). It was 7 × 24 hours, which cut
+ * the same weekday of the following week in half: "next Tuesday", asked on a Monday, was reported as too far ahead.
+ */
+describe('how far ahead the assistant books', () => {
+  it('is today plus 14 whole days', () => {
+    expect(WINDOW_DAYS).toBe(14)
+    expect(lastBookableDayIso(NOW, TZ)).toBe('2026-12-22')
+  })
+  it('keeps the whole last day and drops what the wider fetch brought beyond it', () => {
+    const fetched = ['2026-12-22T08:00:00-07:00', '2026-12-22T17:30:00-07:00', '2026-12-23T08:00:00-07:00']
+    expect(withinHorizon(fetched, NOW, TZ)).toEqual(fetched.slice(0, 2))
+  })
+  it('reads "next Tuesday" on a Tuesday as the Tuesday after, and a weekday "next week" as the week after', () => {
+    expect(requestedDayIso('can I come next Tuesday at 10?', TZ, NOW)).toBe('2026-12-15')
+    expect(requestedDayIso('Tuesday at 2 pm', TZ, NOW)).toBe('2026-12-08')
+    expect(requestedDayIso('Friday next week, in the morning', TZ, NOW)).toBe('2026-12-18')
+    expect(requestedDayIso('Monday next week', TZ, NOW)).toBe('2026-12-14')
+    expect(requestedDayIso('next Thursday', TZ, NOW)).toBe('2026-12-10')
+    expect(requestedDayIso('el viernes de la semana que viene', TZ, NOW)).toBe('2026-12-18')
+    expect(requestedDayIso('el martes que viene', TZ, NOW)).toBe('2026-12-15')
+  })
+  it('asks a Cliniko calendar in spans of at most a week', () => {
+    const start = Date.parse('2026-12-08T15:20:00Z')
+    expect(dateSpans(start, start + 15 * 86_400_000)).toEqual([
+      ['2026-12-08', '2026-12-14'],
+      ['2026-12-15', '2026-12-21'],
+      ['2026-12-22', '2026-12-23'],
+    ])
+    expect(dateSpans(start, start + 3 * 86_400_000)).toEqual([['2026-12-08', '2026-12-11']])
   })
 })
