@@ -7,11 +7,13 @@
  * slotStart wasn't in the list offered that turn. Accounts without
  * agentBookingCalendarId keep the callback-only behavior unchanged.
  */
+import type { Prisma } from '@prisma/client'
 import { prisma } from '@omniply/shared'
 import { logger } from '../lib/logger'
 import { providerFor, isDirectMode, normalizeBookingMode, type BookingMode } from '../lib/booking'
 import { parseBookingServices, servicesForMode, serviceProviderTarget, type BookingService } from '../lib/booking/services'
 import { getGhlCalendarConfig, type GhlCalendarConfig } from '../lib/ghl/client'
+import { conversationPractitioner, practitionerIn, practitionersFor } from './practitioners'
 
 export interface OfferedSlot {
   /** Exact ISO string from the free-slots endpoint — the book_appointment token. */
@@ -72,6 +74,13 @@ export interface BookingInfo {
   asked?: AskedTime[]
   /** The last day the assistant can see and book ("Tuesday, December 22"), and how many days ahead that is. */
   horizon?: { lastDayLabel: string; days: number }
+  /** One shared calendar with several team members: the names a visitor can ask for (agent/practitioners.ts). */
+  practitioners?: string[]
+  /** The practitioner this conversation asks for. hasTimes: the list above is that practitioner's own free
+   *  times; false: they have no free time in the days the assistant sees, and the list is the practice's. */
+  practitioner?: { userId: string; name: string; hasTimes: boolean }
+  /** The visitor has just said that any practitioner will do (after asking for one, or unprompted). */
+  anyPractitioner?: boolean
 }
 
 /** A day the visitor named, and what the list of times holds for it. */
@@ -98,6 +107,10 @@ export interface AskedTime {
   startIso?: string
   /** When not free: the nearest free times of that day, as written to the visitor ("1:00 PM"). */
   nearest: string[]
+  /** A practitioner was asked for: the time was looked up in that practitioner's own free times. */
+  practitioner?: string
+  /** Not free with the practitioner asked for, but somebody else at the practice is free at that time. */
+  otherFree?: boolean
 }
 
 const DISABLED: BookingInfo = { mode: 'off', bookable: false, slots: [], services: null }
@@ -107,7 +120,14 @@ const DISABLED: BookingInfo = { mode: 'off', bookable: false, slots: [], service
 // mid-call usually disappears before it's offered again. rawByService keeps
 // each calendar's FULL slot list (pickSlots discards most of it) so a
 // focused day can be expanded from cache with zero extra API calls.
-const cache = new Map<string, { info: BookingInfo; rawByService: Map<string, string[]> | null; rawSingle: string[] | null; timezone: string | null; expires: number }>()
+interface SingleCtx {
+  mode: BookingMode
+  calendarId: string | null
+  config: Prisma.JsonValue | null
+}
+const cache = new Map<string, { info: BookingInfo; rawByService: Map<string, string[]> | null; rawSingle: string[] | null; singleCtx: SingleCtx | null; timezone: string | null; expires: number }>()
+// One team member's own free times, per account and member (a practitioner the visitor asked for).
+const memberCache = new Map<string, { raw: string[]; expires: number }>()
 const CACHE_MS = 60 * 1000
 
 /** Earliest offerable slot: not within the next 2 hours (no ambush bookings). */
@@ -617,6 +637,65 @@ export function withAsked(slots: OfferedSlot[], asked: AskedTime[], now: Date, t
   return extra.length ? [...slots, ...extra].sort((a, b) => Date.parse(a.startIso) - Date.parse(b.startIso)) : slots
 }
 
+/** What the one-calendar view is built from. */
+export interface SingleFocus {
+  message: string
+  earlier: VisitorLine[]
+  now: Date
+  timezone: string | null
+  /** The practitioners who can be asked for at this practice (empty: none). */
+  team?: Array<{ userId: string; name: string }>
+  /** The practitioner this conversation asks for, with that team member's own free times. */
+  member?: { userId: string; name: string; raw: string[] } | null
+  /** This message says that any practitioner will do. */
+  anyone?: boolean
+}
+
+/**
+ * The list of times for a practice with one calendar, for this conversation: the days the visitor named in full,
+ * the asked time looked up, and, when the visitor asked for a practitioner, that practitioner's own free times
+ * in place of the practice's (agent/practitioners.ts). Pure.
+ *
+ * A practitioner without any free time in the days the assistant sees does not empty the list: it stays the
+ * practice's, and the assistant is told. When the practitioner is not free at the asked time, the practice's own
+ * times say whether somebody else is.
+ */
+export function focusSingle(info: BookingInfo, raw: string[], f: SingleFocus): BookingInfo {
+  if (info.services || !info.slots.length) return info
+  const { now, timezone } = f
+  const lines = [{ text: f.message, at: now }, ...f.earlier]
+  const ownSample = f.member ? pickSlots(f.member.raw, now, timezone) : []
+  const member = f.member && ownSample.length ? f.member : null
+  const ownRaw = member ? member.raw : raw
+  const days = namedDayIsos(lines, timezone, now)
+  let out = focusNamedDays(member ? { ...info, slots: ownSample } : info, ownRaw, days, now, timezone)
+  const state = out.namedDays?.find((d) => d.dayIso === days[0])?.state
+  if (days.length && state !== 'beyond') {
+    let asked: AskedTime[] = []
+    if (state !== 'none') {
+      asked = askedTimes(f.message, ownRaw, days[0], now, timezone).map(({ minutes, ...a }) => {
+        if (!member) return a
+        const others = !a.free && freeOnDay(raw, days[0], now, timezone).some((iso) => localMinutes(iso, timezone) === minutes)
+        return { ...a, practitioner: member.name, ...(others ? { otherFree: true } : {}) }
+      })
+    } else if (member) {
+      // The practitioner has no free time that day at all: is the asked time free with somebody else?
+      asked = askedTimes(f.message, raw, days[0], now, timezone).map(({ minutes: _m, startIso: _s, ...a }) => ({ ...a, free: false, nearest: [], practitioner: member.name, ...(a.free ? { otherFree: true } : {}) }))
+    }
+    if (asked.length) out = { ...out, slots: withAsked(out.slots, asked, now, timezone), asked }
+  }
+  const team = f.team ?? []
+  if (team.length) {
+    out = {
+      ...out,
+      practitioners: team.map((t) => t.name),
+      ...(f.member ? { practitioner: { userId: f.member.userId, name: f.member.name, hasTimes: Boolean(member) } } : {}),
+      ...(!f.member && f.anyone ? { anyPractitioner: true } : {}),
+    }
+  }
+  return out
+}
+
 // ── Service-hours lines (authoritative "how late" answers) ─────────────────
 const calendarCfgCache = new Map<string, { cfg: GhlCalendarConfig | null; expires: number }>()
 const CAL_CFG_MS = 10 * 60 * 1000
@@ -810,16 +889,26 @@ async function applyFocus(
 
 export async function bookingInfoFor(accountId: string, ownerUserId: string, visitorMessage?: string, earlier: VisitorLine[] = []): Promise<BookingInfo> {
   // One calendar: the days named in this conversation are shown in full (focusNamedDays).
-  const single = (info: BookingInfo, raw: string[] | null, timezone: string | null): BookingInfo => {
+  const single = async (info: BookingInfo, raw: string[] | null, timezone: string | null, ctx: SingleCtx | null): Promise<BookingInfo> => {
     if (!visitorMessage || !raw || info.services || !info.slots.length) return info
     const now = new Date()
-    const days = namedDayIsos([{ text: visitorMessage, at: now }, ...earlier], timezone, now)
-    const focused = focusNamedDays(info, raw, days, now, timezone)
-    // The time asked for in this message, on the day the conversation is about: looked up, not read off the list.
-    const state = focused.namedDays?.find((d) => d.dayIso === days[0])?.state
-    if (!days.length || state === 'beyond' || state === 'none') return focused
-    const asked = askedTimes(visitorMessage, raw, days[0], now, timezone)
-    return asked.length ? { ...focused, slots: withAsked(focused.slots, asked, now, timezone), asked } : focused
+    // A practitioner the visitor asked for (agent/practitioners.ts): their own free times replace the practice's.
+    let team: Array<{ userId: string; name: string }> = []
+    let member: SingleFocus['member'] = null
+    let anyone = false
+    if (ctx && ctx.mode === 'direct-ghl') {
+      try {
+        const practitioners = await practitionersFor(accountId, ownerUserId, ctx.calendarId)
+        const asked = conversationPractitioner([{ text: visitorMessage, at: now }, ...earlier], practitioners)
+        team = practitioners.map((p) => ({ userId: p.userId, name: p.name }))
+        anyone = practitioners.length > 0 && practitionerIn(visitorMessage, practitioners).anyone
+        if (asked) member = { userId: asked.userId, name: asked.name, raw: await memberFreeTimes(accountId, ownerUserId, ctx, asked.userId, timezone) }
+      } catch (err) {
+        logger.warn({ err, accountId }, '[agent] practitioner view failed — the practice list holds')
+        member = null
+      }
+    }
+    return focusSingle(info, raw, { message: visitorMessage, earlier, now, timezone, team, member, anyone })
   }
   // Several services: the service and the day this conversation is about, in full (conversationFocus).
   const several = async (info: BookingInfo, rawByService: Map<string, string[]> | null, timezone: string | null): Promise<BookingInfo> => {
@@ -858,13 +947,14 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
   }
   const hit = cache.get(accountId)
   if (hit && hit.expires > Date.now()) {
-    if (hit.rawSingle) return single(hit.info, hit.rawSingle, hit.timezone)
+    if (hit.rawSingle) return single(hit.info, hit.rawSingle, hit.timezone, hit.singleCtx)
     return several(hit.info, hit.rawByService, hit.timezone)
   }
 
   let info: BookingInfo = DISABLED
   let rawByService: Map<string, string[]> | null = null
   let rawSingle: string[] | null = null
+  let singleCtx: SingleCtx | null = null
   let cachedTimezone: string | null = null
   try {
     const account = await prisma.account.findUnique({
@@ -937,6 +1027,7 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
         info = slots.length ? { mode, bookable: isDirectMode(mode), slots, services: null, horizon } : DISABLED
         cachedTimezone = timezone
         rawSingle = all
+        singleCtx = { mode, calendarId: account?.agentBookingCalendarId ?? null, config: account?.agentBookingConfig ?? null }
       }
     }
   } catch (err) {
@@ -944,16 +1035,45 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
     info = DISABLED
   }
 
-  cache.set(accountId, { info, rawByService, rawSingle, timezone: cachedTimezone, expires: Date.now() + CACHE_MS })
+  cache.set(accountId, { info, rawByService, rawSingle, singleCtx, timezone: cachedTimezone, expires: Date.now() + CACHE_MS })
   if (cache.size > 500) {
     const oldest = cache.keys().next().value
     if (oldest) cache.delete(oldest)
   }
   if (rawByService && info.services) return several(info, rawByService, cachedTimezone)
-  return single(info, rawSingle, cachedTimezone)
+  return single(info, rawSingle, cachedTimezone, singleCtx)
+}
+
+/**
+ * One team member's own free times at a practice with one CRM calendar, within the booking horizon. Kept as
+ * briefly as the practice's own list. Used for a practitioner the visitor asked for.
+ */
+export async function memberFreeTimes(
+  accountId: string,
+  ownerUserId: string,
+  ctx: { calendarId: string | null; config: Prisma.JsonValue | null },
+  userId: string,
+  timezone: string | null,
+): Promise<string[]> {
+  const key = `${accountId}:${userId}`
+  const hit = memberCache.get(key)
+  if (hit && hit.expires > Date.now()) return hit.raw
+  const now = Date.now()
+  const raw = withinHorizon(
+    await providerFor('direct-ghl').freeSlots({ accountId, ownerUserId, config: ctx.config, calendarId: ctx.calendarId, userId }, now, now + (WINDOW_DAYS + 1) * 24 * 60 * 60 * 1000),
+    new Date(now),
+    timezone,
+  )
+  memberCache.set(key, { raw, expires: now + CACHE_MS })
+  if (memberCache.size > 1000) {
+    const oldest = memberCache.keys().next().value
+    if (oldest) memberCache.delete(oldest)
+  }
+  return raw
 }
 
 /** Test/ops hook (and post-booking bust so the taken slot vanishes immediately). */
 export function clearBookingCacheFor(accountId: string): void {
   cache.delete(accountId)
+  for (const key of memberCache.keys()) if (key.startsWith(`${accountId}:`)) memberCache.delete(key)
 }

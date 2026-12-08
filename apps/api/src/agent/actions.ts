@@ -37,7 +37,8 @@ import {
   updateGhlContact,
   upsertGhlContact,
 } from '../lib/ghl/client'
-import { clearBookingCacheFor } from './booking'
+import { clearBookingCacheFor, memberFreeTimes } from './booking'
+import { conversationPractitioner, practitionersFor, type Practitioner } from './practitioners'
 import { buildBookingSms, buildGuideSms, SMS_PER_CONVERSATION_CAP } from './sms'
 import { driveConfigured, grantReader } from '../lib/gdrive/client'
 import { recordLLMUsage } from '../lib/llm-usage'
@@ -608,6 +609,28 @@ export async function executeBooking(
     await markEmailStored(conversationId, typedEmail).catch((err) => logger.warn({ err, conversationId }, '[agent] could not record the stored email on the booking reply'))
   }
 
+  // A practitioner the visitor asked for (agent/practitioners.ts): the appointment is assigned to them, when the
+  // booked time is one of their own free times. One shared CRM calendar, website chat and phone only.
+  let practitioner: Practitioner | null = null
+  if (mode === 'direct-ghl' && !service) {
+    try {
+      const convo = await prisma.agentConversation.findUnique({ where: { id: conversationId }, select: { channel: true } })
+      const calendarId = account?.agentBookingCalendarId ?? null
+      const team = convo && ['web', 'voice'].includes(convo.channel) ? await practitionersFor(ctx.accountId, ctx.ownerUserId, calendarId) : []
+      if (team.length) {
+        const said = await prisma.agentMessage.findMany({ where: { conversationId, role: 'visitor' }, orderBy: { createdAt: 'desc' }, take: 11, select: { content: true, createdAt: true } })
+        const asked = conversationPractitioner(said.map((m) => ({ text: m.content, at: m.createdAt })), team)
+        if (asked) {
+          const settings = await prisma.settings.findUnique({ where: { userId: ctx.ownerUserId }, select: { socialTimezone: true } })
+          const own = await memberFreeTimes(ctx.accountId, ctx.ownerUserId, { calendarId, config: account?.agentBookingConfig ?? null }, asked.userId, settings?.socialTimezone ?? null)
+          if (own.some((iso) => Date.parse(iso) === Date.parse(action.slotStart))) practitioner = asked
+        }
+      }
+    } catch (err) {
+      logger.warn({ err, conversationId }, '[agent] practitioner could not be resolved for the booking; the calendar assigns one')
+    }
+  }
+
   // Provider-side booking (ghl calendar / Cliniko diary / …). The GHL CRM
   // contact above is universal; the provider owns its own system's records.
   const booked = await provider.book(
@@ -622,6 +645,7 @@ export async function executeBooking(
       phone,
       email: email ?? null,
       ghlContactId: contactId,
+      assignedUserId: practitioner?.userId ?? null,
     },
   )
 
@@ -658,6 +682,7 @@ export async function executeBooking(
     [
       '📅 Appointment booked by the AI assistant on a live call',
       ...(service ? [`Service: ${service.label}`] : []),
+      ...(practitioner ? [`Practitioner asked for: ${practitioner.name}`] : []),
       `Start: ${action.slotStart}`,
       `Caller: ${action.name} (${phone})`,
     ].join('\n'),

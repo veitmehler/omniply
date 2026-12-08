@@ -1193,6 +1193,38 @@ export async function countUnreadGhlConversations(apiKey: string, locationId: st
   }
 }
 
+/** A team member of a calendar, with the name the CRM has for that user. */
+export interface GhlCalendarMember {
+  userId: string
+  name: string
+  firstName: string
+  lastName: string
+}
+
+/**
+ * The team members of one calendar, each with the CRM user's name (read only: the calendar and the location's
+ * users). Empty on any failure; the caller then treats the calendar as having no practitioners to ask for.
+ */
+export async function getGhlCalendarTeam(apiKey: string, locationId: string, calendarId: string): Promise<GhlCalendarMember[]> {
+  try {
+    const cal = await ghlRequest<{ calendar?: { teamMembers?: Array<{ userId?: string }> } }>(apiKey, `/calendars/${encodeURIComponent(calendarId)}`, { version: CALENDARS_VERSION })
+    const ids = (cal.calendar?.teamMembers ?? []).map((m) => m.userId).filter((id): id is string => typeof id === 'string' && id.length > 0)
+    if (ids.length < 2) return []
+    const data = await ghlRequest<{ users?: Array<{ id?: string; name?: string; firstName?: string; lastName?: string }> }>(apiKey, `/users/?locationId=${encodeURIComponent(locationId)}`)
+    const out: GhlCalendarMember[] = []
+    for (const id of ids) {
+      const u = (data.users ?? []).find((x) => x.id === id)
+      const firstName = (u?.firstName ?? '').trim()
+      const lastName = (u?.lastName ?? '').trim()
+      const name = (u?.name ?? '').trim() || [firstName, lastName].filter(Boolean).join(' ')
+      if (name) out.push({ userId: id, name, firstName, lastName })
+    }
+    return out
+  } catch {
+    return []
+  }
+}
+
 /**
  * Free slots for a calendar window, flattened + sorted ascending. GHL returns
  * `{ "<date>": { slots: ["<iso-with-offset>", …] }, traceId }`; the timezone
@@ -1206,11 +1238,14 @@ export async function getGhlFreeSlots(
   startMs: number,
   endMs: number,
   timezone?: string,
+  /** One team member of the calendar: only that member's free times (a named practitioner). */
+  userId?: string | null,
 ): Promise<string[]> {
   const tz = timezone ? `&timezone=${encodeURIComponent(timezone)}` : ''
+  const member = userId ? `&userId=${encodeURIComponent(userId)}` : ''
   const data = await ghlRequest<Record<string, { slots?: string[] } | string>>(
     apiKey,
-    `/calendars/${encodeURIComponent(calendarId)}/free-slots?startDate=${startMs}&endDate=${endMs}${tz}`,
+    `/calendars/${encodeURIComponent(calendarId)}/free-slots?startDate=${startMs}&endDate=${endMs}${tz}${member}`,
     { version: CALENDARS_VERSION },
   )
   const slots: string[] = []
@@ -1228,6 +1263,8 @@ export interface GhlAppointmentInput {
   /** ISO start with offset, exactly as the free-slots endpoint returned it. */
   startTime: string
   title?: string
+  /** The team member the appointment is for (a practitioner the visitor asked for). Without it the calendar assigns one. */
+  assignedUserId?: string | null
 }
 
 export async function createGhlAppointment(
@@ -1243,6 +1280,7 @@ export async function createGhlAppointment(
       contactId: input.contactId,
       startTime: input.startTime,
       ...(input.title ? { title: input.title.slice(0, 200) } : {}),
+      ...(input.assignedUserId ? { assignedUserId: input.assignedUserId } : {}),
       appointmentStatus: 'confirmed',
     },
   })

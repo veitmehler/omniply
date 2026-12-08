@@ -432,7 +432,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
       : d.state === 'selection'
         ? `The visitor named ${d.label}: that day has more free times than fit here, so the list above is an even selection of them. A time of that day that is not in the list may still be free; the system checks the exact time the visitor asks for.`
         : d.state === 'none'
-          ? `The visitor named ${d.label}: no free time is left on that day. Say so, and offer the nearest listed day.`
+          ? `The visitor named ${d.label}: ${booking.practitioner?.hasTimes ? `${booking.practitioner.name} has no free time` : 'no free time is left'} on that day. Say so, and offer the nearest listed day.`
           : `The visitor named ${d.label}: that day lies further ahead than the times you can see, so you can neither list nor book it here. Say so plainly; the front desk can book it.`,
   )
   // How far ahead the assistant sees and books (agent/booking.ts, WINDOW_DAYS).
@@ -443,11 +443,32 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
     : []
   // The time the visitor asked for in this message, looked up by code in the calendar (agent/booking.ts, askedTimes).
   const askedTimeRules: string[] = (booking.asked ?? []).map((t) => {
-    const what = `${t.serviceLabel ? `${t.serviceLabel} on ` : ''}${t.dayLabel} at ${t.timeLabel}`
+    const what = `${t.serviceLabel ? `${t.serviceLabel} on ` : ''}${t.dayLabel} at ${t.timeLabel}${t.practitioner ? ` with ${t.practitioner}` : ''}`
+    const whose = t.practitioner ? `${t.practitioner}'s nearest` : 'The nearest'
+    const other = t.otherFree
+      ? ` Another practitioner is free at ${t.timeLabel} that day. You are not told which one, so do not name one. Mention it, and book that only when the visitor says somebody else is fine.`
+      : ''
     return t.free
       ? `CHECKED BY THE SYSTEM: the visitor asks for ${what}. That time IS FREE and is in the list above (raw value ${t.startIso}${t.serviceKey ? `, service code ${t.serviceKey}` : ''}). Never say it is unavailable or not listed.`
-      : `CHECKED BY THE SYSTEM: the visitor asks for ${what}. That time is NOT available. ${t.nearest.length ? `The nearest free times that day are ${t.nearest.join(' and ')}.` : 'No other free time is near it on that day.'} Say so and offer those.`
+      : `CHECKED BY THE SYSTEM: the visitor asks for ${what}. That time is NOT available${t.practitioner ? ` with ${t.practitioner}` : ''}. ${t.nearest.length ? `${whose} free times that day are ${t.nearest.join(' and ')}.` : `${t.practitioner ?? 'The practice'} has no other free time near it on that day.`} Say so and offer those.${other}`
   })
+  // One shared calendar with several team members: who can be asked for, and whose times the list holds (agent/practitioners.ts).
+  const practitionerRules: string[] = !booking.practitioners?.length
+    ? []
+    : booking.practitioner?.hasTimes
+      ? [
+          `PRACTITIONERS at this practice: ${booking.practitioners.join(', ')}. The visitor asked for ${booking.practitioner.name}: every time listed above is ${booking.practitioner.name}'s OWN free time, and a booking made now is assigned to ${booking.practitioner.name}. Say so when you confirm. Never say you cannot tell which practitioner a time belongs to.`,
+        ]
+      : booking.practitioner
+        ? [
+            `PRACTITIONERS at this practice: ${booking.practitioners.join(', ')}. The visitor asked for ${booking.practitioner.name}, who has no free time in the days you can see. Say so plainly. The times listed above are the practice's other practitioners'; book one only when the visitor says somebody else is fine.`,
+          ]
+        : [
+            `PRACTITIONERS at this practice: ${booking.practitioners.join(', ')}. A visitor may ask for one of them by name; their own free times are then shown to you. Nobody is asked for now: the times above are the practice's, and the practice assigns the practitioner. You are not told who that will be, so never name a practitioner for such a booking. Do NOT ask the visitor for a preference.`,
+            ...(booking.anyPractitioner
+              ? ['The visitor has just said that any practitioner, or somebody else, is fine. That is about WHO TREATS THEM. It is not a booking for another person: book the time they chose for the visitor themselves.']
+              : []),
+          ]
   const partialRules: string[] = hasPartialDays
     ? [
         booking.services
@@ -476,6 +497,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
         ...namedDayRules,
         ...askedTimeRules,
         ...horizonRules,
+        ...practitionerRules,
         'When the caller wants an appointment: make sure you have their name and number first (reuse details already known; read a new number back digit by digit). Offer AT MOST THREE times in one reply, each at a DIFFERENT hour, spread across what is available (for example one morning, one midday, one late afternoon) — more than three spoken times in a row is impossible to follow on the phone, and NEVER read the whole list. When they ask about a specific time or day, answer just for that: offer it if listed, otherwise the nearest listed time, said plainly ("the closest I have is four o\'clock"). When they choose, attach book_appointment with slotStart set to the EXACT raw value for that time plus their name and phone, and confirm it aloud in the same reply ("You are booked for Tuesday, October sixth at ten A M — the team will see you then.").',
         'NEVER invent, accept, or imply a time that is not in the list. Only when nothing listed suits the caller: offer a callback instead (request_callback) with their preferred time in their own words.',
         'The moment the caller NAMES a time ("tomorrow at 6"), CHECK the list BEFORE anything else — even before asking for their name or number. If that exact time is not listed, say so in that same reply and offer the nearest listed time instead. Never repeat or carry an unlisted time forward, and never say "you are all set", "booked" or any confirmation while you are still collecting details: a confirmation exists only in the reply that attaches book_appointment with a listed raw value.',
@@ -493,6 +515,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
           ...namedDayRules,
           ...askedTimeRules,
           ...horizonRules,
+          ...practitionerRules,
           'When the visitor wants an appointment: collect their full name and best phone number first (plain digits with hyphens). Offer at most THREE times, each at a different hour, spread across what is available — never paste the whole list. When they ask about a specific time or day, answer just for that: offer it if listed, otherwise the nearest listed time. When they choose, attach book_appointment with slotStart set to the EXACT raw value for that time plus their name and phone, and confirm it in the same reply ("You\'re booked for Tuesday, October 6 at 10:00 AM — the team will see you then.").',
           'NEVER invent, accept, or imply a time that is not in the list. Only when nothing listed suits them: offer a callback instead (request_callback) with their preferred time in their own words.',
           'The moment the visitor NAMES a time ("tomorrow at 6pm"), CHECK the list BEFORE anything else — even before asking for their name or phone. If that exact time is not listed, say so in that same reply and offer the nearest listed time instead. Never repeat or carry an unlisted time forward, and never say "you\'re all set", "booked" or any confirmation while you are still collecting details: a confirmation exists only in the reply that attaches book_appointment with a listed raw value.',

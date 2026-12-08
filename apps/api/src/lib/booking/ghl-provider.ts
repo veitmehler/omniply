@@ -23,7 +23,7 @@ export const ghlProvider: BookingProvider = {
       where: { userId: ctx.ownerUserId },
       select: { socialTimezone: true },
     })
-    return getGhlFreeSlots(c.apiKey, ctx.calendarId, startMs, endMs, settings?.socialTimezone ?? undefined)
+    return getGhlFreeSlots(c.apiKey, ctx.calendarId, startMs, endMs, settings?.socialTimezone ?? undefined, ctx.userId ?? null)
   },
 
   async book(ctx, args: BookArgs) {
@@ -36,6 +36,7 @@ export const ghlProvider: BookingProvider = {
       contactId: args.ghlContactId,
       startTime: args.slotStart,
       title: `${args.name} — booked by AI assistant`,
+      assignedUserId: args.assignedUserId ?? null,
     })
     if (!event.id) throw new Error('GHL appointment creation returned no event id')
     return { externalId: event.id }

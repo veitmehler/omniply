@@ -20,6 +20,8 @@ export interface ProviderCtx {
   config: Prisma.JsonValue | null
   /** GHL calendar id (direct-ghl only). */
   calendarId: string | null
+  /** direct-ghl: one team member of the calendar; free times are then that member's own. */
+  userId?: string | null
 }
 
 export interface BookArgs {
@@ -30,6 +32,8 @@ export interface BookArgs {
   email: string | null
   /** The GHL contact the CRM step created (ghl provider uses it directly). */
   ghlContactId: string | null
+  /** direct-ghl: the team member the visitor asked for; the appointment is assigned to them. */
+  assignedUserId?: string | null
 }
 
 export interface BookingProvider {
