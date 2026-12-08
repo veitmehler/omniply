@@ -68,6 +68,8 @@ export interface BookingInfo {
    *  each (see focusNamedDays). The engine tells the assistant, so it neither denies a listed time nor
    *  promises a look at a day it cannot see. */
   namedDays?: NamedDay[]
+  /** The times the visitor asked for in this message, checked by code (see askedTimes). */
+  asked?: AskedTime[]
 }
 
 /** A day the visitor named, and what the list of times holds for it. */
@@ -76,9 +78,24 @@ export interface NamedDay {
   dayIso: string
   /** "Thursday, December 10". */
   label: string
-  /** full = every free time of that day is listed; none = no free time is left on it;
-   *  beyond = the day lies further ahead than the times that are fetched. */
-  state: 'full' | 'none' | 'beyond'
+  /** full = every free time of that day is listed; selection = a day with more free times than fit, shown as an
+   *  even selection of them; none = no free time is left on it; beyond = the day lies further ahead than the
+   *  times that are fetched. */
+  state: 'full' | 'selection' | 'none' | 'beyond'
+}
+
+/** A time the visitor asked for, looked up by code in the calendar's own free times (askedTimes). */
+export interface AskedTime {
+  dayLabel: string
+  timeLabel: string
+  /** Several services: the service the time was looked up for. */
+  serviceKey?: string
+  serviceLabel?: string
+  /** True: the time is free and is in the list (startIso is its raw value). False: it cannot be booked. */
+  free: boolean
+  startIso?: string
+  /** When not free: the nearest free times of that day, as written to the visitor ("1:00 PM"). */
+  nearest: string[]
 }
 
 const DISABLED: BookingInfo = { mode: 'off', bookable: false, slots: [], services: null }
@@ -421,10 +438,157 @@ export function focusNamedDays(base: BookingInfo, raw: string[], dayIsos: string
     }
     const full = expandDay(raw, dayIso, now, timezone)
     slots = [...slots.filter((sl) => localDayIso(sl.startIso, timezone) !== dayIso), ...full]
-    namedDays.push({ dayIso, label, state: full.length ? 'full' : 'none' })
+    // expandDay thins a day with more free times than fit: then the list is a selection, not the whole day.
+    const free = freeOnDay(raw, dayIso, now, timezone).length
+    namedDays.push({ dayIso, label, state: !full.length ? 'none' : full.length < free ? 'selection' : 'full' })
   }
   slots.sort((a, b) => Date.parse(a.startIso) - Date.parse(b.startIso))
   return { ...base, slots, namedDays }
+}
+
+// ── The time the visitor asks for, looked up by code ───────────────────────
+const NUMBER_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 }
+const MINUTE_WORDS: Record<string, number> = { fifteen: 15, thirty: 30, 'forty five': 45, 'forty-five': 45 }
+const NUM = Object.keys(NUMBER_WORDS).join('|')
+const AMPM = String.raw`(a\.?m\.?|p\.?m\.?)`
+// "9:00", "9:00 AM", "16:30".
+const CLOCK_RE = new RegExp(String.raw`(?<![\d:/.-])([01]?\d|2[0-3]):([0-5]\d)(?![\d:])(?:\s*${AMPM}(?![a-z]))?`, 'gi')
+// "9 am", "9am", "9 p.m."
+const HOUR_AMPM_RE = new RegExp(String.raw`(?<![\d:.,$/-])(1[0-2]|0?[1-9])\s*${AMPM}(?![a-z])`, 'gi')
+// "at 9", "around 4", "a las 3": an hour with nothing that makes it a date, a count or a length.
+const AT_HOUR_RE = /\b(?:at|around|by|a las|a la)\s+(1[0-2]|0?[1-9])(?![\d:/.,-]|\s*(?:a\.?m|p\.?m|%|people|persons|personas|min|minutes|minutos|hours|horas|sessions|times|days|weeks|of|de\s+(?!la\b))\b)/gi
+// "ten thirty", "two o'clock", "nine a.m." in words (phone calls are transcribed like this).
+const WORD_TIME_RE = new RegExp(String.raw`\b(${NUM})(?:\s+(fifteen|thirty|forty[- ]five))?(?:\s*(o'?clock)|\s*${AMPM}(?![a-z]))`, 'gi')
+const WORD_HALF_RE = new RegExp(String.raw`\b(${NUM})\s+(fifteen|thirty|forty[- ]five)\b`, 'gi')
+const NOON_RE = /\b(noon|midday|mediod[ií]a)\b/gi
+const MORNING_RE = /\b(in the morning|this morning|tomorrow morning|de la mañana|por la mañana)\b/i
+const LATER_RE = /\b(in the afternoon|this afternoon|in the evening|this evening|tonight|de la tarde|por la tarde|de la noche|por la noche)\b/i
+
+/** A time of day as written: one reading in minutes after midnight, or two when "9" may be morning or evening. */
+export interface WrittenTime {
+  readings: number[]
+}
+
+/**
+ * The times of day a message names, in the order written, at most two.
+ *
+ * A time with AM or PM, in 24-hour form, or beside "in the morning" / "de la tarde" has one reading. A bare
+ * "at 9" or "4:30" has two, and the calendar decides which one is meant (askedTimes). Phone numbers, dates,
+ * prices and lengths are not times: a time needs a colon, AM/PM, o'clock, or "at" before it.
+ */
+export function timesInMessage(message: string): WrittenTime[] {
+  const found: Array<{ at: number; end: number; h: number; m: number; ampm: string | null; clock24: boolean }> = []
+  const add = (at: number, len: number, h: number, m: number, ampm: string | null, clock24 = false) => {
+    if (found.some((f) => at < f.end && f.at < at + len)) return
+    found.push({ at, end: at + len, h, m, ampm: ampm ? ampm.toLowerCase().replace(/\./g, '') : null, clock24 })
+  }
+  for (const x of message.matchAll(CLOCK_RE)) add(x.index!, x[0].length, Number(x[1]), Number(x[2]), x[3] ?? null, Number(x[1]) > 12 || x[1] === '0' || x[1] === '00')
+  for (const x of message.matchAll(HOUR_AMPM_RE)) add(x.index!, x[0].length, Number(x[1]), 0, x[2])
+  for (const x of message.matchAll(WORD_TIME_RE)) add(x.index!, x[0].length, NUMBER_WORDS[x[1].toLowerCase()], x[2] ? MINUTE_WORDS[x[2].toLowerCase().replace('-', ' ')] : 0, x[4] ?? null)
+  for (const x of message.matchAll(WORD_HALF_RE)) add(x.index!, x[0].length, NUMBER_WORDS[x[1].toLowerCase()], MINUTE_WORDS[x[2].toLowerCase().replace('-', ' ')], null)
+  for (const x of message.matchAll(NOON_RE)) add(x.index!, x[0].length, 12, 0, 'pm')
+  for (const x of message.matchAll(AT_HOUR_RE)) add(x.index!, x[0].length, Number(x[1]), 0, null)
+  const morning = MORNING_RE.test(message)
+  const later = LATER_RE.test(message)
+  const cue = morning && !later ? 'am' : later && !morning ? 'pm' : null
+  return found
+    .sort((x, y) => x.at - y.at)
+    .slice(0, 2)
+    .map(({ h, m, ampm, clock24 }) => {
+      const half = ampm ?? (clock24 ? null : cue)
+      if (clock24 && !ampm) return { readings: [h * 60 + m] }
+      if (half === 'am') return { readings: [(h % 12) * 60 + m] }
+      if (half === 'pm') return { readings: [((h % 12) + 12) * 60 + m] }
+      return { readings: h === 12 ? [12 * 60 + m] : [h * 60 + m, (h + 12) * 60 + m] }
+    })
+}
+
+/** Minutes after midnight of an instant, on the practice's clock. */
+function localMinutes(iso: string, timezone: string | null): number | null {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return null
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', { ...(timezone ? { timeZone: timezone } : {}), hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d)
+    const h = Number(parts.find((p) => p.type === 'hour')?.value)
+    const m = Number(parts.find((p) => p.type === 'minute')?.value)
+    return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null
+  } catch {
+    return null
+  }
+}
+
+/** The calendar's free times on one practice-local day that may still be offered (not within the lead time). */
+function freeOnDay(raw: string[], dayIso: string, now: Date, timezone: string | null): string[] {
+  return raw.filter((iso) => {
+    const t = Date.parse(iso)
+    return !Number.isNaN(t) && t - now.getTime() >= MIN_LEAD_MS && localDayIso(iso, timezone) === dayIso
+  })
+}
+
+/**
+ * Look the times the visitor asked for up in the calendar's own free times of one day. Pure.
+ *
+ * Even with the whole day in front of it the assistant sometimes said that a listed time was not listed (1 of 8
+ * replays on the wellness pilot's lists, 2026-12-08; with a sample it was 1 in 5). Whether a time is free is not
+ * a matter of reading: code can answer it. The answer is handed to the assistant as a fact, and a free time that
+ * the list left out (a thinned day) is put into the list, so the booking is accepted.
+ *
+ * A bare "at 9" is read by the calendar: the reading that is free is meant. When both are free, or none can be
+ * told from the day's hours, nothing is said.
+ */
+export function askedTimes(message: string, raw: string[], dayIso: string, now: Date, timezone: string | null): Array<AskedTime & { minutes: number }> {
+  const day = freeOnDay(raw, dayIso, now, timezone)
+    .map((iso) => ({ iso, min: localMinutes(iso, timezone) }))
+    .filter((x): x is { iso: string; min: number } => x.min !== null)
+    .sort((a, b) => a.min - b.min)
+  if (!day.length) return []
+  const dayLabel = fmtParts(`${dayIso}T12:00:00Z`, 'UTC')?.day ?? dayIso
+  const timeLabel = (min: number) => `${((Math.floor(min / 60) + 11) % 12) + 1}:${String(min % 60).padStart(2, '0')} ${min >= 720 ? 'PM' : 'AM'}`
+  const out: Array<AskedTime & { minutes: number }> = []
+  for (const t of timesInMessage(message)) {
+    const free = t.readings.filter((r) => day.some((d) => d.min === r))
+    let minutes: number
+    if (free.length === 1) minutes = free[0]
+    else if (free.length > 1) continue
+    else {
+      const within = t.readings.filter((r) => r >= day[0].min && r <= day[day.length - 1].min)
+      if (within.length === 1) minutes = within[0]
+      else if (t.readings.length === 1) minutes = t.readings[0]
+      else continue
+    }
+    if (out.some((o) => o.minutes === minutes)) continue
+    const hit = day.find((d) => d.min === minutes)
+    const before = [...day].reverse().find((d) => d.min < minutes)
+    const after = day.find((d) => d.min > minutes)
+    out.push({
+      minutes,
+      dayLabel,
+      timeLabel: timeLabel(minutes),
+      free: Boolean(hit),
+      ...(hit ? { startIso: hit.iso } : {}),
+      nearest: hit ? [] : [before, after].filter((d): d is { iso: string; min: number } => Boolean(d)).map((d) => timeLabel(d.min)),
+    })
+  }
+  return out
+}
+
+/** One offered slot built from a raw free time (for a free time the list had left out). */
+function offeredFrom(iso: string, now: Date, timezone: string | null): OfferedSlot | null {
+  const p = fmtParts(iso, timezone)
+  if (!p) return null
+  const todayLabel = fmtParts(now.toISOString(), timezone)?.day ?? null
+  const tomorrowLabel = fmtParts(new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(), timezone)?.day ?? null
+  return { startIso: iso, label: `${p.day} at ${p.time}`, dayLabel: p.day, timeLabel: p.time, relative: p.day === todayLabel ? 'TODAY' : p.day === tomorrowLabel ? 'TOMORROW' : null, sampled: false }
+}
+
+/** A list of offered slots with the free times the visitor asked for added where the list lacked them. */
+export function withAsked(slots: OfferedSlot[], asked: AskedTime[], now: Date, timezone: string | null): OfferedSlot[] {
+  const have = new Set(slots.map((sl) => Date.parse(sl.startIso)))
+  const extra = asked
+    .filter((a) => a.free && a.startIso && !have.has(Date.parse(a.startIso)))
+    .map((a) => offeredFrom(a.startIso!, now, timezone))
+    .filter((sl): sl is OfferedSlot => Boolean(sl))
+  return extra.length ? [...slots, ...extra].sort((a, b) => Date.parse(a.startIso) - Date.parse(b.startIso)) : slots
 }
 
 // ── Service-hours lines (authoritative "how late" answers) ─────────────────
@@ -623,7 +787,13 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
   const single = (info: BookingInfo, raw: string[] | null, timezone: string | null): BookingInfo => {
     if (!visitorMessage || !raw || info.services || !info.slots.length) return info
     const now = new Date()
-    return focusNamedDays(info, raw, namedDayIsos([{ text: visitorMessage, at: now }, ...earlier], timezone, now), now, timezone)
+    const days = namedDayIsos([{ text: visitorMessage, at: now }, ...earlier], timezone, now)
+    const focused = focusNamedDays(info, raw, days, now, timezone)
+    // The time asked for in this message, on the day the conversation is about: looked up, not read off the list.
+    const state = focused.namedDays?.find((d) => d.dayIso === days[0])?.state
+    if (!days.length || state === 'beyond' || state === 'none') return focused
+    const asked = askedTimes(visitorMessage, raw, days[0], now, timezone)
+    return asked.length ? { ...focused, slots: withAsked(focused.slots, asked, now, timezone), asked } : focused
   }
   // Several services: the service and the day this conversation is about, in full (conversationFocus).
   const several = async (info: BookingInfo, rawByService: Map<string, string[]> | null, timezone: string | null): Promise<BookingInfo> => {
@@ -633,8 +803,26 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
       const servicesCfg = servicesForMode(parseBookingServices(account?.agentBookingConfig), normalizeBookingMode(account?.agentBookingMode)) ?? []
       const now = new Date()
       let out = info
-      for (const focus of conversationFocus([{ text: visitorMessage, at: now }, ...earlier], servicesCfg, timezone, now)) {
+      const focuses = conversationFocus([{ text: visitorMessage, at: now }, ...earlier], servicesCfg, timezone, now)
+      for (const focus of focuses) {
         out = await applyFocus(out, rawByService, focus, ownerUserId, timezone, servicesCfg)
+      }
+      // The time asked for in this message, for the services in focus on the latest day: looked up, not read
+      // off the list. Not for a service whose free times are filtered by another calendar after the fetch.
+      const asked: AskedTime[] = []
+      if (focuses.length && out.services) {
+        const services = out.services.map((sv) => ({ ...sv }))
+        for (const key of focuses[0].serviceKeys) {
+          const rawSvc = rawByService.get(key)
+          const cfg = servicesCfg.find((sv) => sv.key === key)
+          const idx = services.findIndex((sv) => sv.key === key)
+          if (!rawSvc || idx < 0 || cfg?.exclusiveWith?.length) continue
+          const found = askedTimes(visitorMessage, rawSvc, focuses[0].dayIso, now, timezone).map((a) => ({ ...a, serviceKey: key, serviceLabel: services[idx].label }))
+          if (!found.length) continue
+          services[idx] = { ...services[idx], slots: withAsked(services[idx].slots, found, now, timezone) }
+          asked.push(...found)
+        }
+        if (asked.length) out = { ...out, services, slots: services.flatMap((sv) => sv.slots), asked }
       }
       return out
     } catch (err) {

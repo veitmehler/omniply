@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { dateInMessage, requestedDayIso, namedDayIsos, focusNamedDays, pickSlots, parseBookingFocus, conversationFocus, type BookingInfo } from '../booking'
+import { dateInMessage, requestedDayIso, namedDayIsos, focusNamedDays, pickSlots, parseBookingFocus, conversationFocus, timesInMessage, askedTimes, withAsked, type BookingInfo } from '../booking'
 
 /**
  * A practice with one calendar (Meta Muse on the demo clinic, 2026-12-08): later days were shown to the assistant
@@ -179,5 +179,92 @@ describe('several services: the service and the day a conversation is about', ()
   it('still reads a single message as before', () => {
     expect(parseBookingFocus('oxygen chamber tomorrow pls', services, TZ, NOW)).toEqual({ serviceKeys: ['hbot'], dayIso: '2026-12-09' })
     expect(parseBookingFocus('do you have anything on friday?', services, TZ, NOW)).toBeNull()
+  })
+})
+
+/**
+ * The time the visitor asks for is looked up by code (2026-12-08). Even with the whole day in front of it the
+ * assistant said in 1 of 8 replays that a listed time was not listed. Whether a time is free is not a matter of
+ * reading a list.
+ */
+describe('the times of day a message names', () => {
+  const t = (text: string) => timesInMessage(text).map((x) => x.readings)
+  it('reads a clock time with AM or PM, and the 24-hour form, as one time', () => {
+    expect(t('Please book Thursday, December 10, 2026 at 9:00 AM Mesa local time')).toEqual([[540]])
+    expect(t('12:45 PM works for me. My name is Jane Doe, my phone is 829-555-0142.')).toEqual([[765]])
+    expect(t('16:30 would be best')).toEqual([[990]])
+    expect(t('9am or 10:30 am?')).toEqual([[540], [630]])
+    expect(t('5 p.m. please')).toEqual([[1020]])
+    expect(t('around noon')).toEqual([[720]])
+  })
+  it('leaves a bare hour open between morning and evening', () => {
+    expect(t('Thursday at 4:30 please')).toEqual([[270, 990]])
+    expect(t('can I come at 9?')).toEqual([[540, 1260]])
+    expect(t('12:45 works')).toEqual([[765]])
+  })
+  it('lets the words beside it decide', () => {
+    expect(t('at 9 in the morning')).toEqual([[540]])
+    expect(t('a las 3 de la tarde')).toEqual([[900]])
+    expect(t('4:30 this afternoon')).toEqual([[990]])
+  })
+  it('reads times written out, as a phone call is transcribed', () => {
+    expect(t("two o'clock works")).toEqual([[120, 840]])
+    expect(t('ten thirty')).toEqual([[630, 1350]])
+    expect(t('nine a.m. on Thursday')).toEqual([[540]])
+  })
+  it('does not take phone numbers, dates, prices or lengths for times', () => {
+    for (const text of ['call 480-555-0142', 'on December 10', 'the 12/10 one', 'it costs $150', 'about 45 minutes', 'at 2 people', 'my pain is 9/10', '2026-12-10', 'I am a new patient', 'one more thing']) {
+      expect(t(text), text).toEqual([])
+    }
+  })
+})
+
+describe('the asked time, looked up in the calendar', () => {
+  // Every half hour from 8:00 to 5:30 on Thursday, December 10 (Mesa).
+  const raw: string[] = []
+  for (let h = 8; h < 18; h++) for (const m of ['00', '30']) raw.push(`2026-12-10T${String(h).padStart(2, '0')}:${m}:00-07:00`)
+  const ask = (text: string, list = raw) => askedTimes(text, list, '2026-12-10', NOW, TZ).map(({ minutes: _m, dayLabel: _d, ...rest }) => rest)
+
+  it('finds a free time and gives its raw value', () => {
+    expect(ask('Thursday at 9:00 AM please')).toEqual([{ timeLabel: '9:00 AM', free: true, startIso: '2026-12-10T09:00:00-07:00', nearest: [] }])
+  })
+  it('lets the calendar decide what a bare hour means', () => {
+    expect(ask('at 4:30?')).toEqual([{ timeLabel: '4:30 PM', free: true, startIso: '2026-12-10T16:30:00-07:00', nearest: [] }])
+    expect(ask('can I come at 9?')[0]).toMatchObject({ timeLabel: '9:00 AM', free: true })
+  })
+  it('says when a time is not available, with the nearest free times', () => {
+    expect(ask('9:00 AM', raw.filter((iso) => !iso.includes('T09:00')))).toEqual([{ timeLabel: '9:00 AM', free: false, nearest: ['8:30 AM', '9:30 AM'] }])
+    expect(ask('7:00 PM')).toEqual([{ timeLabel: '7:00 PM', free: false, nearest: ['5:30 PM'] }])
+  })
+  it('says nothing when a bare hour fits neither morning nor evening, or when the day has no free time', () => {
+    expect(ask('at 6?')).toEqual([])
+    expect(ask('9:00 AM', [])).toEqual([])
+    expect(ask('I have back pain')).toEqual([])
+  })
+  it('reads the time on the practice clock when the calendar answers in UTC', () => {
+    expect(ask('9:00 AM', ['2026-12-10T16:00:00.000Z'])).toEqual([{ timeLabel: '9:00 AM', free: true, startIso: '2026-12-10T16:00:00.000Z', nearest: [] }])
+  })
+  it('puts a free time into the list when a thinned day had left it out', () => {
+    // Every quarter hour from 8:00 to 5:45: forty free times, more than a day shows.
+    const dense: string[] = []
+    for (let h = 8; h < 18; h++) for (const m of ['00', '15', '30', '45']) dense.push(`2026-12-10T${String(h).padStart(2, '0')}:${m}:00-07:00`)
+    const base: BookingInfo = { mode: 'direct-ghl', bookable: true, slots: pickSlots(dense, NOW, TZ), services: null }
+    const focused = focusNamedDays(base, dense, ['2026-12-10'], NOW, TZ)
+    expect(focused.namedDays?.[0].state).toBe('selection')
+    const shown = new Set(focused.slots.map((sl) => sl.startIso))
+    const left = dense.find((iso) => !shown.has(iso))!
+    const h = Number(left.slice(11, 13))
+    const asked = askedTimes(`${((h + 11) % 12) + 1}:${left.slice(14, 16)} ${h >= 12 ? 'PM' : 'AM'} please`, dense, '2026-12-10', NOW, TZ)
+    expect(asked[0]).toMatchObject({ free: true, startIso: left })
+    const slots = withAsked(focused.slots, asked, NOW, TZ)
+    expect(slots.map((sl) => sl.startIso)).toContain(left)
+    expect(slots).toHaveLength(focused.slots.length + 1)
+    expect(slots.map((sl) => Date.parse(sl.startIso))).toEqual([...slots.map((sl) => Date.parse(sl.startIso))].sort((a, b) => a - b))
+    // Asked again, it is not added twice.
+    expect(withAsked(slots, asked, NOW, TZ)).toHaveLength(slots.length)
+  })
+  it('a day that fits is still reported as in full', () => {
+    const base: BookingInfo = { mode: 'direct-ghl', bookable: true, slots: pickSlots(raw, NOW, TZ), services: null }
+    expect(focusNamedDays(base, raw, ['2026-12-10'], NOW, TZ).namedDays?.[0].state).toBe('full')
   })
 })
