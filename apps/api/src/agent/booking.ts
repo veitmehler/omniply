@@ -83,6 +83,8 @@ export interface BookingInfo {
   anyPractitioner?: boolean
   /** Practitioners with a calendar each (same appointment type in Settings): what the list shows for each group. */
   pools?: PoolState[]
+  /** A practitioner the visitor asked for has no free time on the day the conversation is about. */
+  practitionerDays?: Array<{ practitioner: string; dayLabel: string; others: string[] }>
 }
 
 /** One appointment offered by several practitioners with a calendar each, as this conversation sees it. */
@@ -1056,6 +1058,7 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
       // The time asked for in this message, for the services in focus on the latest day: looked up, not read
       // off the list. Not for a service whose free times are filtered by another calendar after the fetch.
       const asked: AskedTime[] = []
+      const noTimeDays: NonNullable<BookingInfo['practitionerDays']> = []
       if (focuses.length && out.services) {
         const services = out.services.map((sv) => ({ ...sv }))
         for (const key of focuses[0].serviceKeys) {
@@ -1064,6 +1067,39 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
           const idx = services.findIndex((sv) => sv.key === key)
           if (!rawSvc || idx < 0 || cfg?.exclusiveWith?.length) continue
           const pooled = view.pools.find((p) => (p.member?.key ?? p.pool.key) === key)
+          // A time another practitioner has free is listed under that practitioner's code too, so that the
+          // booking is accepted when the visitor agrees to them.
+          const offerOthers = (list: AskedTime[]) => {
+            for (const f of list) {
+              for (const other of f.others ?? []) {
+                const iso = freeOnDay(allRaw.get(other.key) ?? [], focuses[0].dayIso, now, timezone).find((x) => fmtParts(x, timezone)?.time === f.timeLabel)
+                const slot = iso ? offeredFrom(iso, now, timezone) : null
+                if (!slot) continue
+                const j = services.findIndex((sv) => sv.key === other.key)
+                if (j >= 0) services[j] = { ...services[j], slots: withAsked(services[j].slots, [{ ...f, free: true, startIso: iso }], now, timezone) }
+                else services.push({ key: other.key, label: allCfg.find((c) => c.key === other.key)?.label ?? other.name, slots: [slot] })
+              }
+            }
+          }
+          // The practitioner asked for has no free time at all on that day (a day they do not work, or a full
+          // one): the assistant is told so, with the practitioners who do have time, instead of being left
+          // with a list that simply lacks the day (the demo's two calendars, 2026-12-09).
+          const lastDay = lastBookableDayIso(now, timezone)
+          if (pooled?.member && !(lastDay && focuses[0].dayIso > lastDay) && freeOnDay(rawSvc, focuses[0].dayIso, now, timezone).length === 0) {
+            const member = pooled.member
+            const dayIso = focuses[0].dayIso
+            const withTime = pooled.pool.members.filter((m) => m.key !== member.key && freeOnDay(allRaw.get(m.key) ?? [], dayIso, now, timezone).length > 0)
+            const none: AskedTime[] = askedTimes(visitorMessage, rawByService.get(pooled.pool.key) ?? [], dayIso, now, timezone).map(({ minutes, startIso: _iso, ...a }) => {
+              const others = withTime
+                .filter((m) => freeOnDay(allRaw.get(m.key) ?? [], dayIso, now, timezone).some((iso) => localMinutes(iso, timezone) === minutes))
+                .map((m) => ({ key: m.key, name: m.label }))
+              return { ...a, free: false, nearest: [], serviceKey: key, serviceLabel: services[idx].label, practitioner: member.label, ...(others.length ? { others } : {}) }
+            })
+            offerOthers(none)
+            asked.push(...none)
+            noTimeDays.push({ practitioner: member.label, dayLabel: fmtParts(`${dayIso}T12:00:00Z`, 'UTC')?.day ?? dayIso, others: withTime.map((m) => m.label) })
+            continue
+          }
           const found: AskedTime[] = askedTimes(visitorMessage, rawSvc, focuses[0].dayIso, now, timezone).map(({ minutes, ...a }) => {
             const withService = { ...a, serviceKey: key, serviceLabel: services[idx].label }
             if (!pooled) return withService
@@ -1083,21 +1119,12 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
           })
           if (!found.length) continue
           services[idx] = { ...services[idx], slots: withAsked(services[idx].slots, found, now, timezone) }
-          // A time the practitioner asked for does not have but another one does: that one time is listed under
-          // the other's code too, so that the booking is accepted when the visitor agrees to them.
-          for (const f of found) {
-            for (const other of f.others ?? []) {
-              const iso = freeOnDay(allRaw.get(other.key) ?? [], focuses[0].dayIso, now, timezone).find((x) => fmtParts(x, timezone)?.time === f.timeLabel)
-              const slot = iso ? offeredFrom(iso, now, timezone) : null
-              if (!slot) continue
-              const j = services.findIndex((sv) => sv.key === other.key)
-              if (j >= 0) services[j] = { ...services[j], slots: withAsked(services[j].slots, [{ ...f, free: true, startIso: iso }], now, timezone) }
-              else services.push({ key: other.key, label: allCfg.find((c) => c.key === other.key)?.label ?? other.name, slots: [slot] })
-            }
-          }
+          offerOthers(found)
           asked.push(...found)
         }
-        if (asked.length) out = { ...out, services, slots: services.flatMap((sv) => sv.slots), asked }
+        if (asked.length || noTimeDays.length) {
+          out = { ...out, services, slots: services.flatMap((sv) => sv.slots), ...(asked.length ? { asked } : {}), ...(noTimeDays.length ? { practitionerDays: noTimeDays } : {}) }
+        }
       }
       return out
     } catch (err) {

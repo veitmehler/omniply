@@ -464,6 +464,11 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
       : `CHECKED BY THE SYSTEM: the visitor asks for ${what}. That time is NOT available${t.practitioner ? ` with ${t.practitioner}` : ''}. ${t.nearest.length ? `${whose} free times that day are ${t.nearest.join(' and ')}.` : `${t.practitioner ?? 'The practice'} has no other free time near it on that day.`} Say so and offer those.${other}${named}`
   })
   // Practitioners with a calendar each (the same appointment type in Settings): what each combined list is (agent/booking.ts, pooledView).
+  // A practitioner the visitor asked for has no free time on the day in question (agent/booking.ts).
+  const practitionerDayRules: string[] = (booking.practitionerDays ?? []).map(
+    (d) =>
+      `CHECKED BY THE SYSTEM: ${d.practitioner} has NO free time on ${d.dayLabel}. Say so plainly, and do not offer to check. ${d.others.length ? `Free on that day: ${d.others.join(', ')}. ` : ''}Offer ${d.practitioner}'s listed days, or another practitioner when the visitor agrees.`,
+  )
   const poolRules: string[] = (booking.pools ?? []).flatMap((p) => {
     const who = p.practitioners.join(', ')
     if (p.asked) {
@@ -523,6 +528,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
         ...horizonRules,
         ...practitionerRules,
         ...poolRules,
+        ...practitionerDayRules,
         'When the caller wants an appointment: make sure you have their name and number first (reuse details already known; read a new number back digit by digit). Offer AT MOST THREE times in one reply, each at a DIFFERENT hour, spread across what is available (for example one morning, one midday, one late afternoon) — more than three spoken times in a row is impossible to follow on the phone, and NEVER read the whole list. When they ask about a specific time or day, answer just for that: offer it if listed, otherwise the nearest listed time, said plainly ("the closest I have is four o\'clock"). When they choose, attach book_appointment with slotStart set to the EXACT raw value for that time plus their name and phone, and confirm it aloud in the same reply ("You are booked for Tuesday, October sixth at ten A M — the team will see you then.").',
         'NEVER invent, accept, or imply a time that is not in the list. Only when nothing listed suits the caller: offer a callback instead (request_callback) with their preferred time in their own words.',
         'The moment the caller NAMES a time ("tomorrow at 6"), CHECK the list BEFORE anything else — even before asking for their name or number. If that exact time is not listed, say so in that same reply and offer the nearest listed time instead. Never repeat or carry an unlisted time forward, and never say "you are all set", "booked" or any confirmation while you are still collecting details: a confirmation exists only in the reply that attaches book_appointment with a listed raw value.',
@@ -542,6 +548,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
           ...horizonRules,
           ...practitionerRules,
           ...poolRules,
+          ...practitionerDayRules,
           'When the visitor wants an appointment: collect their full name and best phone number first (plain digits with hyphens). Offer at most THREE times, each at a different hour, spread across what is available — never paste the whole list. When they ask about a specific time or day, answer just for that: offer it if listed, otherwise the nearest listed time. When they choose, attach book_appointment with slotStart set to the EXACT raw value for that time plus their name and phone, and confirm it in the same reply ("You\'re booked for Tuesday, October 6 at 10:00 AM — the team will see you then.").',
           'NEVER invent, accept, or imply a time that is not in the list. Only when nothing listed suits them: offer a callback instead (request_callback) with their preferred time in their own words.',
           'The moment the visitor NAMES a time ("tomorrow at 6pm"), CHECK the list BEFORE anything else — even before asking for their name or phone. If that exact time is not listed, say so in that same reply and offer the nearest listed time instead. Never repeat or carry an unlisted time forward, and never say "you\'re all set", "booked" or any confirmation while you are still collecting details: a confirmation exists only in the reply that attaches book_appointment with a listed raw value.',
