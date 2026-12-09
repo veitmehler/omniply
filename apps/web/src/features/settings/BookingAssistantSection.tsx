@@ -231,7 +231,7 @@ export function BookingAssistantSection() {
                     />
                     <p className="mt-1 text-xs text-muted-foreground">
                       Only for practitioners with a calendar each: give their calendars the same appointment type and name each calendar after its practitioner. Guests
-                      without a preference are then offered everyone's free times, and a guest can still ask for one practitioner by name.
+                      without a preference are then offered the free times of all of them, and a guest can still ask for one practitioner by name.
                     </p>
                   </div>
                   <label className="flex items-center gap-2 cursor-pointer sm:col-span-2">
