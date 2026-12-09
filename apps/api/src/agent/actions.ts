@@ -549,6 +549,8 @@ export async function fireHeldCallbacks(conversationId: string): Promise<boolean
   return true
 }
 
+class PinnedPractitionerNotFree extends Error {}
+
 /**
  * Direct booking (missed-call sweep Part 4a): contact upsert (phone-first,
  * same convergence rules as callbacks) → GHL appointment at the validated
@@ -587,6 +589,14 @@ export async function executeBooking(
   if (action.service && !service) throw new Error(`Unknown booking service '${action.service}'`)
   /** The practitioner this booking is with, when the service is one practitioner's calendar. */
   const bookedWith = service && pools.some((p) => p.members.some((m) => m.key === service!.key)) ? service.label : null
+
+  // A move (agent/move.ts): the booking of this conversation that this one replaces. Looked up before anything is
+  // booked: a move without its old booking would leave the visitor with two appointments.
+  const replaced = action.replaces
+    ? await prisma.agentAppointment.findFirst({ where: { conversationId, startTime: new Date(action.replaces) }, select: { id: true, ghlEventId: true, startTime: true } })
+    : null
+  if (action.replaces && !replaced) throw new Error(`The booking to move (${action.replaces}) is not a booking of this conversation`)
+  const oldEvent = replaced ? { id: replaced.ghlEventId, start: replaced.startTime.toISOString() } : null
 
   const phone = normalizePhoneE164(action.phone, ctx.countryCode)
   const tags = ['appointment-booked', 'chat-agent-lead']
@@ -628,15 +638,21 @@ export async function executeBooking(
       const calendarId = account?.agentBookingCalendarId ?? null
       const team = convo && ['web', 'voice'].includes(convo.channel) ? await practitionersFor(ctx.accountId, ctx.ownerUserId, calendarId) : []
       if (team.length) {
-        const said = await prisma.agentMessage.findMany({ where: { conversationId, role: 'visitor' }, orderBy: { createdAt: 'desc' }, take: 11, select: { content: true, createdAt: true } })
-        const asked = conversationPractitioner(said.map((m) => ({ text: m.content, at: m.createdAt })), team)
+        // The practitioner the booking was pinned to (agent/practitioner-choice.ts), else the one the visitor
+        // asked for by name.
+        const pinned = action.assignee ? (team.find((m) => m.userId === action.assignee!.userId) ?? null) : null
+        const said = pinned ? [] : await prisma.agentMessage.findMany({ where: { conversationId, role: 'visitor' }, orderBy: { createdAt: 'desc' }, take: 11, select: { content: true, createdAt: true } })
+        const asked = pinned ?? conversationPractitioner(said.map((m) => ({ text: m.content, at: m.createdAt })), team)
         if (asked) {
           const settings = await prisma.settings.findUnique({ where: { userId: ctx.ownerUserId }, select: { socialTimezone: true } })
           const own = await memberFreeTimes(ctx.accountId, ctx.ownerUserId, { calendarId, config: account?.agentBookingConfig ?? null }, asked.userId, settings?.socialTimezone ?? null)
           if (own.some((iso) => Date.parse(iso) === Date.parse(action.slotStart))) practitioner = asked
+          // The visitor was told this practitioner: an appointment the calendar hands to somebody else is not made.
+          else if (pinned) throw new PinnedPractitionerNotFree(`${pinned.name} is not free at ${action.slotStart} any more`)
         }
       }
     } catch (err) {
+      if (err instanceof PinnedPractitionerNotFree) throw err
       logger.warn({ err, conversationId }, '[agent] practitioner could not be resolved for the booking; the calendar assigns one')
     }
   }
@@ -659,24 +675,49 @@ export async function executeBooking(
     },
   )
 
-  await prisma.agentAppointment.create({
-    data: {
-      accountId: ctx.accountId,
-      conversationId,
-      provider: mode.replace('direct-', ''),
-      ghlEventId: booked.externalId,
-      ghlContactId: contactId,
-      startTime: new Date(action.slotStart),
-    },
-  })
-  // The taken slot must vanish from the next turn's offer list immediately.
+  if (replaced) {
+    // A moved booking stays ONE booking of this conversation: its record now points at the new appointment.
+    await prisma.agentAppointment.update({ where: { id: replaced.id }, data: { ghlEventId: booked.externalId, ghlContactId: contactId, startTime: new Date(action.slotStart) } })
+  } else {
+    await prisma.agentAppointment.create({
+      data: {
+        accountId: ctx.accountId,
+        conversationId,
+        provider: mode.replace('direct-', ''),
+        ghlEventId: booked.externalId,
+        ghlContactId: contactId,
+        startTime: new Date(action.slotStart),
+      },
+    })
+  }
+  // The new time is booked; now the old appointment is removed from the calendar. When that fails the visitor
+  // holds two appointments: the new one stands, we are alerted, and the note below tells the practice.
+  let oldRemoved = true
+  if (replaced) {
+    try {
+      await provider.cancel(
+        { accountId: ctx.accountId, ownerUserId: ctx.ownerUserId, ...serviceProviderTarget(mode, account?.agentBookingConfig ?? null, service, account?.agentBookingCalendarId ?? null) },
+        oldEvent!.id,
+      )
+    } catch (err) {
+      oldRemoved = false
+      logger.error({ err, conversationId, oldEvent: oldEvent!.id }, '[agent] moved booking: the old appointment could not be removed')
+      await sendFailureAlert({
+        errorType: 'agent-move-old-appointment-left',
+        message: `Chat agent moved an appointment for account ${ctx.accountId}: the new time ${action.slotStart} is booked, but the old appointment (${oldEvent!.start}, event ${oldEvent!.id}) could not be removed from the calendar. It has to be removed by hand.`,
+        context: { accountId: ctx.accountId, conversationId },
+      }).catch(() => {})
+    }
+  }
+  // The taken slot must vanish from the next turn's offer list immediately (and a moved booking's old time returns).
   clearBookingCacheFor(ctx.accountId)
   // Who the appointment is with goes onto the booking reply's row, so that the assistant can say it later.
-  if (bookedWith) {
+  const withWhom = bookedWith ?? practitioner?.name ?? null
+  if (withWhom) {
     try {
       const row = await prisma.agentMessage.findFirst({ where: { conversationId, role: 'assistant' }, orderBy: { createdAt: 'desc' }, select: { id: true, action: true } })
       const a = row?.action as Record<string, unknown> | null
-      if (row && a && a.type === 'book_appointment') await prisma.agentMessage.update({ where: { id: row.id }, data: { action: { ...a, bookedWith } as never } })
+      if (row && a && a.type === 'book_appointment') await prisma.agentMessage.update({ where: { id: row.id }, data: { action: { ...a, bookedWith: withWhom } as never } })
     } catch (err) {
       logger.warn({ err, conversationId }, '[agent] could not record who the appointment is with (booking landed)')
     }
@@ -700,7 +741,13 @@ export async function executeBooking(
     creds.apiKey,
     contactId,
     [
-      '📅 Appointment booked by the AI assistant on a live call',
+      replaced ? '🔁 Appointment moved by the AI assistant' : '📅 Appointment booked by the AI assistant on a live call',
+      ...(replaced
+        ? [
+            `Moved from: ${oldEvent!.start}`,
+            oldRemoved ? 'The old appointment was removed from the calendar.' : '⚠️ The old appointment could NOT be removed from the calendar automatically. Please remove it by hand.',
+          ]
+        : []),
       ...(service ? [`Service: ${service.label}`] : []),
       ...(practitioner ? [`Practitioner asked for: ${practitioner.name}`] : []),
       ...(bookedWith ? [pool ? `Practitioner: ${bookedWith} (the visitor had no preference; chosen by free time that day)` : `Practitioner asked for: ${bookedWith}`] : []),

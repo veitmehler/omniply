@@ -32,7 +32,9 @@ import {
 import { validateAction, type AgentAction } from './tools'
 import { executeAgentAction, settleTypedEmail } from './actions'
 import { knownDetailsFor, knownDetailsPromptBlock } from './known'
-import { bookingInfoFor, labelForSlot, type BookingInfo } from './booking'
+import { bookingInfoFor, labelForSlot, type BookingInfo, type WantedPractitioner } from './booking'
+import { applyPractitionerChoice, practitionerInForce, rememberPractitioner, rememberedPractitioner, wantedFrom } from './practitioner-choice'
+import { resolveMove } from './move'
 
 export const INCLUDED_DAILY_BUDGET_USD = 1.5
 export const ABUSE_CEILING_USD = 15
@@ -100,6 +102,8 @@ export interface TurnResult {
 interface ModelTurn {
   reply?: unknown
   action?: unknown
+  /** The practitioner the visitor wants, in the assistant's reading (agent/practitioner-choice.ts). */
+  wants?: unknown
 }
 
 async function agentSpendTodayUsd(ownerUserId: string): Promise<number> {
@@ -371,16 +375,28 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
     orderBy: { startTime: 'asc' },
     select: { startTime: true },
   })
+  /** The bookings of this conversation that still lie ahead: the only ones the assistant can move (agent/move.ts). */
+  const movableAppts = confirmedAppts.filter((a) => a.startTime.getTime() > Date.now())
   // Who an appointment was booked with, where the booking recorded it (practitioners with a calendar each).
   const bookedWith = new Map<number, string>()
+  /** The start of each booking as it was written in the list of times (with the practice's own offset). */
+  const bookedRaw = new Map<number, string>()
   for (const m of historyRows) {
     const a = m.action as { type?: string; slotStart?: string; bookedWith?: string } | null
     if (a?.type === 'book_appointment' && a.slotStart && a.bookedWith) bookedWith.set(Date.parse(a.slotStart), a.bookedWith)
+    if (a?.type === 'book_appointment' && a.slotStart) bookedRaw.set(Date.parse(a.slotStart), a.slotStart)
   }
   const bookedBlock = confirmedAppts.length
     ? [
         'CONFIRMED BOOKINGS IN THIS CONVERSATION (REAL, already in the calendar — their slots NO LONGER appear in the availability list BECAUSE they are taken; NEVER deny these bookings, and answer confirmation questions from this list):',
-        ...confirmedAppts.map((a) => `- ${labelForSlot(a.startTime.toISOString(), ctx.timezone ?? null)}${bookedWith.has(a.startTime.getTime()) ? ` with ${bookedWith.get(a.startTime.getTime())}` : ''}`),
+        ...confirmedAppts.map((a) => `- ${labelForSlot(a.startTime.toISOString(), ctx.timezone ?? null)}${bookedWith.has(a.startTime.getTime()) ? ` with ${bookedWith.get(a.startTime.getTime())}` : ''} (raw start ${bookedRaw.get(a.startTime.getTime()) ?? a.startTime.toISOString()})`),
+        ...(movableAppts.length && (channel === 'web' || channel === 'voice')
+          ? [
+              `MOVING A BOOKING: the visitor may ask to move a booking of this list to another time ("reschedule", "can you make it 11 instead"). You CAN do that here, so do not send them to the front desk for it. Treat the new time like any booking request: check it against the list of times and the CHECKED lines. When the new time is free, attach book_appointment for the NEW time with the same name and phone, and add "replaces" set to the raw start of the booking that is being moved. The system then books the new time and removes the old appointment. Do it in ONE reply and say that the appointment is moved, with the new day and time. When the new time is not free, say so and offer the nearest listed times; the old booking then stays as it is.`,
+              `A new time that is meant to REPLACE a booking is never booked without "replaces": the visitor would hold two appointments. A further appointment beside the first one (a second visit) is an ordinary booking without "replaces".`,
+              `Only the bookings of this list can be moved here. An appointment made any other way, and every cancellation, is for the front desk${ctx.phone ? ` on ${ctx.phone}` : ''}: you cannot cancel an appointment, so never say one is cancelled.`,
+            ]
+          : []),
       ].join('\n')
     : null
 
@@ -389,6 +405,9 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
   // Booking/availability tiers run on voice (standard mode) AND website
   // chat (2026-10-06 — Scene 10 already filmed, no filming conflict).
   // Social DMs and rescue calls stay tier-less.
+  // Everything the assistant is shown about times is built here, so that it can be built a second time for the
+  // practitioner the assistant says the visitor wants (agent/practitioner-choice.ts).
+  const build = async (wanted: WantedPractitioner | null) => {
   const booking: BookingInfo =
     (channel === 'voice' && !messageMode) || channel === 'web'
       ? await bookingInfoFor(
@@ -397,6 +416,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
           message,
           // What the visitor wrote earlier in this conversation: a day named two messages ago still counts.
           historyRows.filter((m) => m.role === 'visitor').map((m) => ({ text: m.content, at: m.createdAt })),
+          wanted,
         )
       : { mode: 'off', bookable: false, slots: [], services: null }
   // WhatsApp handoff availability (Veit branch design 2026-11-05): known
@@ -469,15 +489,23 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
     (d) =>
       `CHECKED BY THE SYSTEM: ${d.practitioner} has NO free time on ${d.dayLabel}. Say so plainly, and do not offer to check. ${d.others.length ? `Free on that day: ${d.others.join(', ')}. ` : ''}Offer ${d.practitioner}'s listed days, or another practitioner when the visitor agrees.`,
   )
+  // How the assistant says which practitioner the visitor wants when the name matching did not catch it
+  // (agent/practitioner-choice.ts): the system then shows it that practitioner's own times in a second pass.
+  const wantsWhenNobody = (names: string) =>
+    `A visitor may also refer to a practitioner in other words: a first name alone, a misspelled name, a description such as "the female practitioner", or "anyone but" one of them. When they do, add "wants" at the top level of your JSON, beside "reply", set to that practitioner's name exactly as written here (${names}). The system then shows you that practitioner's own free times, so never tell such a visitor that a practitioner cannot be chosen or promised. Never add "wants" for a visitor who names nobody.`
+  const wantsWhenSomebody = (name: string) =>
+    `If the visitor now wants a different practitioner than ${name}, add "wants" at the top level of your JSON, beside "reply", set to that practitioner's name as written here. If they now say that anybody will do, add "wants": "anyone".`
   const poolRules: string[] = (booking.pools ?? []).flatMap((p) => {
     const who = p.practitioners.join(', ')
     if (p.asked) {
       return [
         `"${p.label}" is offered by several practitioners: ${who}. The visitor asked for ${p.asked.name}: the list under SERVICE ${p.asked.key} is ${p.asked.name}'s OWN free times, and a booking under that code is with ${p.asked.name}. Say so when you confirm.`,
+        wantsWhenSomebody(p.asked.name),
       ]
     }
     return [
       `"${p.label}" is offered by several practitioners: ${who}. The list under SERVICE ${p.key} holds every time at which at least one of them is free. Nobody is asked for now: book with service code ${p.key}, and the system gives the appointment to the practitioner with the most free time that day. Name a practitioner for a time only when a CHECKED line names them. A visitor may ask for one of them by name; their own list is then shown to you. Do NOT ask the visitor for a preference.`,
+      wantsWhenNobody(who),
       ...(p.anyone ? ['The visitor has just said that any practitioner, or somebody else, is fine. That is about WHO TREATS THEM. It is not a booking for another person: book the time they chose for the visitor themselves.'] : []),
     ]
   })
@@ -487,13 +515,16 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
     : booking.practitioner?.hasTimes
       ? [
           `PRACTITIONERS at this practice: ${booking.practitioners.join(', ')}. The visitor asked for ${booking.practitioner.name}: every time listed above is ${booking.practitioner.name}'s OWN free time, and a booking made now is assigned to ${booking.practitioner.name}. Say so when you confirm. Never say you cannot tell which practitioner a time belongs to.`,
+          wantsWhenSomebody(booking.practitioner.name),
         ]
       : booking.practitioner
         ? [
             `PRACTITIONERS at this practice: ${booking.practitioners.join(', ')}. The visitor asked for ${booking.practitioner.name}, who has no free time in the days you can see. Say so plainly. The times listed above are the practice's other practitioners'; book one only when the visitor says somebody else is fine.`,
+            wantsWhenSomebody(booking.practitioner.name),
           ]
         : [
             `PRACTITIONERS at this practice: ${booking.practitioners.join(', ')}. A visitor may ask for one of them by name; their own free times are then shown to you. Nobody is asked for now: the times above are the practice's, and the practice assigns the practitioner. You are not told who that will be, so never name a practitioner for such a booking. Do NOT ask the visitor for a preference.`,
+            wantsWhenNobody(booking.practitioners.join(', ')),
             ...(booking.anyPractitioner
               ? ['The visitor has just said that any practitioner, or somebody else, is fine. That is about WHO TREATS THEM. It is not a booking for another person: book the time they chose for the visitor themselves.']
               : []),
@@ -692,34 +723,55 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
     history: history || '(first message)',
     message,
   }
+  return { booking, vars, waDigits }
+  }
 
   const adapter = getLLMAdapter(sys.defaultProvider)
-  let reply: string | null = null
-  let rawAction: unknown = null
   let costUsd = 0
-
-  for (let attempt = 1; attempt <= 2 && reply === null; attempt++) {
-    try {
-      const response = await adapter.call({
-        systemPrompt: fillPrompt(sys.userPrompt, vars),
-        userPrompt: fillPrompt(frame.userPrompt, vars),
-        model: sys.defaultModel,
-        temperature: 0.4,
-        maxTokens: sys.maxTokens ?? 700,
-        jsonMode: true,
-      })
-      costUsd += response.cost
-      await recordLLMUsage(ctx.ownerUserId, 'agent', response)
-      const { data } = cleanAndParseJSON(response.content)
-      const turn = data as ModelTurn
-      if (typeof turn.reply === 'string' && turn.reply.trim()) {
-        reply = turn.reply.trim().slice(0, 1200)
-        rawAction = turn.action ?? null
+  const ask = async (vars: Record<string, string>): Promise<{ reply: string | null; rawAction: unknown; wants: unknown }> => {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const response = await adapter.call({
+          systemPrompt: fillPrompt(sys.userPrompt, vars),
+          userPrompt: fillPrompt(frame.userPrompt, vars),
+          model: sys.defaultModel,
+          temperature: 0.4,
+          maxTokens: sys.maxTokens ?? 700,
+          jsonMode: true,
+        })
+        costUsd += response.cost
+        await recordLLMUsage(ctx.ownerUserId, 'agent', response)
+        const { data } = cleanAndParseJSON(response.content)
+        const turn = data as ModelTurn
+        if (typeof turn.reply === 'string' && turn.reply.trim()) return { reply: turn.reply.trim().slice(0, 1200), rawAction: turn.action ?? null, wants: turn.wants ?? null }
+      } catch (err) {
+        logger.warn({ err, accountId: input.accountId, attempt }, '[agent] engine call failed')
       }
-    } catch (err) {
-      logger.warn({ err, accountId: input.accountId, attempt }, '[agent] engine call failed')
+    }
+    return { reply: null, rawAction: null, wants: null }
+  }
+
+  // First pass: with the practitioner the assistant understood in an earlier turn, when there is one.
+  const earlierWanted = rememberedPractitioner(conversation.id)
+  let { booking, vars, waDigits } = await build(earlierWanted ? { key: earlierWanted, unlessLatestSays: true } : null)
+  let { reply, rawAction, wants } = await ask(vars)
+  // Second pass: the assistant says the visitor wants a practitioner whose times it was not shown (a first
+  // name, a misspelling, a description). The list is built again for that practitioner and the assistant
+  // answers from it; the first answer is discarded.
+  const wantedNow = reply !== null ? wantedFrom(wants, booking.who, practitionerInForce(booking)) : undefined
+  if (wantedNow) {
+    const again = await build({ key: wantedNow, unlessLatestSays: false })
+    const second = await ask(again.vars)
+    if (second.reply !== null) {
+      ;({ booking, vars, waDigits } = again)
+      ;({ reply, rawAction, wants } = second)
+      logger.info({ accountId: input.accountId, conversationId: conversation.id, wanted: wantedNow }, '[agent] second pass for the practitioner the assistant understood')
     }
   }
+  // Remembered for the next turn: the practitioner in force when the assistant (not the name matching) chose them.
+  const inForce = practitionerInForce(booking)
+  if (wantedNow) rememberPractitioner(conversation.id, wantedNow !== 'anyone' && inForce === wantedNow ? wantedNow : null)
+  else if (earlierWanted && inForce !== earlierWanted) rememberPractitioner(conversation.id, null)
 
   let filtered = false
   let flagReason: string | null = null
@@ -751,6 +803,28 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
             ? Object.fromEntries(booking.services.map((s) => [s.key, s.slots.map((x) => x.startIso)]))
             : undefined,
       })
+      // A booking is pinned to the practitioner the visitor was told (agent/practitioner-choice.ts) and, when it
+      // moves a booking of this conversation, says which one (agent/move.ts). One that cannot be made true is not made.
+      if (action?.type === 'book_appointment') {
+        // One shared calendar, and the list shown was one practitioner's own times: the booking is theirs,
+        // whatever words the visitor used for them.
+        if (!action.practitioner && !action.service && booking.practitioner?.hasTimes) action = { ...action, practitioner: booking.practitioner.name }
+        const choice = applyPractitionerChoice(action, reply, booking.who)
+        if (!choice.action) {
+          logger.warn({ accountId: input.accountId, conversationId: conversation.id, reason: choice.reason }, '[agent] booking not made: the practitioner')
+          action = null
+        } else {
+          // What the visitor wrote since the last booking of this conversation.
+          const lastBookingAt = Math.max(0, ...historyRows.filter((m) => (m.action as { type?: string } | null)?.type === 'book_appointment').map((m) => m.createdAt.getTime()))
+          const moved = resolveMove(choice.action, {
+            reply,
+            visitorSince: [...historyRows.filter((m) => m.role === 'visitor' && m.createdAt.getTime() > lastBookingAt).map((m) => m.content), message],
+            movable: channel === 'web' || channel === 'voice' ? movableAppts.map((a) => a.startTime) : [],
+          })
+          if (!moved.action) logger.warn({ accountId: input.accountId, conversationId: conversation.id, reason: moved.reason }, '[agent] booking not made: the move')
+          action = moved.action
+        }
+      }
       // A dropped action means the reply may promise something that never
       // executed (e.g. "the guide is on its way") — flag it so the transcript
       // surfaces in admin review instead of failing invisibly.

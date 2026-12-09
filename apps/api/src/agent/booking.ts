@@ -14,6 +14,7 @@ import { providerFor, isDirectMode, normalizeBookingMode, type BookingMode } fro
 import { parseBookingServices, servicePools, servicesForMode, serviceProviderTarget, type BookingService, type ServicePool } from '../lib/booking/services'
 import { getGhlCalendarConfig, type GhlCalendarConfig } from '../lib/ghl/client'
 import { conversationPractitioner, practitionerIn, practitionersFor, type Practitioner } from './practitioners'
+import type { PractitionerChoice } from './practitioner-choice'
 
 export interface OfferedSlot {
   /** Exact ISO string from the free-slots endpoint — the book_appointment token. */
@@ -85,6 +86,9 @@ export interface BookingInfo {
   pools?: PoolState[]
   /** A practitioner the visitor asked for has no free time on the day the conversation is about. */
   practitionerDays?: Array<{ practitioner: string; dayLabel: string; others: string[] }>
+  /** Who can be chosen at this practice and when each of them is free: what the assistant says the visitor
+   *  wants is resolved against it, and a booking is pinned to that practitioner (agent/practitioner-choice.ts). */
+  who?: PractitionerChoice
 }
 
 /** One appointment offered by several practitioners with a calendar each, as this conversation sees it. */
@@ -479,6 +483,17 @@ export function pickPoolMember(members: BookingService[], rawByService: Map<stri
 
 const asPractitioner = (m: BookingService): Practitioner => ({ userId: m.key, name: m.label, firstName: '', lastName: '', aliases: m.synonyms })
 
+/**
+ * The practitioner the ASSISTANT understood the visitor to want (agent/practitioner-choice.ts), where the name
+ * matching caught nobody: a member's key (the code of their calendar, or their CRM user id), or 'anyone'.
+ * unlessLatestSays: it comes from an earlier turn, so a practitioner (or "anyone") that the name matching reads
+ * in the visitor's newest message goes first.
+ */
+export interface WantedPractitioner {
+  key: string
+  unlessLatestSays: boolean
+}
+
 /** What the several-services view is built from once practitioners' calendars are pooled. */
 export interface PooledView {
   info: BookingInfo
@@ -501,7 +516,7 @@ export interface PooledView {
  * pool's own code. When the visitor asks for one of them by name, that practitioner's own list takes its place.
  * A practice whose services share no appointment type is returned unchanged. Pure.
  */
-export function pooledView(base: BookingInfo, rawByService: Map<string, string[]>, servicesCfg: BookingService[], lines: VisitorLine[], now: Date, timezone: string | null): PooledView {
+export function pooledView(base: BookingInfo, rawByService: Map<string, string[]>, servicesCfg: BookingService[], lines: VisitorLine[], now: Date, timezone: string | null, wanted: WantedPractitioner | null = null): PooledView {
   // A calendar whose free times depend on another calendar's bookings keeps its own handling.
   const pools = servicePools(servicesCfg).filter((p) => p.members.every((m) => !m.exclusiveWith?.length))
   if (!pools.length || !base.services) return { info: base, raw: rawByService, cfg: servicesCfg, forced: [], pools: [] }
@@ -515,10 +530,14 @@ export function pooledView(base: BookingInfo, rawByService: Map<string, string[]
     for (const m of pool.members) for (const iso of rawByService.get(m.key) ?? []) if (!union.has(Date.parse(iso))) union.set(Date.parse(iso), iso)
     raw.set(pool.key, [...union.entries()].sort((x, y) => x[0] - y[0]).map(([, iso]) => iso))
     const team = pool.members.map(asPractitioner)
-    const asked = conversationPractitioner(lines, team)
-    const member = asked ? (pool.members.find((m) => m.key === asked.userId) ?? null) : null
+    const latest = lines[0] ? practitionerIn(lines[0].text, team) : { named: null, anyone: false }
+    // What the assistant understood goes before the name matching, unless it is from an earlier turn and the
+    // newest message itself names somebody or says that anybody will do.
+    const use = wanted && !(wanted.unlessLatestSays && (latest.named || latest.anyone)) && (wanted.key === 'anyone' || pool.members.some((m) => m.key === wanted.key)) ? wanted : null
+    const asked = use ? null : conversationPractitioner(lines, team)
+    const member = use ? (pool.members.find((m) => m.key === use.key) ?? null) : asked ? (pool.members.find((m) => m.key === asked.userId) ?? null) : null
     chosen.set(pool.key, member)
-    const anyone = !member && Boolean(lines[0]) && practitionerIn(lines[0].text, team).anyone
+    const anyone = !member && (use?.key === 'anyone' || latest.anyone)
     states.push({ key: pool.key, label: pool.label, practitioners: pool.members.map((m) => m.label), ...(member ? { asked: { key: member.key, name: member.label } } : {}), ...(anyone ? { anyone: true } : {}) })
   }
   const services: ServiceSlots[] = []
@@ -1013,7 +1032,7 @@ async function applyFocus(
   return { ...base, services: withSlots, slots: withSlots.flatMap((s) => s.slots) }
 }
 
-export async function bookingInfoFor(accountId: string, ownerUserId: string, visitorMessage?: string, earlier: VisitorLine[] = []): Promise<BookingInfo> {
+export async function bookingInfoFor(accountId: string, ownerUserId: string, visitorMessage?: string, earlier: VisitorLine[] = [], wanted: WantedPractitioner | null = null): Promise<BookingInfo> {
   // One calendar: the days named in this conversation are shown in full (focusNamedDays).
   const single = async (info: BookingInfo, raw: string[] | null, timezone: string | null, ctx: SingleCtx | null): Promise<BookingInfo> => {
     if (!visitorMessage || !raw || info.services || !info.slots.length) return info
@@ -1022,19 +1041,36 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
     let team: Array<{ userId: string; name: string }> = []
     let member: SingleFocus['member'] = null
     let anyone = false
+    let who: PractitionerChoice | undefined
     if (ctx && ctx.mode === 'direct-ghl') {
       try {
         const practitioners = await practitionersFor(accountId, ownerUserId, ctx.calendarId)
-        const asked = conversationPractitioner([{ text: visitorMessage, at: now }, ...earlier], practitioners)
+        const latest = practitionerIn(visitorMessage, practitioners)
+        const use = wanted && !(wanted.unlessLatestSays && (latest.named || latest.anyone)) && (wanted.key === 'anyone' || practitioners.some((p) => p.userId === wanted.key)) ? wanted : null
+        const asked = use ? (practitioners.find((p) => p.userId === use.key) ?? null) : conversationPractitioner([{ text: visitorMessage, at: now }, ...earlier], practitioners)
         team = practitioners.map((p) => ({ userId: p.userId, name: p.name }))
-        anyone = practitioners.length > 0 && practitionerIn(visitorMessage, practitioners).anyone
+        anyone = practitioners.length > 0 && (use?.key === 'anyone' || latest.anyone)
         if (asked) member = { userId: asked.userId, name: asked.name, raw: await memberFreeTimes(accountId, ownerUserId, ctx, asked.userId, timezone) }
+        // Every team member's own free times: a booking with a practitioner the assistant understood, where the
+        // name matching above caught nobody, is checked against them (practitioner-choice.ts).
+        if (practitioners.length) {
+          const own = await Promise.all(practitioners.map((p) => memberFreeTimes(accountId, ownerUserId, ctx, p.userId, timezone).catch(() => null)))
+          if (own.every((x): x is string[] => x !== null)) {
+            who = {
+              members: practitioners.map((p) => ({ key: p.userId, name: p.name, aliases: p.aliases ?? [], pool: null })),
+              free: Object.fromEntries(practitioners.map((p, i) => [p.userId, own[i]!.map((iso) => Date.parse(iso)).filter((t) => !Number.isNaN(t))])),
+              timezone,
+            }
+          }
+        }
       } catch (err) {
         logger.warn({ err, accountId }, '[agent] practitioner view failed — the practice list holds')
         member = null
+        who = undefined
       }
     }
-    return focusSingle(info, raw, { message: visitorMessage, earlier, now, timezone, team, member, anyone })
+    const focused = focusSingle(info, raw, { message: visitorMessage, earlier, now, timezone, team, member, anyone })
+    return who ? { ...focused, who } : focused
   }
   // Several services: the service and the day this conversation is about, in full (conversationFocus).
   const several = async (info: BookingInfo, rawByService: Map<string, string[]> | null, timezone: string | null): Promise<BookingInfo> => {
@@ -1045,12 +1081,23 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
       const now = new Date()
       const lines = [{ text: visitorMessage, at: now }, ...earlier]
       // Practitioners with a calendar each are shown as one combined list, or as the one asked for (pooledView).
-      const view = pooledView(info, rawByService, servicesCfg, lines, now, timezone)
+      const view = pooledView(info, rawByService, servicesCfg, lines, now, timezone, wanted)
       const allRaw = rawByService
       rawByService = view.raw
       const allCfg = servicesCfg
       const visibleCfg = view.cfg
       let out = view.info
+      const choosable = view.pools.flatMap(({ pool }) => pool.members.map((m) => ({ key: m.key, name: m.label, aliases: m.synonyms ?? [], pool: pool.key })))
+      if (choosable.length) {
+        out = {
+          ...out,
+          who: {
+            members: choosable,
+            free: Object.fromEntries(choosable.map((m) => [m.key, (allRaw.get(m.key) ?? []).map((iso) => Date.parse(iso)).filter((t) => !Number.isNaN(t))])),
+            timezone,
+          },
+        }
+      }
       const focuses = conversationFocus(lines, visibleCfg, timezone, now, view.forced)
       for (const focus of focuses) {
         out = await applyFocus(out, rawByService, focus, ownerUserId, timezone, visibleCfg)

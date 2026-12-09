@@ -39,6 +39,33 @@ export function nameParts(p: Pick<Practitioner, 'name' | 'firstName' | 'lastName
 const ANYONE_RE =
   /\b(?:any|either|whichever|whoever)\s+(?:practitioner|doctor|chiropractor|provider|therapist|one|of them|is (?:fine|ok|okay))\b|\bno preference\b|\b(?:doesn['’]?t|does not) matter (?:who|which)\b|\b(?:the other|another)\s+(?:one|doctor|practitioner|chiropractor|provider)\b|\bsomeone else\b|\bcualquiera\b|\bme da igual\b/i
 
+function editDistance(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)])
+  for (let j = 1; j <= b.length; j++) d[0][j] = j
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+  return d[a.length][b.length]
+}
+
+const TITLED_WORD_RE = new RegExp(`\\b${TITLE}\\s+([\\p{L}'’-]{4,})(?:\\s+([\\p{L}'’-]{4,}))?`, 'giu')
+/**
+ * A name after a title that is one letter off: "Dr. Ruis" for Dr. Ruiz, typed in a hurry or heard wrongly on the
+ * phone. Only after a title, only names of four letters or more, and only one letter apart, so that another
+ * doctor the visitor mentions ("Dr. Cruz referred me") is not taken for one of the practice's.
+ */
+function titledNearly(message: string, names: Array<string | null>): boolean {
+  const known = names.filter((n): n is string => Boolean(n) && n!.length >= 4).map((n) => n.toLowerCase())
+  if (!known.length) return false
+  for (const m of message.matchAll(TITLED_WORD_RE)) {
+    // A practitioner the visitor rules out ("not Dr. Ruis") is not asked for.
+    if (/\b(?:not|no|except|other than|anyone but|instead of|rather than)\s+(?:with\s+)?$/i.test(message.slice(0, m.index))) continue
+    for (const word of [m[1], m[2]].filter(Boolean).map((w) => w.toLowerCase())) {
+      if (known.some((n) => n !== word && editDistance(word, n) === 1)) return true
+    }
+  }
+  return false
+}
+
 /**
  * What one message says about a practitioner: one is asked for, or the visitor says anyone will do, or neither.
  *
@@ -66,7 +93,7 @@ export function practitionerIn(message: string, team: Practitioner[]): { named: 
       : null
     const ruledOut = new RegExp(`\\b(?:not|no|except|other than|anyone but|instead of|rather than)\\s+(?:with\\s+)?(?:${TITLE}\\s+)?${who}\\b`, 'i')
     if (ruledOut.test(message)) continue
-    if (titled.test(message) || (asked && asked.test(message))) wanted.push(p)
+    if (titled.test(message) || (asked && asked.test(message)) || titledNearly(message, [last, first])) wanted.push(p)
   }
   if (wanted.length === 1) return { named: wanted[0], anyone: false }
   if (wanted.length > 1) return { named: null, anyone: true }

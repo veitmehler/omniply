@@ -34,7 +34,19 @@ export type AgentAction =
   | { type: 'intake_details'; name: string | null; phone: string | null }
   // Direct booking (missed-call sweep Part 4a): slotStart must be one of the
   // EXACT ISO strings the server offered THIS turn — anything else drops.
-  | { type: 'book_appointment'; name: string; phone: string; slotStart: string; service: string | null }
+  // practitioner: who the visitor wants, in the assistant's words; pinned by agent/practitioner-choice.ts
+  // (assignee: the team member of a shared calendar). replaces: the start of the booking of this conversation
+  // that this one moves (agent/move.ts).
+  | {
+      type: 'book_appointment'
+      name: string
+      phone: string
+      slotStart: string
+      service: string | null
+      practitioner?: string | null
+      assignee?: { userId: string; name: string } | null
+      replaces?: string | null
+    }
 
 export interface ActionContext {
   /** Slugs of guides that are live AND deliverable for this account. */
@@ -156,8 +168,13 @@ export function validateAction(raw: unknown, ctx: ActionContext): AgentAction | 
     case 'book_appointment': {
       const name = str(a.name, 60)
       const phone = str(a.phone, 30)
-      const slotStart = str(a.slotStart, 40)
       const service = str(a.service, 40).toLowerCase()
+      // The same instant written another way (UTC instead of the practice's offset) is the offered time: it is
+      // taken in the form in which it was offered. Anything else stays as written and fails the check below.
+      const written = str(a.slotStart, 40)
+      const pool = ctx.offeredByService && Object.keys(ctx.offeredByService).length ? (ctx.offeredByService[service] ?? []) : (ctx.offeredSlots ?? [])
+      const at = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(written) && /(?:Z|[+-]\d{2}:?\d{2})$/.test(written) ? Date.parse(written) : NaN
+      const slotStart = pool.includes(written) || Number.isNaN(at) ? written : (pool.find((iso) => Date.parse(iso) === at) ?? written)
       // Deterministic guard (plan Part 4a): only a slot the server offered
       // THIS turn is bookable — a hallucinated or stale time drops the action
       // (reply ships, booking doesn't, action-dropped flag surfaces it).
@@ -169,7 +186,9 @@ export function validateAction(raw: unknown, ctx: ActionContext): AgentAction | 
         if (!(ctx.offeredSlots ?? []).includes(slotStart)) return null
       }
       if (!name || !validPhone(phone)) return null
-      return { type: 'book_appointment', name, phone, slotStart, service: service || null }
+      const practitioner = str(a.practitioner, 60)
+      const replaces = str(a.replaces, 60)
+      return { type: 'book_appointment', name, phone, slotStart, service: service || null, ...(practitioner ? { practitioner } : {}), ...(replaces ? { replaces } : {}) }
     }
 
     case 'offer_human_choice':

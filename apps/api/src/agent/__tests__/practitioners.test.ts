@@ -121,3 +121,16 @@ describe('one calendar: the list of the practitioner asked for', () => {
     expect(on(out, '2026-12-10')).toHaveLength(20)
   })
 })
+
+describe('a name after a title that is one letter off', () => {
+  it('is that practitioner: typed in a hurry, or heard wrongly on the phone', () => {
+    expect(named('Do you have Thursday at 9:00 AM with Dr. Ruis?').named?.userId).toBe(RUIZ.userId)
+    expect(named('I would like Doctor Simmon on Friday').named?.userId).toBe(SIMON.userId)
+    expect(named('con la doctora Ruis, por favor').named?.userId).toBe(RUIZ.userId)
+  })
+  it('is nobody when the name is further off, ruled out, or stands without a title', () => {
+    expect(named('Dr. Cruz referred me to you').named).toBeNull()
+    expect(named('anyone, but not Dr. Ruis please').named).toBeNull()
+    expect(named('my friend Ruis told me about you').named).toBeNull()
+  })
+})
