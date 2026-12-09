@@ -180,6 +180,8 @@ export async function agentBookingRoutes(app: FastifyInstance) {
         exclusiveWith?: string[]
         durationMinutes?: number
         practitionerIds?: string[]
+        /** Calendars that share it are the same appointment with different practitioners. */
+        appointmentType?: string
       }>
     }
   }>('/agent-booking/services', async (request, reply) => {
@@ -247,6 +249,7 @@ export async function agentBookingRoutes(app: FastifyInstance) {
         synonyms,
         ...(durationMinutes ? { durationMinutes } : {}),
         ...(Array.isArray(e.exclusiveWith) && e.exclusiveWith.length ? { exclusiveWith: e.exclusiveWith } : {}),
+        ...(typeof e.appointmentType === 'string' && e.appointmentType.trim() ? { appointmentType: e.appointmentType.replace(/\s+/g, ' ').trim().slice(0, 60) } : {}),
         ...(provider === 'ghl'
           ? { calendarId: targetId }
           : {

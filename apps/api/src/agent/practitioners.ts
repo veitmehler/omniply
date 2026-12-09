@@ -18,7 +18,8 @@
 import { logger } from '../lib/logger'
 import type { GhlCalendarMember } from '../lib/ghl/client'
 
-export type Practitioner = GhlCalendarMember
+/** A practitioner a visitor can ask for. `aliases`: other names they go by (a calendar's "also matches" words). */
+export type Practitioner = GhlCalendarMember & { aliases?: string[] }
 
 const TITLE = String.raw`(?:dr\.?|doctor|doc|dra\.?|doctora)`
 // Letters after a name that are not part of it ("Andrew Simon DC").
@@ -50,12 +51,18 @@ export function practitionerIn(message: string, team: Practitioner[]): { named: 
   const wanted: Practitioner[] = []
   for (const p of team) {
     const { first, last } = nameParts(p)
-    const names = [last, first].filter((n): n is string => Boolean(n)).map(esc)
+    // Other names count under the same rule: after a title or a word of asking, never as a bare word.
+    const aliases = (p.aliases ?? [])
+      .map((x) => x.replace(new RegExp(`^\\s*${TITLE}\\s+`, 'i'), '').replace(CREDENTIALS_RE, '').replace(/\s+/g, ' ').trim())
+      .filter((x) => x.length >= 3)
+      .map((x) => esc(x).replace(/ /g, '\\s+'))
+    const names = [...new Set([...[last, first].filter((n): n is string => Boolean(n)).map(esc), ...aliases])]
     if (!names.length) continue
     const who = `(?:${names.join('|')})(?:\\s+(?:${names.join('|')}))?`
     const titled = new RegExp(`\\b${TITLE}\\s+${who}\\b`, 'i')
-    const asked = last
-      ? new RegExp(`\\b(?:with|see|seeing|prefer|want|wants|request|requesting|ask(?:ing)? for|by|con)\\s+(?:(?:the|a|an|el|la)\\s+)?(?:${TITLE}\\s+)?(?:${first ? esc(first) + '\\s+' : ''})?${esc(last)}\\b`, 'i')
+    const askable = [...new Set([...(last ? [esc(last)] : []), ...aliases])]
+    const asked = askable.length
+      ? new RegExp(`\\b(?:with|see|seeing|prefer|want|wants|request|requesting|ask(?:ing)? for|by|con)\\s+(?:(?:the|a|an|el|la)\\s+)?(?:${TITLE}\\s+)?(?:${first ? esc(first) + '\\s+' : ''})?(?:${askable.join('|')})\\b`, 'i')
       : null
     const ruledOut = new RegExp(`\\b(?:not|no|except|other than|anyone but|instead of|rather than)\\s+(?:with\\s+)?(?:${TITLE}\\s+)?${who}\\b`, 'i')
     if (ruledOut.test(message)) continue

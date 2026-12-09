@@ -37,7 +37,7 @@ import {
   updateGhlContact,
   upsertGhlContact,
 } from '../lib/ghl/client'
-import { clearBookingCacheFor, memberFreeTimes } from './booking'
+import { clearBookingCacheFor, memberFreeTimes, poolMemberForBooking } from './booking'
 import { conversationPractitioner, practitionersFor, type Practitioner } from './practitioners'
 import { buildBookingSms, buildGuideSms, SMS_PER_CONVERSATION_CAP } from './sms'
 import { driveConfigured, grantReader } from '../lib/gdrive/client'
@@ -573,10 +573,20 @@ export async function executeBooking(
   // Multi-service (wellness plan Phase 1): a named service books on ITS
   // calendar. The validator already pinned slot↔service; an unknown key here
   // means config changed mid-conversation — fail loudly, never book wrong.
-  const { parseBookingServices, servicesForMode, serviceProviderTarget } = await import('../lib/booking/services')
+  const { parseBookingServices, servicePools, servicesForMode, serviceProviderTarget } = await import('../lib/booking/services')
   const services = servicesForMode(parseBookingServices(account?.agentBookingConfig), mode)
-  const service = action.service ? (services?.find((s) => s.key === action.service) ?? null) : null
+  let service = action.service ? (services?.find((s) => s.key === action.service) ?? null) : null
+  // Practitioners with a calendar each (the same appointment type in Settings). A booking under the pool's code
+  // has no practitioner yet: it goes to the one with the most free time that day (agent/booking.ts).
+  const pools = servicePools(services)
+  const pool = action.service && !service ? (pools.find((p) => p.key === action.service) ?? null) : null
+  if (pool) {
+    service = await poolMemberForBooking(ctx.accountId, ctx.ownerUserId, pool, action.slotStart)
+    if (!service) throw new Error(`No practitioner of "${pool.label}" is free at ${action.slotStart} any more`)
+  }
   if (action.service && !service) throw new Error(`Unknown booking service '${action.service}'`)
+  /** The practitioner this booking is with, when the service is one practitioner's calendar. */
+  const bookedWith = service && pools.some((p) => p.members.some((m) => m.key === service!.key)) ? service.label : null
 
   const phone = normalizePhoneE164(action.phone, ctx.countryCode)
   const tags = ['appointment-booked', 'chat-agent-lead']
@@ -661,6 +671,16 @@ export async function executeBooking(
   })
   // The taken slot must vanish from the next turn's offer list immediately.
   clearBookingCacheFor(ctx.accountId)
+  // Who the appointment is with goes onto the booking reply's row, so that the assistant can say it later.
+  if (bookedWith) {
+    try {
+      const row = await prisma.agentMessage.findFirst({ where: { conversationId, role: 'assistant' }, orderBy: { createdAt: 'desc' }, select: { id: true, action: true } })
+      const a = row?.action as Record<string, unknown> | null
+      if (row && a && a.type === 'book_appointment') await prisma.agentMessage.update({ where: { id: row.id }, data: { action: { ...a, bookedWith } as never } })
+    } catch (err) {
+      logger.warn({ err, conversationId }, '[agent] could not record who the appointment is with (booking landed)')
+    }
+  }
 
   // "Booking Time" custom field (human-readable, clinic-local): the
   // tag-triggered email-confirmation workflow merges {{contact.booking_time}}
@@ -683,6 +703,7 @@ export async function executeBooking(
       '📅 Appointment booked by the AI assistant on a live call',
       ...(service ? [`Service: ${service.label}`] : []),
       ...(practitioner ? [`Practitioner asked for: ${practitioner.name}`] : []),
+      ...(bookedWith ? [pool ? `Practitioner: ${bookedWith} (the visitor had no preference; chosen by free time that day)` : `Practitioner asked for: ${bookedWith}`] : []),
       `Start: ${action.slotStart}`,
       `Caller: ${action.name} (${phone})`,
     ].join('\n'),

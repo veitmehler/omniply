@@ -32,6 +32,48 @@ export interface BookingService {
   exclusiveWith?: string[]
   /** Slot length for overlap math (from calendar/appointment-type config). */
   durationMinutes?: number
+  /**
+   * The appointment this calendar is one PRACTITIONER'S calendar for ("Chiropractic visit"), set in Settings.
+   * Calendars that share it are the same appointment with different practitioners: the label is then the
+   * practitioner's name, and a visitor without a preference is shown their combined free times (servicePools).
+   */
+  appointmentType?: string
+}
+
+/** Calendars that are the same appointment with different practitioners (same appointmentType, two or more). */
+export interface ServicePool {
+  /** The code the assistant books a "no preference" appointment with. Never equal to a service key. */
+  key: string
+  /** The appointment type as the practice wrote it. */
+  label: string
+  members: BookingService[]
+}
+
+/**
+ * The pools among a practice's services. A pool's key is made from the appointment type ("chiropractic-visit");
+ * when a service already uses that key it gets a suffix. Pure.
+ */
+export function servicePools(services: BookingService[] | null | undefined): ServicePool[] {
+  const byType = new Map<string, { label: string; members: BookingService[] }>()
+  for (const svc of services ?? []) {
+    const label = (svc.appointmentType ?? '').trim()
+    if (!label) continue
+    const id = label.toLowerCase().replace(/\s+/g, ' ')
+    const g = byType.get(id) ?? { label, members: [] }
+    g.members.push(svc)
+    byType.set(id, g)
+  }
+  const taken = new Set((services ?? []).map((s) => s.key))
+  const pools: ServicePool[] = []
+  for (const g of byType.values()) {
+    if (g.members.length < 2) continue
+    const slug = g.label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32) || 'appointment'
+    let key = /^[a-z0-9]/.test(slug) ? slug : `a-${slug}`
+    for (let n = 2; taken.has(key); n++) key = `${slug}-${n}`
+    taken.add(key)
+    pools.push({ key, label: g.label, members: g.members })
+  }
+  return pools
 }
 
 const KEY_RX = /^[a-z0-9][a-z0-9_-]{0,39}$/
@@ -83,6 +125,8 @@ export function parseBookingServices(config: Prisma.JsonValue | null | undefined
     }
     const dur = typeof e.durationMinutes === 'number' && e.durationMinutes >= 5 && e.durationMinutes <= 480 ? Math.round(e.durationMinutes) : null
     if (dur) svc.durationMinutes = dur
+    const appointmentType = typeof e.appointmentType === 'string' ? e.appointmentType.replace(/\s+/g, ' ').trim() : ''
+    if (appointmentType && appointmentType.length <= 60) svc.appointmentType = appointmentType
     out.push(svc)
     if (out.length >= MAX_SERVICES) break
   }

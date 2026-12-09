@@ -11,9 +11,9 @@ import type { Prisma } from '@prisma/client'
 import { prisma } from '@omniply/shared'
 import { logger } from '../lib/logger'
 import { providerFor, isDirectMode, normalizeBookingMode, type BookingMode } from '../lib/booking'
-import { parseBookingServices, servicesForMode, serviceProviderTarget, type BookingService } from '../lib/booking/services'
+import { parseBookingServices, servicePools, servicesForMode, serviceProviderTarget, type BookingService, type ServicePool } from '../lib/booking/services'
 import { getGhlCalendarConfig, type GhlCalendarConfig } from '../lib/ghl/client'
-import { conversationPractitioner, practitionerIn, practitionersFor } from './practitioners'
+import { conversationPractitioner, practitionerIn, practitionersFor, type Practitioner } from './practitioners'
 
 export interface OfferedSlot {
   /** Exact ISO string from the free-slots endpoint — the book_appointment token. */
@@ -81,6 +81,20 @@ export interface BookingInfo {
   practitioner?: { userId: string; name: string; hasTimes: boolean }
   /** The visitor has just said that any practitioner will do (after asking for one, or unprompted). */
   anyPractitioner?: boolean
+  /** Practitioners with a calendar each (same appointment type in Settings): what the list shows for each group. */
+  pools?: PoolState[]
+}
+
+/** One appointment offered by several practitioners with a calendar each, as this conversation sees it. */
+export interface PoolState {
+  /** The code of the combined list (nobody asked for). */
+  key: string
+  label: string
+  practitioners: string[]
+  /** The practitioner the visitor asked for: their own list is shown under their own code. */
+  asked?: { key: string; name: string }
+  /** The visitor has just said that anyone will do. */
+  anyone?: boolean
 }
 
 /** A day the visitor named, and what the list of times holds for it. */
@@ -111,6 +125,10 @@ export interface AskedTime {
   practitioner?: string
   /** Not free with the practitioner asked for, but somebody else at the practice is free at that time. */
   otherFree?: boolean
+  /** Practitioners with a calendar each, nobody asked for: who the appointment goes to at this time (pickPoolMember). */
+  assignee?: string
+  /** Practitioners with a calendar each, one asked for who is not free then: the others who are, by name and code. */
+  others?: Array<{ key: string; name: string }>
 }
 
 const DISABLED: BookingInfo = { mode: 'off', bookable: false, slots: [], services: null }
@@ -425,14 +443,120 @@ export function conversationFocus(
   services: Pick<BookingService, 'key' | 'label' | 'synonyms'>[],
   timezone: string | null,
   now: Date = new Date(),
+  /** Services the conversation is about without naming them: a practitioner asked for, or the only thing on offer. */
+  forced: string[] = [],
 ): BookingFocus[] {
-  const keys: string[] = []
+  const keys: string[] = forced.slice(0, 2)
   for (const line of [...lines].sort((x, y) => y.at.getTime() - x.at.getTime())) {
     for (const key of servicesNamedIn(line.text, services)) if (!keys.includes(key) && keys.length < 2) keys.push(key)
     if (keys.length >= 2) break
   }
   if (!keys.length) return []
   return namedDayIsos(lines, timezone, now, keys.length > 1 ? 1 : 2).map((dayIso) => ({ serviceKeys: keys, dayIso }))
+}
+
+// ── Practitioners with a calendar each (the same appointment type in Settings) ─────────
+/**
+ * Who gets an appointment at a time when the visitor has no preference (Veit's ruling, 2026-12-09): the
+ * practitioner with the most free times left that day; when equal, the first in the Settings list. Null when
+ * nobody is free at that time. Pure.
+ */
+export function pickPoolMember(members: BookingService[], rawByService: Map<string, string[]>, slotIso: string, now: Date, timezone: string | null): BookingService | null {
+  const at = Date.parse(slotIso)
+  const dayIso = localDayIso(slotIso, timezone)
+  if (Number.isNaN(at) || !dayIso) return null
+  let best: { member: BookingService; free: number } | null = null
+  for (const member of members) {
+    const raw = rawByService.get(member.key) ?? []
+    if (!raw.some((iso) => Date.parse(iso) === at)) continue
+    const free = freeOnDay(raw, dayIso, now, timezone).length
+    if (!best || free > best.free) best = { member, free }
+  }
+  return best?.member ?? null
+}
+
+const asPractitioner = (m: BookingService): Practitioner => ({ userId: m.key, name: m.label, firstName: '', lastName: '', aliases: m.synonyms })
+
+/** What the several-services view is built from once practitioners' calendars are pooled. */
+export interface PooledView {
+  info: BookingInfo
+  /** Free times per service code, the combined lists under the pools' codes included. */
+  raw: Map<string, string[]>
+  /** The services as the assistant sees them now: a pool, or the practitioner asked for, in place of its members. */
+  cfg: BookingService[]
+  /** Service codes this conversation is about without naming them. */
+  forced: string[]
+  pools: Array<{ pool: ServicePool; member: BookingService | null }>
+}
+
+/**
+ * Calendars that share an appointment type are one appointment with several practitioners. A clinic that gives
+ * each practitioner a calendar used to work only for visitors who named one: asked for "Thursday at 2:00 PM"
+ * without a name, the assistant said the time was not open although one practitioner had it free, in 4 of 4
+ * replays (2026-12-09). Nothing looked across the calendars.
+ *
+ * Here the members of a pool are shown as ONE list, every time at which at least one of them is free, under the
+ * pool's own code. When the visitor asks for one of them by name, that practitioner's own list takes its place.
+ * A practice whose services share no appointment type is returned unchanged. Pure.
+ */
+export function pooledView(base: BookingInfo, rawByService: Map<string, string[]>, servicesCfg: BookingService[], lines: VisitorLine[], now: Date, timezone: string | null): PooledView {
+  // A calendar whose free times depend on another calendar's bookings keeps its own handling.
+  const pools = servicePools(servicesCfg).filter((p) => p.members.every((m) => !m.exclusiveWith?.length))
+  if (!pools.length || !base.services) return { info: base, raw: rawByService, cfg: servicesCfg, forced: [], pools: [] }
+  const raw = new Map(rawByService)
+  const poolOf = new Map<string, ServicePool>()
+  for (const pool of pools) for (const m of pool.members) poolOf.set(m.key, pool)
+  const chosen = new Map<string, BookingService | null>()
+  const states: PoolState[] = []
+  for (const pool of pools) {
+    const union = new Map<number, string>()
+    for (const m of pool.members) for (const iso of rawByService.get(m.key) ?? []) if (!union.has(Date.parse(iso))) union.set(Date.parse(iso), iso)
+    raw.set(pool.key, [...union.entries()].sort((x, y) => x[0] - y[0]).map(([, iso]) => iso))
+    const team = pool.members.map(asPractitioner)
+    const asked = conversationPractitioner(lines, team)
+    const member = asked ? (pool.members.find((m) => m.key === asked.userId) ?? null) : null
+    chosen.set(pool.key, member)
+    const anyone = !member && Boolean(lines[0]) && practitionerIn(lines[0].text, team).anyone
+    states.push({ key: pool.key, label: pool.label, practitioners: pool.members.map((m) => m.label), ...(member ? { asked: { key: member.key, name: member.label } } : {}), ...(anyone ? { anyone: true } : {}) })
+  }
+  const services: ServiceSlots[] = []
+  const cfg: BookingService[] = []
+  const emitted = new Set<string>()
+  for (const svc of servicesCfg) {
+    const pool = poolOf.get(svc.key)
+    if (!pool) {
+      cfg.push(svc)
+      const own = base.services.find((x) => x.key === svc.key)
+      if (own) services.push(own)
+      continue
+    }
+    if (emitted.has(pool.key)) continue
+    emitted.add(pool.key)
+    const member = chosen.get(pool.key) ?? null
+    if (member) {
+      cfg.push(member)
+      services.push(base.services.find((x) => x.key === member.key) ?? { key: member.key, label: member.label, slots: [] })
+    } else {
+      cfg.push({ key: pool.key, label: pool.label, calendarId: '', synonyms: [] })
+      services.push({ key: pool.key, label: pool.label, slots: pickSlots(raw.get(pool.key) ?? [], now, timezone, SERVICE_CAPS) })
+    }
+  }
+  // What the conversation is about without naming it: the practitioner asked for, or the one thing on offer.
+  const forced = pools.map((p) => chosen.get(p.key)?.key ?? null).filter((k): k is string => Boolean(k))
+  if (!forced.length && cfg.length === 1 && pools.length === 1) forced.push(pools[0].key)
+  const shown = services.filter((x) => x.slots.length > 0 || emittedKeys(pools, chosen).has(x.key))
+  return {
+    info: { ...base, services: shown, slots: shown.flatMap((x) => x.slots), pools: states },
+    raw,
+    cfg,
+    forced,
+    pools: pools.map((pool) => ({ pool, member: chosen.get(pool.key) ?? null })),
+  }
+}
+
+/** The codes that stand for a pool in the view (the pool's own, or the practitioner asked for). */
+function emittedKeys(pools: ServicePool[], chosen: Map<string, BookingService | null>): Set<string> {
+  return new Set(pools.map((p) => chosen.get(p.key)?.key ?? p.key))
 }
 
 // ── A practice with ONE calendar: the days the visitor named, in full ──────
@@ -917,10 +1041,17 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
       const account = await prisma.account.findUnique({ where: { id: accountId }, select: { agentBookingMode: true, agentBookingConfig: true } })
       const servicesCfg = servicesForMode(parseBookingServices(account?.agentBookingConfig), normalizeBookingMode(account?.agentBookingMode)) ?? []
       const now = new Date()
-      let out = info
-      const focuses = conversationFocus([{ text: visitorMessage, at: now }, ...earlier], servicesCfg, timezone, now)
+      const lines = [{ text: visitorMessage, at: now }, ...earlier]
+      // Practitioners with a calendar each are shown as one combined list, or as the one asked for (pooledView).
+      const view = pooledView(info, rawByService, servicesCfg, lines, now, timezone)
+      const allRaw = rawByService
+      rawByService = view.raw
+      const allCfg = servicesCfg
+      const visibleCfg = view.cfg
+      let out = view.info
+      const focuses = conversationFocus(lines, visibleCfg, timezone, now, view.forced)
       for (const focus of focuses) {
-        out = await applyFocus(out, rawByService, focus, ownerUserId, timezone, servicesCfg)
+        out = await applyFocus(out, rawByService, focus, ownerUserId, timezone, visibleCfg)
       }
       // The time asked for in this message, for the services in focus on the latest day: looked up, not read
       // off the list. Not for a service whose free times are filtered by another calendar after the fetch.
@@ -929,12 +1060,41 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
         const services = out.services.map((sv) => ({ ...sv }))
         for (const key of focuses[0].serviceKeys) {
           const rawSvc = rawByService.get(key)
-          const cfg = servicesCfg.find((sv) => sv.key === key)
+          const cfg = visibleCfg.find((sv) => sv.key === key)
           const idx = services.findIndex((sv) => sv.key === key)
           if (!rawSvc || idx < 0 || cfg?.exclusiveWith?.length) continue
-          const found = askedTimes(visitorMessage, rawSvc, focuses[0].dayIso, now, timezone).map((a) => ({ ...a, serviceKey: key, serviceLabel: services[idx].label }))
+          const pooled = view.pools.find((p) => (p.member?.key ?? p.pool.key) === key)
+          const found: AskedTime[] = askedTimes(visitorMessage, rawSvc, focuses[0].dayIso, now, timezone).map(({ minutes, ...a }) => {
+            const withService = { ...a, serviceKey: key, serviceLabel: services[idx].label }
+            if (!pooled) return withService
+            if (!pooled.member) {
+              // Nobody asked for: say who the appointment would go to at this time.
+              const who = a.free && a.startIso ? pickPoolMember(pooled.pool.members, allRaw, a.startIso, now, timezone) : null
+              return who ? { ...withService, assignee: who.label } : withService
+            }
+            // The practitioner asked for is not free then: the others who are, so the visitor can choose one of them.
+            const others = a.free
+              ? []
+              : pooled.pool.members
+                  .filter((m) => m.key !== pooled.member!.key)
+                  .filter((m) => freeOnDay(allRaw.get(m.key) ?? [], focuses[0].dayIso, now, timezone).some((iso) => localMinutes(iso, timezone) === minutes))
+                  .map((m) => ({ key: m.key, name: m.label }))
+            return { ...withService, practitioner: pooled.member.label, ...(others.length ? { others } : {}) }
+          })
           if (!found.length) continue
           services[idx] = { ...services[idx], slots: withAsked(services[idx].slots, found, now, timezone) }
+          // A time the practitioner asked for does not have but another one does: that one time is listed under
+          // the other's code too, so that the booking is accepted when the visitor agrees to them.
+          for (const f of found) {
+            for (const other of f.others ?? []) {
+              const iso = freeOnDay(allRaw.get(other.key) ?? [], focuses[0].dayIso, now, timezone).find((x) => fmtParts(x, timezone)?.time === f.timeLabel)
+              const slot = iso ? offeredFrom(iso, now, timezone) : null
+              if (!slot) continue
+              const j = services.findIndex((sv) => sv.key === other.key)
+              if (j >= 0) services[j] = { ...services[j], slots: withAsked(services[j].slots, [{ ...f, free: true, startIso: iso }], now, timezone) }
+              else services.push({ key: other.key, label: allCfg.find((c) => c.key === other.key)?.label ?? other.name, slots: [slot] })
+            }
+          }
           asked.push(...found)
         }
         if (asked.length) out = { ...out, services, slots: services.flatMap((sv) => sv.slots), asked }
@@ -1070,6 +1230,21 @@ export async function memberFreeTimes(
     if (oldest) memberCache.delete(oldest)
   }
   return raw
+}
+
+/**
+ * At booking time: the practitioner who gets an appointment that was booked under a pool's code (nobody asked
+ * for). Read from the calendars' current free times, the same rule the assistant was told (pickPoolMember).
+ * Null when nobody is free at that time any more.
+ */
+export async function poolMemberForBooking(accountId: string, ownerUserId: string, pool: ServicePool, slotStart: string): Promise<BookingService | null> {
+  let hit = cache.get(accountId)
+  if (!hit || hit.expires <= Date.now() || !hit.rawByService) {
+    await bookingInfoFor(accountId, ownerUserId)
+    hit = cache.get(accountId)
+  }
+  if (!hit?.rawByService) return null
+  return pickPoolMember(pool.members, hit.rawByService, slotStart, new Date(), hit.timezone)
 }
 
 /** Test/ops hook (and post-booking bust so the taken slot vanishes immediately). */

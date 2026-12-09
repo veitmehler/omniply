@@ -27,6 +27,7 @@ interface CurrentService {
   synonyms: string[]
   cliniko?: { appointmentTypeId: string }
   exclusiveWith?: string[]
+  appointmentType?: string
 }
 interface Discovery {
   provider: 'ghl' | 'cliniko' | null
@@ -46,6 +47,8 @@ interface Row {
   synonyms: string
   exclusive: boolean
   durationMinutes: number | null
+  /** Calendars that share it are the same appointment with different practitioners. */
+  appointmentType: string
 }
 
 export function BookingAssistantSection() {
@@ -77,6 +80,7 @@ export function BookingAssistantSection() {
             label: existing?.label ?? sug?.label ?? t.name,
             synonyms: (existing?.synonyms ?? sug?.synonyms ?? []).join(', '),
             exclusive: !!existing?.exclusiveWith?.length,
+            appointmentType: existing?.appointmentType ?? '',
             durationMinutes: t.durationMinutes,
           }
         }),
@@ -112,6 +116,7 @@ export function BookingAssistantSection() {
             synonyms: r.synonyms.split(',').map((s) => s.trim()).filter(Boolean),
             ...(r.durationMinutes ? { durationMinutes: r.durationMinutes } : {}),
             ...(r.exclusive ? { exclusiveWith: keys.filter((k) => k !== r.key) } : {}),
+            ...(r.appointmentType.trim() ? { appointmentType: r.appointmentType.trim() } : {}),
           })),
         }),
       })
@@ -214,6 +219,20 @@ export function BookingAssistantSection() {
                       placeholder="hyperbaric, oxygen chamber"
                       onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, synonyms: e.target.value } : x)))}
                     />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <p className="text-xs text-muted-foreground mb-1">Appointment type (optional)</p>
+                    <input
+                      className={input}
+                      value={r.appointmentType}
+                      maxLength={60}
+                      placeholder="Chiropractic visit"
+                      onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, appointmentType: e.target.value } : x)))}
+                    />
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Only for practitioners with a calendar each: give their calendars the same appointment type and name each calendar after its practitioner. Guests
+                      without a preference are then offered everyone's free times, and a guest can still ask for one practitioner by name.
+                    </p>
                   </div>
                   <label className="flex items-center gap-2 cursor-pointer sm:col-span-2">
                     <input
