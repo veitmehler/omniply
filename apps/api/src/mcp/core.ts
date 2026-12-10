@@ -266,6 +266,28 @@ export function underLimit(key: string, max: number, now = Date.now()): boolean 
   return true
 }
 
+/**
+ * What the practice sends after a booking, said as what the system knows (plan muse-connector, "confirmations
+ * state what the system knows"): a text only where the practice's texting has proven to work, an email only to
+ * an address that is on the contact.
+ */
+async function confirmationFor(account: McpAccount, contactId: string, emailGiven: string | null): Promise<Record<string, unknown>> {
+  const [voice, creds] = await Promise.all([
+    prisma.voiceAgentConfig.findUnique({ where: { accountId: account.id }, select: { voiceSmsAvailable: true } }).catch(() => null),
+    getGhlCredentials(account.ownerUserId!).catch(() => null),
+  ])
+  const onFile = !emailGiven && contactId && creds ? ((await getGhlContactBasics(creds.apiKey, contactId)).email ?? null) : null
+  const sms = voice?.voiceSmsAvailable ? 'queued' : 'unavailable'
+  const email = emailGiven || onFile ? 'queued' : 'none'
+  const parts = [sms === 'queued' ? 'a text to the phone number given' : null, email === 'queued' ? (emailGiven ? `an email to ${emailGiven}` : 'an email to the address the practice has on file') : null].filter(Boolean)
+  return {
+    confirmation: { sms, email },
+    confirmationNote: parts.length
+      ? `The practice sends ${parts.join(' and ')}.${email === 'none' ? ' For a copy by email call send_booking_confirmation with the bookingRef, the phone and an email address.' : ''}`
+      : 'No written confirmation goes out by itself here. For one by email call send_booking_confirmation with the bookingRef, the phone and an email address.',
+  }
+}
+
 async function confirmedPayload(c: CallCtx, ctx: AgentContext, out: BookingOutcome, entryLabel: string | null, email: string | null, moved?: { from: Date }): Promise<Record<string, unknown>> {
   const brand = await brandOf(c.account)
   const startIso = out.startTime.toISOString()
@@ -280,9 +302,7 @@ async function confirmedPayload(c: CallCtx, ctx: AgentContext, out: BookingOutco
     timezone: ctx.timezone ?? null,
     ...(entryLabel ? { service: entryLabel } : {}),
     ...(out.practitioner ? { practitioner: out.practitioner } : {}),
-    confirmation: email
-      ? `The practice's confirmation goes to the phone number given and to ${email}.`
-      : 'The practice confirms to the phone number given. For a written copy by email call send_booking_confirmation with the bookingRef, the phone and an email address.',
+    ...(out.existing ? {} : await confirmationFor(c.account, out.contactId, email)),
     ...policyBlock(brand?.organizationPhone ?? ctx.phone ?? null, cancellationPolicyFrom(brand?.clinicFaqs)),
   }
 }
