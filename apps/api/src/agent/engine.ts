@@ -30,7 +30,7 @@ import {
   stripPunctuationDashes,
 } from './guardrails'
 import { validateAction, type AgentAction } from './tools'
-import { executeAgentAction, settleTypedEmail } from './actions'
+import { executeAgentAction, phoneIsOnFileUnderAnotherName, settleTypedEmail } from './actions'
 import { knownDetailsFor, knownDetailsPromptBlock } from './known'
 import { bookingInfoFor, labelForSlot, requestedDayIso, timesInMessage, type BookingInfo, type WantedPractitioner } from './booking'
 import { applyPractitionerChoice, practitionerInForce, rememberPractitioner, rememberedPractitioner, wantedFrom } from './practitioner-choice'
@@ -130,6 +130,8 @@ async function persistTurn(opts: {
    * persisted as a `_dropped` marker so later turns see the rejection and
    * can't claim the action happened (C3 phantom-booking fix, 2026-10-07). */
   droppedType?: string | null
+  /** A marker for the turn when no action ran: what the code made the assistant ask (agent/identity.ts). */
+  marker?: Record<string, unknown> | null
 }): Promise<string> {
   const [, assistantMsg] = await prisma.$transaction([
     prisma.agentMessage.create({
@@ -140,7 +142,7 @@ async function persistTurn(opts: {
         conversationId: opts.conversationId,
         role: 'assistant',
         content: opts.reply,
-        action: opts.action ?? (opts.droppedType ? { type: '_dropped', attempted: opts.droppedType } : undefined),
+        action: opts.action ?? (opts.marker ? (opts.marker as object) : opts.droppedType ? { type: '_dropped', attempted: opts.droppedType } : undefined),
         filtered: opts.filtered,
       },
     }),
@@ -322,6 +324,9 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
       // Written but never sent (dm.ts, second look): a person from the team answered that message themselves.
       if (a?.type === '_not_sent') {
         return `${line}\n[SYSTEM: that reply was NOT sent. A person from the team answered the visitor's message by hand at that moment, so the visitor never saw the reply above. Do not refer to it as something you said.]`
+      }
+      if (a?.type === '_same_person_asked') {
+        return `${line}\n[SYSTEM: in that reply the visitor was asked whether they are the person their phone number is on file under at this practice. NOTHING is booked yet. If they now say they are that person, attach book_appointment again with the same name, phone and time and add "samePerson": true. If they give a different phone number, book with that number. If they prefer a call, attach request_callback. Never name anyone the number might belong to.]`
       }
       if (a?.type === '_dropped' || a?.type === '_failed') {
         const verb = a.type === '_dropped' ? 'was REJECTED' : 'FAILED while executing'
@@ -805,6 +810,8 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
   let droppedType: string | null = null
   /** The assistant attached again the booking this conversation already has (agent/move.ts). */
   let repeatOfBooking = false
+  /** What the code made the assistant ask on this turn, kept on the turn for the next one (agent/identity.ts). */
+  let marker: Record<string, unknown> | null = null
 
   if (reply !== null) reply = stripPunctuationDashes(reply)
 
@@ -872,6 +879,28 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
           action = moved.action?.replaces ? keepPractitioner(moved.action, bookedWith.get(Date.parse(moved.action.replaces)) ?? null, booking.who) : moved.action
         }
       }
+      // A booking never renames a contact the practice already has (agent/identity.ts): when the phone number is on
+      // file under another name, nothing is booked and the assistant asks, in a second answer written for that.
+      if (action?.type === 'book_appointment' && !action.samePerson && !action.replaces && (channel === 'web' || channel === 'voice')) {
+        const digits = (v: unknown) => String(v ?? '').replace(/\D/g, '')
+        const asked = historyRows.some((m) => {
+          const a = m.action as { type?: string; phone?: string } | null
+          return a?.type === '_same_person_asked' && digits(a.phone) === digits(action!.type === 'book_appointment' ? action!.phone : '')
+        })
+        if (asked) {
+          // They were asked, and the booking is attached again under the same number: that is their yes.
+          action = { ...action, samePerson: true }
+        } else if (await phoneIsOnFileUnderAnotherName(ctx, conversation.id, action.name, action.phone)) {
+          const note = `[SYSTEM: about the booking the visitor asks for in their new message. The phone number they give is on file at this practice under ANOTHER name, so NOTHING is booked yet. Attach no action. Say that the number is already on file here under a different name, WITHOUT naming anyone, and ask ONE question: are they that same person, would they rather give a different phone number for themselves, or should the team call them back?]`
+          const again = await ask({ ...vars, history: `${vars.history}\n${note}` })
+          const askedReply = again.reply !== null && checkReply(again.reply).ok ? stripPunctuationDashes(again.reply) : null
+          reply = askedReply ?? `That phone number is already on file here under a different name. Are you the same person, would you like to give a different number, or shall the team call you back?`
+          marker = { type: '_same_person_asked', phone: action.phone, name: action.name }
+          logger.info({ accountId: input.accountId, conversationId: conversation.id }, '[agent] booking held: the phone number is on file under another name')
+          action = null
+          rawAction = null
+        }
+      }
       // A dropped action means the reply may promise something that never
       // executed (e.g. "the guide is on its way") — flag it so the transcript
       // surfaces in admin review instead of failing invisibly.
@@ -884,7 +913,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
     }
   }
 
-  const assistantMessageId = await persistTurn({ conversationId: conversation.id, visitorText: message, reply, action, filtered, flagReason, costUsd, droppedType })
+  const assistantMessageId = await persistTurn({ conversationId: conversation.id, visitorText: message, reply, action, filtered, flagReason, costUsd, droppedType, marker })
 
   // Execute server-side effects (GHL contact/tags/note, Drive grants) AFTER
   // the turn is persisted — never throws, failures alert + flag.

@@ -48,6 +48,8 @@ export type AgentAction =
       replaces?: string | null
       /** A move kept the practitioner of the booking it replaces (agent/move.ts). */
       keptPractitioner?: boolean
+      /** The visitor confirmed that they are the person the phone number is on file under (agent/identity.ts). */
+      samePerson?: boolean
     }
 
 export interface ActionContext {
@@ -190,7 +192,7 @@ export function validateAction(raw: unknown, ctx: ActionContext): AgentAction | 
       if (!name || !validPhone(phone)) return null
       const practitioner = str(a.practitioner, 60)
       const replaces = str(a.replaces, 60)
-      return { type: 'book_appointment', name, phone, slotStart, service: service || null, ...(practitioner ? { practitioner } : {}), ...(replaces ? { replaces } : {}) }
+      return { type: 'book_appointment', name, phone, slotStart, service: service || null, ...(practitioner ? { practitioner } : {}), ...(replaces ? { replaces } : {}), ...(a.samePerson === true ? { samePerson: true } : {}) }
     }
 
     case 'offer_human_choice':

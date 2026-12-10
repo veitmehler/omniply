@@ -49,6 +49,7 @@ import type { AgentAction } from './tools'
 import { knownDetailsFor, primaryEmailOf, splitFullName } from './known'
 import { conversationEmailRows, markEmailStored, pendingTypedEmail, practiceOwnAddress, typedEmailFor, TYPED_CHANNELS } from './typed-email'
 import { normalizePhoneE164 } from './phone'
+import { isAnotherName, PhoneOnFileUnderAnotherName, type OnFile } from './identity'
 import { CALLBACK_HOLD_SECONDS, callbackRowOf, decideCallback, type CallbackDecision } from './callback-hold'
 
 /** The conversation's converged contact id, if one exists yet. */
@@ -552,6 +553,33 @@ export async function fireHeldCallbacks(conversationId: string): Promise<boolean
 
 class PinnedPractitionerNotFree extends Error {}
 
+/** The contact the practice has under a phone number, with the name and email on file; null when there is none. */
+async function contactOnFile(creds: { apiKey: string; locationId: string }, phone: string): Promise<OnFile | null> {
+  const contactId = await findGhlContactIdByPhone(creds.apiKey, creds.locationId, phone)
+  if (!contactId) return null
+  const basics = await getGhlContactBasics(creds.apiKey, contactId)
+  return { contactId, name: basics.name, email: basics.email ?? null }
+}
+
+/**
+ * Before a booking is promised in chat or on the phone: is the phone number on file under another name? The
+ * assistant then asks, where it would otherwise say "you are booked" for a booking that stops (agent/engine.ts).
+ * False on any failure: the booking step itself checks again.
+ */
+export async function phoneIsOnFileUnderAnotherName(ctx: AgentContext, conversationId: string, name: string, rawPhone: string): Promise<boolean> {
+  try {
+    if (await contactIdFor(conversationId)) return false
+    const creds = await getGhlCredentials(ctx.ownerUserId)
+    if (!creds) return false
+    const known = await knownDetailsFor(conversationId)
+    const email = (await typedEmailFor(conversationId, ctx.knowledge)) || primaryEmailOf(known)
+    return isAnotherName(await contactOnFile(creds, normalizePhoneE164(rawPhone, ctx.countryCode)), name, email)
+  } catch (err) {
+    logger.warn({ err, conversationId }, '[agent] the contact on file could not be read before the booking')
+    return false
+  }
+}
+
 /**
  * Direct booking (missed-call sweep Part 4a): contact upsert (phone-first,
  * same convergence rules as callbacks) → GHL appointment at the validated
@@ -634,7 +662,17 @@ export async function executeBooking(
   const email = opts.email?.trim() || typedEmail || primaryEmailOf(known)
   const existingId = await contactIdFor(conversationId)
   let contactId: string | null = existingId
-  if (existingId) {
+  // A contact the practice already has under this phone is never renamed by a booking (agent/identity.ts). A
+  // move books for the patient the booking is already for, so there is nothing to ask.
+  const onFile = existingId || replaced ? null : await contactOnFile(creds, phone)
+  if (onFile && isAnotherName(onFile, action.name, email) && !action.samePerson) throw new PhoneOnFileUnderAnotherName()
+  if (onFile && isAnotherName(onFile, action.name, email)) {
+    // The same person, confirmed: the booking goes on the record as it is. The name on file stays.
+    contactId = onFile.contactId
+    if (email && !onFile.email) await updateGhlContact(creds.apiKey, onFile.contactId, { email })
+    await addGhlContactTags(creds.apiKey, onFile.contactId, tags)
+    await prisma.agentConversation.update({ where: { id: conversationId }, data: { ghlContactId: onFile.contactId } })
+  } else if (existingId) {
     await updateGhlContact(creds.apiKey, existingId, { phone, ...splitFullName(action.name), ...(email ? { email } : {}) })
     await addGhlContactTags(creds.apiKey, existingId, tags)
   } else {

@@ -20,6 +20,7 @@ import type { AgentAction } from '../agent/tools'
 import { normalizePhoneE164 } from '../agent/phone'
 import { resolveMember, type ChoiceMember } from '../agent/practitioner-choice'
 import { keepPractitioner } from '../agent/move'
+import { PhoneOnFileUnderAnotherName } from '../agent/identity'
 import { isDirectMode, normalizeBookingMode, providerFor, type AppointmentStatus } from '../lib/booking'
 import { parseBookingServices, servicePools, servicesForMode, serviceProviderTarget } from '../lib/booking/services'
 import { getGhlCredentials } from '../lib/ghl/settings'
@@ -333,6 +334,7 @@ export async function book(c: CallCtx, args: Record<string, unknown>, limits: Ar
     service: booking.services ? entry!.key : null,
     ...(member ? { practitioner: member.name } : {}),
     ...(member && !member.pool ? { assignee: { userId: member.key, name: member.name } } : {}),
+    ...(args.samePerson === true ? { samePerson: true } : {}),
   }
   try {
     const out = await executeBooking(ctx, c.conversationId, action, { source: c.source, email: email || null, patientType })
@@ -340,6 +342,22 @@ export async function book(c: CallCtx, args: Record<string, unknown>, limits: Ar
     const label = booking.services ? (booking.pools?.find((p) => p.key === entry!.key || p.asked?.key === entry!.key)?.label ?? entry!.label) : null
     return { payload: await confirmedPayload(c, ctx, out, label, email || null), outcome: out.existing ? 'already booked' : 'booked' }
   } catch (err) {
+    if (err instanceof PhoneOnFileUnderAnotherName) {
+      // Nothing was booked. Who the number belongs to is not said.
+      return {
+        payload: {
+          status: 'needs_input',
+          reason: 'phone_on_file_under_another_name',
+          note: 'This phone number is already on file at the practice under a different name, so nothing was booked. Put the choice to the user.',
+          options: {
+            same_person: 'The user is that person: call book_appointment again with the same values and samePerson true. The name on file is kept.',
+            different_phone: 'Call book_appointment with another phone number for this patient.',
+            request_callback: 'Ask the practice to call the user: request_callback.',
+          },
+        },
+        outcome: 'needs input',
+      }
+    }
     logger.error({ err, accountId: c.account.id, conversationId: c.conversationId }, '[mcp] booking failed')
     return fail('The booking was NOT made. Call get_availability again and try another time, or use request_callback.', 'FAILED', { status: 'failed' })
   }

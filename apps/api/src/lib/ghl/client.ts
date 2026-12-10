@@ -946,14 +946,14 @@ export async function getGhlContactTags(apiKey: string, contactId: string): Prom
 }
 
 /** Name and phone the CRM already holds for a contact (the WhatsApp profile name, the number they wrote from). */
-export async function getGhlContactBasics(apiKey: string, contactId: string): Promise<{ name: string | null; phone: string | null }> {
+export async function getGhlContactBasics(apiKey: string, contactId: string): Promise<{ name: string | null; phone: string | null; email?: string | null }> {
   try {
-    const data = await ghlRequest<{ contact?: { firstName?: string | null; lastName?: string | null; contactName?: string | null; name?: string | null; phone?: string | null } }>(apiKey, `/contacts/${contactId}`)
+    const data = await ghlRequest<{ contact?: { firstName?: string | null; lastName?: string | null; contactName?: string | null; name?: string | null; phone?: string | null; email?: string | null } }>(apiKey, `/contacts/${contactId}`)
     const c = data.contact ?? {}
     const name = [c.firstName, c.lastName].filter((x) => typeof x === 'string' && x.trim()).join(' ').trim() || (c.contactName ?? c.name ?? '').trim()
-    return { name: name || null, phone: typeof c.phone === 'string' && c.phone.trim() ? c.phone.trim() : null }
+    return { name: name || null, phone: typeof c.phone === 'string' && c.phone.trim() ? c.phone.trim() : null, email: typeof c.email === 'string' && c.email.trim() ? c.email.trim() : null }
   } catch {
-    return { name: null, phone: null }
+    return { name: null, phone: null, email: null }
   }
 }
 

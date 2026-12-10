@@ -116,6 +116,7 @@ export function toolDefsFor(
             ...practitioner,
             email: { type: 'string', description: "Patient's email for the confirmation (optional)" },
             patientType: { type: 'string', enum: ['new', 'returning'], description: 'Whether the patient has been here before (optional; logistics only)' },
+            samePerson: { type: 'boolean', description: 'Set true ONLY after the user confirmed that they are the person this phone number is already on file under at the practice (see status needs_input).' },
           },
           required: multi ? ['name', 'phone', 'slotStart', 'service'] : ['name', 'phone', 'slotStart'],
           additionalProperties: false,

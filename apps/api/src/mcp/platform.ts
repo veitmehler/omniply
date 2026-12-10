@@ -101,6 +101,7 @@ export const PLATFORM_TOOLS: Array<Record<string, unknown>> = [
         practitioner: { type: 'string', description: 'A practitioner the user asked for, by the name listed (optional; without it the practice assigns one).' },
         email: { type: 'string', description: 'Email address for a written confirmation (optional).' },
         patientType: { type: 'string', enum: ['new', 'returning'], description: 'Whether the user has been to this practice before (optional; logistics only).' },
+        samePerson: { type: 'boolean', description: 'Set true ONLY after the user confirmed that they are the person this phone number is already on file under at the practice (see status needs_input).' },
       },
       required: ['practiceId', 'name', 'phone', 'slotStart'],
       additionalProperties: false,
