@@ -224,6 +224,24 @@ export const clinikoProvider: BookingProvider = {
     if (!apiKey) throw new Error('No Cliniko API key on file')
     await clinikoFetch<void>(apiKey, `/individual_appointments/${externalId}`, { method: 'DELETE' })
   },
+
+  async status(ctx, externalId) {
+    const apiKey = await clinicoApiKeyFor(ctx.ownerUserId)
+    if (!apiKey) return 'unknown'
+    try {
+      const a = await clinikoFetch<{ cancelled_at?: string | null; did_not_arrive?: boolean | null; patient_arrived?: boolean | null; deleted_at?: string | null }>(
+        apiKey,
+        `/individual_appointments/${externalId}`,
+      )
+      if (a.cancelled_at || a.deleted_at) return 'cancelled'
+      if (a.did_not_arrive) return 'noshow'
+      if (a.patient_arrived) return 'completed'
+      return 'confirmed'
+    } catch (err) {
+      // Cliniko answers 404 for an appointment that was deleted.
+      return /\(404\)/.test(String(err)) ? 'cancelled' : 'unknown'
+    }
+  },
 }
 
 // ── Contact-pipe feeder (Phase C poller) ─────────────────────────────────────

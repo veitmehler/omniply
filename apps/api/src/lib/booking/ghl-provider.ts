@@ -6,7 +6,7 @@
  */
 import { prisma } from '@omniply/shared'
 import { getGhlCredentials } from '../ghl/settings'
-import { getGhlFreeSlots, createGhlAppointment, deleteGhlCalendarEvent } from '../ghl/client'
+import { getGhlFreeSlots, createGhlAppointment, deleteGhlCalendarEvent, getGhlAppointmentState } from '../ghl/client'
 import type { BookingProvider, ProviderCtx, BookArgs } from './providers'
 
 async function creds(ctx: ProviderCtx) {
@@ -45,5 +45,26 @@ export const ghlProvider: BookingProvider = {
   async cancel(ctx, externalId) {
     const c = await creds(ctx)
     await deleteGhlCalendarEvent(c.apiKey, externalId)
+  },
+
+  async status(ctx, externalId) {
+    const c = await creds(ctx)
+    const state = await getGhlAppointmentState(c.apiKey, externalId)
+    // An appointment the calendar no longer has was removed by the practice: for the patient it is cancelled.
+    if (!state.found) return 'cancelled'
+    switch ((state.status ?? '').toLowerCase()) {
+      case 'confirmed':
+      case 'new':
+        return 'confirmed'
+      case 'cancelled':
+      case 'invalid':
+        return 'cancelled'
+      case 'showed':
+        return 'completed'
+      case 'noshow':
+        return 'noshow'
+      default:
+        return 'unknown'
+    }
   },
 }

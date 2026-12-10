@@ -98,12 +98,12 @@ describe('a booking for a practitioner the visitor asked for', () => {
     await executeBooking(ctx, 'c1', book)
     expect(h.booked[0].assignedUserId).toBeNull()
   })
-  it('does nothing of the kind at a practice with one practitioner, or outside chat and phone', async () => {
+  it('does nothing of the kind at a practice with one practitioner, or in a social DM (chat, phone and the agent links only)', async () => {
     h.state.visitor = said('Thursday at 9 with Dr. Ruiz?', 'Jane Doe, 480-555-0142')
     h.state.team = []
     await executeBooking(ctx, 'c1', book)
     h.state.team = TEAM
-    h.state.channel = 'mcp'
+    h.state.channel = 'ghl-dm'
     await executeBooking(ctx, 'c1', book)
     expect(h.booked.map((b) => b.assignedUserId)).toEqual([null, null])
   })

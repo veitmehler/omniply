@@ -12,9 +12,17 @@ vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), err
 import { toolDefsFor, bookingAllowed } from '../routes'
 
 describe('MCP tool surface honesty (mode gating)', () => {
-  it('bookable clinics expose all four tools', () => {
+  it('bookable clinics expose info, the booking tools and the callback', () => {
     const names = toolDefsFor(true).map((t) => t.name)
-    expect(names).toEqual(['get_clinic_info', 'get_availability', 'book_appointment', 'request_callback'])
+    expect(names).toEqual(['get_clinic_info', 'get_availability', 'book_appointment', 'move_appointment', 'get_booking_status', 'send_booking_confirmation', 'request_callback'])
+  })
+  it('a practitioner can be named only where the practice has practitioners to choose from', () => {
+    const props = (practitioners: boolean) => (toolDefsFor(true, null, practitioners).find((t) => t.name === 'book_appointment') as { inputSchema: { properties: Record<string, unknown> } }).inputSchema.properties
+    expect(Object.keys(props(true))).toContain('practitioner')
+    expect(Object.keys(props(false))).not.toContain('practitioner')
+  })
+  it('there is no tool to cancel', () => {
+    expect(toolDefsFor(true).map((t) => String(t.name)).filter((n) => /cancel/.test(n))).toEqual([])
   })
   it('phone-only clinics expose info + callback only', () => {
     const names = toolDefsFor(false).map((t) => t.name)

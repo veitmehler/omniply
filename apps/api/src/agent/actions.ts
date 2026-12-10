@@ -557,11 +557,34 @@ class PinnedPractitionerNotFree extends Error {}
  * same convergence rules as callbacks) → GHL appointment at the validated
  * slot → audit row + note. No LLM call — the caller is live on the phone.
  */
+/** What a booking left behind: the record the platform connector hands out as the booking's reference. */
+export interface BookingOutcome {
+  appointmentId: string
+  /** True when the same patient already had this time booked: nothing new was made (no second appointment). */
+  existing: boolean
+  startTime: Date
+  serviceKey: string | null
+  practitioner: string | null
+  contactId: string
+}
+
+export interface BookingOptions {
+  /** Where the booking comes from, when it is not the conversation's own channel: a platform key's name ('muse'). */
+  source?: string
+  /** An email address handed over with the booking (agent links): on the contact before the appointment exists. */
+  email?: string | null
+  /** A move from outside the conversation that booked (agent links): the booking record that is moved. */
+  replaceAppointmentId?: string | null
+  /** 'new' | 'returning': a line in the note for the front desk, nothing else. */
+  patientType?: 'new' | 'returning' | null
+}
+
 export async function executeBooking(
   ctx: AgentContext,
   conversationId: string,
   action: Extract<AgentAction, { type: 'book_appointment' }>,
-): Promise<void> {
+  opts: BookingOptions = {},
+): Promise<BookingOutcome> {
   const creds = await getGhlCredentials(ctx.ownerUserId)
   if (!creds) throw new Error('No GHL credentials for account owner')
   const account = await prisma.account.findUnique({
@@ -593,10 +616,12 @@ export async function executeBooking(
 
   // A move (agent/move.ts): the booking of this conversation that this one replaces. Looked up before anything is
   // booked: a move without its old booking would leave the visitor with two appointments.
-  const replaced = action.replaces
-    ? await prisma.agentAppointment.findFirst({ where: { conversationId, startTime: new Date(action.replaces) }, select: { id: true, ghlEventId: true, startTime: true } })
-    : null
-  if (action.replaces && !replaced) throw new Error(`The booking to move (${action.replaces}) is not a booking of this conversation`)
+  const replaced = opts.replaceAppointmentId
+    ? await prisma.agentAppointment.findFirst({ where: { id: opts.replaceAppointmentId, accountId: ctx.accountId }, select: { id: true, ghlEventId: true, startTime: true } })
+    : action.replaces
+      ? await prisma.agentAppointment.findFirst({ where: { conversationId, startTime: new Date(action.replaces) }, select: { id: true, ghlEventId: true, startTime: true } })
+      : null
+  if ((action.replaces || opts.replaceAppointmentId) && !replaced) throw new Error(`The booking to move (${opts.replaceAppointmentId ?? action.replaces}) is not a booking of this conversation`)
   const oldEvent = replaced ? { id: replaced.ghlEventId, start: replaced.startTime.toISOString() } : null
 
   const phone = normalizePhoneE164(action.phone, ctx.countryCode)
@@ -606,7 +631,7 @@ export async function executeBooking(
   // the contact now, BEFORE the appointment exists, so the confirmation that the new appointment starts in the
   // CRM (text and email) already has it. The newest address wins.
   const typedEmail = await typedEmailFor(conversationId, ctx.knowledge)
-  const email = typedEmail ?? primaryEmailOf(known)
+  const email = opts.email?.trim() || typedEmail || primaryEmailOf(known)
   const existingId = await contactIdFor(conversationId)
   let contactId: string | null = existingId
   if (existingId) {
@@ -639,7 +664,7 @@ export async function executeBooking(
     try {
       const convo = await prisma.agentConversation.findUnique({ where: { id: conversationId }, select: { channel: true } })
       const calendarId = account?.agentBookingCalendarId ?? null
-      const team = convo && ['web', 'voice'].includes(convo.channel) ? await practitionersFor(ctx.accountId, ctx.ownerUserId, calendarId) : []
+      const team = convo && ['web', 'voice', 'mcp'].includes(convo.channel) ? await practitionersFor(ctx.accountId, ctx.ownerUserId, calendarId) : []
       if (team.length) {
         // The practitioner the booking was pinned to (agent/practitioner-choice.ts), else the one the visitor
         // asked for by name.
@@ -667,14 +692,36 @@ export async function executeBooking(
     }
   }
 
+  const target = { accountId: ctx.accountId, ownerUserId: ctx.ownerUserId, ...serviceProviderTarget(mode, account?.agentBookingConfig ?? null, service, account?.agentBookingCalendarId ?? null) }
+  const withWhom = bookedWith ?? practitioner?.name ?? null
+  // The same patient at the same time is the same booking (plan muse-connector, Meta's "no duplicate bookings"):
+  // an agent that retries, or a calendar that takes several people per time, gets the booking that exists and
+  // no second appointment. A booking the diary reports as cancelled does not count: the patient may book again.
+  if (!replaced) {
+    const same = await prisma.agentAppointment.findFirst({
+      where: { accountId: ctx.accountId, ghlContactId: contactId, startTime: new Date(action.slotStart) },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, ghlEventId: true, startTime: true, serviceKey: true, practitioner: true },
+    })
+    if (same?.id) {
+      let state = 'unknown'
+      try {
+        if (typeof provider.status === 'function') state = await provider.status(target, same.ghlEventId)
+      } catch (err) {
+        logger.warn({ err, conversationId }, '[agent] could not read the state of an existing booking; it counts as standing')
+      }
+      if (state !== 'cancelled') {
+        logger.info({ accountId: ctx.accountId, conversationId, appointmentId: same.id }, '[agent] the same patient already has this time booked: no second appointment')
+        return { appointmentId: same.id, existing: true, startTime: same.startTime, serviceKey: same.serviceKey ?? null, practitioner: same.practitioner ?? null, contactId }
+      }
+    }
+  }
+  const source = opts.source ?? (await conversationMeta(conversationId).then((m) => (m.channel === 'web' ? 'widget' : m.channel)).catch(() => null))
+
   // Provider-side booking (ghl calendar / Cliniko diary / …). The GHL CRM
   // contact above is universal; the provider owns its own system's records.
   const booked = await provider.book(
-    {
-      accountId: ctx.accountId,
-      ownerUserId: ctx.ownerUserId,
-      ...serviceProviderTarget(mode, account?.agentBookingConfig ?? null, service, account?.agentBookingCalendarId ?? null),
-    },
+    target,
     {
       slotStart: action.slotStart,
       name: action.name,
@@ -685,11 +732,14 @@ export async function executeBooking(
     },
   )
 
+  const facts = { phoneE164: phone, patientName: action.name, serviceKey: service?.key ?? null, practitioner: withWhom }
+  let appointmentId: string
   if (replaced) {
     // A moved booking stays ONE booking of this conversation: its record now points at the new appointment.
-    await prisma.agentAppointment.update({ where: { id: replaced.id }, data: { ghlEventId: booked.externalId, ghlContactId: contactId, startTime: new Date(action.slotStart) } })
+    await prisma.agentAppointment.update({ where: { id: replaced.id }, data: { ghlEventId: booked.externalId, ghlContactId: contactId, startTime: new Date(action.slotStart), ...facts } })
+    appointmentId = replaced.id
   } else {
-    await prisma.agentAppointment.create({
+    const row = await prisma.agentAppointment.create({
       data: {
         accountId: ctx.accountId,
         conversationId,
@@ -697,18 +747,18 @@ export async function executeBooking(
         ghlEventId: booked.externalId,
         ghlContactId: contactId,
         startTime: new Date(action.slotStart),
+        source,
+        ...facts,
       },
     })
+    appointmentId = (row as { id?: string } | null)?.id ?? ''
   }
   // The new time is booked; now the old appointment is removed from the calendar. When that fails the visitor
   // holds two appointments: the new one stands, we are alerted, and the note below tells the practice.
   let oldRemoved = true
   if (replaced) {
     try {
-      await provider.cancel(
-        { accountId: ctx.accountId, ownerUserId: ctx.ownerUserId, ...serviceProviderTarget(mode, account?.agentBookingConfig ?? null, service, account?.agentBookingCalendarId ?? null) },
-        oldEvent!.id,
-      )
+      await provider.cancel(target, oldEvent!.id)
     } catch (err) {
       oldRemoved = false
       logger.error({ err, conversationId, oldEvent: oldEvent!.id }, '[agent] moved booking: the old appointment could not be removed')
@@ -722,7 +772,6 @@ export async function executeBooking(
   // The taken slot must vanish from the next turn's offer list immediately (and a moved booking's old time returns).
   clearBookingCacheFor(ctx.accountId)
   // Who the appointment is with goes onto the booking reply's row, so that the assistant can say it later.
-  const withWhom = bookedWith ?? practitioner?.name ?? null
   if (withWhom) {
     try {
       const row = await prisma.agentMessage.findFirst({ where: { conversationId, role: 'assistant' }, orderBy: { createdAt: 'desc' }, select: { id: true, action: true } })
@@ -766,6 +815,7 @@ export async function executeBooking(
       ...(bookedWith
         ? [pool ? `Practitioner: ${bookedWith} (the visitor had no preference; chosen by free time that day)` : keptFromOld ? `Practitioner: ${bookedWith} (the same as before the move)` : `Practitioner asked for: ${bookedWith}`]
         : []),
+      ...(opts.patientType ? [opts.patientType === 'new' ? 'New patient' : 'Returning patient'] : []),
       `Start: ${action.slotStart}`,
       `Caller: ${action.name} (${phone})`,
     ].join('\n'),
@@ -775,6 +825,7 @@ export async function executeBooking(
     { accountId: ctx.accountId, conversationId, provider: mode, externalId: booked.externalId, slot: action.slotStart, service: action.service ?? undefined },
     '[agent] appointment booked via voice',
   )
+  return { appointmentId, existing: false, startTime: new Date(action.slotStart), serviceKey: service?.key ?? null, practitioner: withWhom, contactId }
 }
 
 async function executeCapture(

@@ -19,6 +19,9 @@ const nookalStub: BookingProvider = {
   async cancel() {
     throw new Error('Nookal provider not yet verified — pending trial-account E2E (plan Phase E)')
   },
+  async status() {
+    return 'unknown'
+  },
 }
 
 export function providerFor(mode: DirectMode): BookingProvider {
@@ -32,4 +35,4 @@ export function providerFor(mode: DirectMode): BookingProvider {
   }
 }
 
-export { isDirectMode, normalizeBookingMode, type BookingMode, type DirectMode, type ProviderCtx, type BookingProvider } from './providers'
+export { isDirectMode, normalizeBookingMode, type BookingMode, type DirectMode, type ProviderCtx, type BookingProvider, type AppointmentStatus } from './providers'

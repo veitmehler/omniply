@@ -80,6 +80,9 @@ model Account {
   agentWidgetToken   String?             @unique
   // Direct agent booking (MCP): public per-clinic endpoint token (plan 2026-10-14).
   agentMcpToken      String?             @unique
+  // Platform connector (Meta Muse and other reviewed directories, plan muse-connector): whether this practice is
+  // found by find_practices. Default on for every practice; the practice can switch it off in Settings.
+  agentDirectoryEnabled Boolean          @default(true)
   // GHL dashboard "AI Employee" embed (snapshot-optimization, 2026-10-21):
   // read-only stats page URL carried in the omniply_ai_dashboard_url custom
   // value. Deliberately separate from agentWidgetToken (that one ships in
@@ -149,9 +152,34 @@ model AgentAppointment {
   ghlContactId   String?
   startTime      DateTime
   createdAt      DateTime @default(now())
+  // Platform connector (plan muse-connector): the booking is found again by its reference (the id) together
+  // with the phone it was made under; the same patient and time is the same booking (no second appointment).
+  phoneE164      String?
+  // Who the appointment is for (a family member's name differs from the phone owner's).
+  patientName    String?
+  // Where it was booked: 'widget' | 'voice' | 'mcp' (a practice's own agent link) | a platform key's name ('muse').
+  source         String?
+  // The service it was booked under (the practitioner's own calendar where practitioners have one each) and the
+  // practitioner, so that a move keeps both without a conversation to read them from.
+  serviceKey     String?
+  practitioner   String?
 
   @@index([accountId])
+  @@index([accountId, startTime])
   @@map("agent_appointments")
+}
+
+// A key for a platform that reaches every practice through ONE endpoint (POST /mcp; plan muse-connector).
+// The key itself is shown once when minted; only its SHA-256 is kept.
+model AgentPlatformKey {
+  id         String    @id @default(cuid())
+  name       String // 'muse'; also the booking source and the visitor key prefix
+  keyHash    String    @unique
+  createdAt  DateTime  @default(now())
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+
+  @@map("agent_platform_keys")
 }
 
 // Per-account PMS sync cursors (PMS framework v2 contact pipe).

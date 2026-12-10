@@ -36,11 +36,16 @@ export interface BookArgs {
   assignedUserId?: string | null
 }
 
+/** What the system that owns the diary says about an appointment. 'unknown' when it says nothing we can read. */
+export type AppointmentStatus = 'confirmed' | 'cancelled' | 'completed' | 'noshow' | 'unknown'
+
 export interface BookingProvider {
   /** Sorted ISO starts in the window; throw on hard failure (caller degrades). */
   freeSlots(ctx: ProviderCtx, startMs: number, endMs: number): Promise<string[]>
   book(ctx: ProviderCtx, args: BookArgs): Promise<{ externalId: string }>
   cancel(ctx: ProviderCtx, externalId: string): Promise<void>
+  /** The appointment's state in the diary (platform connector: status checks, and "is this booking still there"). */
+  status(ctx: ProviderCtx, externalId: string): Promise<AppointmentStatus>
 }
 
 export type DirectMode = 'direct-ghl' | 'direct-cliniko' | 'direct-nookal'

@@ -5,12 +5,13 @@
  * (initialize, tools/list, tools/call, ping) so protocol-speaking assistants
  * (Claude, ChatGPT, Gemini-class) can check availability and book WITHOUT a
  * browser. Every tool is a thin façade over the chat agent's battle-tested
- * executors — no new side-effect code. The trust model is the public
- * widget's (booking is a front-desk capability): per-token auth, tight rate
- * limits, E.164 validation, and server-side slot re-validation (a protocol
- * client can request arbitrary times; the chat UI only ever offered real
- * ones). Legal/identity-bearing operations (reschedule, cancel) are
- * deliberately absent — v1 is book/callback/info only.
+ * executors (mcp/core.ts, shared with the platform connector in
+ * mcp/platform.ts). The trust model is the public widget's (booking is a
+ * front-desk capability): per-token auth, tight rate limits, E.164
+ * validation, and server-side slot re-validation (a protocol client can
+ * request arbitrary times; the chat UI only ever offered real ones).
+ * A booking can be moved with its reference and the phone number it was made
+ * under (Veit, 2026-12-10); cancelling stays with the practice.
  *
  * Kill-switch: AGENT_MCP_ENABLED=0 disables the whole surface.
  */
@@ -18,9 +19,9 @@ import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { randomUUID } from 'node:crypto'
 import { prisma } from '@omniply/shared'
 import { logger } from '../lib/logger'
-import { bookingInfoFor, type BookingInfo } from '../agent/booking'
-import { executeBooking, executeCallback, executeAddEmail } from '../agent/actions'
-import type { AgentContext } from '../agent/context'
+import { bookingInfoFor } from '../agent/booking'
+import { availability, book, bookingStatus, callback, move, practiceInfo, sendConfirmation, underLimit, type McpAccount, type ToolAnswer } from './core'
+import { platformMcpRoutes } from './platform'
 
 const PROTOCOL_VERSION = '2025-06-18'
 
@@ -41,22 +42,26 @@ function toolText(payload: unknown, isError = false) {
   return { content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }], ...(isError ? { isError: true } : {}) }
 }
 
-/** Tool definitions, gated by booking mode so agents see an honest surface. */
+/**
+ * Tool definitions, gated by booking mode so agents see an honest surface. `services`: the services as an agent
+ * names them (practitioners with a calendar each are one service with practitioners).
+ */
 export function toolDefsFor(
   bookable: boolean,
   services?: Array<{ key: string; label: string }> | null,
+  practitioners = false,
 ): Array<Record<string, unknown>> {
   const defs: Array<Record<string, unknown>> = [
     {
       name: 'get_clinic_info',
       description:
-        'Basic facts about this practice: name, phone, address, opening hours, website, and how booking works here.',
+        'Basic facts about this practice: name, phone, address, opening hours, website, how booking works here, and the booking terms.',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     },
     {
       name: 'request_callback',
       description:
-        'Ask the practice team to call the patient back. Use when no suitable slot exists, for questions needing a human, or when the practice takes bookings by phone.',
+        'Ask the practice team to call the patient back. Use when no suitable slot exists, for questions needing a human, or when the practice takes bookings by phone. reason is logistics only; never pass symptoms or medical details.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -74,29 +79,31 @@ export function toolDefsFor(
     const serviceKeys = services?.map((s) => s.key) ?? []
     const multi = serviceKeys.length > 0
     const serviceMenu = multi ? services!.map((s) => `${s.key} = ${s.label}`).join(', ') : ''
+    const practitioner = practitioners ? { practitioner: { type: 'string', description: "A practitioner's name as listed by get_clinic_info (optional; without it the practice assigns one)" } } : {}
+    const ref = { bookingRef: { type: 'string', description: 'The bookingRef that book_appointment returned' }, phone: { type: 'string', description: 'The phone number the booking was made under' } }
     defs.splice(
       1,
       0,
       {
         name: 'get_availability',
         description: multi
-          ? `Current open appointment slots PER SERVICE (${serviceMenu}). Returns exact ISO start times; book_appointment accepts ONLY these values, each valid ONLY for its own service.`
-          : 'Current open appointment slots. Returns exact ISO start times; book_appointment accepts ONLY these values.',
-        inputSchema: multi
-          ? {
-              type: 'object',
-              properties: {
-                service: { type: 'string', enum: serviceKeys, description: 'Limit the result to one service (optional)' },
-              },
-              additionalProperties: false,
-            }
-          : { type: 'object', properties: {}, additionalProperties: false },
+          ? `Current open appointment slots PER SERVICE (${serviceMenu}). Returns exact ISO start times; book_appointment accepts ONLY these values, each valid ONLY for its own service. Pass day (YYYY-MM-DD) for every free time of one day.`
+          : 'Current open appointment slots. Returns exact ISO start times; book_appointment accepts ONLY these values. Pass day (YYYY-MM-DD) for every free time of one day.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            ...(multi ? { service: { type: 'string', enum: serviceKeys, description: 'Limit the result to one service (optional)' } } : {}),
+            ...practitioner,
+            day: { type: 'string', description: 'One day, YYYY-MM-DD, in the practice time zone (optional)' },
+          },
+          additionalProperties: false,
+        },
       },
       {
         name: 'book_appointment',
         description: multi
-          ? 'Book an appointment at one of the offered slots. service is REQUIRED and slotStart MUST be an exact startIso that get_availability returned FOR THAT SERVICE in this session.'
-          : 'Book an appointment at one of the offered slots. slotStart MUST be an exact startIso value returned by get_availability in this session.',
+          ? 'Book an appointment at one of the offered slots. service is REQUIRED and slotStart MUST be an exact startIso that get_availability returned FOR THAT SERVICE. Returns a bookingRef; the same patient and time is the same booking.'
+          : 'Book an appointment at one of the offered slots. slotStart MUST be an exact startIso value returned by get_availability. Returns a bookingRef; the same patient and time is the same booking.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -106,11 +113,34 @@ export function toolDefsFor(
             ...(multi
               ? { service: { type: 'string', enum: serviceKeys, description: 'The service to book (from get_availability)' } }
               : {}),
+            ...practitioner,
             email: { type: 'string', description: "Patient's email for the confirmation (optional)" },
+            patientType: { type: 'string', enum: ['new', 'returning'], description: 'Whether the patient has been here before (optional; logistics only)' },
           },
           required: multi ? ['name', 'phone', 'slotStart', 'service'] : ['name', 'phone', 'slotStart'],
           additionalProperties: false,
         },
+      },
+      {
+        name: 'move_appointment',
+        description:
+          'Move a booking made here to another offered time. The new time is booked first and the old appointment is then removed; the practitioner stays the same when free. Cancelling is not possible here: the patient calls the practice.',
+        inputSchema: {
+          type: 'object',
+          properties: { ...ref, newSlotStart: { type: 'string', description: 'Exact startIso from get_availability' }, ...practitioner },
+          required: ['bookingRef', 'phone', 'newSlotStart'],
+          additionalProperties: false,
+        },
+      },
+      {
+        name: 'get_booking_status',
+        description: 'The state of a booking made here: confirmed, cancelled, completed, noshow or unknown, with its time.',
+        inputSchema: { type: 'object', properties: ref, required: ['bookingRef', 'phone'], additionalProperties: false },
+      },
+      {
+        name: 'send_booking_confirmation',
+        description: "Have the practice's written confirmation of a booking sent to an email address.",
+        inputSchema: { type: 'object', properties: { ...ref, email: { type: 'string' } }, required: ['bookingRef', 'phone', 'email'], additionalProperties: false },
       },
     )
   }
@@ -118,23 +148,8 @@ export function toolDefsFor(
 }
 
 /** In-memory booking throttle: protocol clients get 3 bookings/hour per token+IP. */
-const bookingHits = new Map<string, number[]>()
 export function bookingAllowed(key: string, now = Date.now()): boolean {
-  const hits = (bookingHits.get(key) ?? []).filter((t) => now - t < 60 * 60 * 1000)
-  if (hits.length >= 3) {
-    bookingHits.set(key, hits)
-    return false
-  }
-  hits.push(now)
-  bookingHits.set(key, hits)
-  return true
-}
-
-type McpAccount = {
-  id: string
-  ownerUserId: string | null
-  name: string | null
-  vertical: string | null
+  return underLimit(key, 3, now)
 }
 
 async function accountForToken(token: string): Promise<McpAccount | null> {
@@ -143,34 +158,6 @@ async function accountForToken(token: string): Promise<McpAccount | null> {
     where: { agentMcpToken: token },
     select: { id: true, ownerUserId: true, name: true, vertical: true },
   })
-}
-
-async function agentCtxFor(account: McpAccount): Promise<AgentContext> {
-  const brand = await prisma.brandSettings.findFirst({
-    where: { userId: account.ownerUserId! },
-    select: {
-      organizationName: true,
-      organizationPhone: true,
-      organizationCountryCode: true,
-      bookingUrl: true,
-    },
-  })
-  // Minimal context: the executors only read accountId/ownerUserId/
-  // countryCode (phone normalization) from it.
-  return {
-    accountId: account.id,
-    ownerUserId: account.ownerUserId!,
-    vertical: account.vertical ?? 'chiro',
-    practiceName: brand?.organizationName ?? account.name ?? 'the practice',
-    bookingUrl: brand?.bookingUrl ?? null,
-    phone: brand?.organizationPhone ?? null,
-    countryCode: brand?.organizationCountryCode ?? 'US',
-    knowledge: '',
-    guides: [],
-    weekdayText: null,
-    availabilityPatterns: null,
-    theme: {} as AgentContext['theme'],
-  } as AgentContext
 }
 
 /** Session id ↔ agent_conversations row (channel 'mcp'), created lazily. */
@@ -208,37 +195,39 @@ async function logToolCall(conversationId: string, name: string, args: unknown, 
     .catch(() => {})
 }
 
-async function getClinicInfo(account: McpAccount): Promise<Record<string, unknown>> {
-  const brand = await prisma.brandSettings.findFirst({
-    where: { userId: account.ownerUserId! },
-    select: {
-      organizationName: true,
-      organizationPhone: true,
-      organizationAddress: true,
-      organizationWebsite: true,
-      openingHours: true,
-      bookingUrl: true,
-      availabilityPatterns: true,
-    },
-  })
-  const booking = await bookingInfoFor(account.id, account.ownerUserId!)
+/** The services and practitioners an agent is shown for this practice's tool list. */
+async function surfaceFor(account: McpAccount): Promise<{ bookable: boolean; services: Array<{ key: string; label: string }> | null; practitioners: boolean }> {
+  const booking = await bookingInfoFor(account.id, account.ownerUserId!, 'availability')
   return {
-    name: brand?.organizationName ?? account.name,
-    phone: brand?.organizationPhone ?? null,
-    address: brand?.organizationAddress ?? null,
-    website: brand?.organizationWebsite ?? null,
-    openingHours: brand?.openingHours ?? null,
-    bookingPage: brand?.bookingUrl ?? null,
-    directBooking: booking.bookable
-      ? booking.services
-        ? `This assistant can book directly — call get_availability, then book_appointment with a service. Services: ${booking.services.map((s) => `${s.key} (${s.label})`).join(', ')}.`
-        : 'This assistant can book directly — call get_availability, then book_appointment.'
-      : 'No direct slot booking here — use request_callback and the team will arrange the appointment.',
-    ...(brand?.availabilityPatterns ? { typicalAvailability: brand.availabilityPatterns } : {}),
+    bookable: booking.bookable,
+    services: booking.services ? booking.services.map((s) => ({ key: s.key, label: s.label })) : null,
+    practitioners: Boolean(booking.who?.members.length),
   }
 }
 
 export async function mcpRoutes(app: FastifyInstance) {
+  // Whatever goes wrong on an agent link is answered in the protocol's own shape, never as an HTML or a bare
+  // error object: a reviewer's client must be able to read it (plan muse-connector, protocol hygiene).
+  app.setErrorHandler((error: { statusCode?: number; code?: string; message?: string }, request, reply) => {
+    const status = error.statusCode ?? 500
+    if (status === 429) return reply.status(429).send(rpcError(null, -32000, 'Rate limit exceeded. Retry after the time in the Retry-After header.'))
+    if (status === 400 || String(error.code ?? '').startsWith('FST_ERR_CTP')) return reply.status(400).send(rpcError(null, -32700, 'Parse error: the body is not valid JSON.'))
+    if (status === 413) return reply.status(413).send(rpcError(null, -32600, 'Request too large.'))
+    logger.error({ err: error, url: request.url }, '[mcp] request failed before a handler ran')
+    return reply.status(500).send(rpcError(null, -32603, 'Internal error'))
+  })
+  // A body that is empty (a DELETE, a bare GET with a content type) is not a parse error; a broken one is.
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (_request, body, done) => {
+    const text = typeof body === 'string' ? body.trim() : ''
+    if (!text) return done(null, undefined)
+    try {
+      done(null, JSON.parse(text))
+    } catch {
+      done(Object.assign(new Error('Parse error'), { statusCode: 400 }), undefined)
+    }
+  })
+  await app.register(platformMcpRoutes)
+
   app.post<{ Params: { token: string }; Body: JsonRpcRequest | JsonRpcRequest[] }>(
     '/mcp/:token',
     { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
@@ -285,15 +274,13 @@ export async function mcpRoutes(app: FastifyInstance) {
           case 'ping':
             return reply.send(rpcResult(id, {}))
           case 'tools/list': {
-            const booking = await bookingInfoFor(account.id, account.ownerUserId)
-            return reply.send(rpcResult(id, { tools: toolDefsFor(booking.bookable, booking.services) }))
+            const surface = await surfaceFor(account)
+            return reply.send(rpcResult(id, { tools: toolDefsFor(surface.bookable, surface.services, surface.practitioners) }))
           }
           case 'tools/call': {
             const name = String((params as { name?: unknown }).name ?? '')
-            const args = ((params as { arguments?: Record<string, unknown> }).arguments ?? {}) as Record<
-              string,
-              string | undefined
-            >
+            const raw = (params as { arguments?: unknown }).arguments
+            const args = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
             const conversationId = await conversationFor(account.id, sessionHeader)
             reply.header('Mcp-Session-Id', conversationId)
             const result = await handleToolCall(request, account, conversationId, name, args)
@@ -315,143 +302,39 @@ async function handleToolCall(
   account: McpAccount,
   conversationId: string,
   name: string,
-  args: Record<string, string | undefined>,
+  args: Record<string, unknown>,
 ): Promise<unknown> {
+  const c = { account, conversationId, source: 'mcp' }
+  // A practice's own link is public: three bookings an hour per caller.
+  const limits = [{ key: `${account.id}:${request.ip}`, max: 3 }]
+  let answer: ToolAnswer
   switch (name) {
-    case 'get_clinic_info': {
-      const info = await getClinicInfo(account)
-      await logToolCall(conversationId, name, {}, 'ok')
-      return toolText(info)
-    }
-    case 'get_availability': {
-      const booking = await bookingInfoFor(account.id, account.ownerUserId!)
-      await logToolCall(conversationId, name, args.service ? { service: args.service } : {}, `ok (${booking.slots.length} slots)`)
-      if (!booking.bookable) {
-        return toolText({ bookable: false, note: 'Use request_callback — the team arranges appointments.' })
-      }
-      if (booking.services) {
-        const filter = args.service?.trim().toLowerCase()
-        const services = booking.services.filter((s) => !filter || s.key === filter)
-        if (filter && !services.length) {
-          return toolText(
-            { error: `Unknown or unavailable service '${filter}'. Available: ${booking.services.map((s) => s.key).join(', ')}.` },
-            true,
-          )
-        }
-        return toolText({
-          bookable: true,
-          services: services.map((s) => ({
-            service: s.key,
-            label: s.label,
-            slots: s.slots.map((x) => ({ startIso: x.startIso, label: x.label })),
-          })),
-          note: 'book_appointment requires service + an exact startIso from THAT service\'s list.',
-        })
-      }
-      return toolText({
-        bookable: true,
-        slots: booking.slots.map((s) => ({ startIso: s.startIso, label: s.label })),
-        note: 'book_appointment accepts ONLY these exact startIso values.',
-      })
-    }
-    case 'book_appointment': {
-      const { name: patientName, phone, slotStart, email } = args
-      if (!patientName?.trim() || !phone?.trim() || !slotStart?.trim()) {
-        return toolText({ error: 'name, phone, and slotStart are required.' }, true)
-      }
-      const booking: BookingInfo = await bookingInfoFor(account.id, account.ownerUserId!)
-      if (!booking.bookable) {
-        return toolText({ error: 'Direct booking is not available here — use request_callback.' }, true)
-      }
-      // Protocol clients can send arbitrary times; the chat UI never could.
-      // Multi-service: the slot must belong to the NAMED service's own list.
-      const serviceKey = args.service?.trim().toLowerCase() || null
-      if (booking.services) {
-        const svc = serviceKey ? booking.services.find((s) => s.key === serviceKey) : null
-        if (!svc) {
-          return toolText(
-            { error: `service is required here. Available: ${booking.services.map((s) => s.key).join(', ')}.` },
-            true,
-          )
-        }
-        if (!svc.slots.some((s) => s.startIso === slotStart)) {
-          return toolText(
-            { error: `slotStart is not an offered slot for service '${svc.key}'. Call get_availability and use an exact startIso from that service's list.` },
-            true,
-          )
-        }
-      } else if (!booking.slots.some((s) => s.startIso === slotStart)) {
-        return toolText(
-          { error: 'slotStart is not an offered slot. Call get_availability and use an exact startIso.' },
-          true,
-        )
-      }
-      const throttleKey = `${account.id}:${request.ip}`
-      if (!bookingAllowed(throttleKey)) {
-        return toolText({ error: 'Booking rate limit reached for this hour. Use request_callback instead.' }, true)
-      }
-      const ctx = await agentCtxFor(account)
-      try {
-        await executeBooking(ctx, conversationId, {
-          type: 'book_appointment',
-          name: patientName.trim(),
-          phone: phone.trim(),
-          slotStart: slotStart.trim(),
-          service: booking.services ? serviceKey : null,
-        })
-        // The response must never promise an email the attach didn't deliver
-        // (same truthfulness bar as the chat agent, C3 2026-10-08).
-        let emailAttached = false
-        if (email?.trim()) {
-          emailAttached = await executeAddEmail(ctx, conversationId, { type: 'add_contact_email', email: email.trim() })
-            .then(() => true)
-            .catch((err) => {
-              logger.warn({ err, conversationId }, '[mcp] email attach failed (booking landed)')
-              return false
-            })
-        }
-        await logToolCall(conversationId, name, { name: patientName, phone, slotStart, ...(serviceKey ? { service: serviceKey } : {}) }, 'booked')
-        logger.info({ accountId: account.id, conversationId, slotStart }, '[mcp] appointment booked via MCP')
-        return toolText({
-          booked: true,
-          slotStart,
-          ...(serviceKey ? { service: serviceKey } : {}),
-          practice: ctx.practiceName,
-          confirmation: emailAttached
-            ? 'Appointment booked. A confirmation is sent to the provided email.'
-            : email?.trim()
-              ? 'Appointment booked. The email could NOT be attached (it may belong to another patient here) — the booking stands; the practice will confirm by phone.'
-              : 'Appointment booked. Provide an email to receive a written confirmation.',
-        })
-      } catch (err) {
-        await logToolCall(conversationId, name, { name: patientName, phone, slotStart }, 'FAILED')
-        logger.error({ err, accountId: account.id, conversationId }, '[mcp] booking failed')
-        return toolText({ error: 'Booking failed. Try another slot or use request_callback.' }, true)
-      }
-    }
-    case 'request_callback': {
-      const { name: patientName, phone, reason, preferredTime } = args
-      if (!patientName?.trim() || !phone?.trim() || !reason?.trim()) {
-        return toolText({ error: 'name, phone, and reason are required.' }, true)
-      }
-      const ctx = await agentCtxFor(account)
-      try {
-        await executeCallback(ctx, conversationId, {
-          type: 'request_callback',
-          name: patientName.trim(),
-          phone: phone.trim(),
-          reason: reason.trim(),
-          preferredTime: preferredTime?.trim() || null,
-        })
-        await logToolCall(conversationId, name, { name: patientName, phone }, 'requested')
-        return toolText({ requested: true, note: 'The practice team will call the patient back.' })
-      } catch (err) {
-        await logToolCall(conversationId, name, { name: patientName, phone }, 'FAILED')
-        logger.error({ err, accountId: account.id, conversationId }, '[mcp] callback failed')
-        return toolText({ error: 'Could not create the callback request. Call the practice directly.' }, true)
-      }
-    }
+    case 'get_clinic_info':
+      answer = { payload: await practiceInfo(account), outcome: 'ok' }
+      break
+    case 'get_availability':
+      answer = await availability(account, args)
+      break
+    case 'book_appointment':
+      answer = await book(c, args, limits)
+      break
+    case 'move_appointment':
+      answer = await move(c, args, limits)
+      break
+    case 'get_booking_status':
+      answer = await bookingStatus(account, args)
+      break
+    case 'send_booking_confirmation':
+      answer = await sendConfirmation(account, args)
+      break
+    case 'request_callback':
+      answer = await callback(c, args)
+      break
     default:
       return toolText({ error: `Unknown tool: ${name}` }, true)
   }
+  // What the agent sent, without the phone and the email.
+  const { phone: _phone, email: _email, ...rest } = args
+  await logToolCall(conversationId, name, rest, answer.outcome)
+  return toolText(answer.payload, answer.isError)
 }

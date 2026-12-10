@@ -14,6 +14,8 @@ export interface GhlRequestOptions {
   body?: unknown
   /** Override the `Version` header (some endpoint families pin a different date). */
   version?: string
+  /** HTTP statuses for which the call returns null in place of throwing ("does this exist?"). */
+  nullOn?: number[]
 }
 
 // ── 401 self-heal (2026-09-02: second silent token death) ────────────────────
@@ -115,6 +117,8 @@ async function ghlRequest<T>(
         if (fresh) return ghlRequest<T>(fresh, path, options, true)
       }
     }
+    // A caller that asks whether something exists gets null for the statuses it names, not an error.
+    if (options.nullOn?.includes(response.status)) return null as T
     const message =
       typeof data === 'object' && data !== null && 'message' in data
         ? String((data as { message?: unknown }).message)
@@ -1285,6 +1289,18 @@ export async function createGhlAppointment(
     },
   })
   return { id: data.id ?? data.event?.id ?? null }
+}
+
+/** One appointment as the CRM calendar holds it: whether it still exists, its status, who has it. Read only. */
+export async function getGhlAppointmentState(apiKey: string, eventId: string): Promise<{ found: boolean; status: string | null; assignedUserId: string | null }> {
+  const data = await ghlRequest<{ appointment?: { appointmentStatus?: string | null; assignedUserId?: string | null; deleted?: boolean } } | null>(
+    apiKey,
+    `/calendars/events/appointments/${encodeURIComponent(eventId)}`,
+    { version: CALENDARS_VERSION, nullOn: [400, 404, 422] },
+  )
+  const a = data?.appointment
+  if (!a || a.deleted) return { found: false, status: null, assignedUserId: null }
+  return { found: true, status: a.appointmentStatus ?? null, assignedUserId: a.assignedUserId ?? null }
 }
 
 /** The team member an appointment is assigned to (null when the CRM names none). Read only. */
