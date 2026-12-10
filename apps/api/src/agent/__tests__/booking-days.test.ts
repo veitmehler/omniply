@@ -323,3 +323,18 @@ describe('Spanish "mañana": the morning is not tomorrow', () => {
     expect(day('prefiero por la mañana')).toBeNull()
   })
 })
+
+import { serviceNeededFor } from '../booking'
+describe('several services, a day named and no service', () => {
+  const NOW = new Date('2026-12-10T14:00:00Z') // Thursday, December 10
+  const line = (text: string) => [{ text, at: NOW }]
+  it('asks for the service when a day is named and no service is in focus', () => {
+    expect(serviceNeededFor(line('Do you have Tuesday at 10:00 AM?'), 2, 0, 'America/Phoenix', NOW)).toEqual({ dayLabel: 'Tuesday, December 15' })
+  })
+  it('says nothing when a service is in focus, one thing is on offer, no day is named, or the day is too far ahead', () => {
+    expect(serviceNeededFor(line('Do you have Tuesday at 10:00 AM?'), 2, 1, 'America/Phoenix', NOW)).toBeNull()
+    expect(serviceNeededFor(line('Do you have Tuesday at 10:00 AM?'), 1, 0, 'America/Phoenix', NOW)).toBeNull()
+    expect(serviceNeededFor(line('Book an appointment'), 2, 0, 'America/Phoenix', NOW)).toBeNull()
+    expect(serviceNeededFor(line('Do you have January 20 at 10:00 AM?'), 2, 0, 'America/Phoenix', NOW)).toBeNull()
+  })
+})

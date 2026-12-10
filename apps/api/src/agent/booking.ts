@@ -86,6 +86,9 @@ export interface BookingInfo {
   pools?: PoolState[]
   /** A practitioner the visitor asked for has no free time on the day the conversation is about. */
   practitionerDays?: Array<{ practitioner: string; dayLabel: string; others: string[] }>
+  /** Several services, and the visitor named a day but no service: the samples above may not show that day
+   *  (serviceNeededFor). The assistant is told to ask for the service, not to deny the day. */
+  serviceNeeded?: { dayLabel: string }
   /** Who can be chosen at this practice and when each of them is free: what the assistant says the visitor
    *  wants is resolved against it, and a booking is pinned to that practitioner (agent/practitioner-choice.ts). */
   who?: PractitionerChoice
@@ -466,6 +469,23 @@ export function conversationFocus(
   }
   if (!keys.length) return []
   return namedDayIsos(lines, timezone, now, keys.length > 1 ? 1 : 2).map((dayIso) => ({ serviceKeys: keys, dayIso }))
+}
+
+/**
+ * A practice with several services, a visitor who names a day and no service ("Do you have Tuesday at 10?").
+ *
+ * Each service's list is a short sample, so a day a few days ahead is often not in it at all. The assistant then
+ * told the visitor that the day could not be booked, where it should have asked which service (suite of
+ * 2026-12-10: 1 of 4 runs asked). The day is shown in full as soon as a service is named, so the assistant is
+ * told exactly that. Null when a service is in focus, when there is one thing on offer only, when no day was
+ * named, or when the day lies past the last bookable one (the horizon line covers that). Pure.
+ */
+export function serviceNeededFor(lines: VisitorLine[], servicesOnOffer: number, inFocus: number, timezone: string | null, now: Date = new Date()): { dayLabel: string } | null {
+  if (inFocus > 0 || servicesOnOffer < 2) return null
+  const [dayIso] = namedDayIsos(lines, timezone, now, 1)
+  const last = lastBookableDayIso(now, timezone)
+  if (!dayIso || (last && dayIso > last)) return null
+  return { dayLabel: fmtParts(`${dayIso}T12:00:00Z`, 'UTC')?.day ?? dayIso }
 }
 
 // ── Practitioners with a calendar each (the same appointment type in Settings) ─────────
@@ -1106,6 +1126,8 @@ export async function bookingInfoFor(accountId: string, ownerUserId: string, vis
         }
       }
       const focuses = conversationFocus(lines, visibleCfg, timezone, now, view.forced)
+      const serviceNeeded = serviceNeededFor(lines, visibleCfg.length, focuses.length, timezone, now)
+      if (serviceNeeded) out = { ...out, serviceNeeded }
       for (const focus of focuses) {
         out = await applyFocus(out, rawByService, focus, ownerUserId, timezone, visibleCfg)
       }

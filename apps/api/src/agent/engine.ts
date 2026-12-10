@@ -563,6 +563,12 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
         'When they choose, attach book_appointment with service set to the EXACT service code (the word right after SERVICE) alongside slotStart. A service with no list below has no bookable times — offer a callback for it (request_callback) and say the team will arrange that service.',
       ]
     : []
+  // Several services, a day named and no service (agent/booking.ts, serviceNeededFor).
+  const serviceNeededRules: string[] = booking.serviceNeeded
+    ? [
+        `The visitor named ${booking.serviceNeeded.dayLabel} and no service. Whether ${booking.serviceNeeded.dayLabel} is free depends on the service, and its times are shown to you as soon as the service is known. So in this reply say NOTHING about whether ${booking.serviceNeeded.dayLabel} is available, bookable or visible to you, and do not offer other days or times: ask which service they want, naming the services in plain words. This goes BEFORE the rule to check a named time against the list: without a service there is no list to check it against, so a time the visitor named is neither confirmed nor denied yet.`,
+      ]
+    : []
   const isVoiceBooking = channel === 'voice'
   const bookingBlock = booking.bookable
     ? isVoiceBooking
@@ -570,6 +576,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
         'DIRECT BOOKING IS AVAILABLE ON THIS CALL. The bookable times (the raw value before each time is what you attach — the time is what you say; a day marked PARTIAL shows only a sample):',
         ...slotListLines(),
         ...serviceRules,
+        ...serviceNeededRules,
         ...partialRules,
         ...namedDayRules,
         ...askedTimeRules,
@@ -590,6 +597,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
           'DIRECT BOOKING IS AVAILABLE IN THIS CHAT. The bookable times (the raw value before each time is what you attach — the time is what you write; a day marked PARTIAL shows only a sample):',
           ...slotListLines(),
           ...serviceRules,
+          ...serviceNeededRules,
           ...partialRules,
           ...namedDayRules,
           ...askedTimeRules,
