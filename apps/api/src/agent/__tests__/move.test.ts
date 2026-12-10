@@ -70,3 +70,19 @@ describe('keepPractitioner: a moved booking stays with its practitioner', () => 
     expect(keepPractitioner(move(), null, who).service).toBe('chiropractic-visit')
   })
 })
+
+describe('a second booking nobody asked for', () => {
+  const NINE_THIRTY = book({ slotStart: '2026-12-10T09:30:00-07:00' })
+  it('is not made when the visitor has only confirmed something since the booking', () => {
+    const r = resolveMove(NINE_THIRTY, { reply: 'Wonderful, Jane. Let me get that booking locked in.', visitorSince: ['Yes, that is right.'], movable: [OLD], namesTimeOrDay: false })
+    expect(r).toMatchObject({ action: null, repeat: true })
+  })
+  it('is made when the visitor named a time or a day, or asked for another appointment', () => {
+    expect(resolveMove(NINE_THIRTY, { reply: 'Booked.', visitorSince: ['And Friday at 10:00 AM please.'], movable: [OLD], namesTimeOrDay: true }).action).toBeTruthy()
+    expect(resolveMove(NINE_THIRTY, { reply: 'Booked.', visitorSince: ['I need a follow-up as well.', 'Yes.'], movable: [OLD], namesTimeOrDay: false }).action).toBeTruthy()
+  })
+  it('does not concern a first booking, or a move', () => {
+    expect(resolveMove(NINE_THIRTY, { reply: 'Booked.', visitorSince: ['Yes.'], movable: [], namesTimeOrDay: false }).action).toBeTruthy()
+    expect(resolveMove(NINE_THIRTY, { reply: "I've moved your appointment to 9:30 AM.", visitorSince: ['Yes.'], movable: [OLD], namesTimeOrDay: false }).action?.replaces).toBe(OLD.toISOString())
+  })
+})

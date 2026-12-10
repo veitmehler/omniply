@@ -32,7 +32,9 @@ export type MoveOutcome =
   /** The booking as it is to be made; `replaces` is the start (ISO, UTC) of the booking it moves, when it moves one. */
   | { action: BookAction }
   /** The booking must not be made: it is meant as a move, and which booking it moves cannot be told. */
-  | { action: null; reason: string }
+  | { action: null; reason: string; repeat?: undefined }
+  /** The booking must not be made: the visitor asked for nothing new since the booking this conversation has. */
+  | { action: null; reason: string; repeat: true }
 
 export interface MoveContext {
   /** The reply that goes out with the booking. */
@@ -41,6 +43,8 @@ export interface MoveContext {
   visitorSince: string[]
   /** The bookings of this conversation that still lie ahead. */
   movable: Date[]
+  /** The visitor has named a time or a day since the last booking of this conversation. */
+  namesTimeOrDay?: boolean
 }
 
 export function resolveMove(action: BookAction, ctx: MoveContext): MoveOutcome {
@@ -62,7 +66,11 @@ export function resolveMove(action: BookAction, ctx: MoveContext): MoveOutcome {
   if (!movable.length) return { action: plain }
   const another = ctx.visitorSince.some((t) => ASKS_FOR_ANOTHER_RE.test(t))
   const meantAsMove = SAYS_MOVED_RE.test(ctx.reply) || (!another && ctx.visitorSince.some((t) => ASKS_TO_MOVE_RE.test(t)))
-  if (!meantAsMove) return { action: plain }
+  // A second booking nobody asked for (Veit, 2026-12-10). On a phone call the caller confirmed the number after
+  // the booking was made ("Yes, that is right"), and the assistant attached a booking again: the booked time was
+  // gone from the list, so it took the next one, and the caller held two appointments (1 run in 16). A further
+  // booking is made only when the visitor has, since the last one, named a time or a day or asked for another.
+  if (!meantAsMove) return another || ctx.namesTimeOrDay !== false ? { action: plain } : { action: null, repeat: true, reason: 'the visitor asked for no further booking since the one this conversation has' }
   if (movable.length === 1) return pin(movable[0])
   return { action: null, reason: 'the visitor asked to move a booking and it is not said which one' }
 }

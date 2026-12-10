@@ -32,10 +32,10 @@ import {
 import { validateAction, type AgentAction } from './tools'
 import { executeAgentAction, settleTypedEmail } from './actions'
 import { knownDetailsFor, knownDetailsPromptBlock } from './known'
-import { bookingInfoFor, labelForSlot, type BookingInfo, type WantedPractitioner } from './booking'
+import { bookingInfoFor, labelForSlot, requestedDayIso, timesInMessage, type BookingInfo, type WantedPractitioner } from './booking'
 import { applyPractitionerChoice, practitionerInForce, rememberPractitioner, rememberedPractitioner, wantedFrom } from './practitioner-choice'
 import { keepPractitioner, resolveMove } from './move'
-import { bookedTimeAsSaid } from './said-time'
+import { bookedTimeAsSaid, minutesOfDay, timesSaidAboutBooking } from './said-time'
 
 export const INCLUDED_DAILY_BUDGET_USD = 1.5
 export const ABUSE_CEILING_USD = 15
@@ -795,6 +795,8 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
   let flagReason: string | null = null
   let action: AgentAction | null = null
   let droppedType: string | null = null
+  /** The assistant attached again the booking this conversation already has (agent/move.ts). */
+  let repeatOfBooking = false
 
   if (reply !== null) reply = stripPunctuationDashes(reply)
 
@@ -843,12 +845,21 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
         } else {
           // What the visitor wrote since the last booking of this conversation.
           const lastBookingAt = Math.max(0, ...historyRows.filter((m) => (m.action as { type?: string } | null)?.type === 'book_appointment').map((m) => m.createdAt.getTime()))
+          const visitorSince = [...historyRows.filter((m) => m.role === 'visitor' && m.createdAt.getTime() > lastBookingAt).map((m) => m.content), message]
           const moved = resolveMove(choice.action, {
             reply,
-            visitorSince: [...historyRows.filter((m) => m.role === 'visitor' && m.createdAt.getTime() > lastBookingAt).map((m) => m.content), message],
+            visitorSince,
             movable: channel === 'web' || channel === 'voice' ? movableAppts.map((a) => a.startTime) : [],
+            namesTimeOrDay: visitorSince.some((t) => timesInMessage(t).length > 0 || requestedDayIso(t, ctx.timezone ?? null) !== null),
           })
           if (!moved.action) logger.warn({ accountId: input.accountId, conversationId: conversation.id, reason: moved.reason }, '[agent] booking not made: the move')
+          // A repeat of the booking the conversation already has is passed over in silence when the reply names no
+          // other time: the booking stands, and the visitor was told nothing false. Otherwise it counts as rejected,
+          // so that the assistant is told on its next turn.
+          if (!moved.action && moved.repeat) {
+            const standing = movableAppts.map((a) => minutesOfDay(a.startTime.toISOString(), ctx.timezone ?? null))
+            if (timesSaidAboutBooking(reply).every((min) => standing.includes(min))) repeatOfBooking = true
+          }
           // A moved booking stays with its practitioner when they are free at the new time.
           action = moved.action?.replaces ? keepPractitioner(moved.action, bookedWith.get(Date.parse(moved.action.replaces)) ?? null, booking.who) : moved.action
         }
@@ -857,7 +868,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
       // executed (e.g. "the guide is on its way") — flag it so the transcript
       // surfaces in admin review instead of failing invisibly.
       const attempted = (rawAction as { type?: unknown } | null)?.type
-      if (rawAction && !action && typeof attempted === 'string') {
+      if (rawAction && !action && typeof attempted === 'string' && !repeatOfBooking) {
         flagReason = `action-dropped:${attempted}`
         droppedType = attempted
         logger.warn({ accountId: input.accountId, conversationId: conversation.id, attempted }, '[agent] model action failed validation and was dropped')

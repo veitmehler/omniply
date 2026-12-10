@@ -33,6 +33,22 @@ function localMinutes(iso: string, timezone: string | null): number | null {
   }
 }
 
+/** The times of day (minutes after midnight) that the sentences of a reply about the booking name. */
+export function timesSaidAboutBooking(reply: string): number[] {
+  // On the phone a time is written the way it is spoken: "ten A M".
+  const spoken = reply.replace(/\b([AaPp])\.?\s+([Mm])\b\.?/g, '$1$2')
+  return spoken
+    .split(SENTENCE_END_RE)
+    .filter((sentence) => ABOUT_THE_BOOKING_RE.test(sentence))
+    .flatMap((sentence) => timesInMessage(sentence, 12))
+    .flatMap((t) => t.readings)
+}
+
+/** Minutes after midnight of an instant, on the practice's clock. */
+export function minutesOfDay(iso: string, timezone: string | null): number | null {
+  return localMinutes(iso, timezone)
+}
+
 export type SaidTimeOutcome =
   | { action: BookAction; corrected: boolean }
   /** The reply names a time that cannot be booked in place of the one attached. */
@@ -45,13 +61,7 @@ export function bookedTimeAsSaid(action: BookAction, reply: string, offered: str
   const booked = localMinutes(action.slotStart, timezone)
   const day = localDayIso(action.slotStart, timezone)
   if (booked === null || !day) return { action, corrected: false }
-  // On the phone a time is written the way it is spoken: "ten A M".
-  const spoken = reply.replace(/\b([AaPp])\.?\s+([Mm])\b\.?/g, '$1$2')
-  const said = spoken
-    .split(SENTENCE_END_RE)
-    .filter((sentence) => ABOUT_THE_BOOKING_RE.test(sentence))
-    .flatMap((sentence) => timesInMessage(sentence, 12))
-    .flatMap((t) => t.readings)
+  const said = timesSaidAboutBooking(reply)
   if (!said.length || said.includes(booked)) return { action, corrected: false }
   const candidates = offered.filter((iso) => iso !== action.slotStart && localDayIso(iso, timezone) === day && said.includes(localMinutes(iso, timezone) ?? -1))
   if (candidates.length === 1) return { action: { ...action, slotStart: candidates[0] }, corrected: true }
