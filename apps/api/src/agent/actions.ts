@@ -41,7 +41,7 @@ import {
   updateGhlContact,
   upsertGhlContact,
 } from '../lib/ghl/client'
-import { clearBookingCacheFor, memberFreeTimes, poolMemberForBooking } from './booking'
+import { clearBookingCacheFor, labelForSlot, memberFreeTimes, poolMemberForBooking } from './booking'
 import { conversationPractitioner, practitionersFor, type Practitioner } from './practitioners'
 import { buildBookingSms, buildGuideSms, SMS_PER_CONVERSATION_CAP } from './sms'
 import { driveConfigured, grantReader } from '../lib/gdrive/client'
@@ -820,6 +820,10 @@ export async function executeBooking(
   const patientContactId: string = !replaced && memberName ? await familyMemberContact(creds, ctx.accountId, { guardianContactId: contactId, guardianName: action.name, guardianPhone: phone, memberName }) : contactId
   const patientName = memberName ?? action.name
   const confirmationContactId = guardianContactId ?? contactId
+  // In a move the action carries the patient's name; who booked is the parent on record.
+  const bookedBy = replaced && guardianContactId ? ((await getGhlContactBasics(creds.apiKey, guardianContactId)).name ?? null) : null
+  const zone = (await prisma.settings.findUnique({ where: { userId: ctx.ownerUserId }, select: { socialTimezone: true } }))?.socialTimezone ?? null
+  const whenLabel = labelForSlot(action.slotStart, zone)
   if (typedEmail) {
     await markEmailStored(conversationId, typedEmail).catch((err) => logger.warn({ err, conversationId }, '[agent] could not record the stored email on the booking reply'))
   }
@@ -898,7 +902,7 @@ export async function executeBooking(
       email: email ?? null,
       ghlContactId: patientContactId,
       assignedUserId: practitioner?.userId ?? null,
-      title: memberName ? `${memberName} (family) · booked by ${action.name}` : null,
+      title: memberName ? `${memberName} (family)${bookedBy || !replaced ? ` · booked by ${bookedBy ?? action.name}` : ''}` : null,
     },
   )
 
@@ -978,14 +982,14 @@ export async function executeBooking(
   }
 
   if (memberName && guardianContactId) {
-    await createGhlContactNote(creds.apiKey, guardianContactId, `${replaced ? '🔁 Moved' : '📅 Booked'} by the AI assistant for family member ${memberName}: ${action.slotStart}. The appointment is on ${memberName}'s own contact.`).catch(() => {})
+    await createGhlContactNote(creds.apiKey, guardianContactId, `${replaced ? '🔁 Moved' : '📅 Booked'} by the AI assistant for family member ${memberName}: ${whenLabel}. The appointment is on ${memberName}'s own contact.`).catch(() => {})
   }
   await createGhlContactNote(
     creds.apiKey,
     patientContactId,
     [
       replaced ? '🔁 Appointment moved by the AI assistant' : '📅 Appointment booked by the AI assistant on a live call',
-      ...(memberName ? [`Family member of ${replaced ? 'the contact with phone' : action.name} (${phone}); new details are collected at check-in.`] : []),
+      ...(memberName ? [`Family member of ${bookedBy ?? (replaced ? 'the contact with phone' : action.name)} (${phone}); new details are collected at check-in.`] : []),
       ...(replaced
         ? [
             `Moved from: ${movedFrom}`,

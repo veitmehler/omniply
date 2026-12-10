@@ -1317,6 +1317,22 @@ export async function getContactFieldIdByName(apiKey: string, locationId: string
   }
 }
 
+const workflowNamesCache = new Map<string, { names: string[]; at: number }>()
+/** The names of the location's PUBLISHED automations (cached ten minutes; empty on any failure). Read only. */
+export async function listPublishedGhlWorkflowNames(apiKey: string, locationId: string): Promise<string[]> {
+  const hit = workflowNamesCache.get(locationId)
+  if (hit && Date.now() - hit.at < 10 * 60 * 1000) return hit.names
+  let names: string[] = []
+  try {
+    const data = await ghlRequest<{ workflows?: Array<{ name?: string; status?: string }> }>(apiKey, `/workflows/?locationId=${encodeURIComponent(locationId)}`)
+    names = (data.workflows ?? []).filter((w) => w.status === 'published' && typeof w.name === 'string').map((w) => w.name as string)
+  } catch {
+    names = []
+  }
+  workflowNamesCache.set(locationId, { names, at: Date.now() })
+  return names
+}
+
 /** A contact without a phone number or an email address: a family member booked by a parent (plan muse-connector). */
 export async function createGhlContactWithoutReach(
   apiKey: string,

@@ -24,7 +24,7 @@ import { PhoneOnFileUnderAnotherName, sameNameAsWritten } from '../agent/identit
 import { isDirectMode, normalizeBookingMode, providerFor, type AppointmentStatus } from '../lib/booking'
 import { parseBookingServices, servicePools, servicesForMode, serviceProviderTarget } from '../lib/booking/services'
 import { getGhlCredentials } from '../lib/ghl/settings'
-import { addGhlContactTags, getGhlContactBasics, updateGhlContact } from '../lib/ghl/client'
+import { addGhlContactTags, getGhlContactBasics, listPublishedGhlWorkflowNames, updateGhlContact } from '../lib/ghl/client'
 
 export type McpAccount = {
   id: string
@@ -205,6 +205,8 @@ export async function availability(account: McpAccount, args: Record<string, unk
   const { booking, member, timezone } = view
   if (!booking.bookable) return { payload: { bookable: false, note: 'Use request_callback: the team arranges appointments.' }, outcome: 'not bookable' }
   const horizon = booking.horizon ? { bookableUntil: booking.horizon.lastDayLabel } : {}
+  // One day asked for: only that day's times (the list otherwise also carries a selection of the days around it).
+  const onDay = (slots: OfferedSlot[]) => (day ? slots.filter((x) => localDayIso(x.startIso, timezone) === day) : slots)
   const dayNote = day ? {} : { hint: 'Lists are a selection of the next days. Pass day (YYYY-MM-DD) for every free time of one day.' }
   if (booking.services) {
     // One service asked for (or one practitioner): that list. Otherwise every service, practitioners as one entry.
@@ -221,13 +223,13 @@ export async function availability(account: McpAccount, args: Record<string, unk
             label: pool ? pool.label : s.label,
             ...(pool ? { practitioners: pool.practitioners } : {}),
             ...(pool?.asked ? { practitioner: pool.asked.name } : {}),
-            slots: slotsOut(s.slots),
+            slots: slotsOut(onDay(s.slots)),
           }
         }),
         note: "book_appointment requires service and an exact startIso from THAT service's list. Where a service lists practitioners, practitioner is optional: without it the practice assigns one.",
         ...dayNote,
       },
-      outcome: `ok (${entries.reduce((n, s) => n + s.slots.length, 0)} slots)`,
+      outcome: `ok (${entries.reduce((n, s) => n + onDay(s.slots).length, 0)} slots)`,
     }
   }
   return {
@@ -237,11 +239,11 @@ export async function availability(account: McpAccount, args: Record<string, unk
       ...horizon,
       ...(booking.practitioners?.length ? { practitioners: booking.practitioners } : {}),
       ...(member ? { practitioner: member.name } : {}),
-      slots: slotsOut(booking.slots),
+      slots: slotsOut(onDay(booking.slots)),
       note: `book_appointment accepts ONLY these exact startIso values.${booking.practitioners?.length ? ' practitioner is optional: without it the practice assigns one.' : ''}`,
       ...dayNote,
     },
-    outcome: `ok (${booking.slots.length} slots)`,
+    outcome: `ok (${onDay(booking.slots).length} slots)`,
   }
 }
 
@@ -271,11 +273,20 @@ export function underLimit(key: string, max: number, now = Date.now()): boolean 
  * state what the system knows"): a text only where the practice's texting has proven to work, an email only to
  * an address that is on the contact.
  */
-async function confirmationFor(account: McpAccount, contactId: string, emailGiven: string | null): Promise<Record<string, unknown>> {
+async function confirmationFor(account: McpAccount, contactId: string, emailGiven: string | null, family = false): Promise<Record<string, unknown>> {
   const [voice, creds] = await Promise.all([
     prisma.voiceAgentConfig.findUnique({ where: { accountId: account.id }, select: { voiceSmsAvailable: true } }).catch(() => null),
     getGhlCredentials(account.ownerUserId!).catch(() => null),
   ])
+  // A family booking is made on the family member's record, which has no phone and no email, so the practice's
+  // usual confirmation reaches nobody. The parent gets one only where the practice has the automation for it
+  // (started by the tag family-booking-confirm; found by its name).
+  if (family) {
+    const names = creds ? await listPublishedGhlWorkflowNames(creds.apiKey, creds.locationId) : []
+    if (!names.some((n) => FAMILY_CONFIRMATION_RE.test(n))) {
+      return { confirmation: { sms: 'unavailable', email: 'none' }, confirmationNote: 'The booking is confirmed here and now. This practice sends no written confirmation for a family member.' }
+    }
+  }
   const onFile = !emailGiven && contactId && creds ? ((await getGhlContactBasics(creds.apiKey, contactId)).email ?? null) : null
   const sms = voice?.voiceSmsAvailable ? 'queued' : 'unavailable'
   const email = emailGiven || onFile ? 'queued' : 'none'
@@ -287,6 +298,9 @@ async function confirmationFor(account: McpAccount, contactId: string, emailGive
       : 'No written confirmation goes out by itself here. For one by email call send_booking_confirmation with the bookingRef, the phone and an email address.',
   }
 }
+
+/** The name by which the automation for a parent's confirmation of a family booking is found. */
+export const FAMILY_CONFIRMATION_RE = /family booking confirmation/i
 
 async function confirmedPayload(c: CallCtx, ctx: AgentContext, out: BookingOutcome, entryLabel: string | null, email: string | null, moved?: { from: Date }): Promise<Record<string, unknown>> {
   const brand = await brandOf(c.account)
@@ -302,7 +316,7 @@ async function confirmedPayload(c: CallCtx, ctx: AgentContext, out: BookingOutco
     timezone: ctx.timezone ?? null,
     ...(entryLabel ? { service: entryLabel } : {}),
     ...(out.practitioner ? { practitioner: out.practitioner } : {}),
-    ...(out.existing ? {} : await confirmationFor(c.account, out.confirmationContactId, email)),
+    ...(out.existing ? {} : await confirmationFor(c.account, out.confirmationContactId, email, out.confirmationContactId !== out.contactId)),
     ...policyBlock(brand?.organizationPhone ?? ctx.phone ?? null, cancellationPolicyFrom(brand?.clinicFaqs)),
   }
 }
