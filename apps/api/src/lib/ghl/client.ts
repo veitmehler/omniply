@@ -1287,6 +1287,14 @@ export async function createGhlAppointment(
   return { id: data.id ?? data.event?.id ?? null }
 }
 
+/** The team member an appointment is assigned to (null when the CRM names none). Read only. */
+export async function getGhlAppointmentAssignee(apiKey: string, eventId: string): Promise<string | null> {
+  const data = await ghlRequest<{ appointment?: { assignedUserId?: string | null } }>(apiKey, `/calendars/events/appointments/${encodeURIComponent(eventId)}`, {
+    version: CALENDARS_VERSION,
+  })
+  return data.appointment?.assignedUserId ?? null
+}
+
 /** Delete one calendar event (demo cleanup cron). 404s are swallowed by callers. */
 export async function deleteGhlCalendarEvent(apiKey: string, eventId: string): Promise<void> {
   await ghlRequest<unknown>(apiKey, `/calendars/events/${encodeURIComponent(eventId)}`, {

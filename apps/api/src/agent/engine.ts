@@ -34,7 +34,7 @@ import { executeAgentAction, settleTypedEmail } from './actions'
 import { knownDetailsFor, knownDetailsPromptBlock } from './known'
 import { bookingInfoFor, labelForSlot, type BookingInfo, type WantedPractitioner } from './booking'
 import { applyPractitionerChoice, practitionerInForce, rememberPractitioner, rememberedPractitioner, wantedFrom } from './practitioner-choice'
-import { resolveMove } from './move'
+import { keepPractitioner, resolveMove } from './move'
 
 export const INCLUDED_DAILY_BUDGET_USD = 1.5
 export const ABUSE_CEILING_USD = 15
@@ -392,7 +392,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
         ...confirmedAppts.map((a) => `- ${labelForSlot(a.startTime.toISOString(), ctx.timezone ?? null)}${bookedWith.has(a.startTime.getTime()) ? ` with ${bookedWith.get(a.startTime.getTime())}` : ''} (raw start ${bookedRaw.get(a.startTime.getTime()) ?? a.startTime.toISOString()})`),
         ...(movableAppts.length && (channel === 'web' || channel === 'voice')
           ? [
-              `MOVING A BOOKING: the visitor may ask to move a booking of this list to another time ("reschedule", "can you make it 11 instead"). You CAN do that here, so do not send them to the front desk for it. Treat the new time like any booking request: check it against the list of times and the CHECKED lines. When the new time is free, attach book_appointment for the NEW time with the same name and phone, and add "replaces" set to the raw start of the booking that is being moved. The system then books the new time and removes the old appointment. Do it in ONE reply and say that the appointment is moved, with the new day and time. When the new time is not free, say so and offer the nearest listed times; the old booking then stays as it is.`,
+              `MOVING A BOOKING: the visitor may ask to move a booking of this list to another time ("reschedule", "can you make it 11 instead"). You CAN do that here, so do not send them to the front desk for it. Treat the new time like any booking request: check it against the list of times and the CHECKED lines. When the new time is free, attach book_appointment for the NEW time with the same name and phone, and add "replaces" set to the raw start of the booking that is being moved. The system then books the new time and removes the old appointment. Do it in ONE reply and say that the appointment is moved, with the new day and time. A moved booking stays with the same practitioner whenever they are free at the new time. When the new time is not free, say so and offer the nearest listed times; the old booking then stays as it is.`,
               `A new time that is meant to REPLACE a booking is never booked without "replaces": the visitor would hold two appointments. A further appointment beside the first one (a second visit) is an ordinary booking without "replaces".`,
               `Only the bookings of this list can be moved here. An appointment made any other way, and every cancellation, is for the front desk${ctx.phone ? ` on ${ctx.phone}` : ''}: you cannot cancel an appointment, so never say one is cancelled.`,
             ]
@@ -475,7 +475,17 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
       ? ` Another practitioner is free at ${t.timeLabel} that day. You are not told which one, so do not name one. Mention it, and book that only when the visitor says somebody else is fine.`
       : ''
     // Practitioners with a calendar each: who gets the time when nobody was asked for, and who else is free.
-    const goesTo = t.assignee ? ` Booked now, it will be with ${t.assignee}: say so.` : ''
+    // A move keeps the practitioner of the booking that is moved, when they are free at the new time (agent/move.ts).
+    const staysWith = (() => {
+      if (!t.assignee || !t.startIso || !t.serviceKey || movableAppts.length !== 1) return ''
+      const was = bookedWith.get(movableAppts[0].startTime.getTime())
+      const member = was ? (booking.who?.members ?? []).find((m) => m.name === was && m.pool === t.serviceKey) : null
+      if (!member) return ''
+      return (booking.who!.free[member.key] ?? []).includes(Date.parse(t.startIso))
+        ? ` If the visitor is MOVING their booking to this time: it stays with ${member.name}, who is free then; say so.`
+        : ` If the visitor is MOVING their booking to this time: ${member.name}, who has the booking now, is not free then, so the moved appointment would be with ${t.assignee}; say so before you move it.`
+    })()
+    const goesTo = t.assignee ? ` Booked now as a new appointment, it will be with ${t.assignee}: say so.${staysWith}` : ''
     const named = (t.others ?? []).length
       ? ` Free at ${t.timeLabel} that day: ${t.others!.map((o) => `${o.name} (service code ${o.key})`).join(', ')}. Mention them by name, and book with one of them only when the visitor agrees.`
       : ''
@@ -822,7 +832,8 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
             movable: channel === 'web' || channel === 'voice' ? movableAppts.map((a) => a.startTime) : [],
           })
           if (!moved.action) logger.warn({ accountId: input.accountId, conversationId: conversation.id, reason: moved.reason }, '[agent] booking not made: the move')
-          action = moved.action
+          // A moved booking stays with its practitioner when they are free at the new time.
+          action = moved.action?.replaces ? keepPractitioner(moved.action, bookedWith.get(Date.parse(moved.action.replaces)) ?? null, booking.who) : moved.action
         }
       }
       // A dropped action means the reply may promise something that never

@@ -30,6 +30,7 @@ import {
   getGhlContactBasics,
   findGhlContactIdByPhone,
   createGhlContactNote,
+  getGhlAppointmentAssignee,
   getBookingTimeFieldId,
   getCallbackTimeFieldId,
   getChatSummaryFieldId,
@@ -632,6 +633,8 @@ export async function executeBooking(
   // A practitioner the visitor asked for (agent/practitioners.ts): the appointment is assigned to them, when the
   // booked time is one of their own free times. One shared CRM calendar, website chat and phone only.
   let practitioner: Practitioner | null = null
+  /** The practitioner comes from the appointment that is moved, not from the visitor's words. */
+  let keptFromOld = Boolean(action.keptPractitioner)
   if (mode === 'direct-ghl' && !service) {
     try {
       const convo = await prisma.agentConversation.findUnique({ where: { id: conversationId }, select: { channel: true } })
@@ -642,11 +645,18 @@ export async function executeBooking(
         // asked for by name.
         const pinned = action.assignee ? (team.find((m) => m.userId === action.assignee!.userId) ?? null) : null
         const said = pinned ? [] : await prisma.agentMessage.findMany({ where: { conversationId, role: 'visitor' }, orderBy: { createdAt: 'desc' }, take: 11, select: { content: true, createdAt: true } })
-        const asked = pinned ?? conversationPractitioner(said.map((m) => ({ text: m.content, at: m.createdAt })), team)
+        let asked = pinned ?? conversationPractitioner(said.map((m) => ({ text: m.content, at: m.createdAt })), team)
+        // A move with nobody asked for: the team member who has the old appointment keeps it, when free at the new time.
+        if (!asked && oldEvent) {
+          const was = await getGhlAppointmentAssignee(creds.apiKey, oldEvent.id).catch(() => null)
+          asked = was ? (team.find((m) => m.userId === was) ?? null) : null
+          keptFromOld = Boolean(asked)
+        }
         if (asked) {
           const settings = await prisma.settings.findUnique({ where: { userId: ctx.ownerUserId }, select: { socialTimezone: true } })
           const own = await memberFreeTimes(ctx.accountId, ctx.ownerUserId, { calendarId, config: account?.agentBookingConfig ?? null }, asked.userId, settings?.socialTimezone ?? null)
           if (own.some((iso) => Date.parse(iso) === Date.parse(action.slotStart))) practitioner = asked
+          else if (!pinned) keptFromOld = false
           // The visitor was told this practitioner: an appointment the calendar hands to somebody else is not made.
           else if (pinned) throw new PinnedPractitionerNotFree(`${pinned.name} is not free at ${action.slotStart} any more`)
         }
@@ -726,9 +736,12 @@ export async function executeBooking(
   // "Booking Time" custom field (human-readable, clinic-local): the
   // tag-triggered email-confirmation workflow merges {{contact.booking_time}}
   // — tag workflows can't see appointment merge fields.
+  /** The old time of a moved booking as the practice reads it ("Thursday, December 10 at 9:00 AM"). */
+  let movedFrom = oldEvent?.start ?? null
   try {
     const settings = await prisma.settings.findUnique({ where: { userId: ctx.ownerUserId }, select: { socialTimezone: true } })
     const { labelForSlot } = await import('./booking')
+    if (oldEvent) movedFrom = labelForSlot(oldEvent.start, settings?.socialTimezone ?? null)
     const slotLabel = labelForSlot(action.slotStart, settings?.socialTimezone ?? null)
     const label = service ? `${service.label} — ${slotLabel}` : slotLabel
     const fieldId = await getBookingTimeFieldId(creds.apiKey, creds.locationId)
@@ -744,13 +757,15 @@ export async function executeBooking(
       replaced ? '🔁 Appointment moved by the AI assistant' : '📅 Appointment booked by the AI assistant on a live call',
       ...(replaced
         ? [
-            `Moved from: ${oldEvent!.start}`,
+            `Moved from: ${movedFrom}`,
             oldRemoved ? 'The old appointment was removed from the calendar.' : '⚠️ The old appointment could NOT be removed from the calendar automatically. Please remove it by hand.',
           ]
         : []),
       ...(service ? [`Service: ${service.label}`] : []),
-      ...(practitioner ? [`Practitioner asked for: ${practitioner.name}`] : []),
-      ...(bookedWith ? [pool ? `Practitioner: ${bookedWith} (the visitor had no preference; chosen by free time that day)` : `Practitioner asked for: ${bookedWith}`] : []),
+      ...(practitioner ? [keptFromOld ? `Practitioner: ${practitioner.name} (the same as before the move)` : `Practitioner asked for: ${practitioner.name}`] : []),
+      ...(bookedWith
+        ? [pool ? `Practitioner: ${bookedWith} (the visitor had no preference; chosen by free time that day)` : keptFromOld ? `Practitioner: ${bookedWith} (the same as before the move)` : `Practitioner asked for: ${bookedWith}`]
+        : []),
       `Start: ${action.slotStart}`,
       `Caller: ${action.name} (${phone})`,
     ].join('\n'),

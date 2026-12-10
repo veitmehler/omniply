@@ -15,6 +15,7 @@
  * the old one. This file decides, for a booking the validator has passed, whether it replaces one. Pure.
  */
 import type { AgentAction } from './tools'
+import { resolveMember, type PractitionerChoice } from './practitioner-choice'
 
 type BookAction = Extract<AgentAction, { type: 'book_appointment' }>
 
@@ -64,4 +65,23 @@ export function resolveMove(action: BookAction, ctx: MoveContext): MoveOutcome {
   if (!meantAsMove) return { action: plain }
   if (movable.length === 1) return pin(movable[0])
   return { action: null, reason: 'the visitor asked to move a booking and it is not said which one' }
+}
+
+/**
+ * A moved booking stays with the same practitioner when they are free at the new time (Veit, 2026-12-10).
+ *
+ * In the real test on the demo calendars a booking made without a preference went to Dr. Simon; moved to 11:00,
+ * the rule for a booking without a preference ran again and gave it to Dr. Ruiz. A patient who moves an
+ * appointment expects to see the same person.
+ *
+ * For practitioners with a calendar each: a move that is still under the combined list's code (nobody chosen for
+ * the new time) goes to the calendar of the practitioner the old booking was with, when that practitioner is
+ * free then. Otherwise the booking is left as it is and the practice's rule decides. Pure.
+ */
+export function keepPractitioner(action: BookAction, oldWith: string | null, who: PractitionerChoice | undefined): BookAction {
+  if (!action.replaces || !action.service || !oldWith || !who) return action
+  const member = resolveMember(oldWith, who.members)
+  if (!member || member.pool !== action.service) return action
+  if (!(who.free[member.key] ?? []).includes(Date.parse(action.slotStart))) return action
+  return { ...action, service: member.key, practitioner: member.name, keptPractitioner: true }
 }

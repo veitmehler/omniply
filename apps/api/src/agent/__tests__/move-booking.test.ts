@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   appts: [] as Array<{ id: string; ghlEventId: string; startTime: Date }>,
   cancelFails: false,
   memberFree: [] as string[],
+  oldAssignee: null as string | null,
   n: 0,
 }))
 
@@ -45,6 +46,7 @@ vi.mock('../../lib/ghl/client', async (orig) => ({
     h.notes.push(body)
   },
   getBookingTimeFieldId: async () => null,
+  getGhlAppointmentAssignee: async () => h.oldAssignee,
 }))
 vi.mock('../../lib/booking', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
@@ -92,6 +94,7 @@ beforeEach(() => {
   h.appts.length = 0
   h.cancelFails = false
   h.memberFree = []
+  h.oldAssignee = null
   h.n = 0
 })
 
@@ -103,6 +106,7 @@ describe('moving a booking of this conversation', () => {
     expect(h.appts).toHaveLength(1)
     expect(h.appts[0]).toMatchObject({ ghlEventId: 'ev2', startTime: new Date(ELEVEN) })
     expect(h.notes[1]).toContain('Appointment moved by the AI assistant')
+    expect(h.notes[1]).toContain('Moved from: Thursday, December 10 at 9:00 AM')
     expect(h.notes[1]).toContain('The old appointment was removed from the calendar.')
     expect(h.alerts).toEqual([])
   })
@@ -131,5 +135,24 @@ describe('a booking pinned to a team member of a shared calendar', () => {
     h.memberFree = [ELEVEN]
     await expect(executeBooking(ctx, 'c1', book(NINE, { practitioner: 'Dr. Elena Ruiz', assignee: { userId: 'u-ruiz', name: 'Dr. Elena Ruiz' } }))).rejects.toThrow(/not free/)
     expect(h.steps).toEqual([])
+  })
+})
+
+describe('a moved booking on a shared calendar keeps its team member', () => {
+  it('is assigned to the team member who has the old appointment, when free at the new time', async () => {
+    await executeBooking(ctx, 'c1', book(NINE))
+    h.oldAssignee = 'u-ruiz'
+    h.memberFree = [ELEVEN]
+    await executeBooking(ctx, 'c1', book(ELEVEN, { replaces: new Date(NINE).toISOString() }))
+    expect(h.steps).toEqual([`book ${NINE} -> ev1`, `book ${ELEVEN} for u-ruiz -> ev2`, 'remove ev1'])
+    expect(h.notes[1]).toContain('Practitioner: Dr. Elena Ruiz (the same as before the move)')
+  })
+  it('leaves it to the calendar when that team member is not free at the new time', async () => {
+    await executeBooking(ctx, 'c1', book(NINE))
+    h.oldAssignee = 'u-ruiz'
+    h.memberFree = []
+    await executeBooking(ctx, 'c1', book(ELEVEN, { replaces: new Date(NINE).toISOString() }))
+    expect(h.steps).toEqual([`book ${NINE} -> ev1`, `book ${ELEVEN} -> ev2`, 'remove ev1'])
+    expect(h.notes[1]).not.toContain('the same as before the move')
   })
 })

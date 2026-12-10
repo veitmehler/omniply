@@ -46,6 +46,8 @@ export type AgentAction =
       practitioner?: string | null
       assignee?: { userId: string; name: string } | null
       replaces?: string | null
+      /** A move kept the practitioner of the booking it replaces (agent/move.ts). */
+      keptPractitioner?: boolean
     }
 
 export interface ActionContext {
