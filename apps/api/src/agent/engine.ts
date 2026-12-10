@@ -35,6 +35,7 @@ import { knownDetailsFor, knownDetailsPromptBlock } from './known'
 import { bookingInfoFor, labelForSlot, type BookingInfo, type WantedPractitioner } from './booking'
 import { applyPractitionerChoice, practitionerInForce, rememberPractitioner, rememberedPractitioner, wantedFrom } from './practitioner-choice'
 import { keepPractitioner, resolveMove } from './move'
+import { bookedTimeAsSaid } from './said-time'
 
 export const INCLUDED_DAILY_BUDGET_USD = 1.5
 export const ABUSE_CEILING_USD = 15
@@ -405,6 +406,12 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
   // Booking/availability tiers run on voice (standard mode) AND website
   // chat (2026-10-06 — Scene 10 already filmed, no filming conflict).
   // Social DMs and rescue calls stay tier-less.
+  // Phone: the number the caller is calling from, as a fact among the known details. It stood only inside the
+  // intake instruction, and the assistant asked callers for a number it already had (phone suite, 2026-12-10).
+  const callingFrom =
+    channel === 'voice' && input.callerPhone && !known.phone
+      ? `Number the caller is calling from: ${input.callerPhone} (not confirmed with the caller yet: confirm it with ONE question, then use it as their phone number)`
+      : null
   // Everything the assistant is shown about times is built here, so that it can be built a second time for the
   // practitioner the assistant says the visitor wants (agent/practitioner-choice.ts).
   const build = async (wanted: WantedPractitioner | null) => {
@@ -570,7 +577,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
         ...practitionerRules,
         ...poolRules,
         ...practitionerDayRules,
-        'When the caller wants an appointment: make sure you have their name and number first (reuse details already known; read a new number back digit by digit). Offer AT MOST THREE times in one reply, each at a DIFFERENT hour, spread across what is available (for example one morning, one midday, one late afternoon) — more than three spoken times in a row is impossible to follow on the phone, and NEVER read the whole list. When they ask about a specific time or day, answer just for that: offer it if listed, otherwise the nearest listed time, said plainly ("the closest I have is four o\'clock"). When they choose, attach book_appointment with slotStart set to the EXACT raw value for that time plus their name and phone, and confirm it aloud in the same reply ("You are booked for Tuesday, October sixth at ten A M — the team will see you then.").',
+        'When the caller wants an appointment: make sure you have their name and number first. The number is the one in KNOWN VISITOR DETAILS: a Phone listed there, or the number the caller is calling from, which you confirm with one question ("Shall I use the number you are calling from?") and then use. NEVER ask a caller for a phone number while a calling number is listed there, and when the caller says to use the number they are calling from, use it at once. Only a different number that the caller gives is read back digit by digit. Offer AT MOST THREE times in one reply, each at a DIFFERENT hour, spread across what is available (for example one morning, one midday, one late afternoon) — more than three spoken times in a row is impossible to follow on the phone, and NEVER read the whole list. When they ask about a specific time or day, answer just for that: offer it if listed, otherwise the nearest listed time, said plainly ("the closest I have is four o\'clock"). When they choose, attach book_appointment with slotStart set to the EXACT raw value for that time plus their name and phone, and confirm it aloud in the same reply ("You are booked for Tuesday, October sixth at ten A M — the team will see you then.").',
         'NEVER invent, accept, or imply a time that is not in the list. Only when nothing listed suits the caller: offer a callback instead (request_callback) with their preferred time in their own words.',
         'The moment the caller NAMES a time ("tomorrow at 6"), CHECK the list BEFORE anything else — even before asking for their name or number. If that exact time is not listed, say so in that same reply and offer the nearest listed time instead. Never repeat or carry an unlisted time forward, and never say "you are all set", "booked" or any confirmation while you are still collecting details: a confirmation exists only in the reply that attaches book_appointment with a listed raw value.',
         'You can only book for the PERSON ON THIS CALL. You CANNOT book for a spouse, child, or anyone else: for additional people, collect their names and take a front-desk callback (request_callback) to set those up — and NEVER say or imply that another person\'s appointment is booked.',
@@ -656,7 +663,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
     // extra known-details block (per-conversation layer, never the cached
     // KB). Read from the ROW (persisted at create) so turns 2+ keep it —
     // the pending stamp behind seedKnownBlock is consume-once.
-    knownDetails: [knownDetailsPromptBlock(known), bookedBlock, conversation.rescueContext?.trim() || input.seedKnownBlock?.trim() || null]
+    knownDetails: [knownDetailsPromptBlock(known), callingFrom, bookedBlock, conversation.rescueContext?.trim() || input.seedKnownBlock?.trim() || null]
       .filter(Boolean)
       .join('\n\n'),
     channelStyle:
@@ -690,13 +697,6 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
               '=== CHANNEL: PHONE CALL (live voice) ===',
               'You are SPEAKING to a caller. Everything you write is read aloud by text-to-speech.',
               'Replies MUST be 1 to 2 short conversational sentences. No markdown, no lists, no URLs, no emoji, no symbols. Spell nothing out in formatting — speak it.',
-              'PACING for numbers and spellings: read phone numbers in groups of three or four digits with a comma after each group ("one eight zero nine, six nine seven, two three two seven" — a formatting example ONLY, never a number to give out) and put a comma after EVERY letter when spelling ("a, h, a, r, o, n") — the commas create the pauses that make it followable. Never run digits or letters together in one breath.',
-              'EMAIL ADDRESSES BY VOICE: never attach an action with an email you have not spell-confirmed. After hearing an address, read it back by SPELLING the part before the at sign letter by letter with commas, then the domain naturally ("that is a, h, a, r, o, n, at gmail dot com — is that exactly right?"). Only after they confirm, attach add_contact_email or capture_contact. If they correct you, ask them to spell the part before the at sign letter by letter, read it back the same way, then attach. After two rounds that do not land, say the details are in the text message anyway and move on. Never say an email is being sent before the spelling was confirmed.',
-              ...(bookingBlock ? [bookingBlock] : []),
-              input.smsAvailable
-                ? 'NEVER read a web address aloud. Guides and the booking link can be TEXTED: confirm the number first (offer the one in KNOWN VISITOR DETAILS when present; otherwise ask and read it back digit by digit), then attach send_guide_link or send_booking_link WITH that number in the phone field. Email via capture_contact remains the alternative. When BOOKING says no online booking, book by phone number or callback.'
-                : 'NEVER read a web address aloud, and NEVER promise to text or SMS anything — texting is unavailable on this call. Guides: offer delivery BY EMAIL (ask for their email address and attach capture_contact). Booking: when BOOKING says online booking is available, offer to email the link; otherwise give the practice phone number naturally or arrange a callback.',
-              'The call ALREADY OPENED with a greeting that named the practice, disclosed you are its AI assistant with recorded calls, and asked who is calling. NEVER greet again, never re-introduce yourself, never repeat the practice name unprompted. If asked whether you are a real person, answer honestly that you are the AI assistant. Never claim to be a person, even in a familiar voice.',
               [
                 'INTAKE (first exchanges of the call): when the caller gives their name, thank them BY NAME and in that same reply handle the disconnect number:',
                 input.callerPhone
@@ -706,11 +706,19 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
                 'intake_details is silent bookkeeping — never tell the caller they have been "saved" or "added to a system". Attach it ONCE, the first time both name and number are known; never re-attach it on later turns.',
                 'When the caller merely confirms something ("yes", "that is right"), continue from where the conversation stood — do not re-ask how you can help or what brings them in.',
               ].join('\n'),
+              'PACING for numbers and spellings: read phone numbers in groups of three or four digits with a comma after each group ("one eight zero nine, six nine seven, two three two seven" — a formatting example ONLY, never a number to give out) and put a comma after EVERY letter when spelling ("a, h, a, r, o, n") — the commas create the pauses that make it followable. Never run digits or letters together in one breath.',
+              'EMAIL ADDRESSES BY VOICE: never attach an action with an email you have not spell-confirmed. After hearing an address, read it back by SPELLING the part before the at sign letter by letter with commas, then the domain naturally ("that is a, h, a, r, o, n, at gmail dot com — is that exactly right?"). Only after they confirm, attach add_contact_email or capture_contact. If they correct you, ask them to spell the part before the at sign letter by letter, read it back the same way, then attach. After two rounds that do not land, say the details are in the text message anyway and move on. Never say an email is being sent before the spelling was confirmed.',
+              ...(bookingBlock ? [bookingBlock] : []),
+              input.smsAvailable
+                ? 'NEVER read a web address aloud. Guides and the booking link can be TEXTED: confirm the number first (offer the one in KNOWN VISITOR DETAILS when present; otherwise ask and read it back digit by digit), then attach send_guide_link or send_booking_link WITH that number in the phone field. Email via capture_contact remains the alternative. When BOOKING says no online booking, book by phone number or callback.'
+                : 'NEVER read a web address aloud, and NEVER promise to text or SMS anything — texting is unavailable on this call. Guides: offer delivery BY EMAIL (ask for their email address and attach capture_contact). Booking: when BOOKING says online booking is available, offer to email the link; otherwise give the practice phone number naturally or arrange a callback.',
+              'The call ALREADY OPENED with a greeting that named the practice, disclosed you are its AI assistant with recorded calls, and asked who is calling. NEVER greet again, never re-introduce yourself, never repeat the practice name unprompted. If asked whether you are a real person, answer honestly that you are the AI assistant. Never claim to be a person, even in a familiar voice.',
               'NEVER repeat a sentence you have already said this call, and do not end replies with recurring offers like "what can I help you with" — at most once per call, otherwise just answer. Vary acknowledgements too: never open two replies with the same phrase (one "I hear you" per call, maximum).',
               'Human handoff: if the caller asks for a human, a real person, the front desk, or a staff member, attach request_human and say "Of course — connecting you to the team now." Do not argue or ask why.',
               'If the caller mentions the team did not pick up or the transfer failed, apologize briefly and offer to take a callback message (request_callback).',
               'Callbacks: confirm the phone number by reading it back digit by digit before attaching request_callback. Ask what time works best for the call back BEFORE confirming — accept a clock time or a window, repeat it back, and put their words in the preferredTime field of request_callback. When they DID state a time, preferredTime must NEVER be empty. Never offer a coarse either-or like morning-or-afternoon yourself; only when they truly have no preference, proceed without one.',
               noCallbackReference,
+              'REMEMBER: this is a live PHONE CALL. The caller is speaking and hears your reply. Never say "chat", "message", "write" or "type" about this conversation, and never say you cannot book on this call when DIRECT BOOKING IS AVAILABLE ON THIS CALL.',
             ].join('\n')
           : [
               '=== CHANNEL: WEBSITE CHAT ===',
@@ -815,6 +823,15 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
       })
       // A booking is pinned to the practitioner the visitor was told (agent/practitioner-choice.ts) and, when it
       // moves a booking of this conversation, says which one (agent/move.ts). One that cannot be made true is not made.
+      // The time booked is the time the reply names (agent/said-time.ts).
+      if (action?.type === 'book_appointment') {
+        const attached = action
+        const offered = attached.service && booking.services ? (booking.services.find((sv) => sv.key === attached.service)?.slots ?? []).map((x) => x.startIso) : booking.slots.map((x) => x.startIso)
+        const timed = bookedTimeAsSaid(attached, reply, offered, ctx.timezone ?? null)
+        if (!timed.action) logger.warn({ accountId: input.accountId, conversationId: conversation.id, reason: timed.reason }, '[agent] booking not made: the time')
+        else if (timed.corrected) logger.warn({ accountId: input.accountId, conversationId: conversation.id, attached: attached.slotStart, booked: timed.action.slotStart }, '[agent] booking made for the time the reply names, not the one attached')
+        action = timed.action
+      }
       if (action?.type === 'book_appointment') {
         // One shared calendar, and the list shown was one practitioner's own times: the booking is theirs,
         // whatever words the visitor used for them.

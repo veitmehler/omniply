@@ -304,3 +304,22 @@ describe('how far ahead the assistant books', () => {
     expect(dateSpans(start, start + 3 * 86_400_000)).toEqual([['2026-12-08', '2026-12-11']])
   })
 })
+
+describe('Spanish "mañana": the morning is not tomorrow', () => {
+  const NOW = new Date('2026-12-10T14:00:00Z') // Thursday, December 10, 7:00 AM in Phoenix
+  const day = (text: string) => requestedDayIso(text, 'America/Phoenix', NOW)
+  it('reads the weekday when "mañana" means the morning', () => {
+    expect(day('¿Tienen el martes a las 9 de la mañana con la doctora Ruiz?')).toBe('2026-12-15')
+    expect(day('el viernes por la mañana')).toBe('2026-12-11')
+    expect(day('el lunes en la mañana, por favor')).toBe('2026-12-14')
+  })
+  it('still reads tomorrow, also beside the morning', () => {
+    expect(day('mañana a las 9')).toBe('2026-12-11')
+    expect(day('mañana por la mañana')).toBe('2026-12-11')
+  })
+  it('reads today for "esta mañana", the day after tomorrow for "pasado mañana", and no day for a morning alone', () => {
+    expect(day('¿tienen algo esta mañana?')).toBe('2026-12-10')
+    expect(day('pasado mañana a las 10')).toBe('2026-12-12')
+    expect(day('prefiero por la mañana')).toBeNull()
+  })
+})

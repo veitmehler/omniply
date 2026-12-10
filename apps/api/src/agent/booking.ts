@@ -281,6 +281,8 @@ const DAY_WORDS: Array<{ rx: RegExp; kind: 'today' | 'tomorrow' | number }> = [
   { rx: /\b(saturday|s[aá]bado)\b/i, kind: 6 },
 ]
 
+const MANANA_AS_MORNING_RE = /\b(?:de|por|en|a)\s+la\s+ma[ñn]ana\b/gi
+const PASADO_MANANA_RE = /\bpasado\s+ma[ñn]ana\b/i
 const NEXT_WEEK_RE = /\b(next week|the week after|la semana que viene|la pr[oó]xima semana|semana pr[oó]xima)\b/i
 const NEXT_WEEKDAY_RE = /\b(?:next|pr[oó]ximo|pr[oó]xima)\s+(?:sunday|monday|tuesday|wednesday|thursday|friday|saturday|domingo|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado)\b|\b(?:domingo|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado)\s+que\s+viene\b/i
 
@@ -380,9 +382,14 @@ export function dateInMessage(message: string, timezone: string | null, now: Dat
 export function requestedDayIso(message: string, timezone: string | null, now: Date = new Date()): string | null {
   const dated = dateInMessage(message, timezone, now)
   if (dated) return dated
+  // Spanish "mañana" is tomorrow AND the morning. "El martes a las 9 de la mañana" was read as tomorrow, and the
+  // assistant told a visitor that the practitioner she asked for was not available, on the wrong day (suite,
+  // 2026-12-10). After "de la", "por la", "en la" or "a la" it is the morning and names no day.
+  if (PASADO_MANANA_RE.test(message)) return localDayIso(now.getTime() + 2 * 24 * 60 * 60 * 1000, timezone)
+  const words = message.replace(MANANA_AS_MORNING_RE, ' ')
   let offsetDays: number | null = null
   for (const w of DAY_WORDS) {
-    if (!w.rx.test(message)) continue
+    if (!w.rx.test(words)) continue
     if (w.kind === 'today') { offsetDays = 0; break }
     if (w.kind === 'tomorrow') { offsetDays = 1; break }
     const todayShort = new Intl.DateTimeFormat('en-US', { ...(timezone ? { timeZone: timezone } : {}), weekday: 'short' }).format(now)
@@ -667,7 +674,7 @@ export interface WrittenTime {
  * "at 9" or "4:30" has two, and the calendar decides which one is meant (askedTimes). Phone numbers, dates,
  * prices and lengths are not times: a time needs a colon, AM/PM, o'clock, or "at" before it.
  */
-export function timesInMessage(message: string): WrittenTime[] {
+export function timesInMessage(message: string, max = 2): WrittenTime[] {
   const found: Array<{ at: number; end: number; h: number; m: number; ampm: string | null; clock24: boolean }> = []
   const add = (at: number, len: number, h: number, m: number, ampm: string | null, clock24 = false) => {
     if (found.some((f) => at < f.end && f.at < at + len)) return
@@ -684,7 +691,7 @@ export function timesInMessage(message: string): WrittenTime[] {
   const cue = morning && !later ? 'am' : later && !morning ? 'pm' : null
   return found
     .sort((x, y) => x.at - y.at)
-    .slice(0, 2)
+    .slice(0, max)
     .map(({ h, m, ampm, clock24 }) => {
       const half = ampm ?? (clock24 ? null : cue)
       if (clock24 && !ampm) return { readings: [h * 60 + m] }
