@@ -1291,6 +1291,63 @@ export async function createGhlAppointment(
   return { id: data.id ?? data.event?.id ?? null }
 }
 
+const namedFieldCache = new Map<string, { id: string | null; at: number }>()
+/**
+ * A contact custom field by its name, found or created (cached per location): the family-booking fields
+ * "Booking Patient", "Guardian", "Guardian Phone" and "Family Members" (plan muse-connector).
+ */
+export async function getContactFieldIdByName(apiKey: string, locationId: string, name: string): Promise<string | null> {
+  const cacheKey = `${locationId}:${name.toLowerCase()}`
+  const hit = namedFieldCache.get(cacheKey)
+  if (hit && Date.now() - hit.at < GUIDE_LINK_CACHE_MS) return hit.id
+  try {
+    const data = await ghlRequest<{ customFields?: { id: string; name?: string; fieldKey?: string }[] }>(apiKey, `/locations/${locationId}/customFields`, { method: 'GET' })
+    const slug = name.toLowerCase().replace(/\s+/g, '_')
+    let match = (data.customFields ?? []).find((f) => (f.name ?? '').toLowerCase() === name.toLowerCase() || (f.fieldKey ?? '').toLowerCase().replace(/^contact\./, '') === slug)
+    if (!match) {
+      const created = await ghlRequest<{ customField?: { id: string } }>(apiKey, `/locations/${locationId}/customFields`, { method: 'POST', body: { name, dataType: 'TEXT' } })
+      match = created.customField ? { id: created.customField.id } : undefined
+    }
+    const id = match?.id ?? null
+    namedFieldCache.set(cacheKey, { id, at: Date.now() })
+    return id
+  } catch {
+    namedFieldCache.set(cacheKey, { id: null, at: Date.now() })
+    return null
+  }
+}
+
+/** A contact without a phone number or an email address: a family member booked by a parent (plan muse-connector). */
+export async function createGhlContactWithoutReach(
+  apiKey: string,
+  locationId: string,
+  input: { firstName?: string; lastName?: string; tags: string[]; source?: string; customFields?: { id: string; value: string }[] },
+): Promise<string | null> {
+  const data = await ghlRequest<{ contact?: { id?: string } }>(apiKey, '/contacts/', {
+    method: 'POST',
+    body: {
+      locationId,
+      ...(input.firstName ? { firstName: input.firstName } : {}),
+      ...(input.lastName ? { lastName: input.lastName } : {}),
+      tags: input.tags,
+      ...(input.source ? { source: input.source } : {}),
+      ...(input.customFields?.length ? { customFields: input.customFields } : {}),
+    },
+  })
+  return data.contact?.id ?? null
+}
+
+/** The value of one custom field of a contact, or null. Read only. */
+export async function getGhlContactFieldValue(apiKey: string, contactId: string, fieldId: string): Promise<string | null> {
+  try {
+    const data = await ghlRequest<{ contact?: { customFields?: Array<{ id?: string; value?: unknown }> } }>(apiKey, `/contacts/${contactId}`)
+    const v = (data.contact?.customFields ?? []).find((f) => f.id === fieldId)?.value
+    return typeof v === 'string' && v.trim() ? v.trim() : null
+  } catch {
+    return null
+  }
+}
+
 /** One appointment as the CRM calendar holds it: whether it still exists, its status, who has it. Read only. */
 export async function getGhlAppointmentState(apiKey: string, eventId: string): Promise<{ found: boolean; status: string | null; assignedUserId: string | null }> {
   const data = await ghlRequest<{ appointment?: { appointmentStatus?: string | null; assignedUserId?: string | null; deleted?: boolean } } | null>(

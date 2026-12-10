@@ -163,6 +163,9 @@ model AgentAppointment {
   // practitioner, so that a move keeps both without a conversation to read them from.
   serviceKey     String?
   practitioner   String?
+  // A family booking: the appointment is on the family member's own contact (ghlContactId); the confirmation
+  // and the phone belong to the parent, whose contact this is.
+  guardianContactId String?
 
   @@index([accountId])
   @@index([accountId, startTime])

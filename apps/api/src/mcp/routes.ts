@@ -116,6 +116,8 @@ export function toolDefsFor(
             ...practitioner,
             email: { type: 'string', description: "Patient's email for the confirmation (optional)" },
             patientType: { type: 'string', enum: ['new', 'returning'], description: 'Whether the patient has been here before (optional; logistics only)' },
+            bookingFor: { type: 'string', enum: ['self', 'family'], description: "family: the appointment is for a family member of the user (for example a child). name and phone stay the user's own; patientName is the family member." },
+            patientName: { type: 'string', description: 'With bookingFor family: the full name of the family member the appointment is for.' },
             samePerson: { type: 'boolean', description: 'Set true ONLY after the user confirmed that they are the person this phone number is already on file under at the practice (see status needs_input).' },
           },
           required: multi ? ['name', 'phone', 'slotStart', 'service'] : ['name', 'phone', 'slotStart'],

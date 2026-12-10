@@ -69,7 +69,7 @@ describe('the connector tools', () => {
   })
   it('take no health detail on a booking: no free text beside the name', () => {
     const book = PLATFORM_TOOLS.find((t) => t.name === 'book_appointment') as { inputSchema: { properties: Record<string, unknown>; additionalProperties: boolean } }
-    expect(Object.keys(book.inputSchema.properties).sort()).toEqual(['email', 'name', 'patientType', 'phone', 'practiceId', 'practitioner', 'samePerson', 'service', 'slotStart'])
+    expect(Object.keys(book.inputSchema.properties).sort()).toEqual(['bookingFor', 'email', 'name', 'patientName', 'patientType', 'phone', 'practiceId', 'practitioner', 'samePerson', 'service', 'slotStart'])
     expect(book.inputSchema.additionalProperties).toBe(false)
   })
 })

@@ -31,7 +31,8 @@ import {
 } from './guardrails'
 import { validateAction, type AgentAction } from './tools'
 import { executeAgentAction, phoneIsOnFileUnderAnotherName, settleTypedEmail } from './actions'
-import { knownDetailsFor, knownDetailsPromptBlock } from './known'
+import { knownDetailsFor, knownDetailsPromptBlock, primaryEmailOf } from './known'
+import { emailsIn } from './typed-email'
 import { bookingInfoFor, labelForSlot, requestedDayIso, timesInMessage, type BookingInfo, type WantedPractitioner } from './booking'
 import { applyPractitionerChoice, practitionerInForce, rememberPractitioner, rememberedPractitioner, wantedFrom } from './practitioner-choice'
 import { keepPractitioner, resolveMove } from './move'
@@ -568,6 +569,28 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
         'When they choose, attach book_appointment with service set to the EXACT service code (the word right after SERVICE) alongside slotStart. A service with no list below has no bookable times — offer a callback for it (request_callback) and say the team will arrange that service.',
       ]
     : []
+  // What the practice really sends after a booking (plan muse-connector, "confirmations state what the system
+  // knows"; Veit 2026-12-10). The assistant used to offer an email every time and sometimes promised a text where
+  // the practice's texting does not work. It is told the two facts: whether texting has proven to work here (the
+  // daily self-test's flag) and whether an email address is known in this conversation.
+  const smsWorks = Boolean(input.smsAvailable)
+  const emailKnown =
+    Boolean(primaryEmailOf(known)) ||
+    (channel === 'web' && [message, ...historyRows.filter((m) => m.role === 'visitor').map((m) => m.content)].some((t) => emailsIn(t).some((e) => !ctx.knowledge.toLowerCase().includes(e.toLowerCase()))))
+  const confirmationRule = (voice: boolean): string => {
+    const attach = voice ? 'follow the EMAIL ADDRESSES BY VOICE procedure (spell-confirm before attaching add_contact_email)' : 'attach add_contact_email'
+    const noText = smsWorks ? '' : ' NEVER promise a text message: texting is not available at this practice.'
+    // An email address is never a condition for a booking: in the suite the assistant held a booking back until
+    // it had one (2026-12-10). The question belongs in the reply that books, after the booking.
+    const never = ' A booking NEVER waits for an email address: name, phone number and time are all it needs, so do not ask for an email before you book.'
+    if (emailKnown) {
+      return `CONFIRMATION (what the practice sends for a booking made now): ${smsWorks ? 'a text to the phone number of the booking and an email to the address on file' : 'an email to the address on file'}. In the reply that books, say so in one short sentence. Ask for nothing more, and do not offer to email the details again.${noText}`
+    }
+    if (smsWorks) {
+      return `CONFIRMATION (what the practice sends for a booking made now): a text to the phone number of the booking. In the reply that books, say that a text is on its way to that number, and ALWAYS ask ONCE, in that same reply, whether they would also like the details by email; when they give an address, ${attach}; the confirmation email then sends automatically. Never promise an email you were not given an address for.${never}`
+    }
+    return `CONFIRMATION: for a booking made now no written confirmation goes out by itself, because no email address is known.${noText} FIRST book: attach book_appointment as soon as you have the name, the phone number and the time. In that same reply that books, after confirming the booking, ALWAYS add ONE question: whether they would like the details by email. When they give an address, ${attach}; the confirmation email then sends automatically. Never promise an email you were not given an address for.${never}`
+  }
   // Several services, a day named and no service (agent/booking.ts, serviceNeededFor).
   const serviceNeededRules: string[] = booking.serviceNeeded
     ? [
@@ -595,7 +618,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
         'You can only book for the PERSON ON THIS CALL. You CANNOT book for a spouse, child, or anyone else: for additional people, collect their names and take a front-desk callback (request_callback) to set those up — and NEVER say or imply that another person\'s appointment is booked.',
         'An appointment exists ONLY when you attached book_appointment for it with a listed raw value. Never claim, confirm, or imply a booking you did not attach that way — if one did not go through, say so plainly and offer a callback.',
         'Day groups may be marked (TODAY) or (TOMORROW) — that mapping is authoritative. When the caller names a day (today, tomorrow, a weekday), offer times FROM THAT GROUP first. NEVER say a day is booked, full, or unavailable unless that day has NO group in the list AND is within the next two days: absence further out may just mean the sample skipped it — offer to check.',
-        'After confirming a booking, if no email is in KNOWN VISITOR DETAILS, ALWAYS offer ONCE — in the same reply as the booking confirmation — to email the appointment details; follow the EMAIL ADDRESSES BY VOICE procedure (spell-confirm before attaching add_contact_email); the confirmation email then sends automatically.',
+        confirmationRule(true),
         'There is no confirmation number and no reference number for a booking, and none is needed: a booking made here is filed under the phone number given for it, and the front desk finds it by that number. When someone asks for a confirmation or reference number, tell them that plainly.',
       ].join('\n')
       : [
@@ -616,7 +639,7 @@ export async function runAgentTurn(input: TurnInput): Promise<TurnResult> {
           'You can only book for the PERSON IN THIS CHAT. You CANNOT book for a spouse, child, or anyone else: for additional people, collect their names and take a front-desk callback (request_callback) to set those up — and NEVER say or imply that another person\'s appointment is booked.',
           'An appointment exists ONLY when you attached book_appointment for it with a listed raw value. Never claim, confirm, or imply a booking you did not attach that way — if one did not go through, say so plainly and offer a callback.',
           'Day groups may be marked (TODAY) or (TOMORROW) — that mapping is authoritative. When the caller names a day (today, tomorrow, a weekday), offer times FROM THAT GROUP first. NEVER say a day is booked, full, or unavailable unless that day has NO group in the list AND is within the next two days: absence further out may just mean the sample skipped it — offer to check.',
-          'After confirming a booking, if no email is known, ALWAYS offer ONCE — in the same reply as the booking confirmation — to email the appointment details; when they give an address, attach add_contact_email — the confirmation email then sends automatically. Never promise an email you were not given an address for.',
+          confirmationRule(false),
           'An email address the visitor has WRITTEN in this chat before or together with the booking request is put on file with the booking by the system, and the confirmation email goes to it: in the reply that books you attach nothing extra for it, you may tell them the confirmation goes to that address, and you do not offer to email the details again.',
           'There is no confirmation number and no reference number for a booking, and none is needed: a booking made here is filed under the phone number given for it, and the front desk finds it by that number. When someone asks for a confirmation or reference number, tell them that plainly.',
         ].join('\n')

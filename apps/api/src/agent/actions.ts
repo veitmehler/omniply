@@ -30,6 +30,9 @@ import {
   getGhlContactBasics,
   findGhlContactIdByPhone,
   createGhlContactNote,
+  getContactFieldIdByName,
+  createGhlContactWithoutReach,
+  getGhlContactFieldValue,
   getGhlAppointmentAssignee,
   getBookingTimeFieldId,
   getCallbackTimeFieldId,
@@ -49,7 +52,7 @@ import type { AgentAction } from './tools'
 import { knownDetailsFor, primaryEmailOf, splitFullName } from './known'
 import { conversationEmailRows, markEmailStored, pendingTypedEmail, practiceOwnAddress, typedEmailFor, TYPED_CHANNELS } from './typed-email'
 import { normalizePhoneE164 } from './phone'
-import { isAnotherName, PhoneOnFileUnderAnotherName, type OnFile } from './identity'
+import { isAnotherName, PhoneOnFileUnderAnotherName, sameNameAsWritten, type OnFile } from './identity'
 import { CALLBACK_HOLD_SECONDS, callbackRowOf, decideCallback, type CallbackDecision } from './callback-hold'
 
 /** The conversation's converged contact id, if one exists yet. */
@@ -108,7 +111,7 @@ async function executeUpdateContactDetails(
   if (!creds) return
   await updateGhlContact(creds.apiKey, contactId, {
     ...(action.phone ? { phone: normalizePhoneE164(action.phone, ctx.countryCode) } : {}),
-    ...(action.name ? splitFullName(action.name) : {}),
+    ...(action.name ? await namesToWrite(creds, conversationId, contactId, action.name) : {}),
   })
   await createGhlContactNote(
     creds.apiKey,
@@ -165,7 +168,7 @@ async function executeRequestHuman(
     if (!known.phone) known.phone = await phoneFromRecentVisitorMessages(conversationId)
     const knownEmail = primaryEmailOf(known)
     if (known.phone || knownEmail) {
-      const result = await upsertGhlContact(creds.apiKey, creds.locationId, {
+      const result = await upsertKeepingNames(creds, {
         ...(known.phone ? { phone: normalizePhoneE164(known.phone, ctx.countryCode) } : {}),
         ...splitFullName(known.name ?? ''),
         ...(knownEmail ? { email: knownEmail } : {}),
@@ -398,7 +401,7 @@ export async function executeCallback(
     // primary's (the original Sarah-renamed-Steve bug, upsert flavor).
     await updateGhlContact(creds.apiKey, existingId, {
       phone,
-      ...(action.name && !sharedPhoneFamily ? splitFullName(action.name) : {}),
+      ...(action.name && !sharedPhoneFamily ? await namesToWrite(creds, conversationId, existingId, action.name) : {}),
       ...(customFieldsOrUndef ? { customFields: customFieldsOrUndef } : {}),
     })
     if (isUpdatedCallback) {
@@ -439,7 +442,7 @@ export async function executeCallback(
       })
       contactId = correctedId
     } else {
-      const result = await upsertGhlContact(creds.apiKey, creds.locationId, {
+      const result = await upsertKeepingNames(creds, {
         phone,
         ...splitFullName(action.name ?? known.name ?? ''),
         // Carry the known email into creation so the contact starts complete
@@ -562,17 +565,120 @@ async function contactOnFile(creds: { apiKey: string; locationId: string }, phon
 }
 
 /**
+ * The family member's own contact for a family booking: the one an earlier booking under the same parent's phone
+ * made for that name, or a new one without phone and email, carrying who the parent is. The parent's contact
+ * gets the family member on its roster.
+ */
+async function familyMemberContact(
+  creds: { apiKey: string; locationId: string },
+  accountId: string,
+  a: { guardianContactId: string; guardianName: string; guardianPhone: string; memberName: string },
+): Promise<string> {
+  const earlier = await prisma.agentAppointment.findMany({
+    where: { accountId, phoneE164: a.guardianPhone, guardianContactId: a.guardianContactId },
+    orderBy: { createdAt: 'desc' },
+    take: 25,
+    select: { ghlContactId: true, patientName: true },
+  })
+  const known = earlier.find((r) => r.ghlContactId && r.patientName && sameNameAsWritten(r.patientName, a.memberName))
+  if (known?.ghlContactId) return known.ghlContactId
+  const [guardianField, guardianPhoneField, rosterField] = await Promise.all([
+    getContactFieldIdByName(creds.apiKey, creds.locationId, 'Guardian'),
+    getContactFieldIdByName(creds.apiKey, creds.locationId, 'Guardian Phone'),
+    getContactFieldIdByName(creds.apiKey, creds.locationId, 'Family Members'),
+  ])
+  const id = await createGhlContactWithoutReach(creds.apiKey, creds.locationId, {
+    ...splitFullName(a.memberName),
+    tags: ['family-member', 'chat-agent-lead'],
+    source: 'chat-agent',
+    customFields: [...(guardianField ? [{ id: guardianField, value: a.guardianName }] : []), ...(guardianPhoneField ? [{ id: guardianPhoneField, value: a.guardianPhone }] : [])],
+  })
+  if (!id) throw new Error("The family member's contact could not be created")
+  if (rosterField) {
+    const roster = ((await getGhlContactFieldValue(creds.apiKey, a.guardianContactId, rosterField)) ?? '').split(/,\s*/).filter(Boolean)
+    if (!roster.some((n) => sameNameAsWritten(n, a.memberName))) {
+      await updateGhlContact(creds.apiKey, a.guardianContactId, { customFields: [{ id: rosterField, value: [...roster, a.memberName].join(', ') }] }).catch(() => {})
+    }
+  }
+  return id
+}
+
+/** Did this conversation create its contact (and so may correct its name), or did it match one the practice had? */
+async function createdByConversation(conversationId: string): Promise<boolean> {
+  const row = await prisma.agentConversation.findUnique({ where: { id: conversationId }, select: { contactWasCreated: true } })
+  return Boolean(row?.contactWasCreated)
+}
+
+/**
+ * The name fields that may be written to a contact that exists (Veit, 2026-12-10: no step renames a contact the
+ * practice already has). A contact this conversation created can be corrected; one the practice had keeps its
+ * name unless the name given is the same name as written.
+ */
+async function namesToWrite(creds: { apiKey: string }, conversationId: string, contactId: string, fullName: string): Promise<{ firstName?: string; lastName?: string }> {
+  if (!fullName.trim()) return {}
+  try {
+    if (await createdByConversation(conversationId)) return splitFullName(fullName)
+    const basics = await getGhlContactBasics(creds.apiKey, contactId)
+    if (!sameNameAsWritten(basics.name, fullName)) return {}
+  } catch (err) {
+    logger.warn({ err, conversationId }, '[agent] the name on file could not be read; the contact keeps its name')
+    return {}
+  }
+  return splitFullName(fullName)
+}
+
+/**
+ * Create or match a contact WITHOUT renaming one the practice already has under the phone number. The intake of a
+ * phone call, a callback and a guide request all key the contact by phone; a wife calling from her husband's
+ * phone renamed his contact. Under another name:
+ *   - with an email address the contact is keyed by that address instead (the visitor's own record; a guide
+ *     must reach THEIR inbox, not the address of whoever owns the phone);
+ *   - without one the contact on file is matched as it is, and a note records the name that was given.
+ */
+async function upsertKeepingNames(creds: { apiKey: string; locationId: string }, input: Parameters<typeof upsertGhlContact>[2]): Promise<Awaited<ReturnType<typeof upsertGhlContact>>> {
+  const given = [input.firstName, input.lastName].filter(Boolean).join(' ').trim()
+  if (given && input.phone) {
+    let onFile: OnFile | null = null
+    try {
+      onFile = await contactOnFile(creds, input.phone)
+    } catch (err) {
+      logger.warn({ err }, '[agent] the contact on file could not be read before a contact was matched')
+    }
+    if (onFile && isAnotherName(onFile, given, input.email ?? null)) {
+      if (input.email) {
+        const { phone: _phone, ...byEmail } = input
+        return upsertGhlContact(creds.apiKey, creds.locationId, byEmail)
+      }
+      const { firstName: _first, lastName: _last, ...unnamed } = input
+      const result = await upsertGhlContact(creds.apiKey, creds.locationId, unnamed)
+      if (result.contactId) {
+        await createGhlContactNote(creds.apiKey, result.contactId, `ℹ️ The AI assistant was given the name "${given}" for this phone number. The contact is on file under another name and was not changed.`).catch(() => {})
+      }
+      // Matched, never created: later steps of the conversation must not rename it either.
+      return { ...result, isNew: false }
+    }
+  }
+  return upsertGhlContact(creds.apiKey, creds.locationId, input)
+}
+
+/**
  * Before a booking is promised in chat or on the phone: is the phone number on file under another name? The
  * assistant then asks, where it would otherwise say "you are booked" for a booking that stops (agent/engine.ts).
  * False on any failure: the booking step itself checks again.
  */
 export async function phoneIsOnFileUnderAnotherName(ctx: AgentContext, conversationId: string, name: string, rawPhone: string): Promise<boolean> {
   try {
-    if (await contactIdFor(conversationId)) return false
     const creds = await getGhlCredentials(ctx.ownerUserId)
     if (!creds) return false
     const known = await knownDetailsFor(conversationId)
     const email = (await typedEmailFor(conversationId, ctx.knowledge)) || primaryEmailOf(known)
+    const own = await contactIdFor(conversationId)
+    if (own) {
+      // The conversation's own contact: asked about only when it was matched, not created, by this conversation.
+      if (await createdByConversation(conversationId)) return false
+      const basics = await getGhlContactBasics(creds.apiKey, own)
+      return isAnotherName({ contactId: own, name: basics.name, email: basics.email ?? null }, name, email)
+    }
     return isAnotherName(await contactOnFile(creds, normalizePhoneE164(rawPhone, ctx.countryCode)), name, email)
   } catch (err) {
     logger.warn({ err, conversationId }, '[agent] the contact on file could not be read before the booking')
@@ -593,7 +699,10 @@ export interface BookingOutcome {
   startTime: Date
   serviceKey: string | null
   practitioner: string | null
+  /** The patient's contact (a family member's own record in a family booking). */
   contactId: string
+  /** The contact the practice's confirmation goes to: the parent's in a family booking, else the patient's. */
+  confirmationContactId: string
 }
 
 export interface BookingOptions {
@@ -605,6 +714,8 @@ export interface BookingOptions {
   replaceAppointmentId?: string | null
   /** 'new' | 'returning': a line in the note for the front desk, nothing else. */
   patientType?: 'new' | 'returning' | null
+  /** A family booking (agent links): the appointment is for this person; the action's name and phone are the parent's. */
+  familyMember?: { name: string } | null
 }
 
 export async function executeBooking(
@@ -645,9 +756,9 @@ export async function executeBooking(
   // A move (agent/move.ts): the booking of this conversation that this one replaces. Looked up before anything is
   // booked: a move without its old booking would leave the visitor with two appointments.
   const replaced = opts.replaceAppointmentId
-    ? await prisma.agentAppointment.findFirst({ where: { id: opts.replaceAppointmentId, accountId: ctx.accountId }, select: { id: true, ghlEventId: true, startTime: true } })
+    ? await prisma.agentAppointment.findFirst({ where: { id: opts.replaceAppointmentId, accountId: ctx.accountId }, select: { id: true, ghlEventId: true, startTime: true, ghlContactId: true, guardianContactId: true, patientName: true } })
     : action.replaces
-      ? await prisma.agentAppointment.findFirst({ where: { conversationId, startTime: new Date(action.replaces) }, select: { id: true, ghlEventId: true, startTime: true } })
+      ? await prisma.agentAppointment.findFirst({ where: { conversationId, startTime: new Date(action.replaces) }, select: { id: true, ghlEventId: true, startTime: true, ghlContactId: true, guardianContactId: true, patientName: true } })
       : null
   if ((action.replaces || opts.replaceAppointmentId) && !replaced) throw new Error(`The booking to move (${opts.replaceAppointmentId ?? action.replaces}) is not a booking of this conversation`)
   const oldEvent = replaced ? { id: replaced.ghlEventId, start: replaced.startTime.toISOString() } : null
@@ -664,19 +775,31 @@ export async function executeBooking(
   let contactId: string | null = existingId
   // A contact the practice already has under this phone is never renamed by a booking (agent/identity.ts). A
   // move books for the patient the booking is already for, so there is nothing to ask.
-  const onFile = existingId || replaced ? null : await contactOnFile(creds, phone)
+  // The same holds for the conversation's own contact when it was MATCHED, not created, earlier in the conversation
+  // (a call from somebody else's phone: the intake step found that person's contact).
+  let onFile: OnFile | null = null
+  if (!replaced) {
+    if (!existingId) onFile = await contactOnFile(creds, phone)
+    else if (!(await createdByConversation(conversationId))) {
+      const basics = await getGhlContactBasics(creds.apiKey, existingId)
+      onFile = { contactId: existingId, name: basics.name, email: basics.email ?? null }
+    }
+  }
   if (onFile && isAnotherName(onFile, action.name, email) && !action.samePerson) throw new PhoneOnFileUnderAnotherName()
-  if (onFile && isAnotherName(onFile, action.name, email)) {
+  if (replaced?.ghlContactId) {
+    // A move: the booking stays on the record it is on. Nothing about the contact is written.
+    contactId = replaced.ghlContactId
+  } else if (onFile && isAnotherName(onFile, action.name, email)) {
     // The same person, confirmed: the booking goes on the record as it is. The name on file stays.
     contactId = onFile.contactId
     if (email && !onFile.email) await updateGhlContact(creds.apiKey, onFile.contactId, { email })
     await addGhlContactTags(creds.apiKey, onFile.contactId, tags)
     await prisma.agentConversation.update({ where: { id: conversationId }, data: { ghlContactId: onFile.contactId } })
   } else if (existingId) {
-    await updateGhlContact(creds.apiKey, existingId, { phone, ...splitFullName(action.name), ...(email ? { email } : {}) })
+    await updateGhlContact(creds.apiKey, existingId, { phone, ...(await namesToWrite(creds, conversationId, existingId, action.name)), ...(email ? { email } : {}) })
     await addGhlContactTags(creds.apiKey, existingId, tags)
   } else {
-    const result = await upsertGhlContact(creds.apiKey, creds.locationId, {
+    const result = await upsertKeepingNames(creds, {
       phone,
       ...splitFullName(action.name),
       ...(email ? { email } : {}),
@@ -689,6 +812,14 @@ export async function executeBooking(
     }
   }
   if (!contactId) throw new Error('Booking contact upsert returned no contact id')
+  // A family booking (plan muse-connector, Decision 9): the contact above is the PARENT's (the phone is theirs,
+  // the confirmation goes to them); the appointment is made on the family member's own record, which has no
+  // phone and no email, so that no text can reach a child and no parent's contact is renamed.
+  const memberName = replaced ? (replaced.guardianContactId ? replaced.patientName : null) : opts.familyMember?.name.trim() || null
+  const guardianContactId: string | null = replaced ? (replaced.guardianContactId ?? null) : memberName ? contactId : null
+  const patientContactId: string = !replaced && memberName ? await familyMemberContact(creds, ctx.accountId, { guardianContactId: contactId, guardianName: action.name, guardianPhone: phone, memberName }) : contactId
+  const patientName = memberName ?? action.name
+  const confirmationContactId = guardianContactId ?? contactId
   if (typedEmail) {
     await markEmailStored(conversationId, typedEmail).catch((err) => logger.warn({ err, conversationId }, '[agent] could not record the stored email on the booking reply'))
   }
@@ -737,7 +868,7 @@ export async function executeBooking(
   // no second appointment. A booking the diary reports as cancelled does not count: the patient may book again.
   if (!replaced) {
     const same = await prisma.agentAppointment.findFirst({
-      where: { accountId: ctx.accountId, ghlContactId: contactId, startTime: new Date(action.slotStart) },
+      where: { accountId: ctx.accountId, ghlContactId: patientContactId, startTime: new Date(action.slotStart) },
       orderBy: { createdAt: 'desc' },
       select: { id: true, ghlEventId: true, startTime: true, serviceKey: true, practitioner: true },
     })
@@ -750,7 +881,7 @@ export async function executeBooking(
       }
       if (state !== 'cancelled') {
         logger.info({ accountId: ctx.accountId, conversationId, appointmentId: same.id }, '[agent] the same patient already has this time booked: no second appointment')
-        return { appointmentId: same.id, existing: true, startTime: same.startTime, serviceKey: same.serviceKey ?? null, practitioner: same.practitioner ?? null, contactId }
+        return { appointmentId: same.id, existing: true, startTime: same.startTime, serviceKey: same.serviceKey ?? null, practitioner: same.practitioner ?? null, contactId: patientContactId, confirmationContactId }
       }
     }
   }
@@ -762,19 +893,20 @@ export async function executeBooking(
     target,
     {
       slotStart: action.slotStart,
-      name: action.name,
+      name: patientName,
       phone,
       email: email ?? null,
-      ghlContactId: contactId,
+      ghlContactId: patientContactId,
       assignedUserId: practitioner?.userId ?? null,
+      title: memberName ? `${memberName} (family) · booked by ${action.name}` : null,
     },
   )
 
-  const facts = { phoneE164: phone, patientName: action.name, serviceKey: service?.key ?? null, practitioner: withWhom }
+  const facts = { phoneE164: phone, patientName, serviceKey: service?.key ?? null, practitioner: withWhom, guardianContactId }
   let appointmentId: string
   if (replaced) {
     // A moved booking stays ONE booking of this conversation: its record now points at the new appointment.
-    await prisma.agentAppointment.update({ where: { id: replaced.id }, data: { ghlEventId: booked.externalId, ghlContactId: contactId, startTime: new Date(action.slotStart), ...facts } })
+    await prisma.agentAppointment.update({ where: { id: replaced.id }, data: { ghlEventId: booked.externalId, ghlContactId: patientContactId, startTime: new Date(action.slotStart), ...facts } })
     appointmentId = replaced.id
   } else {
     const row = await prisma.agentAppointment.create({
@@ -783,7 +915,7 @@ export async function executeBooking(
         conversationId,
         provider: mode.replace('direct-', ''),
         ghlEventId: booked.externalId,
-        ghlContactId: contactId,
+        ghlContactId: patientContactId,
         startTime: new Date(action.slotStart),
         source,
         ...facts,
@@ -832,16 +964,28 @@ export async function executeBooking(
     const slotLabel = labelForSlot(action.slotStart, settings?.socialTimezone ?? null)
     const label = service ? `${service.label} — ${slotLabel}` : slotLabel
     const fieldId = await getBookingTimeFieldId(creds.apiKey, creds.locationId)
-    if (fieldId) await updateGhlContact(creds.apiKey, contactId, { customFields: [{ id: fieldId, value: label }] })
+    const patientFieldId = memberName ? await getContactFieldIdByName(creds.apiKey, creds.locationId, 'Booking Patient') : null
+    const fields = [...(fieldId ? [{ id: fieldId, value: label }] : []), ...(patientFieldId ? [{ id: patientFieldId, value: memberName! }] : [])]
+    if (fields.length) await updateGhlContact(creds.apiKey, confirmationContactId, { customFields: fields })
+    // A family booking: the appointment is on a record without a phone, so the practice's own confirmation has
+    // nobody to reach. This tag starts the parent's confirmation (a CRM automation on the tag, which removes it).
+    if (memberName) {
+      await removeGhlContactTags(creds.apiKey, confirmationContactId, ['family-booking-confirm']).catch(() => {})
+      await addGhlContactTags(creds.apiKey, confirmationContactId, ['family-booking-confirm'])
+    }
   } catch (err) {
     logger.warn({ err, conversationId }, '[agent] booking-time field write failed (booking landed)')
   }
 
+  if (memberName && guardianContactId) {
+    await createGhlContactNote(creds.apiKey, guardianContactId, `${replaced ? '🔁 Moved' : '📅 Booked'} by the AI assistant for family member ${memberName}: ${action.slotStart}. The appointment is on ${memberName}'s own contact.`).catch(() => {})
+  }
   await createGhlContactNote(
     creds.apiKey,
-    contactId,
+    patientContactId,
     [
       replaced ? '🔁 Appointment moved by the AI assistant' : '📅 Appointment booked by the AI assistant on a live call',
+      ...(memberName ? [`Family member of ${replaced ? 'the contact with phone' : action.name} (${phone}); new details are collected at check-in.`] : []),
       ...(replaced
         ? [
             `Moved from: ${movedFrom}`,
@@ -863,7 +1007,7 @@ export async function executeBooking(
     { accountId: ctx.accountId, conversationId, provider: mode, externalId: booked.externalId, slot: action.slotStart, service: action.service ?? undefined },
     '[agent] appointment booked via voice',
   )
-  return { appointmentId, existing: false, startTime: new Date(action.slotStart), serviceKey: service?.key ?? null, practitioner: withWhom, contactId }
+  return { appointmentId, existing: false, startTime: new Date(action.slotStart), serviceKey: service?.key ?? null, practitioner: withWhom, contactId: patientContactId, confirmationContactId }
 }
 
 async function executeCapture(
@@ -915,12 +1059,12 @@ async function executeCapture(
     // the add_contact_email address always wins the primary slot).
     await updateGhlContact(creds.apiKey, existingId, {
       ...(known.preferredEmail ? {} : { email: action.email }),
-      ...(action.name ? splitFullName(action.name) : {}),
+      ...(action.name ? await namesToWrite(creds, conversationId, existingId, action.name) : {}),
       ...(action.phone ? { phone: normalizePhoneE164(action.phone, ctx.countryCode) } : {}),
     })
     await addGhlContactTags(creds.apiKey, existingId, tags)
   } else {
-    const result = await upsertGhlContact(creds.apiKey, creds.locationId, {
+    const result = await upsertKeepingNames(creds, {
       email: action.email,
       ...((action.name ?? known.name) ? splitFullName((action.name ?? known.name)!) : {}),
       ...(action.phone ?? known.phone
@@ -1091,13 +1235,13 @@ async function executeIntake(
   if (meta.ghlContactId) {
     if (action.name) {
       const creds = await getGhlCredentials(ctx.ownerUserId)
-      if (creds) await updateGhlContact(creds.apiKey, meta.ghlContactId, splitFullName(action.name)).catch(() => {})
+      if (creds) await updateGhlContact(creds.apiKey, meta.ghlContactId, await namesToWrite(creds, conversationId, meta.ghlContactId, action.name)).catch(() => {})
     }
     return
   }
   const creds = await getGhlCredentials(ctx.ownerUserId)
   if (!creds) return
-  const result = await upsertGhlContact(creds.apiKey, creds.locationId, {
+  const result = await upsertKeepingNames(creds, {
     phone: normalizePhoneE164(action.phone, ctx.countryCode),
     ...(action.name ? splitFullName(action.name) : {}),
     tags: ['chat-agent-lead'],
@@ -1177,7 +1321,7 @@ async function executeVoiceSms(
   let contactId = meta.ghlContactId
   if (!contactId) {
     const known = await knownDetailsFor(conversationId)
-    const result = await upsertGhlContact(creds.apiKey, creds.locationId, {
+    const result = await upsertKeepingNames(creds, {
       phone,
       ...(known.name ? splitFullName(known.name) : {}),
       tags: ['chat-agent-lead'],
@@ -1185,7 +1329,7 @@ async function executeVoiceSms(
     })
     contactId = result.contactId ?? null
     if (contactId) {
-      await prisma.agentConversation.update({ where: { id: conversationId }, data: { ghlContactId: contactId } })
+      await prisma.agentConversation.update({ where: { id: conversationId }, data: { ghlContactId: contactId, ...(result.isNew === true ? { contactWasCreated: true } : {}) } })
     }
   }
   if (!contactId) throw new Error('voice SMS: no GHL contact')

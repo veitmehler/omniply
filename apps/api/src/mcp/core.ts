@@ -20,7 +20,7 @@ import type { AgentAction } from '../agent/tools'
 import { normalizePhoneE164 } from '../agent/phone'
 import { resolveMember, type ChoiceMember } from '../agent/practitioner-choice'
 import { keepPractitioner } from '../agent/move'
-import { PhoneOnFileUnderAnotherName } from '../agent/identity'
+import { PhoneOnFileUnderAnotherName, sameNameAsWritten } from '../agent/identity'
 import { isDirectMode, normalizeBookingMode, providerFor, type AppointmentStatus } from '../lib/booking'
 import { parseBookingServices, servicePools, servicesForMode, serviceProviderTarget } from '../lib/booking/services'
 import { getGhlCredentials } from '../lib/ghl/settings'
@@ -302,7 +302,7 @@ async function confirmedPayload(c: CallCtx, ctx: AgentContext, out: BookingOutco
     timezone: ctx.timezone ?? null,
     ...(entryLabel ? { service: entryLabel } : {}),
     ...(out.practitioner ? { practitioner: out.practitioner } : {}),
-    ...(out.existing ? {} : await confirmationFor(c.account, out.contactId, email)),
+    ...(out.existing ? {} : await confirmationFor(c.account, out.confirmationContactId, email)),
     ...policyBlock(brand?.organizationPhone ?? ctx.phone ?? null, cancellationPolicyFrom(brand?.clinicFaqs)),
   }
 }
@@ -313,6 +313,11 @@ export async function book(c: CallCtx, args: Record<string, unknown>, limits: Ar
   const slotStart = str(args.slotStart, 40)
   const email = str(args.email, 254)
   const patientType = args.patientType === 'new' || args.patientType === 'returning' ? args.patientType : null
+  // A family booking: name and phone are the user's own (the parent's); patientName is who the appointment is for.
+  const family = args.bookingFor === 'family'
+  const patientName = str(args.patientName, 60)
+  if (family && !patientName) return fail('patientName is required with bookingFor family: the full name of the family member the appointment is for.')
+  if (!family && patientName && patientName.toLowerCase() !== name.toLowerCase()) return fail('patientName is only for bookingFor family. To book for a family member set bookingFor to family; name and phone stay the user\'s own.')
   if (!name || !phone || !slotStart) return fail('name, phone, and slotStart are required.')
   if (phone.replace(/\D/g, '').length < 7) return fail('phone is not a valid phone number.')
   if (email && !EMAIL_RE.test(email)) return fail('email is not a valid address. Leave it out or correct it.')
@@ -321,13 +326,16 @@ export async function book(c: CallCtx, args: Record<string, unknown>, limits: Ar
   const ctx = await agentCtxFor(c.account)
   const at = Date.parse(slotStart)
   if (!Number.isNaN(at)) {
-    const same = await prisma.agentAppointment.findFirst({
+    // Under one phone a parent can book two children at the same time: the booking is the same only for the same patient.
+    const atThatTime = await prisma.agentAppointment.findMany({
       where: { accountId: c.account.id, phoneE164: normalizePhoneE164(phone, ctx.countryCode ?? null), startTime: new Date(at) },
       orderBy: { createdAt: 'desc' },
-      select: { id: true, ghlEventId: true, ghlContactId: true, startTime: true, serviceKey: true, practitioner: true },
+      take: 10,
+      select: { id: true, ghlEventId: true, ghlContactId: true, guardianContactId: true, patientName: true, startTime: true, serviceKey: true, practitioner: true },
     })
+    const same = (atThatTime ?? []).find((r) => Boolean(r.guardianContactId) === family && sameNameAsWritten(r.patientName, family ? patientName : name))
     if (same?.id && (await providerState(c.account, same)) !== 'cancelled') {
-      const out: BookingOutcome = { appointmentId: same.id, existing: true, startTime: same.startTime, serviceKey: same.serviceKey ?? null, practitioner: same.practitioner ?? null, contactId: same.ghlContactId ?? '' }
+      const out: BookingOutcome = { appointmentId: same.id, existing: true, startTime: same.startTime, serviceKey: same.serviceKey ?? null, practitioner: same.practitioner ?? null, contactId: same.ghlContactId ?? '', confirmationContactId: same.guardianContactId ?? same.ghlContactId ?? '' }
       return { payload: await confirmedPayload(c, ctx, out, null, null), outcome: 'already booked' }
     }
   }
@@ -357,7 +365,7 @@ export async function book(c: CallCtx, args: Record<string, unknown>, limits: Ar
     ...(args.samePerson === true ? { samePerson: true } : {}),
   }
   try {
-    const out = await executeBooking(ctx, c.conversationId, action, { source: c.source, email: email || null, patientType })
+    const out = await executeBooking(ctx, c.conversationId, action, { source: c.source, email: email || null, patientType, familyMember: family ? { name: patientName } : null })
     logger.info({ accountId: c.account.id, conversationId: c.conversationId, slotStart: offered, source: c.source, existing: out.existing }, '[mcp] appointment booked')
     const label = booking.services ? (booking.pools?.find((p) => p.key === entry!.key || p.asked?.key === entry!.key)?.label ?? entry!.label) : null
     return { payload: await confirmedPayload(c, ctx, out, label, email || null), outcome: out.existing ? 'already booked' : 'booked' }

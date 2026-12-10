@@ -88,7 +88,7 @@ export const PLATFORM_TOOLS: Array<Record<string, unknown>> = [
     name: 'book_appointment',
     title: 'Book an appointment',
     description:
-      'Book an appointment for the user at an offered time. Before calling: show the user the practice, the day and time, the service and the booking terms from get_practice_info, and get their go-ahead. slotStart MUST be an exact startIso from get_availability. No payment is taken. Returns status confirmed with a bookingRef; the same patient and time is the same booking, so a repeat returns the existing bookingRef. Do not pass symptoms or any health detail: there is no field for it.',
+      'Book an appointment for the user at an offered time. Before calling: show the user the practice, the day and time, the service and the booking terms from get_practice_info, and get their go-ahead. slotStart MUST be an exact startIso from get_availability. No payment is taken. Returns status confirmed with a bookingRef; the same patient and time is the same booking, so a repeat returns the existing bookingRef. To book for a family member, set bookingFor to family. Do not pass symptoms or any health detail: there is no field for it.',
     annotations: WRITE,
     inputSchema: {
       type: 'object',
@@ -101,6 +101,8 @@ export const PLATFORM_TOOLS: Array<Record<string, unknown>> = [
         practitioner: { type: 'string', description: 'A practitioner the user asked for, by the name listed (optional; without it the practice assigns one).' },
         email: { type: 'string', description: 'Email address for a written confirmation (optional).' },
         patientType: { type: 'string', enum: ['new', 'returning'], description: 'Whether the user has been to this practice before (optional; logistics only).' },
+        bookingFor: { type: 'string', enum: ['self', 'family'], description: "family: the appointment is for a family member of the user (for example a child). name and phone stay the user's own; patientName is the family member." },
+        patientName: { type: 'string', description: 'With bookingFor family: the full name of the family member the appointment is for.' },
         samePerson: { type: 'boolean', description: 'Set true ONLY after the user confirmed that they are the person this phone number is already on file under at the practice (see status needs_input).' },
       },
       required: ['practiceId', 'name', 'phone', 'slotStart'],

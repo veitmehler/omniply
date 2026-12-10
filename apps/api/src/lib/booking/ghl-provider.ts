@@ -35,7 +35,7 @@ export const ghlProvider: BookingProvider = {
       locationId: c.locationId,
       contactId: args.ghlContactId,
       startTime: args.slotStart,
-      title: `${args.name} — booked by AI assistant`,
+      title: args.title?.trim() || `${args.name} — booked by AI assistant`,
       assignedUserId: args.assignedUserId ?? null,
     })
     if (!event.id) throw new Error('GHL appointment creation returned no event id')
