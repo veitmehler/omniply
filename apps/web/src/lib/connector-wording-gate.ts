@@ -1,7 +1,6 @@
 /**
- * The connector wording on the public pages (/agents, /privacy, /terms) is a draft until Veit has reviewed it
- * (review page of 2026-12-11). On production the three pages keep the text they had; staging and local builds
- * show the draft. To release it on his word: set this to true (or delete the gate, its uses and
- * app/agents/AgentsPageOctober.tsx).
+ * The connector wording on the public pages (/agents, /privacy, /terms). It was a draft held back on production
+ * until Veit reviewed it; he approved it on 2026-12-11 ("The wording is fine, release it on production"), so it
+ * is live everywhere. The switch and app/agents/AgentsPageOctober.tsx are left over and can be removed.
  */
-export const connectorWordingLive = process.env.VERCEL_ENV !== 'production'
+export const connectorWordingLive = true
