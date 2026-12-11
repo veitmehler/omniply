@@ -212,7 +212,7 @@ export const clinikoProvider: BookingProvider = {
         patient_id: patientId,
         starts_at: args.slotStart,
         ends_at: endsAt,
-        notes: 'Booked by the Omniply AI assistant on a live call.',
+        notes: 'Booked by the Omniply AI assistant.',
       }),
     })
     if (!appt.id) throw new Error('Cliniko appointment creation returned no id')

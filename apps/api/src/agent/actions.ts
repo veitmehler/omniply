@@ -42,6 +42,7 @@ import {
   upsertGhlContact,
 } from '../lib/ghl/client'
 import { clearBookingCacheFor, labelForSlot, memberFreeTimes, poolMemberForBooking } from './booking'
+import { bookingNoteOrigin } from './booking-note'
 import { conversationPractitioner, practitionersFor, type Practitioner } from './practitioners'
 import { buildBookingSms, buildGuideSms, SMS_PER_CONVERSATION_CAP } from './sms'
 import { driveConfigured, grantReader } from '../lib/gdrive/client'
@@ -1042,11 +1043,12 @@ export async function executeBooking(
   if (memberName && guardianContactId) {
     await createGhlContactNote(creds.apiKey, guardianContactId, `${replaced ? '🔁 Moved' : '📅 Booked'} by the AI assistant for family member ${memberName}: ${whenLabel}. The appointment is on ${memberName}'s own contact.`).catch(() => {})
   }
+  const origin = bookingNoteOrigin(source, Boolean(opts.agentLink))
   await createGhlContactNote(
     creds.apiKey,
     patientContactId,
     [
-      replaced ? '🔁 Appointment moved by the AI assistant' : '📅 Appointment booked by the AI assistant on a live call',
+      replaced ? '🔁 Appointment moved by the AI assistant' : origin.heading,
       ...(memberName ? [`Family member of ${bookedBy ?? (replaced ? 'the contact with phone' : action.name)} (${phone}); new details are collected at check-in.`] : []),
       ...(replaced
         ? [
@@ -1061,7 +1063,7 @@ export async function executeBooking(
         : []),
       ...(opts.patientType ? [opts.patientType === 'new' ? 'New patient' : 'Returning patient'] : []),
       `Start: ${action.slotStart}`,
-      `Caller: ${action.name} (${phone})`,
+      `${origin.who}: ${action.name} (${phone})`,
     ].join('\n'),
   ).catch((err) => logger.warn({ err, conversationId }, '[agent] booking note failed (appointment landed)'))
 
