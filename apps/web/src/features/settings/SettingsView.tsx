@@ -25,6 +25,7 @@ import { SocialRepliesSection } from '@/features/settings/SocialRepliesSection'
 import { VoiceAssistantSection } from '@/features/settings/VoiceAssistantSection'
 import { PmsSection } from '@/features/settings/PmsSection'
 import { BookingAssistantSection } from '@/features/settings/BookingAssistantSection'
+import { AgentDirectorySection } from '@/features/settings/AgentDirectorySection'
 import { ConnectedAccountsSection } from '@/features/settings/ConnectedAccountsSection'
 import { TeamSection } from '@/features/settings/TeamSection'
 import { useSettingsData } from '@/features/settings/useSettingsData'
@@ -82,6 +83,8 @@ export function SettingsView({ embedMode = false }: { embedMode?: boolean }) {
         <PmsSection />
 
         <BookingAssistantSection />
+
+        <AgentDirectorySection />
 
         {!embedMode && <GhlSettingsPanel />}
 

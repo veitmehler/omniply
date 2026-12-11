@@ -9,6 +9,13 @@
  *       agentBookingConfig.services (+ agentBookingMode), validated against
  *       the live target list; {enabled:false} switches the agent to 'off'.
  *
+ *   GET /agent-booking/directory — whether the practice is listed for AI
+ *       platforms that reach it through the platform connector (mcp/platform.ts),
+ *       and whether it is in the list right now.
+ *   PUT /agent-booking/directory — the owner switches the listing on or off
+ *       (accounts.agentDirectoryEnabled). The practice's own agent link and
+ *       its website and phone assistant are not affected.
+ *
  * Clerk-authed like the other Settings surfaces; works in both shells.
  */
 import type { FastifyInstance } from 'fastify'
@@ -24,6 +31,7 @@ import { publishBookingPage, bookingWidgetDomain, bookingWhatsappNumber } from '
 import { getSystemApiKey } from '../lib/system-keys'
 import { getLLMAdapter } from '../article-pipeline/llm/factory'
 import { instrumentCall } from '../lib/net/instrument'
+import { clearPracticeCache, listedPractice } from '../mcp/search'
 
 const KEY_RX = /^[a-z0-9][a-z0-9_-]{0,39}$/
 const MAX_SERVICES = 12
@@ -290,5 +298,34 @@ export async function agentBookingRoutes(app: FastifyInstance) {
     // (best-effort, never blocks the save; skips itself when not applicable).
     void publishBookingPage(who.ownerUserId)
     return { ok: true, mode: provider === 'ghl' ? 'direct-ghl' : 'direct-cliniko', services: parsed }
+  })
+
+  // The listing for AI platforms (plan muse-connector, phase 2). The section shows only where the connector is
+  // switched on, so a practice is never offered a listing that nobody can reach yet.
+  const directoryState = async (accountId: string) => {
+    const account = await prisma.account.findUnique({ where: { id: accountId }, select: { agentDirectoryEnabled: true } })
+    const enabled = account?.agentDirectoryEnabled ?? true
+    return {
+      available: process.env.AGENT_MCP_ENABLED !== '0' && process.env.AGENT_MCP_PLATFORM_ENABLED === '1',
+      enabled,
+      listed: enabled ? Boolean(await listedPractice(accountId)) : false,
+    }
+  }
+
+  app.get('/agent-booking/directory', async (request, reply) => {
+    const who = await resolveOwner(request, reply)
+    if (!who) return
+    return directoryState(who.accountId)
+  })
+
+  app.put<{ Body: { enabled?: boolean } }>('/agent-booking/directory', async (request, reply) => {
+    const who = await resolveOwner(request, reply)
+    if (!who) return
+    const enabled = request.body?.enabled
+    if (typeof enabled !== 'boolean') return reply.status(400).send({ error: 'enabled must be true or false' })
+    await prisma.account.update({ where: { id: who.accountId }, data: { agentDirectoryEnabled: enabled } })
+    clearPracticeCache()
+    logger.info({ accountId: who.accountId, enabled }, '[agent-booking] listing for AI platforms switched')
+    return directoryState(who.accountId)
   })
 }
