@@ -14,7 +14,7 @@
 import { prisma } from '@omniply/shared'
 import { logger } from '../lib/logger'
 import { bookingInfoFor, labelForSlot, localDayIso, type BookingInfo, type OfferedSlot } from '../agent/booking'
-import { executeBooking, executeCallback, type BookingOutcome } from '../agent/actions'
+import { executeAgentLinkCallback, executeBooking, type BookingOutcome } from '../agent/actions'
 import type { AgentContext } from '../agent/context'
 import type { AgentAction } from '../agent/tools'
 import { normalizePhoneE164 } from '../agent/phone'
@@ -287,7 +287,7 @@ export function underLimit(key: string, max: number, now = Date.now()): boolean 
  * state what the system knows"): a text only where the practice's texting has proven to work, an email only to
  * an address that is on the contact.
  */
-async function confirmationFor(account: McpAccount, contactId: string, emailGiven: string | null, family = false): Promise<Record<string, unknown>> {
+async function confirmationFor(account: McpAccount, contactId: string, emailGiven: string | null, family = false, emailOnFileKept = false): Promise<Record<string, unknown>> {
   const [voice, creds] = await Promise.all([
     prisma.voiceAgentConfig.findUnique({ where: { accountId: account.id }, select: { voiceSmsAvailable: true } }).catch(() => null),
     getGhlCredentials(account.ownerUserId!).catch(() => null),
@@ -301,14 +301,18 @@ async function confirmationFor(account: McpAccount, contactId: string, emailGive
       return { confirmation: { sms: 'unavailable', email: 'none' }, confirmationNote: 'The booking is confirmed here and now. This practice sends no written confirmation for a family member.' }
     }
   }
-  const onFile = !emailGiven && contactId && creds ? ((await getGhlContactBasics(creds.apiKey, contactId)).email ?? null) : null
+  // An address the practice already had is kept (agent/actions.ts, agentLink): the email goes there, and the
+  // answer says so without showing the address.
+  const given = emailOnFileKept ? null : emailGiven
+  const onFile = emailOnFileKept ? 'kept' : !given && contactId && creds ? ((await getGhlContactBasics(creds.apiKey, contactId)).email ?? null) : null
   const sms = voice?.voiceSmsAvailable ? 'queued' : 'unavailable'
-  const email = emailGiven || onFile ? 'queued' : 'none'
-  const parts = [sms === 'queued' ? 'a text to the phone number given' : null, email === 'queued' ? (emailGiven ? `an email to ${emailGiven}` : 'an email to the address the practice has on file') : null].filter(Boolean)
+  const email = given || onFile ? 'queued' : 'none'
+  const parts = [sms === 'queued' ? 'a text to the phone number given' : null, email === 'queued' ? (given ? `an email to ${given}` : 'an email to the address the practice has on file') : null].filter(Boolean)
   return {
     confirmation: { sms, email },
+    ...(emailOnFileKept ? { emailOnFileKept: true } : {}),
     confirmationNote: parts.length
-      ? `The practice sends ${parts.join(' and ')}.${email === 'none' ? ' For a copy by email call send_booking_confirmation with the bookingRef, the phone and an email address.' : ''}`
+      ? `The practice sends ${parts.join(' and ')}.${emailOnFileKept ? ' The practice already had an email address for this patient, so the address given was not stored; to change it the patient contacts the practice.' : ''}${email === 'none' ? ' For a copy by email call send_booking_confirmation with the bookingRef, the phone and an email address.' : ''}`
       : 'No written confirmation goes out by itself here. For one by email call send_booking_confirmation with the bookingRef, the phone and an email address.',
   }
 }
@@ -330,7 +334,7 @@ async function confirmedPayload(c: CallCtx, ctx: AgentContext, out: BookingOutco
     timezone: ctx.timezone ?? null,
     ...(entryLabel ? { service: entryLabel } : {}),
     ...(out.practitioner ? { practitioner: out.practitioner } : {}),
-    ...(out.existing ? {} : await confirmationFor(c.account, out.confirmationContactId, email, out.confirmationContactId !== out.contactId)),
+    ...(out.existing ? {} : await confirmationFor(c.account, out.confirmationContactId, email, out.confirmationContactId !== out.contactId, Boolean(out.emailOnFileKept))),
     ...policyBlock(brand?.organizationPhone ?? ctx.phone ?? null, cancellationPolicyFrom(brand?.clinicFaqs)),
   }
 }
@@ -395,7 +399,7 @@ export async function book(c: CallCtx, args: Record<string, unknown>, limits: Ar
     ...(args.samePerson === true ? { samePerson: true } : {}),
   }
   try {
-    const out = await executeBooking(ctx, c.conversationId, action, { source: c.source, email: email || null, patientType, familyMember: family ? { name: patientName } : null })
+    const out = await executeBooking(ctx, c.conversationId, action, { source: c.source, email: email || null, patientType, familyMember: family ? { name: patientName } : null, agentLink: true })
     logger.info({ accountId: c.account.id, conversationId: c.conversationId, slotStart: offered, source: c.source, existing: out.existing }, '[mcp] appointment booked')
     const label = booking.services ? (booking.pools?.find((p) => p.key === entry!.key || p.asked?.key === entry!.key)?.label ?? entry!.label) : null
     return { payload: await confirmedPayload(c, ctx, out, label, email || null), outcome: out.existing ? 'already booked' : 'booked' }
@@ -568,7 +572,7 @@ export async function move(c: CallCtx, args: Record<string, unknown>, limits: Ar
   if (!member) action = keepPractitioner(action, row.practitioner, booking.who)
   const from = row.startTime
   try {
-    const out = await executeBooking(ctx, c.conversationId, action, { source: c.source, replaceAppointmentId: row.id })
+    const out = await executeBooking(ctx, c.conversationId, action, { source: c.source, replaceAppointmentId: row.id, agentLink: true })
     logger.info({ accountId: c.account.id, conversationId: c.conversationId, bookingRef: row.id, to: offered, source: c.source }, '[mcp] appointment moved')
     return { payload: await confirmedPayload(c, ctx, out, pool?.label ?? (booking.services ? entry!.label : null), null, { from }), outcome: 'moved' }
   } catch (err) {
@@ -589,7 +593,7 @@ export async function callback(c: CallCtx, args: Record<string, unknown>, limits
   for (const l of limits) if (!underLimit(l.key, l.max)) return fail('Callback rate limit reached for this hour. The user can call the practice directly.', 'rate limited')
   const ctx = await agentCtxFor(c.account)
   try {
-    await executeCallback(ctx, c.conversationId, { type: 'request_callback', name, phone, reason, preferredTime: str(args.preferredTime, 80) || null })
+    await executeAgentLinkCallback(ctx, c.conversationId, { name, phone, reason, preferredTime: str(args.preferredTime, 80) || null })
     return { payload: { requested: true, note: 'The practice team will call the patient back.' }, outcome: 'requested' }
   } catch (err) {
     logger.error({ err, accountId: c.account.id, conversationId: c.conversationId }, '[mcp] callback failed')
@@ -606,13 +610,24 @@ export async function sendConfirmation(account: McpAccount, args: Record<string,
   if ('error' in found) return fail(found.error, 'not found')
   const { row } = found
   if (!row.ghlContactId) return fail('No written confirmation can be sent for that booking. The practice can confirm it by phone.')
+  // A family member's record has no phone and no email, by design: an address is never written onto it.
+  if (row.guardianContactId) return fail("A written confirmation for a family member's booking cannot be sent from here. The practice can confirm it by phone.", 'refused', { emailQueued: false })
   try {
     const creds = await getGhlCredentials(account.ownerUserId!)
     if (!creds) throw new Error('No CRM credentials for the account owner')
-    await updateGhlContact(creds.apiKey, row.ghlContactId, { email })
+    // An email address the practice already has is never replaced by one an agent hands over (Veit, 2026-12-11):
+    // the confirmation then goes to the address on file, and the answer says so without showing it.
+    const onFile = ((await getGhlContactBasics(creds.apiKey, row.ghlContactId)).email ?? '').trim()
+    const kept = Boolean(onFile) && onFile.toLowerCase() !== email.toLowerCase()
+    if (!kept) await updateGhlContact(creds.apiKey, row.ghlContactId, { email })
     // The tag starts the practice's email confirmation; its automation takes the tag off again.
     await addGhlContactTags(creds.apiKey, row.ghlContactId, ['booking-email-confirm'])
-    return { payload: { bookingRef: row.id, emailQueued: true, note: `The practice's confirmation email is on its way to ${email}.` }, outcome: 'email queued' }
+    return {
+      payload: kept
+        ? { bookingRef: row.id, emailQueued: true, sentTo: 'address_on_file', note: "The practice already had an email address for this patient. The confirmation email is on its way to that address; the address given was not stored. To change it the patient contacts the practice." }
+        : { bookingRef: row.id, emailQueued: true, sentTo: 'address_given', note: `The practice's confirmation email is on its way to ${email}.` },
+      outcome: kept ? 'email queued (address on file kept)' : 'email queued',
+    }
   } catch (err) {
     logger.warn({ err, accountId: account.id, bookingRef: row.id }, '[mcp] confirmation email could not be queued')
     return fail('The email could not be added (the address may belong to another patient here). The booking stands; the practice confirms by phone.', 'FAILED', { emailQueued: false })

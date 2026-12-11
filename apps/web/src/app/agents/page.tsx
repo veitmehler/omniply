@@ -131,7 +131,8 @@ export default function AgentsPage() {
         practice&apos;s confirmation text arrived.
         <br />
         <code>send_booking_confirmation</code> (write): has the practice&apos;s written confirmation sent to
-        an email address.
+        an email address. Where the practice already has an email address for the patient, the confirmation
+        goes to that address and the one given is not stored.
         <br />
         <code>request_callback</code> (write): the practice team calls the user back. For a question that
         needs a person, when no offered time suits, and for practices that book by phone only.
@@ -175,8 +176,8 @@ export default function AgentsPage() {
       </P>
       <P>
         Limits per platform key: 300 requests a minute (HTTP 429 with <code>Retry-After</code>), 60 bookings
-        an hour, and 20 bookings an hour for one phone number. A booking over the limit is answered as a
-        tool error that points to <code>request_callback</code>.
+        an hour, and 20 bookings an hour for one phone number. Callback requests have the same limits, counted
+        on their own. A call over the limit is answered as a tool error that says what to do next.
       </P>
 
       <H3>Ground rules and data</H3>
@@ -189,8 +190,10 @@ export default function AgentsPage() {
       <P>
         We receive what the booking needs: a name, a mobile number, optionally an email address, the time
         and the practice. It is used to create the appointment in that practice&apos;s calendar and patient
-        record, and for nothing else. It is not sold and not used to train AI models. The log of an
-        agent&apos;s calls is kept for 180 days. Details are in our{' '}
+        record, and for nothing else. It is not sold and not used to train AI models. A name the practice
+        already has for a phone number is never changed, and neither is an email address it already has. The
+        log of an agent&apos;s calls is deleted after 180 days, our record of a booking 180 days after the
+        appointment date. Details are in our{' '}
         <a href="/privacy">Privacy Policy</a>.
       </P>
 

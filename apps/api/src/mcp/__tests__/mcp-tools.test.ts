@@ -4,6 +4,7 @@ vi.mock('@omniply/shared', () => ({ prisma: {} }))
 vi.mock('../../agent/actions', () => ({
   executeBooking: vi.fn(),
   executeCallback: vi.fn(),
+  executeAgentLinkCallback: vi.fn(),
   executeAddEmail: vi.fn(),
 }))
 vi.mock('../../agent/booking', () => ({ bookingInfoFor: vi.fn() }))

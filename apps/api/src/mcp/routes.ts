@@ -142,7 +142,7 @@ export function toolDefsFor(
       },
       {
         name: 'send_booking_confirmation',
-        description: "Have the practice's written confirmation of a booking sent to an email address.",
+        description: "Have the practice's written confirmation of a booking sent to an email address. Where the practice already has an email address for the patient, the confirmation goes to that address and the one given is not stored.",
         inputSchema: { type: 'object', properties: { ...ref, email: { type: 'string' } }, required: ['bookingRef', 'phone', 'email'], additionalProperties: false },
       },
     )
@@ -331,7 +331,9 @@ async function handleToolCall(
       answer = await sendConfirmation(account, args)
       break
     case 'request_callback':
-      answer = await callback(c, args)
+      // Callbacks have their own hourly count, with the ceiling of bookings (Veit, 2026-12-11): one caller could
+      // otherwise fill a front desk's task list.
+      answer = await callback(c, args, limits.map((l) => ({ ...l, key: `${l.key}:callback` })))
       break
     default:
       return toolText({ error: `Unknown tool: ${name}` }, true)

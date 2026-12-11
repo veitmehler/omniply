@@ -99,7 +99,7 @@ export const PLATFORM_TOOLS: Array<Record<string, unknown>> = [
         slotStart: { type: 'string', description: 'Exact startIso from get_availability.' },
         service: { type: 'string', description: 'Service code; required where the practice lists services.' },
         practitioner: { type: 'string', description: 'A practitioner the user asked for, by the name listed (optional; without it the practice assigns one).' },
-        email: { type: 'string', description: 'Email address for a written confirmation (optional).' },
+        email: { type: 'string', description: 'Email address for a written confirmation (optional). Where the practice already has one for the patient, that one is used.' },
         patientType: { type: 'string', enum: ['new', 'returning'], description: 'Whether the user has been to this practice before (optional; logistics only).' },
         bookingFor: { type: 'string', enum: ['self', 'family'], description: "family: the appointment is for a family member of the user (for example a child). name and phone stay the user's own; patientName is the family member." },
         patientName: { type: 'string', description: 'With bookingFor family: the full name of the family member the appointment is for.' },
@@ -143,7 +143,7 @@ export const PLATFORM_TOOLS: Array<Record<string, unknown>> = [
   {
     name: 'send_booking_confirmation',
     title: 'Email a booking confirmation',
-    description: "Have the practice's written confirmation of a booking sent to an email address. Needs the bookingRef and the phone number the booking was made under.",
+    description: "Have the practice's written confirmation of a booking sent to an email address. Needs the bookingRef and the phone number the booking was made under. Where the practice already has an email address for the patient, the confirmation goes to that address and the one given is not stored.",
     annotations: WRITE,
     inputSchema: {
       type: 'object',

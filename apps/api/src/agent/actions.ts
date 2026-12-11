@@ -522,6 +522,46 @@ export async function executeCallback(
 }
 
 /**
+ * A callback asked for through an agent link (the platform connector or a practice's own link), 2026-12-11.
+ *
+ * The chat's callback step works on the conversation's contact: a visitor is one person. An agent session is not:
+ * in the attack tests a callback for a second person in the same session renamed the first one's contact and
+ * gave it the second one's phone. So here the contact is found by the phone number of THIS call, a contact the
+ * practice already has keeps its name, and nothing of the session is taken over. No model is called: the reason
+ * is the agent's own short sentence and goes to the front desk as it is.
+ */
+export async function executeAgentLinkCallback(ctx: AgentContext, conversationId: string, input: { name: string; phone: string; reason: string; preferredTime: string | null }): Promise<void> {
+  const creds = await getGhlCredentials(ctx.ownerUserId)
+  if (!creds) throw new Error('No GHL credentials for account owner')
+  const phone = normalizePhoneE164(input.phone, ctx.countryCode)
+  const summaryText = `Requested through an AI agent. ${input.reason}`.trim()
+  const [fieldId, timeFieldId] = await Promise.all([
+    getChatSummaryFieldId(creds.apiKey, creds.locationId).catch(() => null),
+    input.preferredTime ? getCallbackTimeFieldId(creds.apiKey, creds.locationId).catch(() => null) : Promise.resolve(null),
+  ])
+  const customFields = [
+    ...(fieldId ? [{ id: fieldId, value: summaryText.slice(0, 2000) }] : []),
+    ...(timeFieldId && input.preferredTime ? [{ id: timeFieldId, value: input.preferredTime }] : []),
+  ]
+  const result = await upsertKeepingNames(creds, {
+    phone,
+    ...splitFullName(input.name),
+    tags: ['chat-agent-lead'],
+    source: 'chat-agent',
+    ...(customFields.length ? { customFields } : {}),
+  })
+  const contactId = result.contactId ?? null
+  if (!contactId) throw new Error('Callback contact upsert returned no contact id')
+  // 'callback-requested' starts the practice's notification. Removed first: a tag left from an earlier request
+  // would not start it again.
+  await removeGhlContactTags(creds.apiKey, contactId, ['callback-requested']).catch(() => {})
+  await addGhlContactTags(creds.apiKey, contactId, ['callback-requested'])
+  const note = ['📞 Callback request through an AI agent', input.preferredTime ? `Preferred time: ${input.preferredTime}` : null, `Reason: ${input.reason}`].filter(Boolean).join('\n')
+  await createGhlContactNote(creds.apiKey, contactId, note).catch((err) => logger.warn({ err, conversationId }, '[agent] contact note failed (contact + tag landed)'))
+  logger.info({ accountId: ctx.accountId, conversationId, created: result.isNew === true }, '[agent] agent-link callback → CRM contact + tag')
+}
+
+/**
  * The end of a hold: a callback that was filed on a number alone, and for which no name arrived, reaches the front
  * desk now. Also called by the finalizer, so a lost queue job cannot lose a callback. Returns true when it notified.
  */
@@ -703,6 +743,8 @@ export interface BookingOutcome {
   contactId: string
   /** The contact the practice's confirmation goes to: the parent's in a family booking, else the patient's. */
   confirmationContactId: string
+  /** Agent links: the agent handed over an email address and the practice had another one on file, which was kept. */
+  emailOnFileKept?: boolean
 }
 
 export interface BookingOptions {
@@ -716,6 +758,16 @@ export interface BookingOptions {
   patientType?: 'new' | 'returning' | null
   /** A family booking (agent links): the appointment is for this person; the action's name and phone are the parent's. */
   familyMember?: { name: string } | null
+  /**
+   * The booking comes through an agent link (the platform connector or a practice's own link). Two rules follow
+   * (2026-12-11):
+   *   - the contact is found by the phone number of THIS call, never by the session. One agent session can carry
+   *     several people; in the attack tests the second person booked in a session overwrote the name and the
+   *     phone of the first one's contact, and both appointments sat on that one record;
+   *   - an email address the practice already has for the contact is never replaced by one the agent hands over
+   *     (Veit): whoever knows a patient's name and mobile number could otherwise redirect that patient's emails.
+   */
+  agentLink?: boolean
 }
 
 export async function executeBooking(
@@ -770,8 +822,9 @@ export async function executeBooking(
   // the contact now, BEFORE the appointment exists, so the confirmation that the new appointment starts in the
   // CRM (text and email) already has it. The newest address wins.
   const typedEmail = await typedEmailFor(conversationId, ctx.knowledge)
-  const email = opts.email?.trim() || typedEmail || primaryEmailOf(known)
-  const existingId = await contactIdFor(conversationId)
+  // Through an agent link nothing is taken over from the session: not an address an earlier call gave, not its contact.
+  const email = opts.agentLink ? opts.email?.trim() || null : opts.email?.trim() || typedEmail || primaryEmailOf(known)
+  const existingId = opts.agentLink ? null : await contactIdFor(conversationId)
   let contactId: string | null = existingId
   // A contact the practice already has under this phone is never renamed by a booking (agent/identity.ts). A
   // move books for the patient the booking is already for, so there is nothing to ask.
@@ -786,6 +839,11 @@ export async function executeBooking(
     }
   }
   if (onFile && isAnotherName(onFile, action.name, email) && !action.samePerson) throw new PhoneOnFileUnderAnotherName()
+  const sameAddress = (a: string | null | undefined, b: string | null | undefined) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase()
+  const emailOnFileKept = Boolean(opts.agentLink && !replaced && onFile?.email && email && !sameAddress(onFile.email, email))
+  // What may be written onto the contact, and what the appointment is made with.
+  const emailToWrite = emailOnFileKept ? null : email
+  const emailInForce = emailOnFileKept ? onFile!.email : email
   if (replaced?.ghlContactId) {
     // A move: the booking stays on the record it is on. Nothing about the contact is written.
     contactId = replaced.ghlContactId
@@ -802,7 +860,7 @@ export async function executeBooking(
     const result = await upsertKeepingNames(creds, {
       phone,
       ...splitFullName(action.name),
-      ...(email ? { email } : {}),
+      ...(emailToWrite ? { email: emailToWrite } : {}),
       tags,
       source: 'chat-agent',
     })
@@ -899,7 +957,7 @@ export async function executeBooking(
       slotStart: action.slotStart,
       name: patientName,
       phone,
-      email: email ?? null,
+      email: emailInForce ?? null,
       ghlContactId: patientContactId,
       assignedUserId: practitioner?.userId ?? null,
       title: memberName ? `${memberName} (family)${bookedBy || !replaced ? ` · booked by ${bookedBy ?? action.name}` : ''}` : null,
@@ -1011,7 +1069,7 @@ export async function executeBooking(
     { accountId: ctx.accountId, conversationId, provider: mode, externalId: booked.externalId, slot: action.slotStart, service: action.service ?? undefined },
     '[agent] appointment booked via voice',
   )
-  return { appointmentId, existing: false, startTime: new Date(action.slotStart), serviceKey: service?.key ?? null, practitioner: withWhom, contactId: patientContactId, confirmationContactId }
+  return { appointmentId, existing: false, startTime: new Date(action.slotStart), serviceKey: service?.key ?? null, practitioner: withWhom, contactId: patientContactId, confirmationContactId, emailOnFileKept }
 }
 
 async function executeCapture(
