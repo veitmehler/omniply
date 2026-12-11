@@ -9,7 +9,7 @@
  * not A2P compliant").
  *
  * Daily per account (VoiceAgentConfig rows with GHL creds):
- *  - already delivered + flag on → skip (steady state costs nothing)
+ *  - already delivered + flag on + tested within the last 7 days → skip; older → tested again (weekly)
  *  - delivered → voiceSmsAvailable=true; on the FIRST flip send the owner
  *    the "✓ Texting is now live" confirmation (fire-and-forget: a landline
  *    owner number fails silently and NEVER downgrades the just-proven flag)
@@ -173,12 +173,19 @@ export async function smsCapabilityProbeHandler(_jobs: PgBoss.Job<unknown>[]): P
   // the demo (pre-migration voiceSmsAvailable=true, never probed) matched
   // nothing and the probe ran empty for 4 days (found 2026-10-12). Null
   // must be an explicit branch; `not: 'delivered'` alone ALSO drops nulls.
+  // Weekly re-test of the steady state too (plan muse-connector, 2026-12-11): the demo's texting broke
+  // account-wide in November while its flag had said "delivered" for 16 days, because a delivered practice was
+  // never tested again. The assistant and the agent links now state what the practice sends from this flag, so
+  // it must not go stale: one self-test text a week per practice.
+  const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
   const rows = await prisma.voiceAgentConfig.findMany({
     where: {
       OR: [
         { voiceSmsAvailable: false },
         { smsProbeStatus: null },
         { NOT: { smsProbeStatus: 'delivered' } },
+        { smsProbeAt: null },
+        { smsProbeAt: { lt: weekAgo } },
       ],
     },
     select: { accountId: true },

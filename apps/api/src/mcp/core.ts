@@ -24,7 +24,8 @@ import { PhoneOnFileUnderAnotherName, sameNameAsWritten } from '../agent/identit
 import { isDirectMode, normalizeBookingMode, providerFor, type AppointmentStatus } from '../lib/booking'
 import { parseBookingServices, servicePools, servicesForMode, serviceProviderTarget } from '../lib/booking/services'
 import { getGhlCredentials } from '../lib/ghl/settings'
-import { addGhlContactTags, getGhlContactBasics, listPublishedGhlWorkflowNames, updateGhlContact } from '../lib/ghl/client'
+import { addGhlContactTags, fetchGhlThreadForContact, getGhlContactBasics, listPublishedGhlWorkflowNames, updateGhlContact } from '../lib/ghl/client'
+import { sendFailureAlert } from '../lib/alerts'
 
 export type McpAccount = {
   id: string
@@ -411,6 +412,8 @@ interface BookedRow {
   accountId: string
   ghlEventId: string
   ghlContactId: string | null
+  guardianContactId: string | null
+  createdAt: Date
   startTime: Date
   phoneE164: string | null
   patientName: string | null
@@ -421,7 +424,7 @@ async function bookingByRef(account: McpAccount | null, bookingRef: string, phon
   if (!bookingRef || !phone) return { error: 'bookingRef and phone are required.' }
   const row = await prisma.agentAppointment.findFirst({
     where: { id: bookingRef, ...(account ? { accountId: account.id } : {}) },
-    select: { id: true, accountId: true, ghlEventId: true, ghlContactId: true, startTime: true, phoneE164: true, patientName: true, serviceKey: true, practitioner: true },
+    select: { id: true, accountId: true, ghlEventId: true, ghlContactId: true, guardianContactId: true, createdAt: true, startTime: true, phoneE164: true, patientName: true, serviceKey: true, practitioner: true },
   })
   const digits = (v: string | null | undefined) => (v ?? '').replace(/\D/g, '')
   // The same answer for "no such booking" and "wrong phone": a reference alone must not confirm that a booking exists.
@@ -443,6 +446,43 @@ async function providerState(account: McpAccount, row: { ghlEventId: string; ser
   }
 }
 
+/**
+ * Whether the practice's confirmation text for a booking arrived, read from the CRM's own record of the message
+ * (plan muse-connector: "a text is on its way" must not stay a promise when the carrier refused it). 'unknown'
+ * where there is no text to find or it cannot be read. A failed text also takes the practice's texting flag
+ * down, so that the next booking no longer promises one; the daily self-test puts it back when texting works.
+ */
+async function textDelivery(account: McpAccount, row: BookedRow): Promise<'delivered' | 'failed' | 'unknown'> {
+  const contactId = row.guardianContactId ?? row.ghlContactId
+  if (!contactId) return 'unknown'
+  try {
+    const creds = await getGhlCredentials(account.ownerUserId!)
+    if (!creds) return 'unknown'
+    const since = row.createdAt.getTime() - 5000
+    const texts = (await fetchGhlThreadForContact(creds.apiKey, creds.locationId, contactId, 40)).filter(
+      (m) => /sms/i.test(m.messageType ?? '') && m.direction === 'outbound' && m.dateAdded !== null && Date.parse(m.dateAdded) >= since,
+    )
+    if (!texts.length) return 'unknown'
+    if (texts.some((m) => m.status === 'delivered')) return 'delivered'
+    if (texts.every((m) => m.status === 'failed' || m.status === 'undelivered')) {
+      const flag = await prisma.voiceAgentConfig.findUnique({ where: { accountId: account.id }, select: { voiceSmsAvailable: true } })
+      if (flag?.voiceSmsAvailable) {
+        await prisma.voiceAgentConfig.updateMany({ where: { accountId: account.id }, data: { voiceSmsAvailable: false, smsProbeStatus: 'confirmation-failed' } })
+        await sendFailureAlert({
+          errorType: 'booking-confirmation-text-failed',
+          message: `A booking confirmation text failed for account ${account.id} (booking ${row.id}). The practice's texting flag is off until the daily self-test delivers again.`,
+          context: { accountId: account.id },
+        }).catch(() => {})
+      }
+      return 'failed'
+    }
+    return 'unknown'
+  } catch (err) {
+    logger.warn({ err, accountId: account.id }, '[mcp] the delivery of a confirmation text could not be read')
+    return 'unknown'
+  }
+}
+
 export async function bookingStatus(account: McpAccount, args: Record<string, unknown>): Promise<ToolAnswer> {
   const ctx = await agentCtxFor(account)
   const found = await bookingByRef(account, str(args.bookingRef, 60), str(args.phone, 30), ctx.countryCode ?? null)
@@ -452,10 +492,13 @@ export async function bookingStatus(account: McpAccount, args: Record<string, un
   // A time that has passed and was not cancelled or missed is over, whatever the diary still calls it.
   const status = state === 'confirmed' && row.startTime.getTime() < Date.now() ? 'completed' : state
   const brand = await brandOf(account)
+  const text = status === 'cancelled' ? null : await textDelivery(account, row)
   return {
     payload: {
       bookingRef: row.id,
       status,
+      ...(text ? { textDelivery: text } : {}),
+      ...(text === 'failed' ? { textNote: 'The confirmation text could not be delivered to that phone number. Offer send_booking_confirmation for a copy by email.' } : {}),
       practice: ctx.practiceName,
       startIso: row.startTime.toISOString(),
       localLabel: labelForSlot(row.startTime.toISOString(), ctx.timezone ?? null),
