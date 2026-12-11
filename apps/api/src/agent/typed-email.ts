@@ -103,14 +103,21 @@ export async function typedEmailFor(conversationId: string, knowledge: string): 
  * file and it is not stored a second time. A reply without an action gets the action the assistant would have
  * attached; a reply with one keeps it and carries the address beside it.
  */
-export async function markEmailStored(conversationId: string, email: string, assistantMessageId?: string): Promise<void> {
+export async function markEmailStored(conversationId: string, email: string, assistantMessageId?: string, opts: { overRejectedSave?: boolean } = {}): Promise<void> {
   const row = assistantMessageId
     ? await prisma.agentMessage.findUnique({ where: { id: assistantMessageId }, select: { id: true, action: true } })
     : await prisma.agentMessage.findFirst({ where: { conversationId, role: 'assistant' }, orderBy: { createdAt: 'desc' }, select: { id: true, action: true } })
   if (!row) return
   const a = row.action as Record<string, unknown> | null
-  // A row that says its action failed or was rejected keeps saying so.
-  if (a && typeof a.type === 'string' && a.type.startsWith('_')) return
+  // A row that says its action failed or was rejected keeps saying so. The exception: the rejected step was the
+  // assistant's own attempt to save the address, and the code has now saved it. The row then says what is true
+  // (the address is stored), so the next turn is not told that nothing was saved and does not store it again.
+  if (a && typeof a.type === 'string' && a.type.startsWith('_')) {
+    if (opts.overRejectedSave && a.type === '_dropped') {
+      await prisma.agentMessage.update({ where: { id: row.id }, data: { action: { type: 'add_contact_email', email, byCode: true, insteadOf: a.attempted ?? null } as never } })
+    }
+    return
+  }
   const action = a && typeof a.type === 'string' ? { ...a, emailStored: email } : { type: 'add_contact_email', email, byCode: true }
   await prisma.agentMessage.update({ where: { id: row.id }, data: { action } })
 }

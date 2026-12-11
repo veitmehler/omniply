@@ -1251,9 +1251,14 @@ export async function settleTypedEmail(
   const convo = await prisma.agentConversation.findUnique({ where: { id: conversationId }, select: { channel: true, ghlContactId: true } })
   if (!convo?.ghlContactId || !TYPED_CHANNELS.includes(convo.channel)) return null
   const rows = await conversationEmailRows(conversationId)
-  // A reply whose action failed or was rejected is left alone; the next reply settles the address.
-  const ownType = (rows.find((r) => r.id === assistantMessageId)?.action as { type?: unknown } | null)?.type
-  if (typeof ownType === 'string' && ownType.startsWith('_')) return null
+  // A reply whose action failed or was rejected is left alone; the next reply settles the address. One case is
+  // settled at once (suite of 2026-12-11, 1 run in 3): the rejected step was itself an attempt to save contact
+  // details. The visitor had written "please send the confirmation to jane.doe@example.com", the assistant used
+  // update_contact_details for it (rejected: that step takes a name or a phone) and answered that the
+  // confirmation goes to that address. The visitor wrote nothing more, so no next reply came to settle it.
+  const own = rows.find((r) => r.id === assistantMessageId)?.action as { type?: unknown; attempted?: unknown } | null
+  const triedToSave = own?.type === '_dropped' && ['update_contact_details', 'add_contact_email'].includes(String(own.attempted))
+  if (typeof own?.type === 'string' && own.type.startsWith('_') && !triedToSave) return null
   const typed = pendingTypedEmail(rows, practiceOwnAddress(ctx.knowledge))
   if (!typed) return null
   const callbackArranged = rows.some((r) => r.role === 'assistant' && (r.action as { type?: unknown } | null)?.type === 'request_callback')
@@ -1265,7 +1270,7 @@ export async function settleTypedEmail(
     if (!theirs) return null
   }
   await executeAddEmail(ctx, conversationId, { type: 'add_contact_email', email: typed })
-  await markEmailStored(conversationId, typed, assistantMessageId)
+  await markEmailStored(conversationId, typed, assistantMessageId, { overRejectedSave: triedToSave })
   logger.info({ accountId: ctx.accountId, conversationId, booked: Boolean(booked) }, '[agent] an email the visitor wrote was stored by code')
   return typed
 }

@@ -153,6 +153,36 @@ describe('an email written after the booking, which the assistant did not store'
     expect(h.calls).toEqual([])
   })
 
+  it('is stored at once when the step the assistant used for it was rejected', async () => {
+    say('visitor', 'Jane Doe, Thursday 9:00 AM, mobile 555-010-0199')
+    say('assistant', 'Booked.', book)
+    await executeBooking(ctx, 'c1', book)
+    h.calls.length = 0
+    say('visitor', 'Please send the confirmation to jane@example.com')
+    const reply = say('assistant', 'I have noted jane@example.com, the confirmation goes to that address.', { type: '_dropped', attempted: 'update_contact_details' })
+    expect(await settleTypedEmail(ctx, 'c1', reply.id, null)).toBe('jane@example.com')
+    expect(h.calls).toEqual(['update contact email=jane@example.com', 'tags booking-email-confirm'])
+    // The row now says the address is stored, so the next turn is not told that nothing was saved.
+    expect(reply.action).toMatchObject({ type: 'add_contact_email', email: 'jane@example.com', byCode: true, insteadOf: 'update_contact_details' })
+    h.calls.length = 0
+    say('visitor', 'Thanks')
+    const last = say('assistant', 'You are welcome.')
+    expect(await settleTypedEmail(ctx, 'c1', last.id, null)).toBeNull()
+    expect(h.calls).toEqual([])
+  })
+
+  it('waits for the next reply when another kind of step was rejected', async () => {
+    say('visitor', 'Jane Doe, Thursday 9:00 AM, mobile 555-010-0199')
+    say('assistant', 'Booked.', book)
+    await executeBooking(ctx, 'c1', book)
+    h.calls.length = 0
+    say('visitor', 'Please send the confirmation to jane@example.com and have my husband called back')
+    const reply = say('assistant', 'One moment.', { type: '_dropped', attempted: 'request_callback' })
+    expect(await settleTypedEmail(ctx, 'c1', reply.id, null)).toBeNull()
+    expect(h.calls).toEqual([])
+    expect(reply.action).toEqual({ type: '_dropped', attempted: 'request_callback' })
+  })
+
   it('is left to the assistant when it attaches the email itself', async () => {
     say('visitor', 'Jane Doe, Thursday 9:00 AM, mobile 555-010-0199')
     say('assistant', 'Booked.', book)
