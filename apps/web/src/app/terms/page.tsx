@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { ProsePage, P, H3 } from '@/components/marketing/Marketing'
+import { connectorWordingLive } from '@/lib/connector-wording-gate'
 
 export const metadata: Metadata = {
   title: 'Terms of Service... Omniply',
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <ProsePage title="Terms of Service" updated="December 2026">
+    <ProsePage title="Terms of Service" updated={connectorWordingLive ? 'December 2026' : 'August 2026'}>
       <P>
         Omniply is a product of Azavea Inc. These terms are an agreement between Azavea Inc. and the
         practice or business that subscribes to Omniply. By subscribing, you accept them.
@@ -46,21 +47,25 @@ export default function TermsPage() {
         for that purpose. Omniply is not a business associate under HIPAA and no business associate agreement
         is offered.
       </P>
-      <H3>Bookings through AI agents</H3>
-      <P>
-        Your practice can be found and booked by AI assistants that act for a patient, through your
-        practice&#39;s own booking endpoint and through the Omniply connector for AI platforms. You can switch
-        the listing for AI platforms off in your Settings at any time. An appointment booked this way is an
-        appointment between your practice and the patient, on your terms: your opening hours, your services
-        and your cancellation policy as you have given them to us. No payment is taken at booking.
-      </P>
-      <P>
-        A person who books through an AI assistant has asked that assistant to act for them. The assistant
-        and the company that runs it are responsible for acting on that person&#39;s instructions. Azavea
-        Inc. passes the booking to the practice as its booking intermediary. Azavea Inc. is not a healthcare
-        provider, gives no medical advice, and is not a party to the care or to any payment between a
-        practice and its patients.
-      </P>
+      {connectorWordingLive && (
+        <>
+          <H3>Bookings through AI agents</H3>
+          <P>
+            Your practice can be found and booked by AI assistants that act for a patient, through your
+            practice&#39;s own booking endpoint and through the Omniply connector for AI platforms. You can switch
+            the listing for AI platforms off in your Settings at any time. An appointment booked this way is an
+            appointment between your practice and the patient, on your terms: your opening hours, your services
+            and your cancellation policy as you have given them to us. No payment is taken at booking.
+          </P>
+          <P>
+            A person who books through an AI assistant has asked that assistant to act for them. The assistant
+            and the company that runs it are responsible for acting on that person&#39;s instructions. Azavea
+            Inc. passes the booking to the practice as its booking intermediary. Azavea Inc. is not a healthcare
+            provider, gives no medical advice, and is not a party to the care or to any payment between a
+            practice and its patients.
+          </P>
+        </>
+      )}
       <H3>Liability</H3>
       <P>
         Omniply is provided with reasonable skill and care. To the extent permitted by law, Azavea Inc.&#39;s

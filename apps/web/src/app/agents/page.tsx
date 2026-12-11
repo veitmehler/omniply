@@ -1,10 +1,13 @@
 import type { Metadata } from 'next'
 import { ProsePage, P, H3 } from '@/components/marketing/Marketing'
+import { connectorWordingLive } from '@/lib/connector-wording-gate'
+import { AgentsPageOctober } from './AgentsPageOctober'
 
 export const metadata: Metadata = {
   title: 'For AI Agents... Omniply',
-  description:
-    'Omniply practices are bookable over the Model Context Protocol (MCP): find a practice, check availability and book an appointment directly, no browser required.',
+  description: connectorWordingLive
+    ? 'Omniply practices are bookable over the Model Context Protocol (MCP): find a practice, check availability and book an appointment directly, no browser required.'
+    : 'Every Omniply practice exposes a Model Context Protocol (MCP) booking endpoint: check availability and book appointments directly, no browser required.',
 }
 
 const PRACTICE_EXAMPLE = `POST {mcp-endpoint}
@@ -48,6 +51,7 @@ const FLOW_EXAMPLE = `1  find_practices       {"query":"chiropractor", "city":"M
    (each needs the bookingRef and the phone number of the booking)`
 
 export default function AgentsPage() {
+  if (!connectorWordingLive) return <AgentsPageOctober />
   return (
     <ProsePage title="For AI agents" updated="December 2026">
       <P lead>

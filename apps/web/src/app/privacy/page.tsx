@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { ProsePage, P, H3 } from '@/components/marketing/Marketing'
+import { connectorWordingLive } from '@/lib/connector-wording-gate'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy... Omniply',
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <ProsePage title="Privacy Policy" updated="December 2026">
+    <ProsePage title="Privacy Policy" updated={connectorWordingLive ? 'December 2026' : 'August 2026'}>
       <P>
         Omniply is operated by Azavea Inc. This policy explains what we collect, why, and how it is handled,
         in plain language.
@@ -26,26 +27,30 @@ export default function PrivacyPage() {
         guides. Transcripts are retained for 180 days and then deleted automatically. The assistant declines
         medical conversations by design and is not intended for health information.
       </P>
-      <H3>Bookings made by AI agents on your behalf</H3>
-      <P>
-        You can ask an AI assistant, such as the one on your phone, to book an appointment at a practice that
-        uses Omniply. When it does, it sends us what the booking needs: your name, your mobile number, an email
-        address if you want a written confirmation, the time you chose and the practice. For a family member,
-        for example a child, it also sends that person&#39;s name. We do not ask for health details and the
-        booking tools are built to take none.
-      </P>
-      <P>
-        We use this to create the appointment in that practice&#39;s calendar and patient record, to let the
-        practice send you its confirmation, and to let your assistant check or move the booking later. We use
-        it for nothing else. It is not sold, not shared with other practices, and not used to train AI models.
-      </P>
-      <P>
-        The record of what the assistant asked us is deleted after 180 days. Our own record of the booking is
-        deleted 180 days after the appointment date. The appointment and your contact details in the
-        practice&#39;s own system are the practice&#39;s records; the practice decides how long it keeps them,
-        and requests about them go to the practice. The company that runs your AI assistant handles your data
-        under its own privacy policy.
-      </P>
+      {connectorWordingLive && (
+        <>
+          <H3>Bookings made by AI agents on your behalf</H3>
+          <P>
+            You can ask an AI assistant, such as the one on your phone, to book an appointment at a practice that
+            uses Omniply. When it does, it sends us what the booking needs: your name, your mobile number, an email
+            address if you want a written confirmation, the time you chose and the practice. For a family member,
+            for example a child, it also sends that person&#39;s name. We do not ask for health details and the
+            booking tools are built to take none.
+          </P>
+          <P>
+            We use this to create the appointment in that practice&#39;s calendar and patient record, to let the
+            practice send you its confirmation, and to let your assistant check or move the booking later. We use
+            it for nothing else. It is not sold, not shared with other practices, and not used to train AI models.
+          </P>
+          <P>
+            The record of what the assistant asked us is deleted after 180 days. Our own record of the booking is
+            deleted 180 days after the appointment date. The appointment and your contact details in the
+            practice&#39;s own system are the practice&#39;s records; the practice decides how long it keeps them,
+            and requests about them go to the practice. The company that runs your AI assistant handles your data
+            under its own privacy policy.
+          </P>
+        </>
+      )}
       <H3>AI processing... and what we never do</H3>
       <P>
         Content generation and the website assistant use enterprise AI providers, principally Anthropic.
