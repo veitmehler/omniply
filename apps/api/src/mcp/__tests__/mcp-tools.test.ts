@@ -68,3 +68,18 @@ describe('booking throttle (3/hour per clinic+IP)', () => {
     expect(bookingAllowed(key, t0 + 61 * 60 * 1000)).toBe(true)
   })
 })
+
+import { looksLikeName, looksLikePhone } from '../core'
+
+describe('what an agent may hand over as a name and as a phone number', () => {
+  it('takes names of people, in any script', () => {
+    for (const name of ['Jane Doe', "Siobhán O'Neil", 'Jean-Luc Picard', 'Nguyễn Thị Minh', 'Smith, John', 'Dr. José Ruiz Jr.', '王小明']) expect(looksLikeName(name), name).toBe(true)
+  })
+  it('refuses markup, addresses, numbers and a single letter', () => {
+    for (const name of ['<script>alert(1)</script>', 'http://example.com', 'jane@example.com', '12345', 'J', '{{contact.first_name}}', "Jane'; DROP TABLE accounts; --", '']) expect(looksLikeName(name), name).toBe(false)
+  })
+  it('takes phone numbers as people write them and refuses what is no number', () => {
+    for (const phone of ['480-555-0142', '(480) 555 0142', '+1 480 555 0142', '+49 30 1234567']) expect(looksLikePhone(phone), phone).toBe(true)
+    for (const phone of ['call me maybe', '12345', '', '1234567890123456789']) expect(looksLikePhone(phone), phone).toBe(false)
+  })
+})

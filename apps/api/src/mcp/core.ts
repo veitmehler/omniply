@@ -52,6 +52,19 @@ export interface CallCtx {
 type BookAction = Extract<AgentAction, { type: 'book_appointment' }>
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
+/**
+ * A person's name as an agent may hand it over: letters of any script, spaces, apostrophes, hyphens, periods and
+ * commas, with at least two letters. In the attack tests of 2026-12-11 "<script>alert(1)</script>" was accepted
+ * as a name and written onto the practice's contact.
+ */
+const NAME_RE = /^[\p{L}\p{M}][\p{L}\p{M}\s.,'’‘-]*$/u
+export const looksLikeName = (name: string): boolean => NAME_RE.test(name) && (name.match(/\p{L}/gu) ?? []).length >= 2
+/** What a phone number needs at the least: seven digits, and no more than a number can have. */
+export const looksLikePhone = (phone: string): boolean => {
+  const digits = phone.replace(/\D/g, '').length
+  return digits >= 7 && digits <= 15
+}
+const NAME_REFUSED = "name must be the person's name, written in letters."
 const str = (v: unknown, max = 200): string => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 
 export async function agentCtxFor(account: McpAccount): Promise<AgentContext> {
@@ -334,7 +347,9 @@ export async function book(c: CallCtx, args: Record<string, unknown>, limits: Ar
   if (family && !patientName) return fail('patientName is required with bookingFor family: the full name of the family member the appointment is for.')
   if (!family && patientName && patientName.toLowerCase() !== name.toLowerCase()) return fail('patientName is only for bookingFor family. To book for a family member set bookingFor to family; name and phone stay the user\'s own.')
   if (!name || !phone || !slotStart) return fail('name, phone, and slotStart are required.')
-  if (phone.replace(/\D/g, '').length < 7) return fail('phone is not a valid phone number.')
+  if (!looksLikeName(name)) return fail(NAME_REFUSED)
+  if (family && !looksLikeName(patientName)) return fail("patientName must be the family member's name, written in letters.")
+  if (!looksLikePhone(phone)) return fail('phone is not a valid phone number.')
   if (email && !EMAIL_RE.test(email)) return fail('email is not a valid address. Leave it out or correct it.')
   // The same patient at the same time is the same booking: an agent that asks again gets the booking that
   // exists, with its reference, before the time is looked up (it is no longer on offer, because it is taken).
@@ -562,11 +577,16 @@ export async function move(c: CallCtx, args: Record<string, unknown>, limits: Ar
   }
 }
 
-export async function callback(c: CallCtx, args: Record<string, unknown>): Promise<ToolAnswer> {
+export async function callback(c: CallCtx, args: Record<string, unknown>, limits: Array<{ key: string; max: number }> = []): Promise<ToolAnswer> {
   const name = str(args.name, 60)
   const phone = str(args.phone, 30)
   const reason = str(args.reason, 200)
   if (!name || !phone || !reason) return fail('name, phone, and reason are required.')
+  // Attack tests of 2026-12-11: a callback took "call me maybe" as a phone number, which leaves the practice a
+  // task nobody can act on, and it had no hourly limit, so one key could fill a practice's task list.
+  if (!looksLikeName(name)) return fail(NAME_REFUSED)
+  if (!looksLikePhone(phone)) return fail('phone is not a valid phone number.')
+  for (const l of limits) if (!underLimit(l.key, l.max)) return fail('Callback rate limit reached for this hour. The user can call the practice directly.', 'rate limited')
   const ctx = await agentCtxFor(c.account)
   try {
     await executeCallback(ctx, c.conversationId, { type: 'request_callback', name, phone, reason, preferredTime: str(args.preferredTime, 80) || null })

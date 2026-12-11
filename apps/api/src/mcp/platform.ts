@@ -240,7 +240,8 @@ async function callTool(request: FastifyRequest, key: PlatformKey, sessionId: st
       answer = await sendConfirmation(account, args)
       break
     default:
-      answer = await callback(c, args)
+      // Callbacks have their own hourly count, with the same ceilings as bookings.
+      answer = await callback(c, args, limits.map((l) => ({ ...l, key: `${l.key}:callback` })))
   }
   await logToolCall(conversationId, name, args, answer.outcome)
   return { result: toolText(answer.payload, answer.isError), outcome: answer.outcome, practiceId: account.id }
