@@ -90,17 +90,30 @@ export function resolveMember(name: string, members: ChoiceMember[]): ChoiceMemb
  * the practice, not Dr. Simon (seen in the suite, 2026-12-09).
  */
 export function memberNamedIn(reply: string, members: ChoiceMember[]): ChoiceMember | null {
-  const named = members.filter((m) => {
+  const namesOf = (m: ChoiceMember) => {
     const { first, last } = nameParts({ name: m.name, firstName: '', lastName: '' })
-    return [last, first].some((n) => Boolean(n) && new RegExp(`\\b${esc(n!)}\\b`, 'i').test(reply))
+    return { first, last, any: [last, first].filter((n): n is string => Boolean(n)).map(esc).join('|') }
+  }
+  const title = String.raw`(?:(?:dr|dra|doctor|doctora|doc)\b\.?\s+)`
+  // A practitioner who is only ruled out ("someone other than Dr. Simon", "instead of Dr. Simon") is not who the
+  // appointment is with: the reply "I'll request Dr. Elena Ruiz for you since you asked for someone other than
+  // Dr. Simon" names one practitioner for the booking (suite of 2026-12-11: it was booked with Dr. Simon).
+  let text = reply
+  for (const m of members) {
+    const n = namesOf(m)
+    if (!n.any) continue
+    text = text.replace(new RegExp(`\\b(?:other than|instead of|rather than|anyone but|not|except|but not)\\s+(?:with\\s+)?${title}?(?:${n.any})(?:\\s+(?:${n.any}))?\\b`, 'gi'), ' ')
+  }
+  const named = members.filter((m) => {
+    const n = namesOf(m)
+    return [n.last, n.first].some((x) => Boolean(x) && new RegExp(`\\b${esc(x!)}\\b`, 'i').test(text))
   })
   if (named.length !== 1) return null
-  const { first, last } = nameParts({ name: named[0].name, firstName: '', lastName: '' })
-  const names = [last, first].filter((n): n is string => Boolean(n)).map(esc).join('|')
-  const start = String.raw`\b(?:with|con)\s+(?:(?:the|la|el)\s+)?`
-  const titled = new RegExp(`${start}(?:dr|dra|doctor|doctora|doc)\\b\\.?\\s+(?:${names})\\b`, 'i')
-  const bothNames = first && last ? new RegExp(`${start}${esc(first)}\\s+${esc(last)}\\b`, 'i') : null
-  return titled.test(reply) || bothNames?.test(reply) ? named[0] : null
+  const n = namesOf(named[0])
+  const start = String.raw`\b(?:with|con|request(?:ed|ing)?|see(?:ing)?)\s+(?:(?:the|la|el)\s+)?`
+  const titled = new RegExp(`${start}${title}(?:${n.any})\\b`, 'i')
+  const bothNames = n.first && n.last ? new RegExp(`${start}${esc(n.first)}\\s+${esc(n.last)}\\b`, 'i') : null
+  return titled.test(text) || bothNames?.test(text) ? named[0] : null
 }
 
 export type ChoiceOutcome =

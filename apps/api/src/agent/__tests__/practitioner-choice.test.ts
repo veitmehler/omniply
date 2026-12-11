@@ -177,3 +177,13 @@ describe('memberNamedIn and the name of the practice', () => {
     expect(memberNamedIn("You're booked with Andrew Simon on Thursday.", pools.members)?.key).toBe('dr_simon')
   })
 })
+
+describe('memberNamedIn and a practitioner who is only ruled out', () => {
+  it('reads the one the booking is with', () => {
+    expect(memberNamedIn("Tuesday at 9:00 AM is open, and I'll request Dr. Elena Ruiz for you since you asked for someone other than Dr. Simon. I've got you booked.", pools.members)?.key).toBe('dr_ruiz')
+    expect(memberNamedIn("You're booked with Dr. Elena Ruiz instead of Dr. Simon.", pools.members)?.key).toBe('dr_ruiz')
+  })
+  it('still says nothing when two practitioners are offered', () => {
+    expect(memberNamedIn('You would be seeing Dr. Simon or Dr. Ruiz.', pools.members)).toBeNull()
+  })
+})
