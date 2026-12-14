@@ -9,7 +9,8 @@
  * contact), and deleting those would be destructive — demo contacts get
  * cleaned in the periodic manual demo reset instead.
  *
- * Bookings made through the platform connector are NOT swept (see demoSweepWhere).
+ * Bookings made through the platform connector are swept only once their appointment time has passed
+ * (see demoSweepWhere).
  *
  * Scope: ONLY the accounts listed in DEMO_BOOKING_CLEANUP_ACCOUNT_IDS
  * (comma-separated). Unset → the cron is a no-op; real clients' agent
@@ -25,15 +26,20 @@ import { sendFailureAlert } from '../lib/alerts'
 import { logger } from '../lib/logger'
 
 /**
- * Which demo bookings the nightly sweep takes. Bookings made through the platform connector (their source is a
- * platform key's name, such as 'muse') are left alone: a reviewer or a user of that platform who booked yesterday
- * must still find the booking when its status is checked today (Veit, 2026-12-14). They are removed by hand.
- * Phone, chat, message and own-link bookings are swept as before; so is a booking without a source.
+ * Which demo bookings the nightly sweep takes. A booking made through the platform connector (its source is a
+ * platform key's name, such as 'muse') stays until its appointment time has passed: a reviewer or the platform's
+ * automated test that booked yesterday must still find the booking when its status is checked today, and the
+ * platform keeps testing for as long as the connector is listed, so the bookings must not pile up either
+ * (Veit, 2026-12-14). Phone, chat, message and own-link bookings are swept an hour after they were made, as
+ * before; so is a booking without a source.
  */
-export function demoSweepWhere(accountIds: string[], cutoff: Date, platformKeyNames: string[]) {
+export function demoSweepWhere(accountIds: string[], cutoff: Date, platformKeyNames: string[], now: Date = new Date()) {
   const base = { accountId: { in: accountIds }, createdAt: { lt: cutoff } }
   if (!platformKeyNames.length) return base
-  return { ...base, OR: [{ source: null }, { source: { notIn: platformKeyNames } }] }
+  return {
+    ...base,
+    OR: [{ source: null }, { source: { notIn: platformKeyNames } }, { source: { in: platformKeyNames }, startTime: { lt: now } }],
+  }
 }
 
 export async function demoBookingCleanupHandler(_jobs: PgBoss.Job<unknown>[]): Promise<void> {
