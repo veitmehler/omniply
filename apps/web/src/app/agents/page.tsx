@@ -105,7 +105,8 @@ export default function AgentsPage() {
         gets its own key and sends it as <code>Authorization: Bearer &lt;key&gt;</code>. Keys can be rotated
         at any time. To ask for one, write to{' '}
         <a href="mailto:support@omniply.io">support@omniply.io</a>. The platform&apos;s users need no Omniply
-        account: a booking is a guest booking under a name and a mobile number.
+        account: a booking is a guest booking under a name and a mobile number. The connector is for adults
+        (18+); an adult can also book for a family member.
       </P>
       <pre>{PLATFORM_EXAMPLE}</pre>
 
