@@ -16,3 +16,12 @@ export function bookingNoteOrigin(source: string | null | undefined, agentLink: 
   if (source === 'ghl-dm' || source === 'whatsapp') return { heading: '📅 Appointment booked by the AI assistant in a message conversation', who: 'Contact' }
   return { heading: '📅 Appointment booked by the AI assistant', who: 'Booked by' }
 }
+
+/**
+ * What goes into the contact's "Booking Time" field, which the practice's confirmation text and email print:
+ * "Dr. Andrew Simon - Thursday, December 17 at 5:30 PM", or the time alone where there is one calendar.
+ * A plain hyphen, never a long dash (Veit, 2026-12-14): patients read this.
+ */
+export function bookingTimeLabel(serviceLabel: string | null | undefined, slotLabel: string): string {
+  return serviceLabel ? `${serviceLabel} - ${slotLabel}` : slotLabel
+}

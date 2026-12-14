@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookingNoteOrigin } from '../booking-note'
+import { bookingNoteOrigin, bookingTimeLabel } from '../booking-note'
 
 describe('bookingNoteOrigin', () => {
   it('names a live call only for a phone booking', () => {
@@ -22,5 +22,18 @@ describe('bookingNoteOrigin', () => {
 
   it('claims no channel when it does not know one', () => {
     expect(bookingNoteOrigin(null, false)).toEqual({ heading: '📅 Appointment booked by the AI assistant', who: 'Booked by' })
+  })
+})
+
+describe('bookingTimeLabel', () => {
+  it('joins the calendar name and the time with a plain hyphen, never a long dash', () => {
+    const label = bookingTimeLabel('Dr. Andrew Simon', 'Thursday, December 17 at 5:30 PM')
+    expect(label).toBe('Dr. Andrew Simon - Thursday, December 17 at 5:30 PM')
+    expect(label).not.toMatch(/[\u2013\u2014]/)
+  })
+
+  it('is the time alone where the practice has one calendar', () => {
+    expect(bookingTimeLabel(null, 'Tuesday, December 15 at 9:00 AM')).toBe('Tuesday, December 15 at 9:00 AM')
+    expect(bookingTimeLabel(undefined, 'Tuesday, December 15 at 9:00 AM')).toBe('Tuesday, December 15 at 9:00 AM')
   })
 })

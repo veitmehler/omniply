@@ -42,7 +42,7 @@ import {
   upsertGhlContact,
 } from '../lib/ghl/client'
 import { clearBookingCacheFor, labelForSlot, memberFreeTimes, poolMemberForBooking } from './booking'
-import { bookingNoteOrigin } from './booking-note'
+import { bookingNoteOrigin, bookingTimeLabel } from './booking-note'
 import { conversationPractitioner, practitionersFor, type Practitioner } from './practitioners'
 import { buildBookingSms, buildGuideSms, SMS_PER_CONVERSATION_CAP } from './sms'
 import { driveConfigured, grantReader } from '../lib/gdrive/client'
@@ -1025,7 +1025,7 @@ export async function executeBooking(
     const { labelForSlot } = await import('./booking')
     if (oldEvent) movedFrom = labelForSlot(oldEvent.start, settings?.socialTimezone ?? null)
     const slotLabel = labelForSlot(action.slotStart, settings?.socialTimezone ?? null)
-    const label = service ? `${service.label} — ${slotLabel}` : slotLabel
+    const label = bookingTimeLabel(service?.label, slotLabel)
     const fieldId = await getBookingTimeFieldId(creds.apiKey, creds.locationId)
     const patientFieldId = memberName ? await getContactFieldIdByName(creds.apiKey, creds.locationId, 'Booking Patient') : null
     const fields = [...(fieldId ? [{ id: fieldId, value: label }] : []), ...(patientFieldId ? [{ id: patientFieldId, value: memberName! }] : [])]
