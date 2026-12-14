@@ -45,6 +45,27 @@ const FILLER = new Set(['the', 'and', 'for', 'near', 'with', 'center', 'centre',
 const VERTICAL_LABEL: Record<string, string> = { chiro: 'chiropractic', wellness: 'wellness' }
 const norm = (v: unknown): string => (typeof v === 'string' ? v : '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim()
 
+// A practice stores "AZ" and often no country; an agent asks for "Arizona" and "United States". Both must meet.
+const US_STATES: Record<string, string> = {
+  al: 'alabama', ak: 'alaska', az: 'arizona', ar: 'arkansas', ca: 'california', co: 'colorado', ct: 'connecticut', de: 'delaware',
+  dc: 'district of columbia', fl: 'florida', ga: 'georgia', hi: 'hawaii', id: 'idaho', il: 'illinois', in: 'indiana', ia: 'iowa',
+  ks: 'kansas', ky: 'kentucky', la: 'louisiana', me: 'maine', md: 'maryland', ma: 'massachusetts', mi: 'michigan', mn: 'minnesota',
+  ms: 'mississippi', mo: 'missouri', mt: 'montana', ne: 'nebraska', nv: 'nevada', nh: 'new hampshire', nj: 'new jersey',
+  nm: 'new mexico', ny: 'new york', nc: 'north carolina', nd: 'north dakota', oh: 'ohio', ok: 'oklahoma', or: 'oregon',
+  pa: 'pennsylvania', ri: 'rhode island', sc: 'south carolina', sd: 'south dakota', tn: 'tennessee', tx: 'texas', ut: 'utah',
+  vt: 'vermont', va: 'virginia', wa: 'washington', wv: 'west virginia', wi: 'wisconsin', wy: 'wyoming',
+}
+const US_STATE_ABBR: Record<string, string> = Object.fromEntries(Object.entries(US_STATES).map(([abbr, name]) => [name, abbr]))
+const US_NAMES = ['us', 'usa', 'united states', 'united states of america', 'america']
+
+/** The US state a region value stands for, as [abbreviation, name], or null. */
+function usState(region: string): [string, string] | null {
+  const r = norm(region)
+  if (US_STATES[r]) return [r, US_STATES[r]]
+  if (US_STATE_ABBR[r]) return [US_STATE_ABBR[r], r]
+  return null
+}
+
 let cache: { at: number; cards: PracticeCard[] } | null = null
 const CACHE_MS = 5 * 60 * 1000
 /** Test hook. */
@@ -135,8 +156,14 @@ export function rankPractices(cards: PracticeCard[], q: PracticeQuery): Practice
   for (const card of cards) {
     // A filter the agent names must hold.
     if (city && !has(card.city, city) && !has(card.address, city)) continue
-    if (region && !has(card.region, region) && !has(card.address, region)) continue
-    if (country && !has(card.country, country) && !has(card.address, country)) continue
+    // "Arizona" finds a practice that stores "AZ", and the other way round.
+    const cardState = usState(card.region ?? '')
+    const askedState = usState(region)
+    const sameState = Boolean(cardState && askedState && cardState[0] === askedState[0])
+    if (region && !sameState && !has(card.region, region) && !has(card.address, region)) continue
+    // A practice in a US state is in the United States, also where no country was stored for it.
+    const cardInUs = card.country ? US_NAMES.includes(norm(card.country)) : Boolean(cardState)
+    if (country && !(US_NAMES.includes(country) && cardInUs) && !has(card.country, country) && !has(card.address, country)) continue
     if (vertical && !(verticalKey ? norm(card.vertical) === norm(VERTICAL_LABEL[verticalKey]) : has(card.vertical, vertical))) continue
     if (service && !card.services.some((s) => has(s, service)) && !has(card.vertical, service)) continue
     let score = 1
@@ -144,7 +171,7 @@ export function rankPractices(cards: PracticeCard[], q: PracticeQuery): Practice
       const name = norm(card.name)
       if (name === text) score += 100
       else if (name.includes(text) || text.includes(name)) score += 60
-      const where = norm([card.city, card.region, card.country].filter(Boolean).join(' '))
+      const where = norm([card.city, card.region, cardState?.[1], card.country, cardInUs ? 'usa united states' : null].filter(Boolean).join(' '))
       const kind = norm([card.vertical, ...(VERTICAL_WORDS[Object.keys(VERTICAL_LABEL).find((k) => VERTICAL_LABEL[k] === card.vertical) ?? ''] ?? []), ...card.services].join(' '))
       let matched = 0
       for (const w of words) {

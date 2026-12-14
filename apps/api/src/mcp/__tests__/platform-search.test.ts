@@ -85,3 +85,35 @@ describe('find_practices: the paid-up rule', () => {
     expect(paidUpOrDemo(now, ['demo-1'])).toEqual([{ paidThrough: null }, { paidThrough: { gt: now } }, { id: { in: ['demo-1'] } }])
   })
 })
+
+describe('find_practices: state names and the country', () => {
+  // As the demo is stored on production: the state as "AZ", no country.
+  const MESA = card({ practiceId: 'mesa', name: 'Simon Chiropractic Center', city: 'Mesa', region: 'AZ', country: null, address: '2500 South Power Road, Suite 106, Mesa, AZ, 85209' })
+  const OREGON = card({ practiceId: 'or', name: 'Bend Spine', city: 'Bend', region: 'Oregon', country: 'United States' })
+  const DR = card({ practiceId: 'dr', name: 'Whealth', vertical: 'wellness', city: 'Cabarete', region: 'Puerto Plata', country: 'Dominican Republic' })
+  const found = (q: Parameters<typeof rankPractices>[1]) => rankPractices([MESA, OREGON, DR], q).map((c) => c.practiceId)
+
+  it('finds a practice stored as "AZ" when the agent asks for "Arizona", and the other way round', () => {
+    expect(found({ city: 'Mesa', region: 'Arizona' })).toEqual(['mesa'])
+    expect(found({ region: 'AZ' })).toEqual(['mesa'])
+    expect(found({ region: 'OR' })).toEqual(['or'])
+    expect(found({ region: 'Oregon' })).toEqual(['or'])
+  })
+
+  it('does not take a state abbreviation for a piece of another word', () => {
+    expect(found({ region: 'Indiana' })).toEqual([])
+    expect(found({ region: 'Florida' })).toEqual([])
+  })
+
+  it('counts a practice in a US state as in the United States, also without a stored country', () => {
+    expect(found({ country: 'United States' }).sort()).toEqual(['mesa', 'or'])
+    expect(found({ country: 'US' }).sort()).toEqual(['mesa', 'or'])
+    expect(found({ query: 'chiropractor', city: 'Mesa', region: 'Arizona', country: 'United States' })).toEqual(['mesa'])
+    expect(found({ country: 'Dominican Republic' })).toEqual(['dr'])
+  })
+
+  it('reads the state name in free text and ranks the practice in that state first', () => {
+    expect(found({ query: 'chiropractor Arizona' })[0]).toBe('mesa')
+    expect(found({ query: 'Arizona' })).toEqual(['mesa'])
+  })
+})
