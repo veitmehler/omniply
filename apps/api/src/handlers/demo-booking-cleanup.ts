@@ -9,6 +9,8 @@
  * contact), and deleting those would be destructive — demo contacts get
  * cleaned in the periodic manual demo reset instead.
  *
+ * Bookings made through the platform connector are NOT swept (see demoSweepWhere).
+ *
  * Scope: ONLY the accounts listed in DEMO_BOOKING_CLEANUP_ACCOUNT_IDS
  * (comma-separated). Unset → the cron is a no-op; real clients' agent
  * bookings are never touched.
@@ -21,6 +23,18 @@ import { getElevenLabsUsage } from '../lib/elevenlabs/convai'
 import { clinicElevenLabsKey } from '../lib/voice-agent/provision'
 import { sendFailureAlert } from '../lib/alerts'
 import { logger } from '../lib/logger'
+
+/**
+ * Which demo bookings the nightly sweep takes. Bookings made through the platform connector (their source is a
+ * platform key's name, such as 'muse') are left alone: a reviewer or a user of that platform who booked yesterday
+ * must still find the booking when its status is checked today (Veit, 2026-12-14). They are removed by hand.
+ * Phone, chat, message and own-link bookings are swept as before; so is a booking without a source.
+ */
+export function demoSweepWhere(accountIds: string[], cutoff: Date, platformKeyNames: string[]) {
+  const base = { accountId: { in: accountIds }, createdAt: { lt: cutoff } }
+  if (!platformKeyNames.length) return base
+  return { ...base, OR: [{ source: null }, { source: { notIn: platformKeyNames } }] }
+}
 
 export async function demoBookingCleanupHandler(_jobs: PgBoss.Job<unknown>[]): Promise<void> {
   const accountIds = (process.env.DEMO_BOOKING_CLEANUP_ACCOUNT_IDS ?? '')
@@ -51,8 +65,10 @@ export async function demoBookingCleanupHandler(_jobs: PgBoss.Job<unknown>[]): P
   }
 
   const cutoff = new Date(Date.now() - 60 * 60 * 1000)
+  // Every key ever issued, revoked ones too: a booking keeps the name of the key it came through.
+  const platformKeyNames = [...new Set((await prisma.agentPlatformKey.findMany({ select: { name: true } })).map((k) => k.name))]
   const rows = await prisma.agentAppointment.findMany({
-    where: { accountId: { in: accountIds }, createdAt: { lt: cutoff } },
+    where: demoSweepWhere(accountIds, cutoff, platformKeyNames),
     select: { id: true, accountId: true, ghlEventId: true },
     take: 200,
   })
