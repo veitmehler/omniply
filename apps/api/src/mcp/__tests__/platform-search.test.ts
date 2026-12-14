@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 
 vi.mock('@omniply/shared', () => ({ prisma: {} }))
 
-import { rankPractices, type PracticeCard } from '../search'
+import { paidUpOrDemo, rankPractices, type PracticeCard } from '../search'
 import { cancellationPolicyFrom } from '../core'
 import { PLATFORM_TOOLS } from '../platform'
 
@@ -71,5 +71,17 @@ describe('the connector tools', () => {
     const book = PLATFORM_TOOLS.find((t) => t.name === 'book_appointment') as { inputSchema: { properties: Record<string, unknown>; additionalProperties: boolean } }
     expect(Object.keys(book.inputSchema.properties).sort()).toEqual(['bookingFor', 'email', 'name', 'patientName', 'patientType', 'phone', 'practiceId', 'practitioner', 'samePerson', 'service', 'slotStart'])
     expect(book.inputSchema.additionalProperties).toBe(false)
+  })
+})
+
+describe('find_practices: the paid-up rule', () => {
+  const now = new Date('2026-12-14T17:00:00Z')
+
+  it('lists an unbilled practice and one paid into the future', () => {
+    expect(paidUpOrDemo(now, [])).toEqual([{ paidThrough: null }, { paidThrough: { gt: now } }])
+  })
+
+  it('counts a demo practice as paid whatever its date says', () => {
+    expect(paidUpOrDemo(now, ['demo-1'])).toEqual([{ paidThrough: null }, { paidThrough: { gt: now } }, { id: { in: ['demo-1'] } }])
   })
 })

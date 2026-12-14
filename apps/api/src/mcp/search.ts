@@ -1,7 +1,7 @@
 /**
  * find_practices: the practices an AI agent can be pointed at through the platform connector (plan muse-connector).
  *
- * Listed are practices that are active and paid up, have their assistant set up, carry a public name and a city or
+ * Listed are practices that are active and paid up (a demo practice counts as paid, see paidUpOrDemo), have their assistant set up, carry a public name and a city or
  * country, and have not switched the listing off (accounts.agentDirectoryEnabled, on by default). A practice that
  * takes bookings by phone only is listed too, with directBooking false: the agent can still ask for a callback,
  * and the practice gets the lead.
@@ -52,6 +52,20 @@ export function clearPracticeCache(): void {
   cache = null
 }
 
+/** The demo practices (the same list the nightly demo sweep uses), from the server's settings. */
+function demoPracticeIds(): string[] {
+  return (process.env.DEMO_BOOKING_CLEANUP_ACCOUNT_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+}
+
+/**
+ * The "paid up" part of the listing rule: no paid-through date (an unbilled account) or one in the future.
+ * A demo practice counts as paid whatever its date says (Veit, 2026-12-14): the platform's reviewers book
+ * against it, and its date is left lapsed on purpose so that its parked posts stay parked. Pure.
+ */
+export function paidUpOrDemo(now: Date, demoIds: string[]) {
+  return [{ paidThrough: null }, { paidThrough: { gt: now } }, ...(demoIds.length ? [{ id: { in: demoIds } }] : [])]
+}
+
 async function listedPractices(): Promise<PracticeCard[]> {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.cards
   const accounts = await prisma.account.findMany({
@@ -61,7 +75,7 @@ async function listedPractices(): Promise<PracticeCard[]> {
       agentWidgetToken: { not: null },
       ownerUserId: { not: null },
       vertical: { not: 'azavea' },
-      OR: [{ paidThrough: null }, { paidThrough: { gt: new Date() } }],
+      OR: paidUpOrDemo(new Date(), demoPracticeIds()),
     },
     select: { id: true, ownerUserId: true, vertical: true, agentBookingMode: true, agentBookingConfig: true },
     take: 5000,
