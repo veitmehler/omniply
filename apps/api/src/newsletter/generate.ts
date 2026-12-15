@@ -387,12 +387,18 @@ async function loadGenContext(newsletterId: string): Promise<GenContext> {
       user?.brandSettings?.specialization ||
       '',
   }
-  // The letter (round 2): on where its prompts exist. This issue's place in the account's run of issues picks
-  // which story, opinion and line of the owner's it gets, so consecutive issues differ.
+  // The letter (round 2): on where its prompts exist. The account's run of issues so far decides which story,
+  // opinion and line of the owner's this one gets, so consecutive issues differ.
   let letter: LetterInputs | null = null
   if (await letterModeOn(newsletter.userId)) {
-    const issueIndex = await prisma.newsletter.count({ where: { userId: newsletter.userId, createdAt: { lt: newsletter.createdAt } } })
-    letter = await loadLetterInputs(newsletter.userId, [topic.topic, topic.bullet1, topic.bullet2, topic.bullet3].join(' '), issueIndex)
+    const earlier = await prisma.newsletter.findMany({
+      where: { userId: newsletter.userId, createdAt: { lt: newsletter.createdAt } },
+      orderBy: { createdAt: 'asc' },
+      select: { topic: { select: { topic: true, bullet1: true, bullet2: true, bullet3: true } } },
+      take: 500,
+    })
+    const words = (t: { topic: string; bullet1: string; bullet2: string; bullet3: string }) => [t.topic, t.bullet1, t.bullet2, t.bullet3].join(' ')
+    letter = await loadLetterInputs(newsletter.userId, [...earlier.map((e) => words(e.topic)), words(topic)])
     // The other sections keep the style note, without its catchphrase examples: they were repeated in every section.
     voice.writingStyle = letter.styleForOtherSections
   }

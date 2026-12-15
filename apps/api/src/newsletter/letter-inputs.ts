@@ -103,13 +103,34 @@ interface Tagged {
   topics: string[]
 }
 
-/** The best topical match; among equals, and where nothing matches, a different one per issue. Pure. */
-export function pickTagged(items: Tagged[], topicText: string, index: number): Tagged | null {
-  if (!items.length) return null
-  const hay = topicText.toLowerCase()
-  const scored = items.map((item) => ({ item, score: item.topics.reduce((n, t) => (t && hay.includes(t.toLowerCase()) ? n + 1 : n), 0) }))
-  const best = Math.max(...scored.map((s) => s.score))
-  return rotate(scored.filter((s) => s.score === best).map((s) => s.item), index)
+/**
+ * Which item this issue gets, given every issue's topic so far (the last one is this issue).
+ *
+ * An item is not used again while most of the others have not had their turn: with six items, five issues pass
+ * before one returns. Among the items that are free, the one that fits the topic best wins; among equals, the one
+ * that has waited longest. Worked out afresh from the topics each time, so nothing has to be stored. Pure.
+ */
+export function pickInTurn<T extends Tagged>(items: T[], topics: string[]): T | null {
+  if (!items.length || !topics.length) return null
+  const rest = Math.min(items.length - 1, 8)
+  const lastUsed = items.map(() => -1)
+  let pick = 0
+  topics.forEach((topic, issue) => {
+    const hay = topic.toLowerCase()
+    let best = -1
+    let bestScore = -1
+    items.forEach((item, k) => {
+      if (lastUsed[k] >= 0 && issue - lastUsed[k] <= rest) return
+      const score = item.topics.reduce((n, t) => (t && hay.includes(t.toLowerCase()) ? n + 1 : n), 0)
+      if (score > bestScore || (score === bestScore && lastUsed[k] < lastUsed[best])) {
+        best = k
+        bestScore = score
+      }
+    })
+    pick = best < 0 ? 0 : best
+    lastUsed[pick] = issue
+  })
+  return items[pick]
 }
 
 export interface LetterSource {
@@ -125,28 +146,33 @@ const poolOf = (pools: Record<string, unknown> | null, key: string): string[] =>
   Array.isArray(pools?.[key]) ? (pools![key] as unknown[]).filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : []
 
 /**
- * One story or one opinion for this issue. Issues alternate: a story, then an opinion or a myth, then a story.
- * Where an account has only one kind, every issue gets that kind. Stories come from the story bank first, then
- * from the spoken-word profile, then from the onboarding answers. Pure.
+ * One story or one opinion for this issue, taken in turn (pickInTurn) from everything the account holds: its
+ * stories (the story bank first, then the spoken-word profile, then the onboarding answers) and what the owner
+ * holds, fights and keeps correcting. `topics` = every issue's topic so far, this issue last. Pure.
  */
-export function pickMaterial(src: LetterSource, topicText: string, index: number): LetterMaterial {
-  const stories: Tagged[] = src.stories.length
-    ? src.stories
-    : src.profile?.stories.length
-      ? src.profile.stories.map((s) => ({ text: s.text, topics: s.topics }))
-      : [...poolOf(src.pools, 'proof'), ...(src.storyBeats && !poolOf(src.pools, 'proof').length ? [src.storyBeats] : [])].map((text) => ({ text, topics: [] }))
-  const views: Array<Tagged & { kind: 'opinion' | 'myth' }> = src.profile?.beliefs.length
+export function pickMaterial(src: LetterSource, topics: string[]): LetterMaterial {
+  type Item = Tagged & { kind: LetterMaterial['kind'] }
+  const stories: Item[] = (
+    src.stories.length
+      ? src.stories
+      : src.profile?.stories.length
+        ? src.profile.stories.map((s) => ({ text: s.text, topics: s.topics }))
+        : [...poolOf(src.pools, 'proof'), ...(src.storyBeats && !poolOf(src.pools, 'proof').length ? [src.storyBeats] : [])].map((text) => ({ text, topics: [] as string[] }))
+  ).map((s) => ({ ...s, kind: 'story' as const }))
+  const views: Item[] = src.profile?.beliefs.length
     ? src.profile.beliefs.map((b) => ({ text: b.statement, topics: b.topics, kind: b.kind === 'myth' ? ('myth' as const) : ('opinion' as const) }))
     : [
-        ...poolOf(src.pools, 'opinion').map((text) => ({ text, topics: [], kind: 'opinion' as const })),
-        ...poolOf(src.pools, 'belief_shift').map((text) => ({ text, topics: [], kind: 'myth' as const })),
-        ...poolOf(src.pools, 'leadership').map((text) => ({ text, topics: [], kind: 'opinion' as const })),
+        ...poolOf(src.pools, 'opinion').map((text) => ({ text, topics: [] as string[], kind: 'opinion' as const })),
+        ...poolOf(src.pools, 'belief_shift').map((text) => ({ text, topics: [] as string[], kind: 'myth' as const })),
+        ...poolOf(src.pools, 'leadership').map((text) => ({ text, topics: [] as string[], kind: 'opinion' as const })),
       ]
-  const turn = Math.floor(index / 2)
-  const story = pickTagged(stories, topicText, turn)
-  const view = pickTagged(views, topicText, turn) as (Tagged & { kind: 'opinion' | 'myth' }) | null
-  const first = index % 2 === 0 ? 'story' : 'view'
-  const chosen = first === 'story' ? (story ? ({ kind: 'story', text: story.text } as const) : view) : view ?? (story ? ({ kind: 'story', text: story.text } as const) : null)
+  // Stories and views take turns in the order, so that equal candidates alternate between the two kinds.
+  const all: Item[] = []
+  for (let i = 0; i < Math.max(stories.length, views.length); i++) {
+    if (stories[i]) all.push(stories[i])
+    if (views[i]) all.push(views[i])
+  }
+  const chosen = pickInTurn(all, topics)
   if (!chosen) return { kind: 'none', text: '' }
   return { kind: chosen.kind, text: excerpt(withoutPrices(chosen.text), 900) }
 }
@@ -178,8 +204,9 @@ export function spellingFor(countryCode: string | null | undefined): 'American' 
   return ['GB', 'UK', 'AU', 'NZ', 'IE', 'ZA', 'IN'].includes(String(countryCode ?? '').toUpperCase()) ? 'British' : 'American'
 }
 
-/** Everything the letter is given, from what the account holds. Pure. */
-export function buildLetterInputs(src: LetterSource, topicText: string, index: number): LetterInputs {
+/** Everything the letter is given, from what the account holds. `topics` = every issue's topic so far, this issue last. Pure. */
+export function buildLetterInputs(src: LetterSource, topics: string[]): LetterInputs {
+  const index = Math.max(0, topics.length - 1)
   const author = src.profile?.author.name?.trim() || src.brand.defaultAuthorName?.trim() || src.brand.organizationName?.trim() || 'the owner'
   const practice = src.profile?.author.practice?.trim() || src.brand.organizationName?.trim() || 'the practice'
   const split = splitWritingStyle(src.writingStyle)
@@ -189,7 +216,7 @@ export function buildLetterInputs(src: LetterSource, topicText: string, index: n
     author,
     practice,
     voiceCard: buildVoiceCard(src, author, index),
-    material: pickMaterial(src, topicText, index),
+    material: pickMaterial(src, topics),
     signatureLine: rotate(pool, index) ?? '',
     ownRules: split.never,
     practiceFacts: facts.join('\n'),
@@ -198,8 +225,8 @@ export function buildLetterInputs(src: LetterSource, topicText: string, index: n
   }
 }
 
-/** Read what the account holds and build the letter's inputs. `index` = how many issues this account had before this one. */
-export async function loadLetterInputs(userId: string, topicText: string, index: number): Promise<LetterInputs> {
+/** Read what the account holds and build the letter's inputs. `topics` = every issue's topic so far, this issue last. */
+export async function loadLetterInputs(userId: string, topics: string[]): Promise<LetterInputs> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     select: {
@@ -224,7 +251,6 @@ export async function loadLetterInputs(userId: string, topicText: string, index:
       stories: stories.map((s) => ({ text: s.storyText, topics: s.topicTags })),
       brand: { organizationName: b?.organizationName, defaultAuthorName: b?.defaultAuthorName, businessDescription: b?.businessDescription, organizationCountryCode: b?.organizationCountryCode },
     },
-    topicText,
-    index,
+    topics,
   )
 }

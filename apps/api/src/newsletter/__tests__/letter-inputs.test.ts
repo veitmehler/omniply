@@ -4,7 +4,7 @@ vi.mock('@omniply/shared', () => ({ prisma: {} }))
 vi.mock('../../lib/prompt-resolver', () => ({ resolvePromptByKey: vi.fn() }))
 vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 
-import { buildLetterInputs, buildVoiceCard, excerpt, pickMaterial, pickTagged, rotate, spellingFor, splitWritingStyle, withoutPrices, type LetterSource } from '../letter-inputs'
+import { buildLetterInputs, buildVoiceCard, excerpt, pickInTurn, pickMaterial, rotate, spellingFor, splitWritingStyle, withoutPrices, type LetterSource } from '../letter-inputs'
 import { LETTER_SYSTEM_PROMPT, LETTER_USER_PROMPT, letterVars } from '../letter'
 import { fillPrompt } from '../llm'
 
@@ -59,32 +59,38 @@ describe('the style note', () => {
 })
 
 describe('what the letter gets per issue', () => {
-  it('alternates a story and an opinion or myth, and does not repeat the same one in the next round', () => {
-    const kinds = [0, 1, 2, 3].map((i) => pickMaterial(chiro, 'tech neck', i))
-    expect(kinds.map((k) => k.kind)).toEqual(['story', 'opinion', 'story', 'myth'])
-    expect(kinds[1].text).toContain('lifetime care plan racket')
-    expect(kinds[3].text).toBe('Once you go to a chiropractor you have to go forever.')
+  const issues = (n: number, topic = 'tech neck') => Array.from({ length: n }, () => topic)
+
+  it('gives every story and opinion its turn before any returns', () => {
+    // One story and five views: six issues, six different items; the seventh starts again.
+    const seen = [1, 2, 3, 4, 5, 6, 7].map((n) => pickMaterial(chiro, issues(n)))
+    expect(new Set(seen.slice(0, 6).map((m) => m.text)).size).toBe(6)
+    expect(seen.slice(0, 6).map((m) => m.kind)).toEqual(['story', 'opinion', 'myth', 'myth', 'opinion', 'opinion'])
+    expect(seen[0].text).toContain('overbooked')
+    expect(seen[1].text).toContain('lifetime care plan racket')
+    expect(seen[6].text).toBe(seen[0].text)
   })
 
-  it('prefers the story that fits the topic, from the story bank before anything else', () => {
-    const src: LetterSource = { ...chiro, stories: [{ text: 'A runner with a knee.', topics: ['running'] }, { text: 'A member and the chamber.', topics: ['hyperbaric', 'sleep'] }] }
-    expect(pickMaterial(src, 'A quiet hyperbaric hour', 0)).toEqual({ kind: 'story', text: 'A member and the chamber.' })
-    expect(pickTagged(src.stories, 'nothing in common', 1)?.text).toBe('A member and the chamber.')
+  it('prefers what fits the topic, from the story bank before anything else, and still does not repeat it next week', () => {
+    const src: LetterSource = { ...chiro, pools: null, stories: [{ text: 'A runner with a knee.', topics: ['running'] }, { text: 'A member and the chamber.', topics: ['hyperbaric', 'sleep'] }, { text: 'A third.', topics: [] }] }
+    expect(pickMaterial(src, ['A quiet hyperbaric hour'])).toEqual({ kind: 'story', text: 'A member and the chamber.' })
+    const second = pickMaterial(src, ['A quiet hyperbaric hour', 'Another hyperbaric hour'])
+    expect(second.text).not.toBe('A member and the chamber.')
+    expect(pickInTurn(src.stories, ['x', 'y', 'hyperbaric again'])?.text).toBe('A third.')
   })
 
-  it('falls back to the kind an account has, and to none when it has nothing', () => {
-    const onlyStories: LetterSource = { ...chiro, pools: { proof: ['A true story.'] } }
-    expect(pickMaterial(onlyStories, 't', 1).kind).toBe('story')
-    expect(pickMaterial({ ...chiro, pools: null }, 't', 0)).toEqual({ kind: 'none', text: '' })
+  it('uses whatever an account has, and none when it has nothing', () => {
+    expect(pickMaterial({ ...chiro, pools: { proof: ['A true story.'] } }, issues(3)).kind).toBe('story')
+    expect(pickMaterial({ ...chiro, pools: null }, issues(1))).toEqual({ kind: 'none', text: '' })
   })
 
   it('hands over one line of the owner\'s per issue, a different one each time', () => {
-    expect([0, 1, 2].map((i) => buildLetterInputs(chiro, 't', i).signatureLine)).toEqual(['spines keeping receipts', 'body sending invoices', 'spines keeping receipts'])
-    expect(buildLetterInputs({ ...chiro, writingStyle: WHEALTH_STYLE }, 't', 0).signatureLine).toBe('')
+    expect([1, 2, 3].map((n) => buildLetterInputs(chiro, issues(n)).signatureLine)).toEqual(['spines keeping receipts', 'body sending invoices', 'spines keeping receipts'])
+    expect(buildLetterInputs({ ...chiro, writingStyle: WHEALTH_STYLE }, issues(1)).signatureLine).toBe('')
   })
 
   it('gives the other sections the style note without the catchphrases', () => {
-    const inputs = buildLetterInputs(chiro, 't', 0)
+    const inputs = buildLetterInputs(chiro, issues(1))
     expect(inputs.styleForOtherSections).not.toMatch(/receipts|invoices/)
     expect(inputs.author).toBe('Dr. Elena Vargas')
     expect(inputs.practice).toBe('The Chiropractic Clinic')
@@ -100,7 +106,7 @@ describe('what the letter gets per issue', () => {
       manner: { habits: [{ habit: 'Names the situation first', example: 'So here is what happened.', where: 'opening', seen: 3 }], phrases: ['out-supplement a trauma', 'the big levers'], opening: null, closing: null, reader: 'Directly addresses the audience.', measured: { answers: null, sample: null }, ownWords: [{ source: 'spoken', text: 'You cannot out-supplement a trauma. I tried.' }, { source: 'q_enemy', text: 'It drives me crazy.' }] },
     } as never
     const src: LetterSource = { ...chiro, profile, writingStyle: WHEALTH_STYLE }
-    const inputs = buildLetterInputs(src, 'healing takes work', 1)
+    const inputs = buildLetterInputs(src, ['an earlier issue', 'healing takes work'])
     expect(inputs.author).toBe('Dasha Maximov')
     expect(inputs.voiceCard).toContain('the sherpa, the guide')
     expect(inputs.voiceCard).toContain("Names the situation first (for example: 'So here is what happened.')")
@@ -134,7 +140,7 @@ describe('small helpers', () => {
 
 describe('the letter prompts', () => {
   it('leave no placeholder unfilled and carry the brief Veit agreed', () => {
-    const inputs = buildLetterInputs(chiro, 'tech neck', 1)
+    const inputs = buildLetterInputs(chiro, ['an earlier issue', 'tech neck'])
     const vars = letterVars('Fall reading without tech neck', ['a', 'b', 'c'], { writingStyle: '', targetAudience: 'Miami professionals', industry: 'Chiropractor', specialization: 'Family care' }, inputs, 'FACT ONE')
     const sys = fillPrompt(LETTER_SYSTEM_PROMPT, vars)
     const usr = fillPrompt(LETTER_USER_PROMPT, vars)
