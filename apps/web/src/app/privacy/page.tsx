@@ -55,10 +55,11 @@ export default function PrivacyPage() {
       <H3>Service providers we rely on</H3>
       <P>
         Anthropic, Google, and OpenAI (AI processing), ElevenLabs (the voice of the AI phone assistant),
-        HighLevel (CRM, email, SMS and billing platform), DigitalOcean and Amazon Web Services (hosting and
-        storage), Vercel (website hosting), Cloudflare (domain services and forwarding of our email), Sentry
-        (error monitoring), Clerk (authentication), and Stripe via our billing platform (payments). Each
-        processes data only to provide its service to us.
+        Twilio (phone numbers and calls of the AI phone assistant), HighLevel (CRM, email, SMS and billing
+        platform), DigitalOcean and Amazon Web Services (hosting and storage), Vercel (website hosting),
+        Cloudflare (domain services and forwarding of our email), Sentry (error monitoring), Clerk
+        (authentication), and Stripe via our billing platform (payments). Each processes data only to provide
+        its service to us.
       </P>
       <H3>Cookies and analytics</H3>
       <P>
