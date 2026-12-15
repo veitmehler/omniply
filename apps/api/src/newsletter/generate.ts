@@ -18,6 +18,8 @@ import { logger } from '../lib/logger'
 import { runNewsletterPrompt, runNewsletterWriterJson, runNewsletterJsonPrompt } from './llm'
 import { generateArticle, type VoiceVars, type UsageRecorder, type NewsletterArticle } from './article'
 import { noteDropped, recordDroppedSections, type DroppedSection } from './dropped'
+import { generateLetter, letterModeOn } from './letter'
+import { loadLetterInputs, type LetterInputs } from './letter-inputs'
 import { loadPlainLanguageConfig, formatExemplars } from '../article-pipeline/enrichment/plain-language'
 import { sanitizeDashesText } from '../lib/text/dash-sanitizer'
 import { mapWithConcurrency } from '../lib/concurrency'
@@ -360,6 +362,8 @@ interface GenContext {
   bullets: string[]
   topicVars: Record<string, string>
   brand: RenderBrand | null
+  /** Set where the feature piece is written as a letter (letter.ts): what the letter is given this issue. */
+  letter: LetterInputs | null
 }
 
 async function loadGenContext(newsletterId: string): Promise<GenContext> {
@@ -383,6 +387,15 @@ async function loadGenContext(newsletterId: string): Promise<GenContext> {
       user?.brandSettings?.specialization ||
       '',
   }
+  // The letter (round 2): on where its prompts exist. This issue's place in the account's run of issues picks
+  // which story, opinion and line of the owner's it gets, so consecutive issues differ.
+  let letter: LetterInputs | null = null
+  if (await letterModeOn(newsletter.userId)) {
+    const issueIndex = await prisma.newsletter.count({ where: { userId: newsletter.userId, createdAt: { lt: newsletter.createdAt } } })
+    letter = await loadLetterInputs(newsletter.userId, [topic.topic, topic.bullet1, topic.bullet2, topic.bullet3].join(' '), issueIndex)
+    // The other sections keep the style note, without its catchphrase examples: they were repeated in every section.
+    voice.writingStyle = letter.styleForOtherSections
+  }
   return {
     newsletterId,
     userId: newsletter.userId,
@@ -398,6 +411,7 @@ async function loadGenContext(newsletterId: string): Promise<GenContext> {
       bullet3: topic.bullet3,
     },
     brand: user?.brandSettings ? toRenderBrand(user.brandSettings) : null,
+    letter,
   }
 }
 
@@ -669,7 +683,9 @@ export async function generateNewsletterForCustomer(userId: string, topicId: str
   // required (its rejection aborts the edition); secondary stays optional.
   // See .plans/production-throughput.implementation-plan.md Phase 1b.
   const [featureArticle, secondaryArticle] = await Promise.all([
-    generateArticle(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage),
+    ctx.letter
+      ? generateLetter(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage, ctx.letter)
+      : generateArticle(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage),
     topic.secondaryTopic
       ? generateArticle(topic.secondaryTopic, bullets, voice, `${topic.id}/${userId}-secondary`, usage).catch(
           (err) => {
@@ -784,7 +800,9 @@ export async function regenerateNewsletterSection(
   switch (section) {
     case 'feature':
       data.featureArticle = J(
-        await generateArticle(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage),
+        ctx.letter
+          ? await generateLetter(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage, ctx.letter)
+          : await generateArticle(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage),
       )
       break
     case 'secondary':

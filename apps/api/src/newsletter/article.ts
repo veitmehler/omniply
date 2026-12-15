@@ -52,6 +52,33 @@ interface ArticleWriterJson {
 }
 
 /**
+ * The picture that goes with a newsletter article, from a few sentences of it. Never throws: a failed image
+ * leaves the article without one. Used by the article chain and by the letter (letter.ts).
+ */
+export async function articleImage(introText: string, voice: VoiceVars, imageKey: string, usage: UsageRecorder): Promise<string | null> {
+  try {
+    const imgPrompt = await runNewsletterPrompt('nl_article_image_prompt', {
+      articleIntro: introText,
+      industry: voice.industry,
+    })
+    await usage.record(imgPrompt.response)
+    const falKey = await getSystemApiKey('fal-ai')
+    const prompt = cleanTextOutput(imgPrompt.content)
+    if (falKey && prompt) {
+      const buf = await generateWithFalAI(falKey, prompt, NL_IMAGE_MODEL, NL_IMAGE_SIZE)
+      const base = `newsletter/${imageKey}-`
+      const key = `${base}${vtoken()}.jpg`
+      const { url } = await uploadBufferWithKey(key, buf, 'image/jpeg')
+      await deleteOldVersions(base, key) // GC superseded article-image versions
+      return url
+    }
+  } catch (err) {
+    logger.warn({ imageKey, err }, '[newsletter/article] image failed (non-fatal)')
+  }
+  return null
+}
+
+/**
  * Run the full chain for one article topic. The feature article is required (a
  * throw aborts the edition); the caller wraps the secondary article in try/catch.
  */
@@ -157,26 +184,7 @@ export async function generateArticle(
   }
 
   // 7. Image (non-fatal)
-  let imageUrl: string | null = null
-  try {
-    const imgPrompt = await runNewsletterPrompt('nl_article_image_prompt', {
-      articleIntro: intro.content,
-      industry: voice.industry,
-    })
-    await usage.record(imgPrompt.response)
-    const falKey = await getSystemApiKey('fal-ai')
-    const prompt = cleanTextOutput(imgPrompt.content)
-    if (falKey && prompt) {
-      const buf = await generateWithFalAI(falKey, prompt, NL_IMAGE_MODEL, NL_IMAGE_SIZE)
-      const base = `newsletter/${imageKey}-`
-      const key = `${base}${vtoken()}.jpg`
-      const { url } = await uploadBufferWithKey(key, buf, 'image/jpeg')
-      await deleteOldVersions(base, key) // GC superseded article-image versions
-      imageUrl = url
-    }
-  } catch (err) {
-    logger.warn({ imageKey, err }, '[newsletter/article] image failed (non-fatal)')
-  }
+  const imageUrl = await articleImage(intro.content, voice, imageKey, usage)
 
   return {
     title: (await sanitizeDashesText(writer.data.article_title ?? topicText, { imageKey, surface: 'nl_article_title' })).trim(),
