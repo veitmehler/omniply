@@ -30,7 +30,7 @@ HOW {{author}} SOUNDS
 
 SHAPE
 - One idea. The reader knows what it is by the third sentence.
-- Build the letter around the PERSONAL MATERIAL in the brief. Tell it or argue it the way {{author}} would across the front desk. Use what is there; add no events, people or details to it.
+- Build the letter around the PERSONAL MATERIAL in the brief where it fits this week's topic. Tell it or argue it the way {{author}} would across the front desk. Use what is there; add no events, people or details to it. Where it does not fit the topic, never bend it to fit: use only what truly connects, in a few sentences, and let the topic carry the rest.
 - At most two facts from RESEARCH, each in plain words. No study names, journals, institutions, sample sizes or statistics terms. If no fact earns its place, use none.
 - One thing the reader can do this week. Small and specific.
 - The last sentence belongs to this letter alone: it lands the idea or turns to the reader. No stock sign-off. An invitation to come in only if the letter leads there on its own, and then one plain sentence.

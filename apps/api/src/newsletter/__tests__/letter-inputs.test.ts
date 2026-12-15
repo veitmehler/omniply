@@ -4,7 +4,7 @@ vi.mock('@omniply/shared', () => ({ prisma: {} }))
 vi.mock('../../lib/prompt-resolver', () => ({ resolvePromptByKey: vi.fn() }))
 vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 
-import { buildLetterInputs, buildVoiceCard, excerpt, pickInTurn, pickMaterial, rotate, spellingFor, splitWritingStyle, withoutPrices, type LetterSource } from '../letter-inputs'
+import { buildLetterInputs, buildVoiceCard, excerpt, fitScore, pickInTurn, pickMaterial, rotate, spellingFor, splitWritingStyle, withoutPrices, type LetterSource } from '../letter-inputs'
 import { LETTER_SYSTEM_PROMPT, LETTER_USER_PROMPT, letterVars } from '../letter'
 import { fillPrompt } from '../llm'
 
@@ -77,6 +77,15 @@ describe('what the letter gets per issue', () => {
     const second = pickMaterial(src, ['A quiet hyperbaric hour', 'Another hyperbaric hour'])
     expect(second.text).not.toBe('A member and the chamber.')
     expect(pickInTurn(src.stories, ['x', 'y', 'hyperbaric again'])?.text).toBe('A third.')
+  })
+
+  it('fits by the item\'s own words where it has no tags, and lets a tag count double', () => {
+    const topic = 'your first quiet hour: what a hyperbaric session is like'
+    expect(fitScore({ text: 'She told me the hyperbaric chamber was the first quiet hour she had had in years.', topics: [] }, topic)).toBe(2)
+    expect(fitScore({ text: 'Her results showed a high metals level.', topics: [] }, topic)).toBe(0)
+    expect(fitScore({ text: 'A story.', topics: ['hyperbaric'] }, topic)).toBe(2)
+    const src: LetterSource = { ...chiro, pools: null, stories: [{ text: 'Her results showed a high metals level.', topics: ['heavy metals'] }, { text: 'After the hyperbaric chamber she slept.', topics: [] }] }
+    expect(pickMaterial(src, [topic]).text).toBe('After the hyperbaric chamber she slept.')
   })
 
   it('uses whatever an account has, and none when it has nothing', () => {

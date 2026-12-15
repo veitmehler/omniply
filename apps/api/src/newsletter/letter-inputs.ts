@@ -103,6 +103,20 @@ interface Tagged {
   topics: string[]
 }
 
+const COMMON = new Set(['about', 'after', 'again', 'before', 'being', 'between', 'could', 'every', 'first', 'their', 'there', 'these', 'thing', 'things', 'those', 'through', 'under', 'using', 'what', 'when', 'where', 'which', 'while', 'with', 'without', 'would', 'your', 'yours', 'that', 'this', 'from', 'into', 'like', 'make', 'more', 'most', 'need', 'over', 'some', 'than', 'them', 'they', 'week', 'weeks', 'have', 'help', 'helps', 'during', 'choosing', 'avoiding'])
+
+/**
+ * How well an item fits a topic: a tag of the item found in the topic counts double, and so the story bank's own
+ * tags lead; beyond that, every distinct word of the topic (five letters or more, no everyday words) that the
+ * item's own text contains counts once. `topicLower` is the topic text in lower case. Pure.
+ */
+export function fitScore(item: Tagged, topicLower: string): number {
+  const tags = item.topics.reduce((n, t) => (t && topicLower.includes(t.toLowerCase()) ? n + 2 : n), 0)
+  const text = item.text.toLowerCase()
+  const words = [...new Set(topicLower.match(/[a-z]{5,}/g) ?? [])].filter((w) => !COMMON.has(w))
+  return tags + words.reduce((n, w) => (text.includes(w) ? n + 1 : n), 0)
+}
+
 /**
  * Which item this issue gets, given every issue's topic so far (the last one is this issue).
  *
@@ -121,7 +135,7 @@ export function pickInTurn<T extends Tagged>(items: T[], topics: string[]): T | 
     let bestScore = -1
     items.forEach((item, k) => {
       if (lastUsed[k] >= 0 && issue - lastUsed[k] <= rest) return
-      const score = item.topics.reduce((n, t) => (t && hay.includes(t.toLowerCase()) ? n + 1 : n), 0)
+      const score = fitScore(item, hay)
       if (score > bestScore || (score === bestScore && lastUsed[k] < lastUsed[best])) {
         best = k
         bestScore = score
