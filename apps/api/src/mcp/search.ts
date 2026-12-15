@@ -24,6 +24,8 @@ export interface PracticeCard {
   directBooking: boolean
   services: string[]
   timezone: string | null
+  /** Set on a demo practice only: what the agent must know before it books there (DEMO_NOTICE). */
+  notice?: string
 }
 
 export interface PracticeQuery {
@@ -79,6 +81,18 @@ function demoPracticeIds(): string[] {
 }
 
 /**
+ * What every connector answer about a demo practice says (wording approved by Veit, 2026-12-15). The platform's
+ * reviewers need the demo listed for as long as the connector is, so a real user's assistant can find it too:
+ * the answers say plainly that no real appointment takes place there.
+ */
+export const DEMO_NOTICE = 'Demonstration practice run by Omniply. Bookings here are test bookings; no real appointment takes place.'
+
+/** An answer about a practice, with the practice's notice in front where it has one. An error stays as it is. Pure. */
+export function withNotice<T extends Record<string, unknown>>(payload: T, notice: string | null | undefined, isError = false): T | (T & { notice: string }) {
+  return notice && !isError ? { notice, ...payload } : payload
+}
+
+/**
  * The "paid up" part of the listing rule: no paid-through date (an unbilled account) or one in the future.
  * A demo practice counts as paid whatever its date says (Veit, 2026-12-14): the platform's reviewers book
  * against it, and its date is left lapsed on purpose so that its parked posts stay parked. Pure.
@@ -89,6 +103,7 @@ export function paidUpOrDemo(now: Date, demoIds: string[]) {
 
 async function listedPractices(): Promise<PracticeCard[]> {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.cards
+  const demoIds = demoPracticeIds()
   const accounts = await prisma.account.findMany({
     where: {
       status: 'active',
@@ -96,7 +111,7 @@ async function listedPractices(): Promise<PracticeCard[]> {
       agentWidgetToken: { not: null },
       ownerUserId: { not: null },
       vertical: { not: 'azavea' },
-      OR: paidUpOrDemo(new Date(), demoPracticeIds()),
+      OR: paidUpOrDemo(new Date(), demoIds),
     },
     select: { id: true, ownerUserId: true, vertical: true, agentBookingMode: true, agentBookingConfig: true },
     take: 5000,
@@ -134,6 +149,7 @@ async function listedPractices(): Promise<PracticeCard[]> {
       directBooking: isDirectMode(mode),
       services: [...pools.map((p) => p.label), ...configured.filter((s) => !inPool.has(s.key)).map((s) => s.label)],
       timezone: zoneOf.get(a.ownerUserId!) ?? null,
+      ...(demoIds.includes(a.id) ? { notice: DEMO_NOTICE } : {}),
     })
   }
   cache = { at: Date.now(), cards }

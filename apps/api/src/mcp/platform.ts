@@ -18,7 +18,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { prisma } from '@omniply/shared'
 import { logger } from '../lib/logger'
 import { availability, book, bookingStatus, callback, move, practiceInfo, sendConfirmation, type McpAccount, type ToolAnswer } from './core'
-import { findPractices, listedPractice } from './search'
+import { findPractices, listedPractice, withNotice } from './search'
 import { platformKeyFor, type PlatformKey } from './platform-keys'
 
 export const PROTOCOL_VERSION = '2025-06-18'
@@ -176,11 +176,16 @@ export const PLATFORM_TOOLS: Array<Record<string, unknown>> = [
 const INSTRUCTIONS =
   'Omniply books appointments at chiropractic and wellness practices. Flow: find_practices, then get_practice_info (it carries the booking terms), then get_availability, then confirm the practice, time, service and terms with the user, then book_appointment. Keep the bookingRef: get_booking_status, move_appointment and send_booking_confirmation need it together with the phone number of the booking. No payment is taken and no health details are collected. A booking cannot be cancelled here: the user calls the practice.'
 
-/** The practice a tool call names, as the account the shared logic works on. Only listed practices are reachable. */
-async function accountOf(id: unknown): Promise<McpAccount | null> {
+/**
+ * The practice a tool call names, as the account the shared logic works on, with the notice its answers carry
+ * (a demo practice). Only listed practices are reachable.
+ */
+async function accountOf(id: unknown): Promise<{ account: McpAccount; notice: string | null } | null> {
   if (typeof id !== 'string' || id.length < 8 || id.length > 40) return null
-  if (!(await listedPractice(id))) return null
-  return prisma.account.findUnique({ where: { id }, select: { id: true, ownerUserId: true, name: true, vertical: true } })
+  const card = await listedPractice(id)
+  if (!card) return null
+  const account = await prisma.account.findUnique({ where: { id }, select: { id: true, ownerUserId: true, name: true, vertical: true } })
+  return account ? { account, notice: card.notice ?? null } : null
 }
 
 /** One conversation row per session and practice, so the practice sees the agent's calls like any other contact. */
@@ -209,7 +214,8 @@ async function callTool(request: FastifyRequest, key: PlatformKey, sessionId: st
   }
   const known = PLATFORM_TOOLS.some((t) => t.name === name)
   if (!known) return { result: toolText({ error: `Unknown tool: ${name}` }, true), outcome: 'unknown tool', practiceId: null }
-  const account = await accountOf(args.practiceId)
+  const found = await accountOf(args.practiceId)
+  const account = found?.account
   if (!account?.ownerUserId) return { result: toolText({ error: 'Unknown practiceId. Use find_practices to get one.' }, true), outcome: 'unknown practice', practiceId: null }
   const conversationId = await conversationFor(account.id, key, sessionId)
   const c = { account, conversationId, source: key.name }
@@ -244,7 +250,7 @@ async function callTool(request: FastifyRequest, key: PlatformKey, sessionId: st
       answer = await callback(c, args, limits.map((l) => ({ ...l, key: `${l.key}:callback` })))
   }
   await logToolCall(conversationId, name, args, answer.outcome)
-  return { result: toolText(answer.payload, answer.isError), outcome: answer.outcome, practiceId: account.id }
+  return { result: toolText(withNotice(answer.payload, found?.notice, answer.isError), answer.isError), outcome: answer.outcome, practiceId: account.id }
 }
 
 const keyOfRequest = (request: FastifyRequest): string => {

@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 
 vi.mock('@omniply/shared', () => ({ prisma: {} }))
 
-import { paidUpOrDemo, rankPractices, type PracticeCard } from '../search'
+import { DEMO_NOTICE, paidUpOrDemo, rankPractices, withNotice, type PracticeCard } from '../search'
 import { cancellationPolicyFrom } from '../core'
 import { PLATFORM_TOOLS } from '../platform'
 
@@ -115,5 +115,33 @@ describe('find_practices: state names and the country', () => {
   it('reads the state name in free text and ranks the practice in that state first', () => {
     expect(found({ query: 'chiropractor Arizona' })[0]).toBe('mesa')
     expect(found({ query: 'Arizona' })).toEqual(['mesa'])
+  })
+})
+
+describe('a demo practice says so in its answers', () => {
+  it('uses the approved wording, in one plain sentence pair without a long dash', () => {
+    expect(DEMO_NOTICE).toBe('Demonstration practice run by Omniply. Bookings here are test bookings; no real appointment takes place.')
+    expect(DEMO_NOTICE).not.toMatch(/[\u2013\u2014]/)
+  })
+
+  it('puts the notice in front of a booking answer, so the agent reads it first', () => {
+    const answer = withNotice({ status: 'confirmed', bookingRef: 'abc' }, DEMO_NOTICE)
+    expect(Object.keys(answer)).toEqual(['notice', 'status', 'bookingRef'])
+    expect(answer).toMatchObject({ notice: DEMO_NOTICE, status: 'confirmed' })
+  })
+
+  it('leaves the answer of a real practice and an error untouched', () => {
+    const payload = { status: 'confirmed', bookingRef: 'abc' }
+    expect(withNotice(payload, null)).toBe(payload)
+    expect(withNotice(payload, undefined)).toBe(payload)
+    const error = { error: 'That time was just taken.' }
+    expect(withNotice(error, DEMO_NOTICE, true)).toBe(error)
+  })
+
+  it('travels with the practice in a search result and does not change how it is found', () => {
+    const demo = card({ practiceId: 'demo', name: 'Simon Chiropractic Center', city: 'Mesa', region: 'AZ', country: null, notice: DEMO_NOTICE })
+    const found = rankPractices([MIAMI, demo], { query: 'chiropractor Mesa' })
+    expect(found[0]).toMatchObject({ practiceId: 'demo', notice: DEMO_NOTICE })
+    expect(found.find((c) => c.practiceId === 'miami')?.notice).toBeUndefined()
   })
 })
