@@ -23,6 +23,7 @@ import {
 import { getSystemApiKey } from '../lib/system-keys'
 import { cleanTextOutput } from '../article-pipeline/output-cleaner'
 import { logger } from '../lib/logger'
+import { dropReason } from './dropped'
 import { runNewsletterPrompt, runNewsletterWriterJson } from './llm'
 import {
   isOxylabsConfigured,
@@ -86,6 +87,8 @@ export interface TopicResearch {
   recipe?: RecipeResearch
   recipe2?: RecipeResearch
   teaserSources?: TeaserSource[]
+  /** Why a part of the research is missing, by part (recipe, recipe2, video, teaserSources). Kept so a newsletter that lacks the part can say why. */
+  problems?: Record<string, string>
 }
 
 /**
@@ -482,12 +485,14 @@ export async function ensureTopicResearch(topicId: string): Promise<ResearchOutc
 
   const voice = await topicVoiceContext(topic)
   const research: TopicResearch = {}
+  const problems: Record<string, string> = {}
 
   // Video (always attempted).
   try {
     research.video = await researchVideo(topic, voice)
   } catch (err) {
     logger.warn({ topicId, err }, '[newsletter/research] video research threw')
+    problems.video = dropReason(err)
   }
 
   // Recipes (each only when its column is populated). Both share neutral voice.
@@ -501,6 +506,7 @@ export async function ensureTopicResearch(topicId: string): Promise<ResearchOutc
       }
     } catch (err) {
       logger.warn({ topicId, err }, '[newsletter/research] recipe research threw')
+      problems.recipe = dropReason(err)
     }
   }
   if (topic.recipe2) {
@@ -509,6 +515,7 @@ export async function ensureTopicResearch(topicId: string): Promise<ResearchOutc
       if (recipe2) research.recipe2 = recipe2
     } catch (err) {
       logger.warn({ topicId, err }, '[newsletter/research] recipe2 research threw')
+      problems.recipe2 = dropReason(err)
     }
   }
 
@@ -517,6 +524,7 @@ export async function ensureTopicResearch(topicId: string): Promise<ResearchOutc
     research.teaserSources = await researchTeaserSources(topic, voice)
   } catch (err) {
     logger.warn({ topicId, err }, '[newsletter/research] teaser research threw')
+    problems.teaserSources = dropReason(err)
   }
 
   // Completeness: a found-or-manual video, recipes iff required, all 3 teasers.
@@ -528,6 +536,7 @@ export async function ensureTopicResearch(topicId: string): Promise<ResearchOutc
 
   const status: ResearchOutcome['status'] =
     videoOk && recipeOk && teaserOk ? 'complete' : anything ? 'partial' : 'failed'
+  if (Object.keys(problems).length) research.problems = problems
 
   await prisma.newsletterTopic.update({
     where: { id: topicId },

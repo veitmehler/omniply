@@ -17,6 +17,7 @@ import { cleanTextOutput } from '../article-pipeline/output-cleaner'
 import { logger } from '../lib/logger'
 import { runNewsletterPrompt, runNewsletterWriterJson, runNewsletterJsonPrompt } from './llm'
 import { generateArticle, type VoiceVars, type UsageRecorder, type NewsletterArticle } from './article'
+import { noteDropped, recordDroppedSections, type DroppedSection } from './dropped'
 import { loadPlainLanguageConfig, formatExemplars } from '../article-pipeline/enrichment/plain-language'
 import { sanitizeDashesText } from '../lib/text/dash-sanitizer'
 import { mapWithConcurrency } from '../lib/concurrency'
@@ -166,6 +167,7 @@ async function generateQuickHits(
   topicVars: Record<string, string>,
   voice: VoiceVars,
   usage: Usage,
+  dropped?: DroppedSection[],
 ): Promise<QuickHits> {
   const vars = { ...topicVars, ...voiceToVars(voice) }
   const result: QuickHits = { tips: [], facts: [] }
@@ -181,6 +183,7 @@ async function generateQuickHits(
     result.tips = await Promise.all(tips.map((t) => sanitizeDashesText(t, { surface: 'nl_tips' })))
   } catch (err) {
     logger.warn({ err }, '[newsletter/generate] tips failed')
+    noteDropped(dropped, 'tips', err)
   }
 
   try {
@@ -194,6 +197,7 @@ async function generateQuickHits(
     result.facts = await Promise.all(facts.map((f) => sanitizeDashesText(f, { surface: 'nl_facts' })))
   } catch (err) {
     logger.warn({ err }, '[newsletter/generate] facts failed')
+    noteDropped(dropped, 'facts', err)
   }
 
   return result
@@ -209,6 +213,7 @@ async function generateFun(
   topicVars: Record<string, string>,
   voice: VoiceVars,
   usage: Usage,
+  dropped?: DroppedSection[],
 ): Promise<Fun> {
   const vars = { ...topicVars, ...voiceToVars(voice) }
   const fun: Fun = { triviaQuestion: null, triviaAnswer: null, joke: null }
@@ -223,6 +228,7 @@ async function generateFun(
     fun.triviaAnswer = data.trivia_answer ? await sanitizeDashesText(data.trivia_answer, { surface: 'nl_trivia' }) : null
   } catch (err) {
     logger.warn({ err }, '[newsletter/generate] trivia failed')
+    noteDropped(dropped, 'trivia', err)
   }
 
   try {
@@ -235,6 +241,7 @@ async function generateFun(
     fun.joke = data.joke ? await sanitizeDashesText(data.joke, { surface: 'nl_joke' }) : null
   } catch (err) {
     logger.warn({ err }, '[newsletter/generate] joke failed')
+    noteDropped(dropped, 'joke', err)
   }
 
   return fun
@@ -654,6 +661,8 @@ export async function generateNewsletterForCustomer(userId: string, topicId: str
   if (!row) throw new Error(`Newsletter (${userId}, ${topicId}) not found`)
   const ctx = await loadGenContext(row.id)
   const { topic, voice, research, usage, bullets, topicVars } = ctx
+  // Every optional section that fails is noted here with its reason and recorded at the end (see dropped.ts).
+  const dropped: DroppedSection[] = []
 
   // Feature + secondary articles run in PARALLEL — fully independent (distinct
   // imageKeys; plain-language imagery dedup is per-article). Feature stays
@@ -665,6 +674,7 @@ export async function generateNewsletterForCustomer(userId: string, topicId: str
       ? generateArticle(topic.secondaryTopic, bullets, voice, `${topic.id}/${userId}-secondary`, usage).catch(
           (err) => {
             logger.warn({ topicId, err }, '[newsletter/generate] secondary article failed')
+            noteDropped(dropped, 'secondaryArticle', err)
             return null
           },
         )
@@ -675,12 +685,19 @@ export async function generateNewsletterForCustomer(userId: string, topicId: str
   const [teasers, quickHits, fun] = await Promise.all([
     voiceTeasers(research.teaserSources ?? [], voice, usage).catch((err): Teaser[] | null => {
       logger.warn({ topicId, err }, '[newsletter/generate] teasers failed')
+      noteDropped(dropped, 'teasers', err)
       return null
     }),
-    generateQuickHits(topicVars, voice, usage),
-    generateFun(topicVars, voice, usage),
+    generateQuickHits(topicVars, voice, usage, dropped),
+    generateFun(topicVars, voice, usage, dropped),
   ])
   const modules = buildModules(research)
+  // A recipe the topic asks for comes from the shared topic research; when that has none, say why.
+  for (const slot of ['recipe', 'recipe2'] as const) {
+    if (topic[slot] && !research[slot]) {
+      noteDropped(dropped, slot, research.problems?.[slot] ?? `the topic research has no ${slot} (research status: ${topic.researchStatus})`)
+    }
+  }
 
   let subjectLine: string | null = null
   let previewText: string | null = null
@@ -688,11 +705,13 @@ export async function generateNewsletterForCustomer(userId: string, topicId: str
     subjectLine = await generateSubject(topic, voice, usage)
   } catch (err) {
     logger.warn({ topicId, err }, '[newsletter/generate] subject line failed')
+    noteDropped(dropped, 'subjectLine', err)
   }
   try {
     previewText = await generatePreview(topic, subjectLine, voice, usage)
   } catch (err) {
     logger.warn({ topicId, err }, '[newsletter/generate] preview text failed')
+    noteDropped(dropped, 'previewText', err)
   }
 
   // Persist sections that produced content (Json columns can't be set to plain
@@ -713,6 +732,10 @@ export async function generateNewsletterForCustomer(userId: string, topicId: str
   if (previewText) data.previewText = previewText
 
   await prisma.newsletter.update({ where: { id: row.id }, data })
+  if (dropped.length) {
+    logger.warn({ topicId, userId, dropped }, '[newsletter/generate] sections dropped')
+    await recordDroppedSections({ userId, newsletterId: row.id, topicId, dropped })
+  }
 
   // Cover summary image (best-effort) — sets summaryImageUrl before we render.
   await buildAndSaveCover(ctx, featureArticle, secondaryArticle, teasers)

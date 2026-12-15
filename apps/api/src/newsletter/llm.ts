@@ -95,26 +95,47 @@ export async function runNewsletterWriterJson<T = Record<string, unknown>>(
   const userPrompt = fillPrompt(usr.userPrompt, vars)
   const adapter = getLLMAdapter(sys.defaultProvider)
 
-  let lastErr: unknown
+  const maxTokens = opts.maxTokens ?? sys.maxTokens ?? undefined
+  let last: { finishReason?: string; outputTokens: number } | null = null
   for (let attempt = 1; attempt <= 3; attempt++) {
     const response = await adapter.call({
       systemPrompt,
       userPrompt,
       model: sys.defaultModel,
       temperature: opts.temperature ?? 0.75,
-      maxTokens: opts.maxTokens ?? sys.maxTokens ?? undefined,
+      maxTokens,
       jsonMode: true,
+      // The writers' output limits were set for a model that did not think. On the 5.x models thinking counts
+      // against the limit: the article writer spent 1,000 to 2,000 of its 4,096 tokens on it (production,
+      // 2026-11/12), and a cut-off answer cannot be read as JSON. Writing in a given voice needs no thinking.
+      thinking: 'off',
     })
     try {
       const { data } = cleanAndParseJSON(response.content)
       return { data: data as T, response }
-    } catch (err) {
-      lastErr = err
-      logger.warn({ systemKey, attempt }, '[newsletter/llm] writer JSON parse failed — retrying')
+    } catch {
+      last = { finishReason: response.finishReason, outputTokens: response.tokens.output }
+      logger.warn({ systemKey, attempt, ...last, maxTokens }, '[newsletter/llm] writer JSON parse failed — retrying')
       if (attempt < 3) await new Promise((r) => setTimeout(r, 1000 * attempt))
     }
   }
-  throw lastErr instanceof Error ? lastErr : new Error(`Failed to parse JSON from "${systemKey}"`)
+  throw new Error(writerFailureReason(systemKey, last, maxTokens))
+}
+
+/**
+ * Why a writer gave no usable answer, in words that still mean something on the Errors page a month later:
+ * cut off at the output limit, or complete but not readable as JSON. Pure.
+ */
+export function writerFailureReason(
+  systemKey: string,
+  last: { finishReason?: string; outputTokens: number } | null,
+  maxTokens: number | undefined,
+): string {
+  const what = `"${systemKey}" gave no usable answer in 3 attempts`
+  if (last?.finishReason === 'length') {
+    return `${what}: the last one was cut off at the output limit (${last.outputTokens} of ${maxTokens ?? 'the default'} tokens)`
+  }
+  return `${what}: the last one (${last?.outputTokens ?? 0} tokens) could not be read as JSON`
 }
 
 /**
