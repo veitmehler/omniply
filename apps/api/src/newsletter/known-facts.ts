@@ -6,8 +6,10 @@
  * subscribers that a head tilted forward by 60 degrees loads the neck with 60 pounds. The letter and the second
  * piece each rest on a research step that returns up to six sourced facts and use two or three of them; the rest
  * were thrown away. They now become the quick facts and the trivia, which then go through the same check as the
- * letter (piece-check.ts). Where the research found nothing, or the check fails twice, the two sections are left
- * out with their reason on the Errors page: no fact rather than a doubtful one.
+ * letter (piece-check.ts). An item the check still objects to in the second version is left out, and the items
+ * it found nothing wrong with stay: a whole item goes, no sentence is ever patched. Where the research found
+ * nothing, or nothing is left, the sections are missing with their reason on the Errors page: no fact rather than
+ * a doubtful one.
  *
  * On only where both prompt rows exist (nl_known_facts_system / nl_known_facts_user); otherwise the facts and the
  * trivia are written as before.
@@ -16,7 +18,7 @@ import { resolvePromptByKey } from '../lib/prompt-resolver'
 import { sanitizeDashesText } from '../lib/text/dash-sanitizer'
 import type { UsageRecorder, VoiceVars } from './article'
 import { runNewsletterWriterJson } from './llm'
-import { advertisingRules, checkOn, plainText, writeChecked, type PieceCheck } from './piece-check'
+import { advertisingRules, checkOn, plainText, writeChecked, type CheckError, type PieceCheck } from './piece-check'
 
 export const KNOWN_FACTS_SYSTEM_KEY = 'nl_known_facts_system'
 export const KNOWN_FACTS_USER_KEY = 'nl_known_facts_user'
@@ -30,6 +32,7 @@ DID YOU KNOW
 - Prefer facts that the pieces under ALREADY IN THIS ISSUE did not use. A fact they did use may appear only if you run out of others.
 - Each item is at most 40 words, in everyday words a twelve-year-old would follow, and says the fact as RESEARCH states it: the same figure, the same strength, nothing rounded up.
 - You may add what it means for the reader's day in a few plain words. Add no second fact and no promise of a result.
+- Leave out any fact that cannot be told without breaking the ADVERTISING RULES in the brief: a fact about what a treatment does for the body is the usual case. Use another fact instead, or write fewer items.
 
 TRIVIA
 - One question and its answer, built on one fact from RESEARCH. The question makes the reader guess; the answer gives the fact as RESEARCH states it and one plain sentence on why it matters.
@@ -46,6 +49,9 @@ export const KNOWN_FACTS_USER_PROMPT = `THIS WEEK'S TOPIC: {{topic}}
 
 RESEARCH (the only source for everything you state):
 {{research}}
+
+ADVERTISING RULES (what this profession may not say in its marketing):
+{{restrictions}}
 
 ALREADY IN THIS ISSUE (so that you do not repeat it):
 {{alreadySaid}}
@@ -93,14 +99,28 @@ export interface KnownFactsInput {
   spelling: string
 }
 
+const loose = (t: string): string => t.toLowerCase().replace(/[‘’`´]/g, "'").replace(/\s+/g, ' ').trim()
+
+/**
+ * What is left of the two sections once every item the check objected to is taken out: a fact that carries one
+ * of the quoted passages goes, and so does the trivia when the passage stands in its question or its answer. Pure.
+ */
+export function withoutObjected(facts: string[], question: string, answer: string, errors: CheckError[]): { facts: string[]; question: string; answer: string } {
+  const quotes = errors.map((e) => loose(e.quote).replace(/[.…,;:!?]+$/, '')).filter((q) => q.length >= 3)
+  const hit = (text: string) => quotes.some((q) => loose(text).includes(q) || q.includes(loose(text).replace(/[.…,;:!?]+$/, '')))
+  const triviaHit = !!question && (hit(question) || hit(answer))
+  return { facts: facts.filter((f) => !hit(f)), question: triviaHit ? '' : question, answer: triviaHit ? '' : answer }
+}
+
 /**
  * Write the quick facts and the trivia from the research. Throws when there is nothing to write them from, when
- * the writer gives no usable answer, or when both versions fail the check: the caller leaves the two sections out
- * and notes why.
+ * the writer gives no usable answer, when the check could not be run, or when nothing is left after the items the
+ * check objected to are taken out: the caller leaves the sections out and notes why.
  */
 export async function generateKnownFacts(input: KnownFactsInput, voice: VoiceVars, usage: UsageRecorder): Promise<KnownFacts> {
   if (!input.research.trim()) throw new Error('the research of this issue found no fact that holds, so none is printed')
   const said = input.alreadySaid.map((t) => plainText(t)).filter(Boolean).join('\n\n').slice(0, 9000)
+  const rules = await advertisingRules(voice.industry)
   const write = async (notes: string) => {
     const out = await runNewsletterWriterJson<{ facts?: unknown; trivia_question?: string; trivia_answer?: string }>(KNOWN_FACTS_SYSTEM_KEY, KNOWN_FACTS_USER_KEY, {
       practice: input.practice,
@@ -110,6 +130,7 @@ export async function generateKnownFacts(input: KnownFactsInput, voice: VoiceVar
       topic: input.topic,
       research: input.research,
       alreadySaid: said || '(nothing yet)',
+      restrictions: rules || '(none on record)',
       checkNotes: notes,
     })
     await usage.record(out.response)
@@ -140,13 +161,16 @@ export async function generateKnownFacts(input: KnownFactsInput, voice: VoiceVar
       voiceCard: '',
       signatureLine: '',
       research: input.research,
-      restrictions: await advertisingRules(voice.industry),
+      restrictions: rules,
     },
     usage,
   )
-  if (!check.passed) {
-    const why = check.problem ?? check.errors.map((e) => `'${e.quote.slice(0, 120)}': ${e.why}`).join(' | ').slice(0, 900)
-    throw new Error(`did not pass the check after ${check.attempts} version${check.attempts === 1 ? '' : 's'}: ${why}`)
-  }
-  return result(piece, check)
+  if (check.passed) return result(piece, check)
+  const why = check.problem ?? check.errors.map((e) => `'${e.quote.slice(0, 120)}': ${e.why}`).join(' | ').slice(0, 900)
+  const failed = `did not pass the check after ${check.attempts} version${check.attempts === 1 ? '' : 's'}: ${why}`
+  // A check that could not be run has cleared nothing.
+  if (check.problem) throw new Error(failed)
+  const left = withoutObjected(piece.facts, piece.question, piece.answer, check.errors)
+  if (!left.facts.length && !left.question) throw new Error(failed)
+  return result({ ...piece, ...left }, check)
 }

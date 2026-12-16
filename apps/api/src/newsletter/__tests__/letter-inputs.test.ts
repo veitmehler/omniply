@@ -7,7 +7,7 @@ vi.mock('../../article-pipeline/enrichment/plain-language', () => ({ loadPlainLa
 
 import { buildLetterInputs, buildVoiceCard, excerpt, fitScore, pickInTurn, pickMaterial, practiceNotes, rotate, spellingFor, splitStories, splitWritingStyle, withoutPrices, type LetterSource } from '../letter-inputs'
 import { LETTER_SYSTEM_PROMPT, LETTER_USER_PROMPT, NO_RESEARCH, RESEARCH_SYSTEM_PROMPT, RESEARCH_USER_PROMPT, SUBJECT_SYSTEM_PROMPT, SUBJECT_USER_PROMPT, factsOnly, firstSentence, letterSources, letterVars, subjectFallback } from '../letter'
-import { KNOWN_FACTS_SYSTEM_PROMPT, KNOWN_FACTS_USER_PROMPT, pooledFacts } from '../known-facts'
+import { KNOWN_FACTS_SYSTEM_PROMPT, KNOWN_FACTS_USER_PROMPT, pooledFacts, withoutObjected } from '../known-facts'
 import { OLD_QUOTES_RULE, QUOTES_RULE } from '../llm'
 import { SHORT_SYSTEM_PROMPT, SHORT_USER_PROMPT, shortPieceSources } from '../short-piece'
 import { fillPrompt } from '../llm'
@@ -336,13 +336,26 @@ describe('the quick facts and the trivia', () => {
   })
 
   it('state nothing the research does not state', () => {
-    const vars = { practice: 'P', industry: 'Chiropractor', who: 'W', spelling: 'American', topic: 'T', research: '- A fact.', alreadySaid: 'The letter.', checkNotes: '' }
+    const vars = { practice: 'P', industry: 'Chiropractor', who: 'W', spelling: 'American', topic: 'T', research: '- A fact.', alreadySaid: 'The letter.', restrictions: 'No outcome claims.', checkNotes: '' }
     const sys = fillPrompt(KNOWN_FACTS_SYSTEM_PROMPT, vars)
     const usr = fillPrompt(KNOWN_FACTS_USER_PROMPT, vars)
     expect(sys + usr).not.toMatch(/\{\{/)
     expect(sys).toContain('You add no fact, figure or finding from your own knowledge.')
     expect(sys).toContain('With fewer usable facts, write fewer items.')
     expect(usr).toContain('ALREADY IN THIS ISSUE')
+    expect(usr).toContain('ADVERTISING RULES (what this profession may not say in its marketing):\nNo outcome claims.')
+  })
+
+  it('lose only the item the check objected to, never a whole section for one bad fact', () => {
+    // The hyperbaric issue of the proof run (2026-12-16): one fact promised a benefit, and all facts and the trivia went.
+    const facts = ['Your ears may feel plugged as the pressure rises.', 'Your blood carries the extra oxygen around your body. That helps reduce swelling and inflammation throughout your body.', 'Swallowing helps your ears pop.']
+    const errors = [{ check: 'claim' as const, quote: 'That helps reduce swelling and inflammation throughout your body.', why: 'This promises a health benefit.' }]
+    const left = withoutObjected(facts, 'What helps your ears pop?', 'Swallowing.', errors)
+    expect(left.facts).toEqual(['Your ears may feel plugged as the pressure rises.', 'Swallowing helps your ears pop.'])
+    expect(left.question).toBe('What helps your ears pop?')
+    // An objection to the trivia takes the trivia, and leaves the facts.
+    const noTrivia = withoutObjected(facts.slice(0, 1), 'How much does the chamber heal?', 'A lot.', [{ check: 'claim', quote: 'How much does the chamber heal', why: 'w' }])
+    expect(noTrivia).toEqual({ facts: ['Your ears may feel plugged as the pressure rises.'], question: '', answer: '' })
   })
 })
 

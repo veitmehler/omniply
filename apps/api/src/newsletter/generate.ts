@@ -531,7 +531,10 @@ async function knownFactsFor(ctx: GenContext, feature: unknown, second: unknown,
       ctx.voice,
       ctx.usage,
     )
-    if (!k.triviaQuestion) noteDropped(dropped, 'trivia', 'the writer gave no trivia question for this issue\'s research')
+    // What is missing after the check took an item out is noted with the check's own reason.
+    const objected = k.check && !k.check.passed ? `left out after the check: ${errorsInWords(k.check.errors)}` : null
+    if (!k.triviaQuestion) noteDropped(dropped, 'trivia', objected ?? 'the writer gave no trivia question for this issue\'s research')
+    if (k.facts.length < 2) noteDropped(dropped, 'facts', objected ?? `the research of this issue gave ${k.facts.length} usable fact${k.facts.length === 1 ? '' : 's'}`)
     return k
   } catch (err) {
     logger.warn({ topicId: ctx.topic.id, err }, '[newsletter/generate] quick facts and trivia from the research failed')
