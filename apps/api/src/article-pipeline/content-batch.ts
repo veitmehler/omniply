@@ -214,8 +214,15 @@ async function checkItem(item: Item): Promise<'ready' | 'flagged' | 'failed' | n
     return null
   } else {
     if (!item.newsletterId) return 'failed'
-    const nl = await prisma.newsletter.findUnique({ where: { id: item.newsletterId }, select: { status: true } })
+    const nl = await prisma.newsletter.findUnique({ where: { id: item.newsletterId }, select: { status: true, featureArticle: true, secondaryArticle: true } })
     if (!nl) return 'failed'
+    // A newsletter whose letter or second article failed our check is ready to open but needs a closer look first
+    // (the same rule as newsletter/piece-check.ts: stillOpen; kept local so this file does not load the generator).
+    const open = (article: unknown): boolean => {
+      const check = (article as { check?: { passed?: boolean; resolvedBy?: string } } | null)?.check
+      return !!check && check.passed === false && !check.resolvedBy
+    }
+    if (nl.status === 'ready_for_review' && (open(nl.featureArticle) || open(nl.secondaryArticle))) return 'flagged'
     if (nl.status === 'ready_for_review' || nl.status === 'approved' || nl.status === 'scheduled') return 'ready'
     if (nl.status === 'failed') return 'failed'
     return null

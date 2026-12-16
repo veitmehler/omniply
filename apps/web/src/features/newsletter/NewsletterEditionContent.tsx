@@ -29,6 +29,33 @@ interface Newsletter extends EditableSections {
   topic?: { date: string; topic: string; secondaryTopic: string | null; calendar: { name: string } | null }
 }
 
+// The result of our check on the letter and the second article (API: newsletter/piece-check.ts). A piece that
+// failed twice is shown with the exact words the check objected to; the client regenerates or edits it, and only
+// then can the issue be approved (Veit, 2026-12-16).
+interface CheckError {
+  check: string
+  quote: string
+  why: string
+}
+interface PieceCheck {
+  passed?: boolean
+  resolvedBy?: string
+  errors?: CheckError[]
+  problem?: string
+}
+const CHECKED_PIECES: Array<{ field: string; section: string; label: string; toggle?: string }> = [
+  { field: 'featureArticle', section: 'feature', label: 'the letter' },
+  { field: 'secondaryArticle', section: 'secondary', label: 'the second article', toggle: 'secondaryArticle' },
+]
+
+export function openChecksOf(nl: Record<string, unknown> & { sectionsDisabled?: string[] | null }) {
+  return CHECKED_PIECES.flatMap((piece) => {
+    if (piece.toggle && (nl.sectionsDisabled ?? []).includes(piece.toggle)) return []
+    const check = (nl[piece.field] as { check?: PieceCheck } | null | undefined)?.check
+    return check && check.passed === false && !check.resolvedBy ? [{ ...piece, check }] : []
+  })
+}
+
 // Render-section keys the client can switch off (review UX feature 2).
 const TOGGLE_SECTIONS: Array<{ key: string; label: string }> = [
   { key: 'video', label: 'Video' },
@@ -489,6 +516,7 @@ export function NewsletterEditionContent({
 
   const completion = nl.validation?.completionPercentage
   const missing = nl.validation?.missing ?? []
+  const flagged = editable ? openChecksOf(nl) : []
 
   // Floating navigator: jump/resolve open requests without scrolling back to
   // the list in the controls column (parity with the article modal).
@@ -528,7 +556,8 @@ export function NewsletterEditionContent({
         {editable && (
           <button
             onClick={approve}
-            disabled={approving}
+            disabled={approving || flagged.length > 0}
+            title={flagged.length > 0 ? 'Regenerate or edit the marked text first' : undefined}
             className="inline-flex flex-shrink-0 items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
           >
             {approving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
@@ -547,6 +576,47 @@ export function NewsletterEditionContent({
       {missing.length > 0 && (
         <div className="mb-3 text-xs text-amber-700">Incomplete sections: {missing.join(', ')}</div>
       )}
+      {flagged.map((piece) => (
+        <div key={piece.field} className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">Please look at {piece.label} before you approve</p>
+              {(piece.check.errors ?? []).length > 0 ? (
+                <>
+                  <p className="mt-1">
+                    Our check found {piece.check.errors!.length === 1 ? 'this point' : 'these points'} in {piece.label}.
+                    Regenerate it, or edit the text in the preview to fix {piece.check.errors!.length === 1 ? 'it' : 'them'}.
+                    After either, you can approve the newsletter.
+                  </p>
+                  <ul className="mt-2 list-disc space-y-2 pl-5">
+                    {piece.check.errors!.map((e, i) => (
+                      <li key={i}>
+                        <span className="font-medium">&ldquo;{e.quote}&rdquo;</span>
+                        <br />
+                        {e.why}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p className="mt-1">
+                  Our check could not be completed for {piece.label}. Regenerate it to run the check again, or edit the
+                  text in the preview if you are happy with it.
+                </p>
+              )}
+              <button
+                onClick={() => regenerate(piece.section)}
+                disabled={regenerating !== null}
+                className="mt-3 inline-flex items-center gap-2 rounded-md border border-amber-400 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 disabled:opacity-50"
+              >
+                {regenerating === piece.section ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                Regenerate {piece.label}
+              </button>
+            </div>
+          </div>
+        </div>
+      ))}
 
       <div className={`grid gap-6 ${controlsOpen ? 'lg:grid-cols-[320px_1fr]' : 'lg:grid-cols-[36px_1fr]'}`}>
         {/* Controls (collapsible — the request panel needs the width) */}

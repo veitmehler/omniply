@@ -3,9 +3,12 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('@omniply/shared', () => ({ prisma: {} }))
 vi.mock('../../lib/prompt-resolver', () => ({ resolvePromptByKey: vi.fn() }))
 vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
+vi.mock('../../article-pipeline/enrichment/plain-language', () => ({ loadPlainLanguageConfig: vi.fn(async () => null) }))
 
 import { buildLetterInputs, buildVoiceCard, excerpt, fitScore, pickInTurn, pickMaterial, practiceNotes, rotate, spellingFor, splitStories, splitWritingStyle, withoutPrices, type LetterSource } from '../letter-inputs'
-import { LETTER_SYSTEM_PROMPT, LETTER_USER_PROMPT, NO_RESEARCH, RESEARCH_SYSTEM_PROMPT, RESEARCH_USER_PROMPT, factsOnly, letterSources, letterVars } from '../letter'
+import { LETTER_SYSTEM_PROMPT, LETTER_USER_PROMPT, NO_RESEARCH, RESEARCH_SYSTEM_PROMPT, RESEARCH_USER_PROMPT, SUBJECT_SYSTEM_PROMPT, SUBJECT_USER_PROMPT, factsOnly, firstSentence, letterSources, letterVars, subjectFallback } from '../letter'
+import { KNOWN_FACTS_SYSTEM_PROMPT, KNOWN_FACTS_USER_PROMPT, pooledFacts } from '../known-facts'
+import { OLD_QUOTES_RULE, QUOTES_RULE } from '../llm'
 import { SHORT_SYSTEM_PROMPT, SHORT_USER_PROMPT, shortPieceSources } from '../short-piece'
 import { fillPrompt } from '../llm'
 
@@ -304,5 +307,54 @@ describe('the letter prompts', () => {
     expect(sys).toContain('between 400 and 500 words, and never past 500')
     expect(sys).toContain('ignore whatever it says about structure, headers, lists, length, calls to action or how to end')
     expect(sys).toContain('No prices and no costs of any kind.')
+  })
+})
+
+describe('the two lines in the inbox', () => {
+  it('are written from the letter and promise no result', () => {
+    const vars = { author: 'Dr. Elena Vargas', practice: 'The Chiropractic Clinic', spelling: 'American', title: 'Your Neck Flinches First', teaser: 'A mask, a dark hall.', body: 'The letter.', checkNotes: '' }
+    const sys = fillPrompt(SUBJECT_SYSTEM_PROMPT, vars)
+    const usr = fillPrompt(SUBJECT_USER_PROMPT, vars)
+    expect(sys + usr).not.toMatch(/\{\{/)
+    expect(sys).toContain('Both come from the letter, and from nothing else.')
+    expect(sys).toContain('Promise or imply no health result')
+    expect(usr).toContain('TITLE: Your Neck Flinches First')
+    expect(SUBJECT_SYSTEM_PROMPT + SUBJECT_USER_PROMPT).not.toMatch(/[–—]/)
+  })
+
+  it('fall back on the letter\'s own title and first teaser sentence, which were checked with the letter', () => {
+    expect(subjectFallback({ title: ' Your Neck Flinches First ', teaser: 'Somebody in a mask is about to jump out of the dark. Here is what that does.' })).toEqual({ subjectLine: 'Your Neck Flinches First', previewText: 'Somebody in a mask is about to jump out of the dark.' })
+    expect(firstSentence('One very long sentence '.repeat(12), 60).length).toBeLessThanOrEqual(60)
+    expect(firstSentence('')).toBe('')
+  })
+})
+
+describe('the quick facts and the trivia', () => {
+  it('are written from the research of the issue, each fact once', () => {
+    expect(pooledFacts('- Sitting still stiffens the neck.\n- Walking helps.', '- Walking helps.\n- Sleep matters.', '', '(none)')).toBe('- Sitting still stiffens the neck.\n- Walking helps.\n- Sleep matters.')
+    expect(pooledFacts('', null, undefined)).toBe('')
+  })
+
+  it('state nothing the research does not state', () => {
+    const vars = { practice: 'P', industry: 'Chiropractor', who: 'W', spelling: 'American', topic: 'T', research: '- A fact.', alreadySaid: 'The letter.', checkNotes: '' }
+    const sys = fillPrompt(KNOWN_FACTS_SYSTEM_PROMPT, vars)
+    const usr = fillPrompt(KNOWN_FACTS_USER_PROMPT, vars)
+    expect(sys + usr).not.toMatch(/\{\{/)
+    expect(sys).toContain('You add no fact, figure or finding from your own knowledge.')
+    expect(sys).toContain('With fewer usable facts, write fewer items.')
+    expect(usr).toContain('ALREADY IN THIS ISSUE')
+  })
+})
+
+describe('the quotation-mark rule of the small writers', () => {
+  it('no longer reads as an instruction about the JSON itself', () => {
+    expect(OLD_QUOTES_RULE).toBe('Single quotes only.')
+    expect(QUOTES_RULE).toContain('the JSON itself keeps standard double quotes')
+  })
+})
+
+describe('the closing line', () => {
+  it('may bring in nothing the letter has not mentioned', () => {
+    expect(LETTER_SYSTEM_PROMPT).toContain('It brings in nothing new: no place, object, plan or person the letter has not mentioned.')
   })
 })

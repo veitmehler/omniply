@@ -19,11 +19,14 @@ import { sanitizeDashesText } from '../lib/text/dash-sanitizer'
 import { articleImage, type NewsletterArticle, type UsageRecorder, type VoiceVars } from './article'
 import { runNewsletterPrompt, runNewsletterWriterJson } from './llm'
 import type { LetterInputs } from './letter-inputs'
-import { checkOn, writeChecked, type CheckSources, type PieceCheck } from './piece-check'
+import { advertisingRules, checkOn, plainText, writeChecked, type CheckSources, type PieceCheck } from './piece-check'
+import { logger } from '../lib/logger'
 
 export const LETTER_SYSTEM_KEY = 'nl_letter_writer_system'
 export const LETTER_USER_KEY = 'nl_letter_writer_user'
 export const RESEARCH_KEY = 'nl_piece_research'
+export const SUBJECT_SYSTEM_KEY = 'nl_letter_subject_system'
+export const SUBJECT_USER_KEY = 'nl_letter_subject_user'
 
 /**
  * The prompt rows, as applied to the database (scripts read them from here; this file is their source).
@@ -43,7 +46,7 @@ SHAPE
 - One idea, clear to the reader by the third sentence.
 - Build the letter around the PERSONAL MATERIAL in the brief where it fits this week's topic, told or argued the way {{author}} would say it across the front desk. Use what is there and add no events, people or details to it. Where it does not fit the topic, take only the part that truly connects, in a few sentences, and let the topic carry the rest.
 - One thing the reader can do this week, small and specific. Picture the reader doing it exactly where and how you describe it: the place, the posture and what they have at hand must allow every step.
-- The last sentence belongs to this letter alone: it lands the idea or turns to the reader. Leave out stock sign-offs. Invite the reader in only if the letter leads there by itself, and then in one plain sentence.
+- The last sentence belongs to this letter alone: it lands the idea or turns to the reader, and it grows out of what the letter has already said. It brings in nothing new: no place, object, plan or person the letter has not mentioned. Leave out stock sign-offs. Invite the reader in only if the letter leads there by itself, and then in one plain sentence.
 - The body runs between 500 and 650 words: long enough for the story or the argument to breathe, short enough for one sitting.
 - Plain paragraphs without headings. A paragraph has one to four sentences and stays under 50 words, because long paragraphs look like walls on a phone. At most one short list, and only for things the reader will actually do.
 - Let the shape follow this week's material; there is no fixed order of story, lesson and tip.
@@ -115,7 +118,7 @@ ANGLES:
 THE PRACTICE: {{industry}} ({{specialization}})
 THE READERS: {{who}}
 
-Return up to four facts. Each one has to meet all of these:
+Return up to six facts. Each one has to meet all of these:
 - You found it stated in a primary or authoritative source during this search: a peer-reviewed review or study, a national health body, or a professional guideline. Popular articles, product pages and blogs do not count as sources.
 - It is settled, and the source states it plainly. Leave out anything contested, anything that rests on one small study, and any figure that is repeated widely without a traceable origin.
 - It fits the topic as an everyday reader meets it.
@@ -126,7 +129,7 @@ Give each fact in exactly this form:
 FACT: one plain sentence that a twelve-year-old would follow. Include a number only if the source states exactly that number, and say what the number measures.
 SOURCE: the name of the source and its URL.
 
-If fewer than four facts meet the bar, return fewer. If none does, return exactly: NO FACTS
+If fewer than six facts meet the bar, return fewer. If none does, return exactly: NO FACTS
 Return only the facts.`
 
 /**
@@ -138,7 +141,7 @@ export function factsOnly(research: string): string {
   const text = String(research ?? '').trim()
   if (!text || /^\W*NO FACTS\W*$/i.test(text)) return ''
   const facts = [...text.matchAll(/^\s*(?:[-*]\s*|\d+[.)]\s*)?\**FACT\**\s*:\**\s*(.+)$/gim)].map((m) => m[1].replace(/\*\*/g, '').replace(/\s*\[[^\]]*\]\([^)]*\)/g, '').replace(/\s+/g, ' ').trim()).filter(Boolean)
-  if (facts.length) return facts.slice(0, 4).map((f) => `- ${f}`).join('\n')
+  if (facts.length) return facts.slice(0, 6).map((f) => `- ${f}`).join('\n')
   return text
     .split(/\r?\n/)
     .filter((line) => !/^\s*(?:[-*]\s*)?\**SOURCES?\**\s*:/i.test(line))
@@ -214,7 +217,7 @@ export function letterVars(topicText: string, bullets: string[], voice: VoiceVar
 }
 
 /** What the check of a letter compares it against: everything the writer was given. Pure. */
-export function letterSources(inputs: LetterInputs, research: string): CheckSources {
+export function letterSources(inputs: LetterInputs, research: string, restrictions = ''): CheckSources {
   return {
     pieceKind: 'a personal letter from the owner of the practice to the people on its email list',
     author: inputs.author,
@@ -225,6 +228,7 @@ export function letterSources(inputs: LetterInputs, research: string): CheckSour
     voiceCard: inputs.voiceCard,
     signatureLine: inputs.signatureLine,
     research,
+    restrictions,
   }
 }
 
@@ -262,8 +266,8 @@ export async function writeLetter(vars: Record<string, string>, imageKey: string
 
 /**
  * Write the feature piece as a letter. Throws when the writer gives no usable answer: the feature piece is
- * required. A letter that failed its check twice is still returned, with `check.passed === false`: the caller
- * holds the issue.
+ * required. A letter that failed its check twice is still returned, with `check.passed === false`: it is kept
+ * with its errors for the client to regenerate or edit.
  */
 export async function generateLetter(
   topicText: string,
@@ -274,13 +278,13 @@ export async function generateLetter(
   inputs: LetterInputs,
   opts: LetterOptions = {},
 ): Promise<CheckedArticle> {
-  const research = await pieceResearch(topicText, bullets, voice, usage)
+  const [research, restrictions] = await Promise.all([pieceResearch(topicText, bullets, voice, usage), advertisingRules(voice.industry)])
   const write = (notes: string) => writeLetter(letterVars(topicText, bullets, voice, inputs, research.facts, notes), imageKey, usage, opts)
 
   let letter: Awaited<ReturnType<typeof writeLetter>>
   let check: PieceCheck | undefined
   if (await checkOn()) {
-    const checked = await writeChecked(write, letterSources(inputs, research.facts), usage)
+    const checked = await writeChecked(write, letterSources(inputs, research.facts, restrictions), usage)
     letter = checked.piece
     check = checked.check
   } else {
@@ -290,4 +294,104 @@ export async function generateLetter(
 
   const imageUrl = await articleImage(letter.teaser || topicText, voice, imageKey, usage)
   return { ...letter, imageUrl, ...(check ? { check } : {}), research: research.full }
+}
+
+/**
+ * The subject line and the preview text, written FROM THE LETTER (Veit, 2026-12-16: "take from letter and make
+ * sure these are not illegal claims"). Until now a small model wrote both from the topic alone, in the voice the
+ * letter was built to leave behind: "Explore the science", "balance cortisol", "power deep cellular recovery".
+ * They are the first thing a subscriber sees, and they promised what no letter said.
+ */
+export const SUBJECT_SYSTEM_PROMPT = `You write the subject line and the preview text of the email that carries this week's letter from {{author}} of {{practice}}. They are the two lines a subscriber sees in the inbox before deciding whether to open.
+
+Both come from the letter, and from nothing else.
+- The subject line carries the letter's one idea or its opening moment, the way {{author}} would say it to a friend. 30 to 55 characters, sentence case, no emoji and no exclamation mark.
+- The preview text continues the thought and gives a second reason to open, without repeating the subject line. 60 to 100 characters.
+- Make the reader curious about something the letter really delivers, and promise nothing it does not contain.
+- Promise or imply no health result: nothing about curing, fixing, healing, relieving, preventing, resetting or boosting anything, and none of 'science-backed', 'proven', 'protocol' or 'secret'. No figures and no prices.
+- Plain words. Single quotes, never double quotes, inside the two texts. No em dashes or en dashes. {{spelling}} English spelling.
+
+Output STRICT JSON only (no markdown fences, no commentary), with standard double quotes around every key and every value, in EXACTLY this shape:
+{"subject_line": "...", "preview_text": "..."}`
+
+export const SUBJECT_USER_PROMPT = `THE LETTER
+TITLE: {{title}}
+TEASER: {{teaser}}
+BODY:
+{{body}}
+{{checkNotes}}
+Write the subject line and the preview text. Output STRICT JSON only, in the shape the system instructions define.`
+
+/** Both prompt rows exist and are active: the subject line and the preview text are written from the letter. */
+export async function subjectFromLetterOn(userId?: string | null): Promise<boolean> {
+  const [sys, usr] = await Promise.all([
+    resolvePromptByKey(SUBJECT_SYSTEM_KEY, { userId: userId ?? undefined }).catch(() => null),
+    resolvePromptByKey(SUBJECT_USER_KEY, { userId: userId ?? undefined }).catch(() => null),
+  ])
+  return !!sys?.isActive && !!usr?.isActive
+}
+
+/** The first sentence of a text, for a preview line. Pure. */
+export function firstSentence(text: string, max = 110): string {
+  const clean = String(text ?? '').replace(/\s+/g, ' ').trim()
+  const first = clean.split(/(?<=[.!?])\s+/)[0] ?? ''
+  return first.length <= max ? first : first.slice(0, max).replace(/\s+\S*$/, '')
+}
+
+/**
+ * The letter's own title and the first sentence of its teaser: both went through the letter's check, so they are
+ * what the email carries when nothing better passes. Pure.
+ */
+export function subjectFallback(letter: { title: string; teaser: string }): { subjectLine: string; previewText: string } {
+  return { subjectLine: letter.title.trim(), previewText: firstSentence(letter.teaser) }
+}
+
+/**
+ * Subject line and preview text for the email that carries this letter. They are checked like the letter (against
+ * the letter itself: they may say only what it says); a pair that fails is written once more, and when that fails
+ * too the letter's own title and first teaser sentence are used. Never throws, and never holds an issue.
+ */
+export async function letterSubject(
+  letter: { title: string; teaser: string; body: string },
+  inputs: LetterInputs,
+  research: string,
+  industry: string,
+  usage: UsageRecorder,
+): Promise<{ subjectLine: string; previewText: string; from: 'letter' | 'fallback' }> {
+  const fallback = { ...subjectFallback(letter), from: 'fallback' as const }
+  try {
+    const write = async (notes: string) => {
+      const out = await runNewsletterWriterJson<{ subject_line?: string; preview_text?: string }>(SUBJECT_SYSTEM_KEY, SUBJECT_USER_KEY, {
+        author: inputs.author,
+        practice: inputs.practice,
+        spelling: inputs.spelling,
+        title: letter.title,
+        teaser: letter.teaser,
+        body: plainText(letter.body),
+        checkNotes: notes,
+      })
+      await usage.record(out.response)
+      return {
+        title: (await sanitizeDashesText(out.data.subject_line ?? '', { surface: 'nl_subject' })).trim(),
+        teaser: (await sanitizeDashesText(out.data.preview_text ?? '', { surface: 'nl_preview' })).trim(),
+        body: '',
+      }
+    }
+    if (!(await checkOn())) {
+      const pair = await write('')
+      return pair.title ? { subjectLine: pair.title, previewText: pair.teaser, from: 'letter' } : fallback
+    }
+    const sources: CheckSources = {
+      ...letterSources(inputs, research, await advertisingRules(industry)),
+      pieceKind: 'the subject line (given as TITLE) and the preview text (given as TEASER) of the email that carries the letter below; they may say only what that letter says, and there is no body',
+      material: `THE LETTER THE EMAIL CARRIES\n${letter.title}\n${plainText(letter.body)}`,
+    }
+    const { piece, check } = await writeChecked(write, sources, usage)
+    if (check.passed && piece.title) return { subjectLine: piece.title, previewText: piece.teaser, from: 'letter' }
+    logger.warn({ check }, '[newsletter/letter] subject line and preview text did not pass: using the letter\'s own title and teaser')
+    return fallback
+  } catch (err) {
+    logger.warn({ err }, '[newsletter/letter] subject line and preview text could not be written: using the letter\'s own title and teaser')
+    return fallback
+  }
 }

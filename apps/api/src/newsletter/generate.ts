@@ -18,10 +18,11 @@ import { logger } from '../lib/logger'
 import { runNewsletterPrompt, runNewsletterWriterJson, runNewsletterJsonPrompt } from './llm'
 import { generateArticle, type VoiceVars, type UsageRecorder, type NewsletterArticle } from './article'
 import { noteDropped, recordDroppedSections, type DroppedSection } from './dropped'
-import { generateLetter, letterModeOn, type CheckedArticle } from './letter'
+import { factsOnly, generateLetter, letterModeOn, letterSubject, subjectFromLetterOn, type CheckedArticle } from './letter'
+import { generateKnownFacts, knownFactsOn, pooledFacts } from './known-facts'
 import { loadLetterInputs, type LetterInputs } from './letter-inputs'
 import { generateShortPiece, shortPieceOn } from './short-piece'
-import { errorsInWords, type PieceCheck } from './piece-check'
+import { errorsInWords, stillOpen, type CheckError, type PieceCheck } from './piece-check'
 import { sendFailureAlert } from '../lib/alerts'
 import { loadPlainLanguageConfig, formatExemplars } from '../article-pipeline/enrichment/plain-language'
 import { sanitizeDashesText } from '../lib/text/dash-sanitizer'
@@ -173,6 +174,8 @@ async function generateQuickHits(
   voice: VoiceVars,
   usage: Usage,
   dropped?: DroppedSection[],
+  /** false where the facts are written from the issue's research instead (known-facts.ts). */
+  withFacts = true,
 ): Promise<QuickHits> {
   const vars = { ...topicVars, ...voiceToVars(voice) }
   const result: QuickHits = { tips: [], facts: [] }
@@ -191,7 +194,7 @@ async function generateQuickHits(
     noteDropped(dropped, 'tips', err)
   }
 
-  try {
+  if (withFacts) try {
     const { data, response } = await runNewsletterWriterJson<Record<string, string>>(
       'nl_facts_system',
       'nl_facts_user',
@@ -219,11 +222,13 @@ async function generateFun(
   voice: VoiceVars,
   usage: Usage,
   dropped?: DroppedSection[],
+  /** false where the trivia is written from the issue's research instead (known-facts.ts). */
+  withTrivia = true,
 ): Promise<Fun> {
   const vars = { ...topicVars, ...voiceToVars(voice) }
   const fun: Fun = { triviaQuestion: null, triviaAnswer: null, joke: null }
 
-  try {
+  if (withTrivia) try {
     const { data, response } = await runNewsletterWriterJson<{
       trivia_question?: string
       trivia_answer?: string
@@ -310,7 +315,8 @@ function validateNewsletter(parts: {
     ['featureArticle', !!parts.featureArticle && parts.featureArticle.body.length >= 200],
     ['teasers', (parts.teasers?.length ?? 0) >= 3],
     ['tips', (parts.quickHits?.tips.length ?? 0) >= 4],
-    ['facts', (parts.quickHits?.facts.length ?? 0) >= 4],
+    // Facts written from the issue's research come one per fact that holds: two or more make the section.
+    ['facts', (parts.quickHits?.facts.length ?? 0) >= 2],
     ['trivia', !!parts.fun?.triviaQuestion && !!parts.fun?.triviaAnswer],
     ['joke', !!parts.fun?.joke],
     ['subjectLine', !!parts.subjectLine],
@@ -369,6 +375,10 @@ interface GenContext {
   letter: LetterInputs | null
   /** The second article is written as the short piece (short-piece.ts). Only together with the letter. */
   shortPiece: boolean
+  /** The quick facts and the trivia are written from the issue's research (known-facts.ts). Only together with the letter. */
+  knownFacts: boolean
+  /** The subject line and the preview text are written from the letter (letter.ts). */
+  subjectFromLetter: boolean
 }
 
 async function loadGenContext(newsletterId: string): Promise<GenContext> {
@@ -424,7 +434,60 @@ async function loadGenContext(newsletterId: string): Promise<GenContext> {
     brand: user?.brandSettings ? toRenderBrand(user.brandSettings) : null,
     letter,
     shortPiece: !!letter && (await shortPieceOn(newsletter.userId)),
+    knownFacts: !!letter && (await knownFactsOn(newsletter.userId)),
+    subjectFromLetter: !!letter && (await subjectFromLetterOn(newsletter.userId)),
   }
+}
+
+/** A piece of the issue that failed its check and that the client has not dealt with yet. */
+export interface OpenCheck {
+  section: 'featureArticle' | 'secondaryArticle'
+  label: string
+  errors: CheckError[]
+  problem: string | null
+}
+
+/**
+ * The pieces of an issue that still stand in the way of its approval: each failed its check twice and has not been
+ * regenerated or edited since (Veit, 2026-12-16: "they should be able to regenerate or edit the failed version
+ * with exact instructions why they failed"). Pure.
+ */
+export function openChecks(nl: { featureArticle?: unknown; secondaryArticle?: unknown; sectionsDisabled?: unknown }): OpenCheck[] {
+  const off = Array.isArray(nl.sectionsDisabled) ? (nl.sectionsDisabled as unknown[]) : []
+  const out: OpenCheck[] = []
+  for (const [section, label] of [['featureArticle', 'the letter'], ['secondaryArticle', 'the second article']] as const) {
+    // A second article the client has switched off for this issue is not sent, so it holds nothing up.
+    if (section === 'secondaryArticle' && off.includes('secondaryArticle')) continue
+    const check = (nl[section] as { check?: PieceCheck } | null | undefined)?.check
+    if (stillOpen(check)) out.push({ section, label, errors: check!.errors ?? [], problem: check!.problem ?? null })
+  }
+  return out
+}
+
+/** What a client is told when an issue cannot be approved yet. Pure. */
+export function notYetApprovable(open: OpenCheck[]): string {
+  const what = open.map((o) => o.label).join(' and ')
+  return `This newsletter cannot be approved yet: our check found points in ${what} that are still open. Regenerate ${open.length > 1 ? 'them' : 'it'} or edit the text, then approve.`
+}
+
+/**
+ * An edited article as it is saved: the check and the research stay what the SERVER holds (the client sends the
+ * whole article back, and neither is its to change), and a piece that had failed its check counts as dealt with
+ * once the client has changed its words. Pure.
+ */
+export function withServerCheck(stored: unknown, edited: unknown, now = new Date()): unknown {
+  if (!edited || typeof edited !== 'object' || Array.isArray(edited)) return edited
+  const before = (stored && typeof stored === 'object' ? stored : {}) as Record<string, unknown>
+  const after = { ...(edited as Record<string, unknown>) }
+  delete after.check
+  delete after.research
+  if (before.research !== undefined) after.research = before.research
+  const check = before.check as PieceCheck | undefined
+  if (check) {
+    const changed = (['title', 'teaser', 'body'] as const).some((k) => typeof after[k] === 'string' && after[k] !== before[k])
+    after.check = stillOpen(check) && changed ? { ...check, resolvedBy: 'edit', resolvedAt: now.toISOString() } : check
+  }
+  return after
 }
 
 /** Why a checked piece is not used, in one line for the Errors page. Pure. */
@@ -434,16 +497,48 @@ export function notPassedReason(check: PieceCheck): string {
 }
 
 /**
- * The second article: the short piece where it is on (dropped, with its reason, when it fails its check twice),
- * otherwise the article chain as before. Throws like the article chain does; the caller notes the drop.
+ * The second article: the short piece where it is on, otherwise the article chain as before. A short piece that
+ * failed its check twice is returned with its errors, like the letter. Throws like the article chain does when
+ * nothing usable was written; the caller notes the drop.
  */
 async function secondArticle(ctx: GenContext, imageKey: string): Promise<NewsletterArticle | null> {
   const { topic, voice, usage, bullets } = ctx
   if (!topic.secondaryTopic) return null
   if (!ctx.shortPiece || !ctx.letter) return generateArticle(topic.secondaryTopic, bullets, voice, imageKey, usage)
-  const piece = await generateShortPiece(topic.secondaryTopic, voice, imageKey, usage, { practice: ctx.letter.practice, spelling: ctx.letter.spelling })
-  if (piece.check && !piece.check.passed) throw new Error(notPassedReason(piece.check))
-  return piece
+  return generateShortPiece(topic.secondaryTopic, voice, imageKey, usage, { practice: ctx.letter.practice, spelling: ctx.letter.spelling })
+}
+
+/** The research of the issue's two pieces as bare facts, for the quick facts and the trivia. Pure. */
+function issueFacts(feature: unknown, second: unknown): string {
+  const of = (a: unknown) => factsOnly(((a as CheckedArticle | null)?.research as string | undefined) ?? '')
+  return pooledFacts(of(feature), of(second))
+}
+
+/**
+ * The quick facts and the trivia from the issue's research. Never throws: where they cannot be written, both
+ * sections are left out and the reason is noted.
+ */
+async function knownFactsFor(ctx: GenContext, feature: unknown, second: unknown, dropped?: DroppedSection[]): Promise<{ facts: string[]; triviaQuestion: string | null; triviaAnswer: string | null }> {
+  try {
+    const k = await generateKnownFacts(
+      {
+        topic: ctx.topic.topic,
+        research: issueFacts(feature, second),
+        alreadySaid: [(feature as NewsletterArticle | null)?.body ?? '', (second as NewsletterArticle | null)?.body ?? ''],
+        practice: ctx.letter?.practice ?? '',
+        spelling: ctx.letter?.spelling ?? 'American',
+      },
+      ctx.voice,
+      ctx.usage,
+    )
+    if (!k.triviaQuestion) noteDropped(dropped, 'trivia', 'the writer gave no trivia question for this issue\'s research')
+    return k
+  } catch (err) {
+    logger.warn({ topicId: ctx.topic.id, err }, '[newsletter/generate] quick facts and trivia from the research failed')
+    noteDropped(dropped, 'facts', err)
+    noteDropped(dropped, 'trivia', err)
+    return { facts: [], triviaQuestion: null, triviaAnswer: null }
+  }
 }
 
 // ── Cover summary image ─────────────────────────────────────────────────────
@@ -723,10 +818,9 @@ export async function generateNewsletterForCustomer(userId: string, topicId: str
       return null
     }),
   ])
-  // A letter that failed its check twice holds the whole issue: it is saved with everything else, so that whoever
-  // looks at it sees what was written, but it does not reach the client's review and cannot be approved or sent.
-  const letterCheck = (featureArticle as CheckedArticle).check
-  const held = !!letterCheck && !letterCheck.passed
+  // A piece that failed its check twice is saved with its errors. The issue still goes to the client, who sees
+  // exactly what the check objected to and regenerates or edits the piece before the issue can be approved.
+  const flagged = openChecks({ featureArticle, secondaryArticle })
 
   // Teasers, quick-hits, fun (all fault-tolerant) — also independent of each other.
   const [teasers, quickHits, fun] = await Promise.all([
@@ -735,9 +829,15 @@ export async function generateNewsletterForCustomer(userId: string, topicId: str
       noteDropped(dropped, 'teasers', err)
       return null
     }),
-    generateQuickHits(topicVars, voice, usage, dropped),
-    generateFun(topicVars, voice, usage, dropped),
+    generateQuickHits(topicVars, voice, usage, dropped, !ctx.knownFacts),
+    generateFun(topicVars, voice, usage, dropped, !ctx.knownFacts),
   ])
+  if (ctx.knownFacts) {
+    const known = await knownFactsFor(ctx, featureArticle, secondaryArticle, dropped)
+    quickHits.facts = known.facts
+    fun.triviaQuestion = known.triviaQuestion
+    fun.triviaAnswer = known.triviaAnswer
+  }
   const modules = buildModules(research)
   // A recipe the topic asks for comes from the shared topic research; when that has none, say why.
   for (const slot of ['recipe', 'recipe2'] as const) {
@@ -748,23 +848,30 @@ export async function generateNewsletterForCustomer(userId: string, topicId: str
 
   let subjectLine: string | null = null
   let previewText: string | null = null
-  try {
-    subjectLine = await generateSubject(topic, voice, usage)
-  } catch (err) {
-    logger.warn({ topicId, err }, '[newsletter/generate] subject line failed')
-    noteDropped(dropped, 'subjectLine', err)
-  }
-  try {
-    previewText = await generatePreview(topic, subjectLine, voice, usage)
-  } catch (err) {
-    logger.warn({ topicId, err }, '[newsletter/generate] preview text failed')
-    noteDropped(dropped, 'previewText', err)
+  if (ctx.letter && ctx.subjectFromLetter) {
+    // From the letter, checked against it; the letter's own title and teaser where nothing better passes.
+    const pair = await letterSubject(featureArticle, ctx.letter, factsOnly((featureArticle as CheckedArticle).research ?? ''), voice.industry, usage)
+    subjectLine = pair.subjectLine || null
+    previewText = pair.previewText || null
+  } else {
+    try {
+      subjectLine = await generateSubject(topic, voice, usage)
+    } catch (err) {
+      logger.warn({ topicId, err }, '[newsletter/generate] subject line failed')
+      noteDropped(dropped, 'subjectLine', err)
+    }
+    try {
+      previewText = await generatePreview(topic, subjectLine, voice, usage)
+    } catch (err) {
+      logger.warn({ topicId, err }, '[newsletter/generate] preview text failed')
+      noteDropped(dropped, 'previewText', err)
+    }
   }
 
   // Persist sections that produced content (Json columns can't be set to plain
   // null via Prisma; leaving them out keeps the default null).
   const data: Prisma.NewsletterUpdateInput = {
-    status: held ? 'failed' : 'ready_for_review',
+    status: 'ready_for_review',
     cost: usage.cost,
     inputTokens: usage.input,
     outputTokens: usage.output,
@@ -789,16 +896,15 @@ export async function generateNewsletterForCustomer(userId: string, topicId: str
 
   // Render + validate from the persisted row.
   await renderAndSave(row.id)
-  if (held && letterCheck) {
-    logger.warn({ topicId, userId, check: letterCheck }, '[newsletter/generate] held: the letter did not pass its check')
+  if (flagged.length) {
+    logger.warn({ topicId, userId, flagged }, '[newsletter/generate] a piece did not pass its check: the client has to regenerate or edit it')
     // To operations only (alerts.ts), and onto the Errors page with the exact words the check objected to.
     await sendFailureAlert({
       userId,
-      errorType: 'newsletter_held',
-      message: `Newsletter held, not sent to review: the letter ${notPassedReason(letterCheck)}`,
-      context: { newsletterId: row.id, topicId, attempts: letterCheck.attempts, errors: letterCheck.errors, problem: letterCheck.problem ?? null },
+      errorType: 'newsletter_check_failed',
+      message: `Newsletter needs the client's attention before it can be approved: ${flagged.map((f) => `${f.label} ${notPassedReason({ passed: false, attempts: 2, errors: f.errors, ...(f.problem ? { problem: f.problem } : {}) })}`).join(' || ')}`.slice(0, 3000),
+      context: { newsletterId: row.id, topicId, flagged },
     }).catch(() => {})
-    return
   }
   logger.info({ topicId, userId, cost: usage.cost }, '[newsletter/generate] ready_for_review')
 }
@@ -841,51 +947,70 @@ export async function regenerateNewsletterSection(
 
   switch (section) {
     case 'feature': {
+      // A new letter that fails its check is saved like any other, with its errors: the client sees exactly what
+      // the check objected to and regenerates again or edits it.
       const feature: CheckedArticle = ctx.letter
         ? await generateLetter(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage, ctx.letter)
         : await generateArticle(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage)
-      // A new letter that does not pass its check is not put in: the one the client has stays.
-      if (feature.check && !feature.check.passed) {
-        logger.warn({ newsletterId, check: feature.check }, '[newsletter/generate] regenerated letter did not pass its check: keeping the current one')
-        throw new Error('The new version did not pass our quality check, so the current version was kept. Please try again.')
-      }
       data.featureArticle = J(feature)
+      // A new letter has a new idea, so the two lines that announce it are written again from it.
+      if (ctx.letter && ctx.subjectFromLetter) {
+        const pair = await letterSubject(feature, ctx.letter, factsOnly(feature.research ?? ''), voice.industry, usage)
+        if (pair.subjectLine) data.subjectLine = pair.subjectLine
+        if (pair.previewText) data.previewText = pair.previewText
+      }
       break
     }
     case 'secondary': {
       if (!topic.secondaryTopic) throw new Error('No secondary topic for this edition')
-      let second: NewsletterArticle | null
-      try {
-        second = await secondArticle(ctx, `${topic.id}/${userId}-secondary`)
-      } catch (err) {
-        if (!ctx.shortPiece || !(err instanceof Error) || !err.message.startsWith('did not pass the check')) throw err
-        logger.warn({ newsletterId, err }, '[newsletter/generate] regenerated second piece not usable: keeping the current one')
-        throw new Error('The new version did not pass our quality check, so the current version was kept. Please try again.')
-      }
-      data.secondaryArticle = J(second)
+      data.secondaryArticle = J(await secondArticle(ctx, `${topic.id}/${userId}-secondary`))
       break
     }
     case 'teasers':
       data.teasers = J(await voiceTeasers(research.teaserSources ?? [], voice, usage))
       break
-    case 'quickHits':
-      data.quickHits = J(await generateQuickHits(topicVars, voice, usage))
+    case 'quickHits': {
+      const quick = await generateQuickHits(topicVars, voice, usage, undefined, !ctx.knownFacts)
+      if (ctx.knownFacts) {
+        const stored = await prisma.newsletter.findUnique({ where: { id: newsletterId }, select: { featureArticle: true, secondaryArticle: true, quickHits: true } })
+        const known = await knownFactsFor(ctx, stored?.featureArticle, stored?.secondaryArticle)
+        // Where no new facts could be written from the research, the ones the client has stay.
+        quick.facts = known.facts.length ? known.facts : ((stored?.quickHits as QuickHits | null)?.facts ?? [])
+      }
+      data.quickHits = J(quick)
       break
-    case 'fun':
-      data.fun = J(await generateFun(topicVars, voice, usage))
+    }
+    case 'fun': {
+      const fun = await generateFun(topicVars, voice, usage, undefined, !ctx.knownFacts)
+      if (ctx.knownFacts) {
+        const stored = await prisma.newsletter.findUnique({ where: { id: newsletterId }, select: { featureArticle: true, secondaryArticle: true, fun: true } })
+        const known = await knownFactsFor(ctx, stored?.featureArticle, stored?.secondaryArticle)
+        const old = stored?.fun as Fun | null
+        fun.triviaQuestion = known.triviaQuestion ?? old?.triviaQuestion ?? null
+        fun.triviaAnswer = known.triviaQuestion ? known.triviaAnswer : (old?.triviaAnswer ?? null)
+      }
+      data.fun = J(fun)
       break
+    }
     case 'modules':
       data.modules = J(buildModules(research))
       break
     case 'subject':
-      data.subjectLine = (await generateSubject(topic, voice, usage)) ?? null
-      break
     case 'preview': {
       const nl = await prisma.newsletter.findUnique({
         where: { id: newsletterId },
-        select: { subjectLine: true },
+        select: { subjectLine: true, featureArticle: true },
       })
-      data.previewText = (await generatePreview(topic, nl?.subjectLine ?? null, voice, usage)) ?? null
+      const stored = nl?.featureArticle as CheckedArticle | null
+      if (ctx.letter && ctx.subjectFromLetter && stored?.body) {
+        const pair = await letterSubject(stored, ctx.letter, factsOnly(stored.research ?? ''), voice.industry, usage)
+        if (section === 'subject') data.subjectLine = pair.subjectLine || null
+        else data.previewText = pair.previewText || null
+      } else if (section === 'subject') {
+        data.subjectLine = (await generateSubject(topic, voice, usage)) ?? null
+      } else {
+        data.previewText = (await generatePreview(topic, nl?.subjectLine ?? null, voice, usage)) ?? null
+      }
       break
     }
     case 'summaryImage': {

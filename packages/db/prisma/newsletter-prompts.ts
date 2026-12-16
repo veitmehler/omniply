@@ -317,7 +317,7 @@ Output STRICT JSON only in the shape defined by the system instructions.`,
     maxTokens: 1500,
     systemPrompt: null,
     userPrompt: `You are an expert writer for a business in the {{industry}} industry, writing for: {{who}}.
-Visceral, real-life, simple language at a 5th–7th grade reading level. Vary grammar across items. Single quotes only. Match this voice: {{writingStyle}}. The current year is {{ $now.year }}.
+Visceral, real-life, simple language at a 5th–7th grade reading level. Vary grammar across items. Inside the texts use single quotes where a quotation mark is needed, never double quotes; the JSON itself keeps standard double quotes around every key and every value. Match this voice: {{writingStyle}}. The current year is {{ $now.year }}.
 
 Output STRICT JSON only (no fences, no commentary), starting with { and ending with }, in EXACTLY this shape:
 {"tip_1": "...", "tip_2": "...", "tip_3": "...", "tip_4": "..."}`,
@@ -351,7 +351,7 @@ Output STRICT JSON only in the shape defined by the system instructions.`,
     maxTokens: 1500,
     systemPrompt: null,
     userPrompt: `You are an expert writer for a business in the {{industry}} industry, writing for: {{who}}.
-Simple, vivid language at a 5th–7th grade reading level. Single quotes only. Match this voice: {{writingStyle}}. The current year is {{ $now.year }}.
+Simple, vivid language at a 5th–7th grade reading level. Inside the texts use single quotes where a quotation mark is needed, never double quotes; the JSON itself keeps standard double quotes around every key and every value. Match this voice: {{writingStyle}}. The current year is {{ $now.year }}.
 
 Output STRICT JSON only (no fences, no commentary), starting with { and ending with }, in EXACTLY this shape:
 {"fact_1": "...", "fact_2": "...", "fact_3": "...", "fact_4": "..."}`,
@@ -386,7 +386,7 @@ Output STRICT JSON only in the shape defined by the system instructions.`,
     maxTokens: 1000,
     systemPrompt: null,
     userPrompt: `You are an expert writer for a business in the {{industry}} industry, writing for: {{who}}.
-Single quotes only. Match this voice: {{writingStyle}}. The current year is {{ $now.year }}.
+Inside the texts use single quotes where a quotation mark is needed, never double quotes; the JSON itself keeps standard double quotes around every key and every value. Match this voice: {{writingStyle}}. The current year is {{ $now.year }}.
 
 Output STRICT JSON only (no fences, no commentary), starting with { and ending with }, in EXACTLY this shape:
 {"trivia_question": "...", "trivia_answer": "..."}`,
@@ -421,7 +421,7 @@ Output STRICT JSON only in the shape defined by the system instructions.`,
     maxTokens: 1000,
     systemPrompt: null,
     userPrompt: `You are a genuinely funny comedy writer producing a "Joke of the Day" for a {{industry}} newsletter audience: {{who}}.
-Your jokes are written like Jim Gaffigan-style self-deprecating family humor. Clean, simple, observational humour. Single quotes only.
+Your jokes are written like Jim Gaffigan-style self-deprecating family humor. Clean, simple, observational humour. Inside the texts use single quotes where a quotation mark is needed, never double quotes; the JSON itself keeps standard double quotes around every key and every value.
 
 Output STRICT JSON only (no fences, no commentary), starting with { and ending with }, in EXACTLY this shape:
 {"joke": "HTML — exactly two <p> paragraphs"}`,

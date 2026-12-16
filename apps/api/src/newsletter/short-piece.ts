@@ -6,8 +6,7 @@
  * FAQ facts, two facts per section) and was asked for "500-750 words"; with that much handed to it the writer
  * produced 940 to 1,150. A length limit holds when the brief states it as a limit AND the input is no bigger than
  * the piece, so the short piece gets one research step (letter.ts: pieceResearch) and a brief of its own. It goes
- * through the same check as the letter (piece-check.ts); a piece that fails twice is dropped with its reason on the
- * Errors page, as every optional section is. No plain-language additions are made to it: at this length and in
+ * through the same check as the letter (piece-check.ts). No plain-language additions are made to it: at this length and in
  * these words there is nothing for them to explain, and they would take it over the limit.
  *
  * On only where both prompt rows exist (nl_short_piece_system / nl_short_piece_user); otherwise the second article
@@ -18,7 +17,7 @@ import { sanitizeDashesText } from '../lib/text/dash-sanitizer'
 import { articleImage, type UsageRecorder, type VoiceVars } from './article'
 import { runNewsletterWriterJson } from './llm'
 import { NO_RESEARCH, pieceResearch, type CheckedArticle } from './letter'
-import { checkOn, writeChecked, type CheckSources, type PieceCheck } from './piece-check'
+import { advertisingRules, checkOn, writeChecked, type CheckSources, type PieceCheck } from './piece-check'
 
 export const SHORT_SYSTEM_KEY = 'nl_short_piece_system'
 export const SHORT_USER_KEY = 'nl_short_piece_user'
@@ -81,7 +80,7 @@ export interface ShortPieceContext {
 }
 
 /** What the check of the short piece compares it against: the research, and nothing about the practice. Pure. */
-export function shortPieceSources(ctx: ShortPieceContext, research: string): CheckSources {
+export function shortPieceSources(ctx: ShortPieceContext, research: string, restrictions = ''): CheckSources {
   return {
     pieceKind: 'a short practical piece in the practice\'s email newsletter; it is to say nothing specific about the practice',
     author: 'the practice',
@@ -92,6 +91,7 @@ export function shortPieceSources(ctx: ShortPieceContext, research: string): Che
     voiceCard: '',
     signatureLine: '',
     research,
+    restrictions,
   }
 }
 
@@ -104,7 +104,8 @@ interface PieceJson {
 
 /**
  * Write the second piece. Throws when the writer gives no usable answer (the caller drops the section). A piece
- * that failed its check twice comes back with `check.passed === false`: the caller drops it too.
+ * that failed its check twice comes back with `check.passed === false`: it is kept with its errors for the client
+ * to regenerate or edit.
  */
 export async function generateShortPiece(topicText: string, voice: VoiceVars, imageKey: string, usage: UsageRecorder, ctx: ShortPieceContext): Promise<CheckedArticle> {
   const research = await pieceResearch(topicText, [], voice, usage)
@@ -133,14 +134,13 @@ export async function generateShortPiece(topicText: string, voice: VoiceVars, im
   let piece: Awaited<ReturnType<typeof write>>
   let check: PieceCheck | undefined
   if (await checkOn()) {
-    const checked = await writeChecked(write, shortPieceSources(ctx, research.facts), usage)
+    const checked = await writeChecked(write, shortPieceSources(ctx, research.facts, await advertisingRules(voice.industry)), usage)
     piece = checked.piece
     check = checked.check
   } else {
     piece = await write('')
   }
   if (!piece.body.trim()) throw new Error(`"${SHORT_SYSTEM_KEY}" returned a piece without a body`)
-  // No picture is made for a piece that is about to be dropped.
-  const imageUrl = check && !check.passed ? null : await articleImage(piece.teaser || topicText, voice, imageKey, usage)
+  const imageUrl = await articleImage(piece.teaser || topicText, voice, imageKey, usage)
   return { ...piece, imageUrl, ...(check ? { check } : {}), research: research.full }
 }

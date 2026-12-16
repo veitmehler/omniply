@@ -6,11 +6,12 @@ vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), err
 vi.mock('../../lib/prompt-resolver', () => ({ resolvePromptByKey: vi.fn() }))
 vi.mock('../llm', () => ({ runNewsletterJsonPrompt: (...a: unknown[]) => jsonPrompt(...a) }))
 
-import { CHECK_SYSTEM_PROMPT, CHECK_USER_PROMPT, checkNotes, checkOnce, errorsInWords, keepQuoted, plainText, priceErrors, readErrors, writeChecked, type CheckSources } from '../piece-check'
+import { CHECK_SYSTEM_PROMPT, CHECK_USER_PROMPT, checkNotes, checkOnce, errorsInWords, keepQuoted, plainText, priceErrors, readErrors, stillOpen, writeChecked, type CheckSources } from '../piece-check'
 import { notPassedReason } from '../generate'
 
 vi.mock('../article', () => ({ generateArticle: vi.fn() }))
-vi.mock('../letter', () => ({ generateLetter: vi.fn(), letterModeOn: vi.fn() }))
+vi.mock('../letter', () => ({ generateLetter: vi.fn(), letterModeOn: vi.fn(), factsOnly: vi.fn(), letterSubject: vi.fn(), subjectFromLetterOn: vi.fn() }))
+vi.mock('../known-facts', () => ({ generateKnownFacts: vi.fn(), knownFactsOn: vi.fn(), pooledFacts: vi.fn() }))
 vi.mock('../letter-inputs', () => ({ loadLetterInputs: vi.fn() }))
 vi.mock('../short-piece', () => ({ generateShortPiece: vi.fn(), shortPieceOn: vi.fn() }))
 vi.mock('../../lib/alerts', () => ({ sendFailureAlert: vi.fn() }))
@@ -50,21 +51,35 @@ describe('reading a piece', () => {
     expect(keepQuoted([{ check: 'language', quote: 'a chair, a book', why: 'w' }], piece(LETTER))).toHaveLength(1)
   })
 
-  it('takes only errors of the four kinds that carry a quote', () => {
+  it('takes a promised result and a loose end as errors too', () => {
+    expect(readErrors({ errors: [{ check: 'claim', quote: 'fixes back pain for good', why: 'This promises a result.' }, { check: 'thread', quote: 'a spot in the suitcase', why: 'The letter never mentions a trip.' }] }).map((e) => e.check)).toEqual(['claim', 'thread'])
+  })
+
+  it('knows which failed piece the client still has to deal with', () => {
+    expect(stillOpen({ passed: false, errors: [], attempts: 2 })).toBe(true)
+    expect(stillOpen({ passed: false, errors: [], attempts: 2, resolvedBy: 'edit' })).toBe(false)
+    expect(stillOpen({ passed: true, errors: [], attempts: 1 })).toBe(false)
+    expect(stillOpen(undefined)).toBe(false)
+  })
+
+  it('takes only errors of the known kinds that carry a quote', () => {
     expect(readErrors({ errors: [{ check: 'style', quote: 'q', why: 'w' }, { check: 'number', quote: '', why: 'w' }, { check: 'instruction', quote: ' wall ', why: 'cannot be done' }, 'nonsense'] })).toEqual([{ check: 'instruction', quote: 'wall', why: 'cannot be done' }])
     expect(readErrors(null)).toEqual([])
     expect(readErrors({ errors: 'none' })).toEqual([])
   })
 
   it('finds a price in code, whatever the check says', () => {
-    expect(priceErrors(piece('<p>A first visit is $95 and worth it.</p><p>Nothing here.</p>'))).toEqual([{ check: 'number', quote: 'A first visit is $95 and worth it.', why: 'The piece names a price; no price is ever printed.' }])
+    expect(priceErrors(piece('<p>A first visit is $95 and worth it.</p><p>Nothing here.</p>'))).toEqual([{ check: 'number', quote: 'A first visit is $95 and worth it.', why: 'This names a price; no price is ever printed in a newsletter.' }])
     expect(priceErrors(piece('<p>Set a timer for 20 minutes.</p>'))).toEqual([])
   })
 })
 
 describe('the check prompts', () => {
-  it('ask for the four kinds of error and nothing about style', () => {
-    for (const kind of ['1. practice:', '2. number:', '3. instruction:', '4. language:']) expect(CHECK_SYSTEM_PROMPT).toContain(kind)
+  it('ask for the six kinds of error and nothing about style', () => {
+    for (const kind of ['1. practice:', '2. number:', '3. instruction:', '4. language:', '5. claim:', '6. thread:']) expect(CHECK_SYSTEM_PROMPT).toContain(kind)
+    // The reasons are read by the practice's owner, so they are written for the owner.
+    expect(CHECK_SYSTEM_PROMPT).toContain("Write 'why' for the owner of the practice")
+    expect(CHECK_USER_PROMPT).toContain('ADVERTISING RULES')
     expect(CHECK_SYSTEM_PROMPT).toContain('You do not judge style, voice, humor, opinions or structure, and you suggest no rewrites.')
     expect(CHECK_SYSTEM_PROMPT + CHECK_USER_PROMPT).not.toMatch(/[–—]/)
   })
@@ -79,6 +94,7 @@ describe('the check prompts', () => {
     expect(vars.practiceOffers).toBe('(none)')
     expect(vars.material).toBe('My grandmother gardened through back pain.')
     expect(vars.research).toBe('- Sitting still stiffens the neck.')
+    expect(vars.restrictions).toBe('(none on record beyond the rule above)')
     expect(usage.record).toHaveBeenCalledTimes(1)
   })
 })

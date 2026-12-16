@@ -18,6 +18,17 @@ import { logger } from '../lib/logger'
 
 export type PromptVars = Record<string, string | null | undefined>
 
+/**
+ * How the small writers are told about quotation marks. The sentence it replaces was "Single quotes only.", and
+ * the current model applied that to the JSON itself: {"trivia_question": '...'} cannot be read, so the trivia was
+ * dropped in three of ten test issues (2026-12-16). The seed (packages/db/prisma/newsletter-prompts.ts) carries the
+ * same sentence for new databases; rows that already exist are changed by the apply script, since the seed never
+ * overwrites a row.
+ */
+export const OLD_QUOTES_RULE = 'Single quotes only.'
+export const QUOTES_RULE = 'Inside the texts use single quotes where a quotation mark is needed, never double quotes; the JSON itself keeps standard double quotes around every key and every value.'
+export const QUOTES_RULE_KEYS = ['nl_tips_system', 'nl_facts_system', 'nl_trivia_system', 'nl_joke_system']
+
 /** Substitute {{var}} tokens (and the special {{ $now.year }}). */
 export function fillPrompt(template: string, vars: PromptVars): string {
   return template.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_m, raw: string) => {

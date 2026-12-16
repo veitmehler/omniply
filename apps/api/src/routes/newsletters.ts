@@ -7,6 +7,9 @@ import {
   renderAndSave,
   renderEditPreview,
   regenerateNewsletterSection,
+  openChecks,
+  notYetApprovable,
+  withServerCheck,
   toRenderBrand,
   type NewsletterSection,
 } from '../newsletter/generate'
@@ -165,6 +168,9 @@ async function approveOne(
     include: { topic: { select: { date: true, topic: true } } },
   })
   if (!nl) throw new Error('Newsletter not found')
+  // A piece that failed our check stands in the way until the client has regenerated or edited it.
+  const open = openChecks(nl)
+  if (open.length) throw new Error(notYetApprovable(open))
 
   // Freeze the CURRENT design at approval (Option B, Veit 2026-09-16):
   // unsent editions always preview fresh, so what was just seen is what sends.
@@ -420,7 +426,7 @@ export async function newsletterRoutes(app: FastifyInstance) {
 
       const nl = await prisma.newsletter.findFirst({
         where: { id: request.params.id, userId },
-        select: { id: true, status: true },
+        select: { id: true, status: true, featureArticle: true, secondaryArticle: true },
       })
       if (!nl) return reply.status(404).send({ error: 'Newsletter not found' })
       if (nl.status !== 'ready_for_review') {
@@ -433,7 +439,10 @@ export async function newsletterRoutes(app: FastifyInstance) {
       if (typeof body.previewText === 'string') data.previewText = body.previewText
       for (const key of EDITABLE_JSON) {
         if (body[key] !== undefined) {
-          ;(data as Record<string, unknown>)[key] = J(sanitizeSectionPayload(body[key]))
+          const clean = sanitizeSectionPayload(body[key])
+          // The two articles carry the result of our check: it stays what the server holds, and an edit of a
+          // piece that had failed counts as the client having dealt with it.
+          ;(data as Record<string, unknown>)[key] = J(key === 'featureArticle' || key === 'secondaryArticle' ? withServerCheck(nl[key], clean) : clean)
         }
       }
       if (Array.isArray(body.sectionsDisabled)) {

@@ -2,29 +2,36 @@
  * The check a newsletter piece passes before the issue goes to the client (Veit, 2026-12-16: "factual correct, but
  * conversational with a lot of flare and EASY to read"; the first of the three is a gate, the other two are not).
  *
- * The check looks for four kinds of error and nothing else:
+ * The check looks for six kinds of error and nothing else:
  *   practice     something specific about the practice, its people or the owner's life that its own notes do not say
  *   number       a figure or a scientific finding that the research handed to the writer does not contain
  *   instruction  something the reader is told to do that cannot be done as written
  *   language     a slip a copy editor would have to fix
- * It says pass or fail and names each error with the exact words. It never judges voice or style, and it never
- * rewrites: on a fail the WRITER writes the piece again once, from its brief, with the errors named. A second fail
- * holds the letter (and with it the issue) or drops the optional second piece. Sentence patching is what kept
- * breaking the articles, so no finished text is ever edited here.
+ *   claim        a promised health result, or anything the advertising rules of the profession forbid (Veit,
+ *                2026-12-16: "make sure these are not illegal claims")
+ *   thread       something the piece refers to and never introduced ("a spot in the suitcase" at the end of a letter
+ *                that never mentioned a trip; Veit, 2026-12-16)
+ * It says pass or fail and names each error with the exact words and a reason written for the practice's owner. It
+ * never judges voice or style, and it never rewrites: on a fail the WRITER writes the piece again once, from its
+ * brief, with the errors named. A piece that fails twice is kept with its errors and shown to the client, who
+ * regenerates or edits it before the issue can be approved (Veit, 2026-12-16: "they should be able to regenerate
+ * or edit the failed version with exact instructions why they failed"). Sentence patching is what kept breaking
+ * the articles, so no finished text is ever edited here.
  *
  * On only where its prompt row exists (nl_piece_check), like the letter itself.
  */
 import { resolvePromptByKey } from '../lib/prompt-resolver'
 import { namesAPrice } from '../article-pipeline/practice-services'
+import { loadPlainLanguageConfig } from '../article-pipeline/enrichment/plain-language'
 import { logger } from '../lib/logger'
 import type { UsageRecorder } from './article'
 import { runNewsletterJsonPrompt } from './llm'
 
 export const CHECK_KEY = 'nl_piece_check'
 
-export const CHECK_SYSTEM_PROMPT = `You are the last check on a short piece of writing before a practice sends it to its email list. You are given the piece and everything its writer was allowed to draw on. Your one job is to find errors of four kinds. You do not judge style, voice, humor, opinions or structure, and you suggest no rewrites.
+export const CHECK_SYSTEM_PROMPT = `You are the last check on a short piece of writing before a practice sends it to its email list. You are given the piece and everything its writer was allowed to draw on. Your one job is to find errors of six kinds. You do not judge style, voice, humor, opinions or structure, and you suggest no rewrites.
 
-THE FOUR KINDS OF ERROR
+THE SIX KINDS OF ERROR
 
 1. practice: the piece states something specific about the practice, its services, its staff, its patients or the author's own life that the SOURCES do not contain. Specific means a detail a reader could check or picture: what a visit or session involves, how long it lasts, what equipment or rules there are, what to wear or bring, what the author does during a session, an event in the author's life, a patient or visitor (named or unnamed, including 'someone' or 'a patient last week') and what they said or did. A detail added to a story from PERSONAL MATERIAL that the material itself does not contain is this kind of error. Opinions, general advice, things said about the reader, and plain restatements of the SOURCES in other words are fine.
 
@@ -34,13 +41,18 @@ THE FOUR KINDS OF ERROR
 
 4. language: a slip a careful copy editor would have to fix: a wrong article, a missing or doubled word, a sentence that breaks off or does not parse, a phrase that makes no literal sense, or 'I', 'you', 'my' and 'your' shifting so that the wrong person owns something. Deliberate sentence fragments, casual wording, humor and the author's own unusual expressions are fine.
 
+5. claim: the piece promises or implies a health result (a cure, relief, prevention, a guaranteed or timed outcome), says that this practice's care treats, heals or fixes a condition, sets it above medical care, or breaks one of the ADVERTISING RULES given with the piece. Saying how something may feel, what a habit can help with in the measured words RESEARCH uses, what the author believes, and what the practice does are fine.
+
+6. thread: the piece refers to something as if the reader already knew it, and nothing earlier in the piece introduced it: a place, an object, a plan, a person or an event that appears from nowhere (a 'spot in the suitcase' in a letter that never mentioned a trip). Read the last lines with special care; that is where such leftovers sit.
+
 HOW TO WORK
 - Go through the title, the teaser and the body sentence by sentence, against each kind of error.
 - Report an error only if you can quote the exact words and say in one sentence what is wrong. If you are in real doubt whether something is an error, leave it out.
 - Quote the shortest passage that shows the error, copied character for character from the piece.
+- Write 'why' for the owner of the practice, who will read it and has never seen this brief: one plain sentence that says what is wrong and so what to change. Say 'your practice notes', 'your story' or 'the research for this issue' where you mean the SOURCES, the PERSONAL MATERIAL or RESEARCH, and never use those three words themselves.
 
 Output STRICT JSON only (no markdown fences, no commentary), in exactly this shape:
-{"errors": [{"check": "practice" | "number" | "instruction" | "language", "quote": "exact words from the piece", "why": "one sentence"}]}
+{"errors": [{"check": "practice" | "number" | "instruction" | "language" | "claim" | "thread", "quote": "exact words from the piece", "why": "one sentence for the owner"}]}
 A piece without errors gets {"errors": []}.`
 
 export const CHECK_USER_PROMPT = `THE PIECE: {{pieceKind}}
@@ -71,10 +83,13 @@ A LINE OF THEIR OWN (a phrase the author uses; fine wherever it fits its sentenc
 RESEARCH (all facts and figures about health and the body that the piece may state)
 {{research}}
 
+ADVERTISING RULES (what this profession may not say in its marketing)
+{{restrictions}}
+
 Check the piece. Output STRICT JSON only, in the shape the system instructions define.`
 
-export type CheckKind = 'practice' | 'number' | 'instruction' | 'language'
-const KINDS: CheckKind[] = ['practice', 'number', 'instruction', 'language']
+export type CheckKind = 'practice' | 'number' | 'instruction' | 'language' | 'claim' | 'thread'
+const KINDS: CheckKind[] = ['practice', 'number', 'instruction', 'language', 'claim', 'thread']
 
 export interface CheckError {
   check: CheckKind
@@ -91,6 +106,14 @@ export interface PieceCheck {
   problem?: string
   /** What the first version was turned down for, where the piece was written again. */
   turnedDown?: CheckError[]
+  /** Set when the client has dealt with a failed piece by editing it: the errors are then theirs to judge. */
+  resolvedBy?: 'edit'
+  resolvedAt?: string
+}
+
+/** A piece the client still has to deal with: it failed its check and has not been edited since. Pure. */
+export function stillOpen(check: PieceCheck | null | undefined): boolean {
+  return !!check && check.passed === false && !check.resolvedBy
 }
 
 export interface CheckablePiece {
@@ -110,6 +133,8 @@ export interface CheckSources {
   voiceCard: string
   signatureLine: string
   research: string
+  /** The advertising rules of the practice's profession (plain-language config), or ''. */
+  restrictions?: string
 }
 
 /** The words of a piece of HTML, as a reader sees them. Pure. */
@@ -144,7 +169,7 @@ export function keepQuoted(errors: CheckError[], piece: CheckablePiece): CheckEr
 export function priceErrors(piece: CheckablePiece): CheckError[] {
   const out: CheckError[] = []
   for (const sentence of [piece.title, piece.teaser, ...plainText(piece.body).split(/(?<=[.!?])\s+|\n/)]) {
-    if (sentence && namesAPrice(sentence)) out.push({ check: 'number', quote: sentence.trim().slice(0, 200), why: 'The piece names a price; no price is ever printed.' })
+    if (sentence && namesAPrice(sentence)) out.push({ check: 'number', quote: sentence.trim().slice(0, 200), why: 'This names a price; no price is ever printed in a newsletter.' })
   }
   return out
 }
@@ -171,6 +196,16 @@ export function errorsInWords(errors: CheckError[]): string {
   return errors.map((e) => `[${e.check}] '${e.quote.replace(/\s+/g, ' ').slice(0, 160)}': ${e.why}`).join(' | ').slice(0, 1800)
 }
 
+/** What the practice's profession may not say in its marketing, as the plain-language config holds it; '' where none is on record. Never throws. */
+export async function advertisingRules(industry: string | null | undefined): Promise<string> {
+  try {
+    return (await loadPlainLanguageConfig(industry))?.restrictions?.trim() ?? ''
+  } catch (err) {
+    logger.warn({ err, industry }, '[newsletter/check] advertising rules could not be loaded')
+    return ''
+  }
+}
+
 /** The check is on: its prompt row exists and is active. */
 export async function checkOn(userId?: string | null): Promise<boolean> {
   const row = await resolvePromptByKey(CHECK_KEY, { userId: userId ?? undefined }).catch(() => null)
@@ -189,6 +224,7 @@ export async function checkOnce(piece: CheckablePiece, sources: CheckSources, us
       voiceCard: sources.voiceCard || '(none)',
       signatureLine: sources.signatureLine || '(none)',
       research: sources.research || '(none: the piece may state no figures and no scientific findings)',
+      restrictions: sources.restrictions || '(none on record beyond the rule above)',
       title: piece.title,
       teaser: piece.teaser,
       body: plainText(piece.body),
