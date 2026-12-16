@@ -242,6 +242,8 @@ describe('the research', () => {
     expect(usr).toContain('If none does, return exactly: NO FACTS')
     expect(usr).toContain('does not argue against Family care care itself')
     expect(RESEARCH_SYSTEM_PROMPT).toContain('nothing rather than something doubtful')
+    // How a session is run comes from the practice's own notes, never from research (a "cotton gown" came back for a center that says "regular, comfortable clothes").
+    expect(usr).toContain('Leave out how a treatment or a session is run')
   })
 })
 
@@ -254,7 +256,7 @@ describe('the letter prompts', () => {
     const sys = fillPrompt(LETTER_SYSTEM_PROMPT, vars)
     const usr = fillPrompt(LETTER_USER_PROMPT, vars)
     expect(sys + usr).not.toMatch(/\{\{/)
-    expect(sys).toContain('500 to 650 words')
+    expect(sys).toContain('between 500 and 650 words')
     expect(sys).toContain('stays under 50 words')
     expect(sys).toContain('letter from Dr. Elena Vargas of The Chiropractic Clinic')
     expect(sys).toContain('American English spelling')
@@ -299,7 +301,7 @@ describe('the letter prompts', () => {
     const sys = fillPrompt(SHORT_SYSTEM_PROMPT, vars)
     const usr = fillPrompt(SHORT_USER_PROMPT, vars)
     expect(sys + usr).not.toMatch(/\{\{/)
-    expect(sys).toContain('400 to 500 words in the body is the limit')
+    expect(sys).toContain('between 400 and 500 words, and never past 500')
     expect(sys).toContain('ignore whatever it says about structure, headers, lists, length, calls to action or how to end')
     expect(sys).toContain('No prices and no costs of any kind.')
   })

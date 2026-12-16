@@ -44,7 +44,7 @@ SHAPE
 - Build the letter around the PERSONAL MATERIAL in the brief where it fits this week's topic, told or argued the way {{author}} would say it across the front desk. Use what is there and add no events, people or details to it. Where it does not fit the topic, take only the part that truly connects, in a few sentences, and let the topic carry the rest.
 - One thing the reader can do this week, small and specific. Picture the reader doing it exactly where and how you describe it: the place, the posture and what they have at hand must allow every step.
 - The last sentence belongs to this letter alone: it lands the idea or turns to the reader. Leave out stock sign-offs. Invite the reader in only if the letter leads there by itself, and then in one plain sentence.
-- 500 to 650 words in the body is the limit, and a shorter letter is welcome.
+- The body runs between 500 and 650 words: long enough for the story or the argument to breathe, short enough for one sitting.
 - Plain paragraphs without headings. A paragraph has one to four sentences and stays under 50 words, because long paragraphs look like walls on a phone. At most one short list, and only for things the reader will actually do.
 - Let the shape follow this week's material; there is no fixed order of story, lesson and tip.
 
@@ -120,6 +120,7 @@ Return up to four facts. Each one has to meet all of these:
 - It is settled, and the source states it plainly. Leave out anything contested, anything that rests on one small study, and any figure that is repeated widely without a traceable origin.
 - It fits the topic as an everyday reader meets it.
 - It does not argue against {{specialization}} care itself; this piece is not the place for that debate.
+- It is about health, the body or everyday life. Leave out how a treatment or a session is run, what a provider does, and what a client wears, brings or is asked to do there: the practice has its own notes for that, and they differ from place to place.
 
 Give each fact in exactly this form:
 FACT: one plain sentence that a twelve-year-old would follow. Include a number only if the source states exactly that number, and say what the number measures.
@@ -238,13 +239,18 @@ interface LetterJson {
 export type CheckedArticle = NewsletterArticle & { check?: PieceCheck; research?: string }
 
 export interface LetterOptions {
-  /** 'adaptive' lets the writer think before it writes; the output limit is raised with it, since thinking counts against it. */
+  /**
+   * Whether the writer thinks before it writes. The default is that it does: on ten topics written both ways from
+   * the same brief (staging, 2026-12-16), eight letters passed the check at the first go with thinking, three
+   * without, and the longest paragraph averaged 52 words against 74. The output limit is raised with it, since
+   * thinking counts against it.
+   */
   thinking?: 'off' | 'adaptive'
 }
 
 /** Write one version of the letter from its brief. */
 export async function writeLetter(vars: Record<string, string>, imageKey: string, usage: UsageRecorder, opts: LetterOptions = {}): Promise<{ title: string; teaser: string; tldr: string; body: string }> {
-  const writer = await runNewsletterWriterJson<LetterJson>(LETTER_SYSTEM_KEY, LETTER_USER_KEY, vars, opts.thinking === 'adaptive' ? { thinking: 'adaptive', maxTokens: 8000 } : {})
+  const writer = await runNewsletterWriterJson<LetterJson>(LETTER_SYSTEM_KEY, LETTER_USER_KEY, vars, opts.thinking === 'off' ? {} : { thinking: 'adaptive', maxTokens: 8000 })
   await usage.record(writer.response)
   return {
     title: (await sanitizeDashesText(writer.data.article_title ?? vars.topic, { imageKey, surface: 'nl_article_title' })).trim(),

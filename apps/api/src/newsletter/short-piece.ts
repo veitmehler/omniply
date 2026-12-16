@@ -28,7 +28,7 @@ export const SHORT_SYSTEM_PROMPT = `You are writing the second, shorter piece of
 The newsletter opens with a personal letter from the owner. This piece is the useful short read that follows it: one practical idea, explained well, for someone reading on a phone with two minutes to spare.
 
 SHAPE
-- 400 to 500 words in the body is the limit, and a shorter piece is welcome.
+- The body runs between 400 and 500 words, and never past 500.
 - Open on the point, in an everyday moment the reader knows from their own life.
 - Two or three short subheadings that say in plain words what the part is about.
 - A paragraph has one to four sentences and stays under 50 words. At most one short list.
@@ -109,6 +109,7 @@ interface PieceJson {
 export async function generateShortPiece(topicText: string, voice: VoiceVars, imageKey: string, usage: UsageRecorder, ctx: ShortPieceContext): Promise<CheckedArticle> {
   const research = await pieceResearch(topicText, [], voice, usage)
   const write = async (notes: string) => {
+    // The writer thinks first, like the letter's (letter.ts: LetterOptions), with the output limit raised for it.
     const writer = await runNewsletterWriterJson<PieceJson>(SHORT_SYSTEM_KEY, SHORT_USER_KEY, {
       practice: ctx.practice,
       industry: voice.industry,
@@ -119,7 +120,7 @@ export async function generateShortPiece(topicText: string, voice: VoiceVars, im
       topic: topicText,
       research: research.facts || NO_RESEARCH,
       checkNotes: notes,
-    })
+    }, { thinking: 'adaptive', maxTokens: 8000 })
     await usage.record(writer.response)
     return {
       title: (await sanitizeDashesText(writer.data.article_title ?? topicText, { imageKey, surface: 'nl_article_title' })).trim(),

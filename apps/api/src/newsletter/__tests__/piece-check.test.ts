@@ -104,7 +104,9 @@ describe('write, check, write once more', () => {
     expect(notes).toContain('nobody can stand at a wall while sitting in a car')
     expect(notes).toContain('Write the piece afresh from this brief.')
     expect(out.body).toBe('<p>Second version.</p>')
-    expect(check).toEqual({ passed: true, errors: [], attempts: 2 })
+    expect(check).toMatchObject({ passed: true, errors: [], attempts: 2 })
+    // What the first version was turned down for stays with the piece, for whoever asks why it was written twice.
+    expect(check.turnedDown?.map((e) => e.quote)).toEqual(['a armrest', 'Stand with your back against a wall while you wait in the car line.'])
   })
 
   it('stops after the second version: a letter that fails twice comes back as not passed, with its errors', async () => {

@@ -28,7 +28,7 @@ THE FOUR KINDS OF ERROR
 
 1. practice: the piece states something specific about the practice, its services, its staff, its patients or the author's own life that the SOURCES do not contain. Specific means a detail a reader could check or picture: what a visit or session involves, how long it lasts, what equipment or rules there are, what to wear or bring, what the author does during a session, an event in the author's life, a patient or visitor (named or unnamed, including 'someone' or 'a patient last week') and what they said or did. A detail added to a story from PERSONAL MATERIAL that the material itself does not contain is this kind of error. Opinions, general advice, things said about the reader, and plain restatements of the SOURCES in other words are fine.
 
-2. number: the piece gives a figure (a count, measurement, percentage, duration or statistic) as a fact about health or the body, or states a specific scientific finding (what the body does at a certain time, what research has shown), and RESEARCH does not contain it. Compare each one against RESEARCH: it must say what RESEARCH says. Figures the author simply chooses as advice (do this for two minutes, three times a week) and figures taken from the SOURCES are fine. A price or a cost is always an error.
+2. number: the piece gives a figure (a count, measurement, percentage, duration or statistic) as a fact about health or the body, or states a specific scientific finding (what the body does at a certain time, what research has shown), and RESEARCH does not contain it. Compare each one against RESEARCH: it must say what RESEARCH says. These are fine: figures the author simply chooses as advice (do this for two minutes, three times a week), figures taken from the SOURCES, and everyday comparisons or common-sense remarks about the body that nobody would look up or dispute (a head is about as heavy as a bowling ball; hunch over a desk for hours and your shoulders creep forward). The error is the figure, the statistic or the specific finding that a reader could check and find unsupported. A price or a cost is always an error.
 
 3. instruction: the piece tells the reader to do something that cannot be done as written. Picture the reader following it literally in the place, posture and moment the piece itself sets: the step is impossible there, needs something the reader would not have at hand, contradicts another step, or is plainly unsafe.
 
@@ -89,6 +89,8 @@ export interface PieceCheck {
   attempts: number
   /** Set when the check itself could not be run; the piece then counts as not passed. */
   problem?: string
+  /** What the first version was turned down for, where the piece was written again. */
+  turnedDown?: CheckError[]
 }
 
 export interface CheckablePiece {
@@ -226,5 +228,5 @@ export async function writeChecked<T extends CheckablePiece>(
   logger.warn({ kind: sources.pieceKind, errors: one.errors }, '[newsletter/check] first version turned down: writing again')
   const second = await write(checkNotes(one.errors))
   const two = await checkOnce(second, sources, usage)
-  return { piece: second, check: { passed: !two.errors.length && !two.problem, errors: two.errors, attempts: 2, ...(two.problem ? { problem: two.problem } : {}) } }
+  return { piece: second, check: { passed: !two.errors.length && !two.problem, errors: two.errors, attempts: 2, ...(two.problem ? { problem: two.problem } : {}), turnedDown: one.errors } }
 }
