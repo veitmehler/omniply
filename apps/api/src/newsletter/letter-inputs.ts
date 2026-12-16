@@ -10,6 +10,7 @@
  */
 import { prisma } from '@omniply/shared'
 import type { VoiceProfile } from '../lib/voice/profile'
+import { NO_SERVICE_NOTES, practiceServicesFor, speaksOfMoney } from '../article-pipeline/practice-services'
 
 export interface LetterMaterial {
   kind: 'story' | 'opinion' | 'myth' | 'none'
@@ -26,6 +27,8 @@ export interface LetterInputs {
   /** The owner's own "never" rules, taken from their style note, or ''. */
   ownRules: string
   practiceFacts: string
+  /** What the practice offers and how a visit goes, in its own notes, with everything about money taken out; or ''. */
+  practiceOffers: string
   spelling: 'American' | 'British'
   /** The style note for the other sections of the issue: the same note without its catchphrase examples. */
   styleForOtherSections: string
@@ -153,32 +156,58 @@ export interface LetterSource {
   pools: Record<string, unknown> | null
   storyBeats: string | null
   stories: Tagged[]
-  brand: { organizationName?: string | null; defaultAuthorName?: string | null; businessDescription?: string | null; organizationCountryCode?: string | null }
+  brand: {
+    organizationName?: string | null
+    defaultAuthorName?: string | null
+    businessDescription?: string | null
+    organizationCountryCode?: string | null
+    /** The owner's training and how they work (onboarding). */
+    ourExperience?: string | null
+    /** The practice's notes for its chat assistant: the one place its services are written down. */
+    agentExtraKnowledge?: string | null
+    /** The practice's own questions and answers: [{q, a}]. */
+    clinicFaqs?: unknown
+  }
 }
 
 const poolOf = (pools: Record<string, unknown> | null, key: string): string[] =>
   Array.isArray(pools?.[key]) ? (pools![key] as unknown[]).filter((x): x is string => typeof x === 'string' && x.trim().length > 0) : []
 
 /**
+ * An onboarding answer that holds several stories, each in its own paragraph ("The mistake: ... / The lesson that
+ * cost me: ... / The proud moment: ..."), as its stories. A letter is built around one of them; handed all three,
+ * the writer told one and bent the other two in. An answer of one paragraph, or with a short stray line, stays whole. Pure.
+ */
+export function splitStories(entry: string): string[] {
+  const whole = String(entry ?? '').trim()
+  const parts = whole.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+  return parts.length > 1 && parts.every((p) => p.length >= 120) ? parts : whole ? [whole] : []
+}
+
+/**
  * One story or one opinion for this issue, taken in turn (pickInTurn) from everything the account holds: its
  * stories (the story bank first, then the spoken-word profile, then the onboarding answers) and what the owner
  * holds, fights and keeps correcting. `topics` = every issue's topic so far, this issue last. Pure.
+ *
+ * The onboarding answer to "what should a patient tell a friend about you" (the `leadership` pool) is no letter
+ * material: it is written about the owner in a patient's voice, and the writer turned it round into "I want you
+ * to walk in believing...". It still shows how the owner talks (buildVoiceCard).
  */
 export function pickMaterial(src: LetterSource, topics: string[]): LetterMaterial {
   type Item = Tagged & { kind: LetterMaterial['kind'] }
+  const fromOnboarding = poolOf(src.pools, 'proof').length ? poolOf(src.pools, 'proof') : src.storyBeats ? [src.storyBeats] : []
   const stories: Item[] = (
     src.stories.length
       ? src.stories
       : src.profile?.stories.length
         ? src.profile.stories.map((s) => ({ text: s.text, topics: s.topics }))
-        : [...poolOf(src.pools, 'proof'), ...(src.storyBeats && !poolOf(src.pools, 'proof').length ? [src.storyBeats] : [])].map((text) => ({ text, topics: [] as string[] }))
+        : fromOnboarding.flatMap(splitStories).map((text) => ({ text, topics: [] as string[] }))
   ).map((s) => ({ ...s, kind: 'story' as const }))
   const views: Item[] = src.profile?.beliefs.length
     ? src.profile.beliefs.map((b) => ({ text: b.statement, topics: b.topics, kind: b.kind === 'myth' ? ('myth' as const) : ('opinion' as const) }))
     : [
         ...poolOf(src.pools, 'opinion').map((text) => ({ text, topics: [] as string[], kind: 'opinion' as const })),
         ...poolOf(src.pools, 'belief_shift').map((text) => ({ text, topics: [] as string[], kind: 'myth' as const })),
-        ...poolOf(src.pools, 'leadership').map((text) => ({ text, topics: [] as string[], kind: 'opinion' as const })),
       ]
   // Stories and views take turns in the order, so that equal candidates alternate between the two kinds.
   const all: Item[] = []
@@ -189,6 +218,38 @@ export function pickMaterial(src: LetterSource, topics: string[]): LetterMateria
   const chosen = pickInTurn(all, topics)
   if (!chosen) return { kind: 'none', text: '' }
   return { kind: chosen.kind, text: excerpt(withoutPrices(chosen.text), 900) }
+}
+
+/** Questions a letter has no use for: where, when, how to book, who to call, what it costs. */
+const FAQ_NOT_FOR_A_LETTER = /\b(?:insur\w*|health funds?|cancel\w*|reschedul\w*|book\w*|park\w*|located|location|address|contact|e-?mail|phone|languages?|opening hours|outside|practitioners?|referral|respon\w+)\b/i
+const MAX_FAQ_CHARS = 1800
+
+/**
+ * What the practice offers and how a visit there goes, from its own notes: the service sheet it keeps for its chat
+ * assistant (prices, packages and memberships taken out in code, and the services this issue is not about in their
+ * short form: practice-services.ts) and its own questions and answers about a visit. Nothing about money, booking
+ * or opening hours comes through. The letter described a session from general research ("cotton clothing",
+ * "I run the session"); now it is given the practice's own account and told to say nothing beyond it. Pure.
+ */
+export function practiceNotes(sheet: string | null | undefined, faqs: unknown, about: string): string {
+  const parts: string[] = []
+  const services = practiceServicesFor(sheet, about)
+  if (services && services !== NO_SERVICE_NOTES) parts.push(services)
+  const lines: string[] = []
+  let used = 0
+  for (const f of Array.isArray(faqs) ? (faqs as Array<{ q?: unknown; a?: unknown }>) : []) {
+    const q = typeof f?.q === 'string' ? f.q.replace(/\s+/g, ' ').trim() : ''
+    const answer = typeof f?.a === 'string' ? f.a.replace(/\s+/g, ' ').trim() : ''
+    if (!q || !answer || FAQ_NOT_FOR_A_LETTER.test(q) || speaksOfMoney(q)) continue
+    const a = answer.split(/(?<=[.!?])\s+/).filter((sentence) => !speaksOfMoney(sentence)).join(' ').trim()
+    if (!a) continue
+    const line = `- ${q} ${a}`
+    if (used + line.length > MAX_FAQ_CHARS) break
+    lines.push(line)
+    used += line.length
+  }
+  if (lines.length) parts.push(`In the practice's own words:\n${lines.join('\n')}`)
+  return parts.join('\n\n')
 }
 
 /** How the owner sounds, for the writer: from the spoken-word profile where there is one, else from the style note and the onboarding answers. Pure. */
@@ -225,7 +286,7 @@ export function buildLetterInputs(src: LetterSource, topics: string[]): LetterIn
   const practice = src.profile?.author.practice?.trim() || src.brand.organizationName?.trim() || 'the practice'
   const split = splitWritingStyle(src.writingStyle)
   const pool = src.profile?.manner.phrases.filter((x) => x?.trim()).length ? src.profile.manner.phrases.filter((x) => x?.trim()) : split.signatures
-  const facts = [src.brand.businessDescription, src.profile?.identity.stated].filter((x): x is string => !!x?.trim()).map((x) => excerpt(withoutPrices(x), 700))
+  const facts = [src.brand.businessDescription, src.brand.ourExperience, src.profile?.identity.stated].filter((x): x is string => !!x?.trim()).map((x) => excerpt(withoutPrices(x), 700))
   return {
     author,
     practice,
@@ -234,6 +295,7 @@ export function buildLetterInputs(src: LetterSource, topics: string[]): LetterIn
     signatureLine: rotate(pool, index) ?? '',
     ownRules: split.never,
     practiceFacts: facts.join('\n'),
+    practiceOffers: practiceNotes(src.brand.agentExtraKnowledge, src.brand.clinicFaqs, topics[topics.length - 1] ?? ''),
     spelling: spellingFor(src.brand.organizationCountryCode),
     styleForOtherSections: split.manner,
   }
@@ -246,7 +308,7 @@ export async function loadLetterInputs(userId: string, topics: string[]): Promis
     select: {
       accountId: true,
       settings: { select: { writingStyle: true } },
-      brandSettings: { select: { organizationName: true, defaultAuthorName: true, businessDescription: true, organizationCountryCode: true, authorityPools: true, storyBeats: true } },
+      brandSettings: { select: { organizationName: true, defaultAuthorName: true, businessDescription: true, organizationCountryCode: true, authorityPools: true, storyBeats: true, ourExperience: true, agentExtraKnowledge: true, clinicFaqs: true } },
     },
   })
   const [profileRow, stories] = await Promise.all([
@@ -263,7 +325,15 @@ export async function loadLetterInputs(userId: string, topics: string[]): Promis
       pools: (b?.authorityPools as Record<string, unknown> | null) ?? null,
       storyBeats: typeof b?.storyBeats === 'string' ? b.storyBeats : null,
       stories: stories.map((s) => ({ text: s.storyText, topics: s.topicTags })),
-      brand: { organizationName: b?.organizationName, defaultAuthorName: b?.defaultAuthorName, businessDescription: b?.businessDescription, organizationCountryCode: b?.organizationCountryCode },
+      brand: {
+        organizationName: b?.organizationName,
+        defaultAuthorName: b?.defaultAuthorName,
+        businessDescription: b?.businessDescription,
+        organizationCountryCode: b?.organizationCountryCode,
+        ourExperience: b?.ourExperience,
+        agentExtraKnowledge: b?.agentExtraKnowledge,
+        clinicFaqs: b?.clinicFaqs,
+      },
     },
     topics,
   )

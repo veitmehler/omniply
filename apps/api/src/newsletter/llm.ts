@@ -33,6 +33,8 @@ export interface RunOptions {
   jsonMode?: boolean
   temperature?: number
   maxTokens?: number
+  /** Writers only: 'adaptive' lets the model think first. Give it a higher maxTokens with it: thinking counts against the limit. */
+  thinking?: 'off' | 'adaptive'
   /** Vertical resolution context (V0): the generating user (or explicit vertical). */
   userId?: string | null
   vertical?: string | null
@@ -107,8 +109,9 @@ export async function runNewsletterWriterJson<T = Record<string, unknown>>(
       jsonMode: true,
       // The writers' output limits were set for a model that did not think. On the 5.x models thinking counts
       // against the limit: the article writer spent 1,000 to 2,000 of its 4,096 tokens on it (production,
-      // 2026-11/12), and a cut-off answer cannot be read as JSON. Writing in a given voice needs no thinking.
-      thinking: 'off',
+      // 2026-11/12), and a cut-off answer cannot be read as JSON. Writing in a given voice needs no thinking,
+      // so it is off unless a caller asks for it and raises the limit with it.
+      thinking: opts.thinking ?? 'off',
     })
     try {
       const { data } = cleanAndParseJSON(response.content)

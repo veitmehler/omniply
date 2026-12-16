@@ -1,0 +1,230 @@
+/**
+ * The check a newsletter piece passes before the issue goes to the client (Veit, 2026-12-16: "factual correct, but
+ * conversational with a lot of flare and EASY to read"; the first of the three is a gate, the other two are not).
+ *
+ * The check looks for four kinds of error and nothing else:
+ *   practice     something specific about the practice, its people or the owner's life that its own notes do not say
+ *   number       a figure or a scientific finding that the research handed to the writer does not contain
+ *   instruction  something the reader is told to do that cannot be done as written
+ *   language     a slip a copy editor would have to fix
+ * It says pass or fail and names each error with the exact words. It never judges voice or style, and it never
+ * rewrites: on a fail the WRITER writes the piece again once, from its brief, with the errors named. A second fail
+ * holds the letter (and with it the issue) or drops the optional second piece. Sentence patching is what kept
+ * breaking the articles, so no finished text is ever edited here.
+ *
+ * On only where its prompt row exists (nl_piece_check), like the letter itself.
+ */
+import { resolvePromptByKey } from '../lib/prompt-resolver'
+import { namesAPrice } from '../article-pipeline/practice-services'
+import { logger } from '../lib/logger'
+import type { UsageRecorder } from './article'
+import { runNewsletterJsonPrompt } from './llm'
+
+export const CHECK_KEY = 'nl_piece_check'
+
+export const CHECK_SYSTEM_PROMPT = `You are the last check on a short piece of writing before a practice sends it to its email list. You are given the piece and everything its writer was allowed to draw on. Your one job is to find errors of four kinds. You do not judge style, voice, humor, opinions or structure, and you suggest no rewrites.
+
+THE FOUR KINDS OF ERROR
+
+1. practice: the piece states something specific about the practice, its services, its staff, its patients or the author's own life that the SOURCES do not contain. Specific means a detail a reader could check or picture: what a visit or session involves, how long it lasts, what equipment or rules there are, what to wear or bring, what the author does during a session, an event in the author's life, a patient or visitor (named or unnamed, including 'someone' or 'a patient last week') and what they said or did. A detail added to a story from PERSONAL MATERIAL that the material itself does not contain is this kind of error. Opinions, general advice, things said about the reader, and plain restatements of the SOURCES in other words are fine.
+
+2. number: the piece gives a figure (a count, measurement, percentage, duration or statistic) as a fact about health or the body, or states a specific scientific finding (what the body does at a certain time, what research has shown), and RESEARCH does not contain it. Compare each one against RESEARCH: it must say what RESEARCH says. Figures the author simply chooses as advice (do this for two minutes, three times a week) and figures taken from the SOURCES are fine. A price or a cost is always an error.
+
+3. instruction: the piece tells the reader to do something that cannot be done as written. Picture the reader following it literally in the place, posture and moment the piece itself sets: the step is impossible there, needs something the reader would not have at hand, contradicts another step, or is plainly unsafe.
+
+4. language: a slip a careful copy editor would have to fix: a wrong article, a missing or doubled word, a sentence that breaks off or does not parse, a phrase that makes no literal sense, or 'I', 'you', 'my' and 'your' shifting so that the wrong person owns something. Deliberate sentence fragments, casual wording, humor and the author's own unusual expressions are fine.
+
+HOW TO WORK
+- Go through the title, the teaser and the body sentence by sentence, against each kind of error.
+- Report an error only if you can quote the exact words and say in one sentence what is wrong. If you are in real doubt whether something is an error, leave it out.
+- Quote the shortest passage that shows the error, copied character for character from the piece.
+
+Output STRICT JSON only (no markdown fences, no commentary), in exactly this shape:
+{"errors": [{"check": "practice" | "number" | "instruction" | "language", "quote": "exact words from the piece", "why": "one sentence"}]}
+A piece without errors gets {"errors": []}.`
+
+export const CHECK_USER_PROMPT = `THE PIECE: {{pieceKind}}
+AUTHOR: {{author}} of {{practice}}
+
+TITLE: {{title}}
+TEASER: {{teaser}}
+BODY:
+{{body}}
+
+SOURCES (all that may be said about the practice, its people and the author)
+
+PRACTICE FACTS:
+{{practiceFacts}}
+
+WHAT THE PRACTICE OFFERS:
+{{practiceOffers}}
+
+PERSONAL MATERIAL:
+{{material}}
+
+HOW THE AUTHOR TALKS:
+{{voiceCard}}
+
+A LINE OF THEIR OWN (a phrase the author uses; fine wherever it fits its sentence):
+{{signatureLine}}
+
+RESEARCH (all facts and figures about health and the body that the piece may state)
+{{research}}
+
+Check the piece. Output STRICT JSON only, in the shape the system instructions define.`
+
+export type CheckKind = 'practice' | 'number' | 'instruction' | 'language'
+const KINDS: CheckKind[] = ['practice', 'number', 'instruction', 'language']
+
+export interface CheckError {
+  check: CheckKind
+  quote: string
+  why: string
+}
+
+export interface PieceCheck {
+  passed: boolean
+  errors: CheckError[]
+  /** How often the piece was written: 1 = the first version passed, 2 = it was written again. */
+  attempts: number
+  /** Set when the check itself could not be run; the piece then counts as not passed. */
+  problem?: string
+}
+
+export interface CheckablePiece {
+  title: string
+  teaser: string
+  body: string
+}
+
+/** What the writer was allowed to draw on. An empty field means: nothing may be said from it. */
+export interface CheckSources {
+  pieceKind: string
+  author: string
+  practice: string
+  practiceFacts: string
+  practiceOffers: string
+  material: string
+  voiceCard: string
+  signatureLine: string
+  research: string
+}
+
+/** The words of a piece of HTML, as a reader sees them. Pure. */
+export function plainText(html: string): string {
+  return String(html ?? '')
+    .replace(/<\/(p|li|h\d|ul|ol)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&#39;|&apos;|&rsquo;|&lsquo;/g, "'")
+    .replace(/&quot;|&ldquo;|&rdquo;/g, '"')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/ *\n\s*/g, '\n')
+    .trim()
+}
+
+const loose = (s: string): string => s.toLowerCase().replace(/[‘’`´]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').replace(/[.…,;:!?]+$/g, '').trim()
+
+/**
+ * Only errors whose quoted words really stand in the piece count: a check that cannot point at the text has found
+ * nothing. A quote shortened with "..." counts when its first part stands there. Pure.
+ */
+export function keepQuoted(errors: CheckError[], piece: CheckablePiece): CheckError[] {
+  const hay = loose([piece.title, piece.teaser, plainText(piece.body)].join('\n').replace(/\n/g, ' '))
+  return errors.filter((e) => {
+    const first = loose(e.quote).split(/\s*(?:\.\.\.|…)\s*/).find((part) => part.length >= 8) ?? loose(e.quote)
+    return first.length >= 3 && hay.includes(first)
+  })
+}
+
+/** A money amount anywhere in the piece, found in code: no price ever goes out, whatever the check says. Pure. */
+export function priceErrors(piece: CheckablePiece): CheckError[] {
+  const out: CheckError[] = []
+  for (const sentence of [piece.title, piece.teaser, ...plainText(piece.body).split(/(?<=[.!?])\s+|\n/)]) {
+    if (sentence && namesAPrice(sentence)) out.push({ check: 'number', quote: sentence.trim().slice(0, 200), why: 'The piece names a price; no price is ever printed.' })
+  }
+  return out
+}
+
+/** What the checker answered, as errors. Anything that is not an error of one of the four kinds with a quote is left out. Pure. */
+export function readErrors(data: unknown): CheckError[] {
+  const list = (data as { errors?: unknown } | null)?.errors
+  if (!Array.isArray(list)) return []
+  return list
+    .map((e) => e as { check?: unknown; quote?: unknown; why?: unknown })
+    .filter((e) => typeof e?.quote === 'string' && e.quote.trim() && KINDS.includes(e.check as CheckKind))
+    .map((e) => ({ check: e.check as CheckKind, quote: String(e.quote).trim(), why: typeof e.why === 'string' ? e.why.trim() : '' }))
+}
+
+/** The errors of a turned-down version, for the writer who writes the piece again. '' when there are none. Pure. */
+export function checkNotes(errors: CheckError[]): string {
+  if (!errors.length) return ''
+  const lines = errors.slice(0, 12).map((e) => `- '${e.quote.replace(/\s+/g, ' ').slice(0, 220)}': ${e.why}`)
+  return `\nA FIRST VERSION WAS TURNED DOWN FOR THESE ERRORS. Write the piece afresh from this brief. None of them may come back, in these or in other words:\n${lines.join('\n')}\n`
+}
+
+/** One line per error, for the Errors page. Pure. */
+export function errorsInWords(errors: CheckError[]): string {
+  return errors.map((e) => `[${e.check}] '${e.quote.replace(/\s+/g, ' ').slice(0, 160)}': ${e.why}`).join(' | ').slice(0, 1800)
+}
+
+/** The check is on: its prompt row exists and is active. */
+export async function checkOn(userId?: string | null): Promise<boolean> {
+  const row = await resolvePromptByKey(CHECK_KEY, { userId: userId ?? undefined }).catch(() => null)
+  return !!row?.isActive
+}
+
+/** Run the check once on one version of a piece. Never throws: a check that cannot be run comes back as not passed, with the reason. */
+export async function checkOnce(piece: CheckablePiece, sources: CheckSources, usage: UsageRecorder): Promise<{ errors: CheckError[]; problem?: string }> {
+  const inCode = priceErrors(piece)
+  try {
+    const { data, response } = await runNewsletterJsonPrompt(CHECK_KEY, {
+      ...sources,
+      practiceFacts: sources.practiceFacts || '(none)',
+      practiceOffers: sources.practiceOffers || '(none)',
+      material: sources.material || '(none)',
+      voiceCard: sources.voiceCard || '(none)',
+      signatureLine: sources.signatureLine || '(none)',
+      research: sources.research || '(none: the piece may state no figures and no scientific findings)',
+      title: piece.title,
+      teaser: piece.teaser,
+      body: plainText(piece.body),
+    })
+    await usage.record(response)
+    const found = readErrors(data)
+    const kept = keepQuoted(found, piece)
+    if (kept.length < found.length) logger.warn({ dropped: found.length - kept.length }, '[newsletter/check] errors without a quote from the piece left out')
+    return { errors: [...inCode, ...kept] }
+  } catch (err) {
+    const problem = err instanceof Error ? err.message : String(err)
+    logger.warn({ err }, '[newsletter/check] the check could not be run')
+    return { errors: inCode, problem: `the check could not be run: ${problem.split('\n')[0].slice(0, 200)}` }
+  }
+}
+
+/**
+ * Write, check, and on a fail write once more and check again.
+ *
+ * `write(notes)` writes the piece from its brief; `notes` is '' for the first version and the errors of the first
+ * version for the second. Returns the version to use and how the check went. A second version that fails is still
+ * returned, marked as not passed: the caller holds or drops it.
+ */
+export async function writeChecked<T extends CheckablePiece>(
+  write: (notes: string) => Promise<T>,
+  sources: CheckSources,
+  usage: UsageRecorder,
+): Promise<{ piece: T; check: PieceCheck }> {
+  const first = await write('')
+  const one = await checkOnce(first, sources, usage)
+  if (!one.errors.length && !one.problem) return { piece: first, check: { passed: true, errors: [], attempts: 1 } }
+  // A check that could not be run is run again on a second version only if it found something; otherwise once more on the same text.
+  if (!one.errors.length) {
+    const again = await checkOnce(first, sources, usage)
+    return { piece: first, check: { passed: !again.errors.length && !again.problem, errors: again.errors, attempts: 1, ...(again.problem ? { problem: again.problem } : {}) } }
+  }
+  logger.warn({ kind: sources.pieceKind, errors: one.errors }, '[newsletter/check] first version turned down: writing again')
+  const second = await write(checkNotes(one.errors))
+  const two = await checkOnce(second, sources, usage)
+  return { piece: second, check: { passed: !two.errors.length && !two.problem, errors: two.errors, attempts: 2, ...(two.problem ? { problem: two.problem } : {}) } }
+}

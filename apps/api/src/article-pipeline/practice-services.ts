@@ -17,6 +17,11 @@ const PRICE_RE = /(?:US\$|RD\$|AU\$|A\$|NZ\$|C\$|CA\$|\$|€|£|¥|₹)\s?\d|\b\
 /** Commercial terms: a line that is about what something costs or how it is sold, even without a figure. */
 const COMMERCIAL_RE = /\b(?:price[sd]?|pricing|costs?|fees?|rates?|discount(?:s|ed)?|% off|percent off|free of charge|complimentary|deposit|refund|payment|pay|paid|membership|members?|points?|credits?|bundle[sd]?|packages?|\d+[- ]?packs?|packs?|per (?:session|visit|hour|person|month|week))\b/i
 
+/** Does this text name a price or speak of how something is sold? (The newsletter's letter uses the same test.) */
+export const speaksOfMoney = (text: string): boolean => PRICE_RE.test(text) || COMMERCIAL_RE.test(text)
+/** Does this text carry a money amount? */
+export const namesAPrice = (text: string): boolean => PRICE_RE.test(text)
+
 /** Lines written for the chat assistant, not facts about the practice ("never chat answers", "bookable in this chat"). */
 const FOR_THE_ASSISTANT_RE = /\bchat\b|^\s*NOTES FOR ANSWERS\b/i
 

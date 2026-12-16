@@ -4,8 +4,9 @@ vi.mock('@omniply/shared', () => ({ prisma: {} }))
 vi.mock('../../lib/prompt-resolver', () => ({ resolvePromptByKey: vi.fn() }))
 vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 
-import { buildLetterInputs, buildVoiceCard, excerpt, fitScore, pickInTurn, pickMaterial, rotate, spellingFor, splitWritingStyle, withoutPrices, type LetterSource } from '../letter-inputs'
-import { LETTER_SYSTEM_PROMPT, LETTER_USER_PROMPT, letterVars } from '../letter'
+import { buildLetterInputs, buildVoiceCard, excerpt, fitScore, pickInTurn, pickMaterial, practiceNotes, rotate, spellingFor, splitStories, splitWritingStyle, withoutPrices, type LetterSource } from '../letter-inputs'
+import { LETTER_SYSTEM_PROMPT, LETTER_USER_PROMPT, NO_RESEARCH, RESEARCH_SYSTEM_PROMPT, RESEARCH_USER_PROMPT, factsOnly, letterSources, letterVars } from '../letter'
+import { SHORT_SYSTEM_PROMPT, SHORT_USER_PROMPT, shortPieceSources } from '../short-piece'
 import { fillPrompt } from '../llm'
 
 // The two style notes as they stand on production (2026-12-15), shortened where the text does not matter here.
@@ -62,13 +63,34 @@ describe('what the letter gets per issue', () => {
   const issues = (n: number, topic = 'tech neck') => Array.from({ length: n }, () => topic)
 
   it('gives every story and opinion its turn before any returns', () => {
-    // One story and five views: six issues, six different items; the seventh starts again.
-    const seen = [1, 2, 3, 4, 5, 6, 7].map((n) => pickMaterial(chiro, issues(n)))
-    expect(new Set(seen.slice(0, 6).map((m) => m.text)).size).toBe(6)
-    expect(seen.slice(0, 6).map((m) => m.kind)).toEqual(['story', 'opinion', 'myth', 'myth', 'opinion', 'opinion'])
+    // One story and three views: four issues, four different items; the fifth starts again.
+    const seen = [1, 2, 3, 4, 5].map((n) => pickMaterial(chiro, issues(n)))
+    expect(new Set(seen.slice(0, 4).map((m) => m.text)).size).toBe(4)
+    expect(seen.slice(0, 4).map((m) => m.kind)).toEqual(['story', 'opinion', 'myth', 'myth'])
     expect(seen[0].text).toContain('overbooked')
     expect(seen[1].text).toContain('lifetime care plan racket')
-    expect(seen[6].text).toBe(seen[0].text)
+    expect(seen[4].text).toBe(seen[0].text)
+  })
+
+  it('never builds a letter on what a patient should say about the owner, and still lets it show how they talk', () => {
+    const all = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => pickMaterial(chiro, issues(n)).text)
+    expect(all.join(' ')).not.toMatch(/she actually listened|what I stand for/)
+    expect([0, 1, 2].map((i) => buildVoiceCard(chiro, 'Dr. Elena Vargas', i)).join(' ')).toContain('she actually listened to me')
+  })
+
+  it('takes an onboarding answer that holds several stories apart, one story per issue', () => {
+    const three = `The mistake: in my first year I let the schedule get overbooked because saying no felt like failing. Visits got shorter and I explained less.\n\nThe lesson that cost me: I once spent a small fortune on a fancy decompression machine because a sales rep convinced me it was the future. It collected dust.\n\nThe proud moment: setting up our Saturday morning hours. Everyone told me weekends were for burnout, and they are now my favorite shift.`
+    expect(splitStories(three)).toHaveLength(3)
+    expect(splitStories('One story.\n\nA short stray line.')).toEqual(['One story.\n\nA short stray line.'])
+    expect(splitStories('  ')).toEqual([])
+    const src: LetterSource = { ...chiro, pools: { proof: [three] } }
+    const seen = [1, 2, 3].map((n) => pickMaterial(src, issues(n)).text)
+    expect(seen[0]).toMatch(/^The mistake:/)
+    expect(seen[0]).not.toContain('decompression')
+    expect(seen[1]).toMatch(/^The lesson that cost me:/)
+    expect(seen[2]).toMatch(/^The proud moment:/)
+    // The same holds for the older single field the stories were first kept in.
+    expect(pickMaterial({ ...chiro, pools: null, storyBeats: three }, issues(2)).text).toMatch(/^The lesson that cost me:/)
   })
 
   it('prefers what fits the topic, from the story bank before anything else, and still does not repeat it next week', () => {
@@ -147,19 +169,138 @@ describe('small helpers', () => {
   })
 })
 
+describe('the practice\'s own notes', () => {
+  const SHEET = `SERVICES AND PRICES (member prices are fixed member rates, not discounts):
+- Hyperbaric Oxygen (HBOT): $70 per session, members $50. HBOT 10-Pack $500 (members get PEMF included).
+- PEMF therapy (15-minute session): $45, members $35.
+- Membership: $150 per month. Includes 15 W Points monthly.
+
+PUBLISHED GUIDANCE:
+- HBOT: a short intake and screening is required before the first session. The time in the chamber is about 80 minutes (10 min compression, about 60 min at pressure, 10 min decompression). Allow about 90 minutes for the whole visit.`
+  const FAQS = [
+    { q: 'How much does a visit cost?', a: 'Single sessions: HBOT $70 (members $50).' },
+    { q: 'What should I bring or wear to my appointment?', a: 'regular, comfortable clothes' },
+    { q: 'What happens at a first visit and how long does it take?', a: 'A first visit takes about 45 minutes. You will know what it costs before you leave. Then a focused exam that Dr. Vargas narrates.' },
+    { q: 'How do I book, reschedule or cancel an appointment?', a: 'On the website' },
+    { q: 'Where do I park and how accessible is the practice?', a: 'parking in front' },
+    { q: 'Which insurers or health funds do you accept?', a: 'We accept: Veterans.' },
+    { q: 'What are the payment options for members?', a: 'Cash.' },
+    { q: 'Empty answer', a: '' },
+  ]
+
+  it('gives the letter what the practice offers and how a visit goes, and nothing about money', () => {
+    const notes = practiceNotes(SHEET, FAQS, 'Your First Quiet Hour: What a Hyperbaric Session Is Like')
+    expect(notes).toContain('Hyperbaric Oxygen (HBOT)')
+    expect(notes).toContain('about 80 minutes')
+    expect(notes).toContain('- What should I bring or wear to my appointment? regular, comfortable clothes')
+    expect(notes).toContain('A first visit takes about 45 minutes. Then a focused exam that Dr. Vargas narrates.')
+    expect(notes).not.toMatch(/\$|\b(?:price|cost|member|pack|pay)/i)
+    expect(notes).not.toMatch(/park|insur|website|Veterans/i)
+  })
+
+  it('is empty where the practice wrote nothing down, and the brief then forbids describing a visit', () => {
+    expect(practiceNotes(null, null, 'anything')).toBe('')
+    expect(practiceNotes('', 'not a list', 'anything')).toBe('')
+    const inputs = buildLetterInputs(chiro, ['tech neck'])
+    expect(inputs.practiceOffers).toBe('')
+    const usr = fillPrompt(LETTER_USER_PROMPT, letterVars('Tech neck', [], { writingStyle: '', targetAudience: 'x', industry: 'y', specialization: 'z' }, inputs, ''))
+    expect(usr).toContain('(no notes on record: describe no visit, session or service)')
+    expect(usr).toContain(NO_RESEARCH)
+  })
+
+  it('reaches the letter through its inputs, with the owner\'s training among the practice facts', () => {
+    const src: LetterSource = { ...chiro, brand: { ...chiro.brand, ourExperience: 'Over a decade of experience and a 45-minute first evaluation.', agentExtraKnowledge: SHEET, clinicFaqs: FAQS } }
+    const inputs = buildLetterInputs(src, ['an earlier issue', 'What a hyperbaric session is like'])
+    expect(inputs.practiceFacts).toContain('45-minute first evaluation')
+    expect(inputs.practiceOffers).toContain('about 80 minutes')
+    expect(inputs.practiceOffers).not.toMatch(/\$/)
+  })
+})
+
+describe('the research', () => {
+  it('reaches the writer as bare facts, without the sources', () => {
+    const answer = `FACT: Adults who sit for long stretches report more neck pain than those who take breaks.\nSOURCE: National Institute of Something, https://example.org/a\n\n**FACT:** Walking for a few minutes eases stiffness.\nSOURCE: A review, https://example.org/b`
+    expect(factsOnly(answer)).toBe('- Adults who sit for long stretches report more neck pain than those who take breaks.\n- Walking for a few minutes eases stiffness.')
+  })
+
+  it('is nothing when the research found nothing that holds', () => {
+    expect(factsOnly('NO FACTS')).toBe('')
+    expect(factsOnly(' No facts. ')).toBe('')
+    expect(factsOnly('')).toBe('')
+  })
+
+  it('passes an answer in another form on without its sources and links', () => {
+    const out = factsOnly('1. Sitting still stiffens the neck (https://example.org/x).\nSource: Somewhere, https://example.org/y')
+    expect(out).toContain('Sitting still stiffens the neck')
+    expect(out).not.toMatch(/https?:|Somewhere/)
+  })
+
+  it('asks for nothing rather than something doubtful, and never for a set number of facts', () => {
+    const vars = { topic: 'T', angles: '- a', industry: 'Chiropractor', specialization: 'Family care', who: 'W' }
+    const usr = fillPrompt(RESEARCH_USER_PROMPT, vars)
+    expect(usr).not.toMatch(/\{\{/)
+    expect(usr).toContain('If none does, return exactly: NO FACTS')
+    expect(usr).toContain('does not argue against Family care care itself')
+    expect(RESEARCH_SYSTEM_PROMPT).toContain('nothing rather than something doubtful')
+  })
+})
+
 describe('the letter prompts', () => {
+  const voice = { writingStyle: 'Warm and plain.', targetAudience: 'Miami professionals', industry: 'Chiropractor', specialization: 'Family care' }
+
   it('leave no placeholder unfilled and carry the brief Veit agreed', () => {
     const inputs = buildLetterInputs(chiro, ['an earlier issue', 'tech neck'])
-    const vars = letterVars('Fall reading without tech neck', ['a', 'b', 'c'], { writingStyle: '', targetAudience: 'Miami professionals', industry: 'Chiropractor', specialization: 'Family care' }, inputs, 'FACT ONE')
+    const vars = letterVars('Fall reading without tech neck', ['a', 'b', 'c'], voice, inputs, '- FACT ONE')
     const sys = fillPrompt(LETTER_SYSTEM_PROMPT, vars)
     const usr = fillPrompt(LETTER_USER_PROMPT, vars)
     expect(sys + usr).not.toMatch(/\{\{/)
     expect(sys).toContain('500 to 650 words')
+    expect(sys).toContain('stays under 50 words')
     expect(sys).toContain('letter from Dr. Elena Vargas of The Chiropractic Clinic')
     expect(sys).toContain('American English spelling')
+    expect(sys).toContain('A letter without any fact is fine.')
+    expect(sys).toContain('No prices and no costs of any kind.')
     expect(usr).toContain('something they hold and have said; argue it')
-    expect(usr).toContain('A LINE OF THEIR OWN (use once, or not at all): body sending invoices')
-    expect(usr).toContain('FACT ONE')
+    expect(usr).toContain('A LINE OF THEIR OWN (once, built into a sentence of your own, or left out): body sending invoices')
+    expect(usr).toContain('- FACT ONE')
     expect(LETTER_SYSTEM_PROMPT + LETTER_USER_PROMPT).not.toMatch(/[–—]/)
+  })
+
+  it('are not themselves written in the rhythm the letters came back in', () => {
+    // The first brief said "It is not an article, not a health explainer..." and "Shorter is fine. Longer is not."
+    for (const prompt of [LETTER_SYSTEM_PROMPT, SHORT_SYSTEM_PROMPT]) {
+      expect(prompt).not.toMatch(/\bIt is not\b|\bLonger is not\b|\bNot [a-z]+\. [A-Z]/)
+      expect(prompt).not.toMatch(/[–—]/)
+    }
+  })
+
+  it('hand the errors of a turned-down version to the writer who writes it again', () => {
+    const inputs = buildLetterInputs(chiro, ['tech neck'])
+    const first = fillPrompt(LETTER_USER_PROMPT, letterVars('T', [], voice, inputs, ''))
+    expect(first).not.toContain('TURNED DOWN')
+    const again = fillPrompt(LETTER_USER_PROMPT, letterVars('T', [], voice, inputs, '', "\nA FIRST VERSION WAS TURNED DOWN FOR THESE ERRORS.\n- 'a armrest': wrong article\n"))
+    expect(again).toContain("- 'a armrest': wrong article")
+    expect(again.indexOf('TURNED DOWN')).toBeLessThan(again.indexOf('Write the letter.'))
+  })
+
+  it('give the check everything the writer was given, and the short piece nothing about the practice', () => {
+    const inputs = buildLetterInputs(chiro, ['tech neck'])
+    const sources = letterSources(inputs, '- FACT ONE')
+    expect(sources.material).toBe(inputs.material.text)
+    expect(sources.signatureLine).toBe(inputs.signatureLine)
+    expect(sources.research).toBe('- FACT ONE')
+    const short = shortPieceSources({ practice: 'The Chiropractic Clinic', spelling: 'American' }, '- FACT TWO')
+    expect([short.practiceFacts, short.practiceOffers, short.material, short.voiceCard]).toEqual(['', '', '', ''])
+    expect(short.research).toBe('- FACT TWO')
+  })
+
+  it('cap the second piece at 400 to 500 words and keep the style note away from its structure', () => {
+    const vars = { practice: 'The Chiropractic Clinic', industry: 'Chiropractor', specialization: 'Family care', who: 'W', writingStyle: 'End with a direct call to action.', spelling: 'American', topic: 'Better sleep', research: '- FACT', checkNotes: '' }
+    const sys = fillPrompt(SHORT_SYSTEM_PROMPT, vars)
+    const usr = fillPrompt(SHORT_USER_PROMPT, vars)
+    expect(sys + usr).not.toMatch(/\{\{/)
+    expect(sys).toContain('400 to 500 words in the body is the limit')
+    expect(sys).toContain('ignore whatever it says about structure, headers, lists, length, calls to action or how to end')
+    expect(sys).toContain('No prices and no costs of any kind.')
   })
 })
