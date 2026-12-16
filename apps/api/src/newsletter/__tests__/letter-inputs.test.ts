@@ -247,6 +247,9 @@ describe('the research', () => {
     expect(RESEARCH_SYSTEM_PROMPT).toContain('nothing rather than something doubtful')
     // How a session is run comes from the practice's own notes, never from research (a "cotton gown" came back for a center that says "regular, comfortable clothes").
     expect(usr).toContain('Leave out how a treatment or a session is run')
+    // ... nor from a hospital's settings: "breathe pure oxygen at pressure" reached a letter from a center whose chamber is not hospital-grade.
+    expect(usr).toContain("Leave out a treatment's technical settings as well")
+    expect(LETTER_SYSTEM_PROMPT).toContain("It never tells you how this practice's own service works")
   })
 })
 

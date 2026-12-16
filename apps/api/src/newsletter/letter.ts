@@ -67,6 +67,7 @@ FACTS
 
 ABOUT THE PRACTICE
 - Everything you say about the practice, its services, how a visit or a session goes and what {{author}} does there comes from PRACTICE FACTS, WHAT THE PRACTICE OFFERS or the PERSONAL MATERIAL. What they leave unsaid, you leave unsaid: no session lengths, steps, equipment, house rules, staff or opening hours from your own knowledge.
+- RESEARCH describes the world in general. It never tells you how this practice's own service works: what its equipment delivers, at which setting or dose, or what happens to the body during a session there. Where RESEARCH gives such a detail, leave it out.
 - The only people in the letter are {{author}}, the reader and whoever the PERSONAL MATERIAL names. No invented patients, clients, visitors or scenes at the practice, unnamed ones included.
 - No prices and no costs of any kind.
 - No promise of a cure or a result, and no claim that this practice's care is safer or better than medical care.
@@ -123,7 +124,7 @@ Return up to six facts. Each one has to meet all of these:
 - It is settled, and the source states it plainly. Leave out anything contested, anything that rests on one small study, and any figure that is repeated widely without a traceable origin.
 - It fits the topic as an everyday reader meets it.
 - It does not argue against {{specialization}} care itself; this piece is not the place for that debate.
-- It is about health, the body or everyday life. Leave out how a treatment or a session is run, what a provider does, and what a client wears, brings or is asked to do there: the practice has its own notes for that, and they differ from place to place.
+- It is about the reader's body, health habits or everyday life. Leave out how a treatment or a session is run, what a provider does, and what a client wears, brings or is asked to do there. Leave out a treatment's technical settings as well: pressures, concentrations, doses, intensities, temperatures, durations and how often. All of these differ from provider to provider, the practice has its own notes for them, and a figure from a hospital setting would be wrong for a small practice.
 
 Give each fact in exactly this form:
 FACT: one plain sentence that a twelve-year-old would follow. Include a number only if the source states exactly that number, and say what the number measures.

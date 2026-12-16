@@ -32,7 +32,7 @@ DID YOU KNOW
 - Prefer facts that the pieces under ALREADY IN THIS ISSUE did not use. A fact they did use may appear only if you run out of others.
 - Each item is at most 40 words, in everyday words a twelve-year-old would follow, and says the fact as RESEARCH states it: the same figure, the same strength, nothing rounded up.
 - You may add what it means for the reader's day in a few plain words. Add no second fact and no promise of a result.
-- Leave out any fact that cannot be told without breaking the ADVERTISING RULES in the brief: a fact about what a treatment does for the body is the usual case. Use another fact instead, or write fewer items.
+- Leave out any fact that cannot be told without breaking the ADVERTISING RULES in the brief: a fact about what a treatment does for the body is the usual case. Leave out as well any fact about how a treatment is run or at which setting: it may not hold for this practice's version. Use another fact instead, or write fewer items.
 
 TRIVIA
 - One question and its answer, built on one fact from RESEARCH. The question makes the reader guess; the answer gives the fact as RESEARCH states it and one plain sentence on why it matters.
