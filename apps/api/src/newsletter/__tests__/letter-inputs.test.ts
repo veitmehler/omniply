@@ -239,10 +239,17 @@ describe('the research', () => {
   })
 
   it('asks for nothing rather than something doubtful, and never for a set number of facts', () => {
-    const vars = { topic: 'T', angles: '- a', industry: 'Chiropractor', specialization: 'Family care', who: 'W' }
+    const vars = { topic: 'T', angles: '- a', industry: 'Chiropractor', specialization: 'Family care', who: 'W', alreadyHave: '(nothing yet)', howMany: 'ten' }
     const usr = fillPrompt(RESEARCH_USER_PROMPT, vars)
     expect(usr).not.toMatch(/\{\{/)
     expect(usr).toContain('If none does, return exactly: NO FACTS')
+    // The search on the newsletter's topic is asked for up to ten, so that the small sections need no search of their own.
+    expect(usr).toContain('Return up to ten facts.')
+    expect(usr).toContain('If fewer than ten facts meet the bar, return fewer.')
+    expect(usr).toContain('ALREADY FOUND (return none of these again, in these or in other words; find different facts):\n(nothing yet)')
+    // The letter's writer is still handed six at most.
+    expect(factsOnly(Array.from({ length: 9 }, (_, i) => `FACT: Fact number ${i + 1} is here.\nSOURCE: s`).join('\n\n')).split('\n')).toHaveLength(6)
+    expect(factsOnly(Array.from({ length: 9 }, (_, i) => `FACT: Fact number ${i + 1} is here.\nSOURCE: s`).join('\n\n'), 12).split('\n')).toHaveLength(9)
     expect(usr).toContain('does not argue against Family care care itself')
     expect(RESEARCH_SYSTEM_PROMPT).toContain('nothing rather than something doubtful')
     // How a session is run comes from the practice's own notes, never from research (a "cotton gown" came back for a center that says "regular, comfortable clothes").

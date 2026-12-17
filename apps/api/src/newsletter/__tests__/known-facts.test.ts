@@ -14,7 +14,7 @@ vi.mock('../../article-pipeline/enrichment/plain-language', () => ({ loadPlainLa
 vi.mock('../../lib/text/dash-sanitizer', () => ({ sanitizeDashesText: vi.fn(async (t: string) => t) }))
 
 import type { CheckError } from '../piece-check'
-import { FACTS_WANTED, KNOWN_FACTS_SYSTEM_PROMPT, KNOWN_FACTS_USER_PROMPT, TASK_BOTH, countFacts, fillFacts, generateKnownFacts, pooledFacts, sameFact, topUpTask, withoutObjected } from '../known-facts'
+import { FACTS_WANTED, KNOWN_FACTS_SYSTEM_PROMPT, KNOWN_FACTS_USER_PROMPT, MAX_TOP_UPS, OFF_TOPIC, ON_TOPIC, TASK_BOTH, countFacts, fillFacts, generateKnownFacts, pooledFacts, researchInParts, sameFact, topUpTask, withoutObjected } from '../known-facts'
 
 const usage = { record: vi.fn(async () => {}) }
 const voice = { writingStyle: '', targetAudience: 'desk workers', industry: 'Chiropractor', specialization: 'Family care' }
@@ -37,6 +37,8 @@ describe('the facts prompt', () => {
     expect(FACTS_WANTED).toBe(4)
     expect(KNOWN_FACTS_SYSTEM_PROMPT).toContain('Four items, each built on one fact from RESEARCH')
     expect(KNOWN_FACTS_SYSTEM_PROMPT).toContain('Then write exactly what it asks for.')
+    // The facts are on the newsletter's topic (Veit, 2026-12-17); the second article's are a reserve.
+    expect(KNOWN_FACTS_SYSTEM_PROMPT).toContain("Build the items and the trivia on the facts ON THIS WEEK'S TOPIC. Take a fact from the second part only when the first part has no usable fact left.")
     expect(KNOWN_FACTS_USER_PROMPT).toContain('{{task}} Output STRICT JSON only')
     expect(topUpTask(1)).toContain("Write 1 more 'Did You Know?' item and nothing else. It rests on a fact")
     expect(topUpTask(3)).toContain("Write 3 more 'Did You Know?' items and nothing else. Each rests on a fact")
@@ -48,6 +50,17 @@ describe('small helpers', () => {
     expect(countFacts(SIX)).toBe(6)
     expect(countFacts('')).toBe(0)
     expect(countFacts(pooledFacts('- Fact a.\n- Fact b.', '- fact A\n- Fact g.'))).toBe(3)
+  })
+
+  it("put the facts on the newsletter's topic first and the second article's, without repeats, under their own heading", () => {
+    expect(researchInParts('- Fact a.\n- Fact b.', '- Fact b.\n- Fact x.')).toBe(`${ON_TOPIC}\n- Fact a.\n- Fact b.\n\n${OFF_TOPIC}\n- Fact x.`)
+    // One kind only: a plain list.
+    expect(researchInParts('- Fact a.', '')).toBe('- Fact a.')
+    expect(researchInParts('- Fact a.', '- Fact a.')).toBe('- Fact a.')
+    expect(researchInParts('', '- Fact x.')).toBe('- Fact x.')
+    expect(researchInParts('', undefined)).toBe('')
+    // The headings are not counted as facts.
+    expect(countFacts(researchInParts('- Fact a.\n- Fact b.', '- Fact x.'))).toBe(3)
   })
 
   it('fill a section up to four: the new facts first, then the ones the client had, each once', () => {
@@ -134,12 +147,10 @@ describe('writing the facts', () => {
     writer
       .mockResolvedValueOnce(wrote(['Fact a.', 'Fact b.', 'Fact c.']))
       .mockResolvedValueOnce(wrote(['Bad one.'], '', ''))
-      .mockResolvedValueOnce(wrote(['Bad two.'], '', ''))
       .mockResolvedValueOnce(wrote(['Fact x.'], '', ''))
     jsonPrompt
       .mockResolvedValueOnce(checked([]))
       .mockResolvedValueOnce(checked([objects('Bad one.')]))
-      .mockResolvedValueOnce(checked([objects('Bad two.')]))
       .mockResolvedValueOnce(checked([]))
     const out = await generateKnownFacts(input({ moreResearch }), voice, usage)
     expect(out.facts).toEqual(['Fact a.', 'Fact b.', 'Fact c.', 'Fact x.'])
@@ -148,15 +159,28 @@ describe('writing the facts', () => {
     expect(vars(2).research).toContain('- Fact x.')
   })
 
-  it('shows the facts that passed and says why there are fewer than four, when three rounds of replacements bring none', async () => {
+  it("keeps the second article's facts as a reserve under their own heading, and needs no second search when the two together are enough", async () => {
+    const moreResearch = vi.fn(async () => '- Fact z.')
+    writer.mockResolvedValue(wrote(['Fact a.', 'Fact b.', 'Fact c.', 'Fact x.']))
+    jsonPrompt.mockResolvedValue(checked([]))
+    const out = await generateKnownFacts(input({ research: '- Fact a.\n- Fact b.\n- Fact c.', fallbackResearch: '- Fact x.\n- Fact y.', moreResearch }), voice, usage)
+    expect(out.facts).toHaveLength(4)
+    // No second search: it costs money, and five facts were at hand.
+    expect(moreResearch).not.toHaveBeenCalled()
+    expect(vars(0).research).toBe(`${ON_TOPIC}\n- Fact a.\n- Fact b.\n- Fact c.\n\n${OFF_TOPIC}\n- Fact x.\n- Fact y.`)
+    expect((jsonPrompt.mock.calls[0][1] as Record<string, string>).research).toContain('- Fact y.')
+  })
+
+  it('shows the facts that passed and says why there are fewer than four, when two rounds of replacements bring none', async () => {
     writer.mockResolvedValueOnce(wrote(['Fact a.', 'Fact b.'])).mockResolvedValue(wrote(['Bad one.'], '', ''))
     jsonPrompt.mockResolvedValueOnce(checked([])).mockResolvedValue(checked([objects('Bad one.')]))
     const out = await generateKnownFacts(input(), voice, usage)
     expect(out.facts).toEqual(['Fact a.', 'Fact b.'])
-    expect(out.short).toContain('2 of 4 facts passed the check after 3 rounds of replacements')
+    expect(out.short).toContain('2 of 4 facts passed the check after 2 rounds of replacements')
     expect(out.short).toContain("'Bad one.': This promises a health result.")
-    // The first version and three replacement rounds, and not one more.
-    expect(writer).toHaveBeenCalledTimes(4)
+    // The first version and two replacement rounds, and not one more: the cost of a section has a ceiling.
+    expect(MAX_TOP_UPS).toBe(2)
+    expect(writer).toHaveBeenCalledTimes(3)
   })
 
   it('prints no replacement the check could not read', async () => {

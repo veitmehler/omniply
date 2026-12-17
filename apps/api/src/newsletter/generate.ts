@@ -18,7 +18,7 @@ import { logger } from '../lib/logger'
 import { runNewsletterPrompt, runNewsletterWriterJson, runNewsletterJsonPrompt } from './llm'
 import { generateArticle, type VoiceVars, type UsageRecorder, type NewsletterArticle } from './article'
 import { noteDropped, recordDroppedSections, type DroppedSection } from './dropped'
-import { factsOnly, generateLetter, letterModeOn, letterSubject, pieceResearch, subjectFromLetterOn, type CheckedArticle } from './letter'
+import { ISSUE_FACTS, factsOnly, generateLetter, letterModeOn, letterSubject, pieceResearch, subjectFromLetterOn, type CheckedArticle } from './letter'
 import { FACTS_WANTED, fillFacts, generateKnownFacts, knownFactsOn, pooledFacts } from './known-facts'
 import { generateKnownTips, knownTipsOn } from './known-tips'
 import { loadLetterInputs, type LetterInputs } from './letter-inputs'
@@ -537,10 +537,9 @@ async function secondArticle(ctx: GenContext, imageKey: string): Promise<Newslet
   return generateShortPiece(topic.secondaryTopic, voice, imageKey, usage, { practice: ctx.letter.practice, spelling: ctx.letter.spelling })
 }
 
-/** The research of the issue's two pieces as bare facts, for the quick facts and the trivia. Pure. */
-function issueFacts(feature: unknown, second: unknown): string {
-  const of = (a: unknown) => factsOnly(((a as CheckedArticle | null)?.research as string | undefined) ?? '')
-  return pooledFacts(of(feature), of(second))
+/** The research of one piece of the issue as bare facts, every one it holds, for the small sections. Pure. */
+function pieceFacts(piece: unknown): string {
+  return pooledFacts(factsOnly(((piece as CheckedArticle | null)?.research as string | undefined) ?? '', ISSUE_FACTS + 2))
 }
 
 /**
@@ -552,7 +551,10 @@ async function knownFactsFor(ctx: GenContext, feature: unknown, second: unknown,
     const k = await generateKnownFacts(
       {
         topic: ctx.topic.topic,
-        research: issueFacts(feature, second),
+        // The facts are on the NEWSLETTER'S topic, like the tips (Veit, 2026-12-17): the letter's research first,
+        // the second article's only when that runs out.
+        research: pieceFacts(feature),
+        fallbackResearch: pieceFacts(second),
         alreadySaid: [(feature as NewsletterArticle | null)?.body ?? '', (second as NewsletterArticle | null)?.body ?? ''],
         practice: ctx.letter?.practice ?? '',
         spelling: ctx.letter?.spelling ?? 'American',
@@ -587,7 +589,7 @@ async function knownTipsFor(ctx: GenContext, feature: unknown, facts: string[], 
         angles: ctx.bullets,
         // The tips are on the NEWSLETTER'S topic (Veit, 2026-12-17), so they rest on the research of the letter,
         // which is written on that topic, and not on the second article's, which has a topic of its own.
-        research: issueFacts(feature, null),
+        research: pieceFacts(feature),
         practiceOffers: ctx.letter?.practiceOffers ?? '',
         alreadySaid: [(feature as NewsletterArticle | null)?.body ?? '', facts.join('\n')],
         practice: ctx.letter?.practice ?? '',

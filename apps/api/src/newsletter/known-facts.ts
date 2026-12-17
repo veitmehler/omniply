@@ -11,7 +11,7 @@
  *
  * The section shows FOUR facts (Veit, 2026-12-17: "we should always have 4 facts to show ... whatever that
  * requires"). So an item the check took out is replaced: the writer is asked for as many new items as are missing,
- * from facts the issue has not used, and those go through the check as well, up to three times. Where the issue's
+ * from facts the issue has not used, and those go through the check as well, up to twice. Where the issue's
  * research holds too few facts for that, the topic is searched once more for facts it has not returned yet. What
  * never happens is a fact printed without the check: where four cannot be reached even so, the section shows the
  * ones that passed and the Errors page says why.
@@ -32,7 +32,7 @@ export const KNOWN_FACTS_USER_KEY = 'nl_known_facts_user'
 /** The 'Did You Know?' section shows this many facts. */
 export const FACTS_WANTED = 4
 /** How often the writer is asked for replacements for items the check took out. */
-export const MAX_TOP_UPS = 3
+export const MAX_TOP_UPS = 2
 
 export const TASK_BOTH = 'Write the two sections.'
 /** The brief for replacements: `n` more items and no trivia. Pure. */
@@ -46,6 +46,7 @@ Everything you state comes from RESEARCH in the brief. You add no fact, figure o
 DID YOU KNOW
 - Four items, each built on one fact from RESEARCH, and each on a different fact. Write fewer only when RESEARCH holds fewer than four facts you can use under these rules.
 - The brief may ask for a different number of items, or for items without the trivia. Then write exactly what it asks for.
+- RESEARCH may come in two parts. Build the items and the trivia on the facts ON THIS WEEK'S TOPIC. Take a fact from the second part only when the first part has no usable fact left.
 - Prefer facts that the pieces under ALREADY IN THIS ISSUE did not use. A fact they did use may appear only if you run out of others.
 - Each item is at most 40 words, in everyday words a twelve-year-old would follow, and says the fact as RESEARCH states it: the same figure, the same strength, nothing rounded up.
 - You may add what it means for the reader's day in a few plain words. Add no second fact and no promise of a result.
@@ -116,11 +117,27 @@ export interface KnownFactsInput {
   alreadySaid: string[]
   practice: string
   spelling: string
+  /** The research of the issue's second article, as bare facts: used only when the facts on the newsletter's topic run out. */
+  fallbackResearch?: string
   /**
    * Searches the issue's topic once more for facts beyond the ones given, and returns them as bare facts ('' when
    * it found none). Called at most once, and only when the issue's research is too thin for four facts.
    */
   moreResearch?: (alreadyHave: string) => Promise<string>
+}
+
+export const ON_TOPIC = "ON THIS WEEK'S TOPIC (build on these):"
+export const OFF_TOPIC = "ON THE SECOND ARTICLE'S SUBJECT (only when the facts above run out):"
+
+/**
+ * The research as the writer and the check get it: the facts on the newsletter's topic, and under their own
+ * heading the second article's facts that are not among them. One plain list where there is only one kind. Pure.
+ */
+export function researchInParts(onTopic: string, other: string | null | undefined): string {
+  const main = pooledFacts(onTopic)
+  const rest = pooledFacts(main, other).split('\n').slice(main ? countFacts(main) : 0).join('\n').trim()
+  if (!main) return rest
+  return rest ? `${ON_TOPIC}\n${main}\n\n${OFF_TOPIC}\n${rest}` : main
 }
 
 /** How many facts a block of research holds. Pure. */
@@ -177,14 +194,17 @@ export function withoutObjected(facts: string[], question: string, answer: strin
  * left after the items the check objected to are taken out: the caller leaves the sections out and notes why.
  */
 export async function generateKnownFacts(input: KnownFactsInput, voice: VoiceVars, usage: UsageRecorder): Promise<KnownFacts> {
-  let research = input.research.trim()
+  // The facts on the newsletter's topic; a second search adds to these. `research` is what the writer and the check read.
+  let onTopic = input.research.trim()
+  let research = researchInParts(onTopic, input.fallbackResearch)
   let searchedAgain = false
   /** One more search of the topic, for facts the issue does not have yet. Never throws. */
   const searchAgain = async (): Promise<void> => {
     if (searchedAgain || !input.moreResearch) return
     searchedAgain = true
     try {
-      research = pooledFacts(research, await input.moreResearch(research))
+      onTopic = pooledFacts(onTopic, await input.moreResearch(onTopic))
+      research = researchInParts(onTopic, input.fallbackResearch)
     } catch (err) {
       logger.warn({ err, topic: input.topic }, '[newsletter/known-facts] the second search for facts failed')
     }

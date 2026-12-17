@@ -34,6 +34,7 @@ vi.mock('../../lib/prompt-resolver', () => ({ resolvePromptByKey: vi.fn() }))
 vi.mock('../letter', () => ({
   letterModeOn: vi.fn(async () => true),
   subjectFromLetterOn: vi.fn(async () => true),
+  ISSUE_FACTS: 10,
   factsOnly: (s: string) => s.replace(/^FACT: /gm, '- '),
   pieceResearch: (...a: unknown[]) => research(...a),
   generateLetter: (...a: unknown[]) => letter(...a),
@@ -94,8 +95,10 @@ describe('an issue whose pieces passed', () => {
     expect(data.quickHits).toMatchObject({ facts: ['Fact one.', 'Fact two.', 'Fact three.', 'Fact four.'] })
     expect(data.fun).toMatchObject({ triviaQuestion: 'Which muscles react first?', triviaAnswer: 'The ones in your neck.' })
     // The facts writer was handed the research of both pieces and what they already said.
-    const input = known.mock.calls[0][0] as { research: string; alreadySaid: string[]; moreResearch: (have: string) => Promise<string> }
-    expect(input.research).toBe('- a fact.\n- a fact.')
+    const input = known.mock.calls[0][0] as { research: string; fallbackResearch: string; alreadySaid: string[]; moreResearch: (have: string) => Promise<string> }
+    // The facts are on the newsletter's topic: the letter's research, with the second article's only as a reserve.
+    expect(input.research).toBe('- a fact.')
+    expect(input.fallbackResearch).toBe('- a fact.')
     expect(input.alreadySaid).toEqual(['<p>Body.</p>', '<p>Body.</p>'])
     // Where the research is too thin for four facts, the facts writer can have the NEWSLETTER'S topic searched once more.
     expect(await input.moreResearch('- a fact.')).toBe('- one more fact.')

@@ -121,7 +121,7 @@ THE READERS: {{who}}
 ALREADY FOUND (return none of these again, in these or in other words; find different facts):
 {{alreadyHave}}
 
-Return up to six facts. Each one has to meet all of these:
+Return up to {{howMany}} facts. Each one has to meet all of these:
 - You found it stated in a primary or authoritative source during this search: a peer-reviewed review or study, a national health body, or a professional guideline. Popular articles, product pages and blogs do not count as sources.
 - It is settled, and the source states it plainly. Leave out anything contested, anything that rests on one small study, and any figure that is repeated widely without a traceable origin.
 - It fits the topic as an everyday reader meets it.
@@ -132,19 +132,29 @@ Give each fact in exactly this form:
 FACT: one plain sentence that a twelve-year-old would follow. Include a number only if the source states exactly that number, and say what the number measures.
 SOURCE: the name of the source and its URL.
 
-If fewer than six facts meet the bar, return fewer. If none does, return exactly: NO FACTS
+If fewer than {{howMany}} facts meet the bar, return fewer. If none does, return exactly: NO FACTS
 Return only the facts.`
+
+/** How many facts a piece's writer is handed. */
+export const LETTER_FACTS = 6
+/**
+ * How many facts the research on the NEWSLETTER'S topic is asked for. The letter is handed the first six and uses
+ * two at most; the rest feed the 'Did You Know?' facts, the trivia and the tips, which are all on that topic
+ * (Veit, 2026-12-17). One search call either way: the larger ask costs a few more words of answer, not a second search.
+ */
+export const ISSUE_FACTS = 10
+const IN_WORDS: Record<number, string> = { 6: 'six', 10: 'ten' }
 
 /**
  * The facts of a research answer as the writer and the check get them: one line per fact, without the sources
  * (the writer is to name no institution, and what it never reads it cannot print). '' when the research found
  * nothing that holds. An answer in another form is passed on without its source lines and links. Pure.
  */
-export function factsOnly(research: string): string {
+export function factsOnly(research: string, max = LETTER_FACTS): string {
   const text = String(research ?? '').trim()
   if (!text || /^\W*NO FACTS\W*$/i.test(text)) return ''
   const facts = [...text.matchAll(/^\s*(?:[-*]\s*|\d+[.)]\s*)?\**FACT\**\s*:\**\s*(.+)$/gim)].map((m) => m[1].replace(/\*\*/g, '').replace(/\s*\[[^\]]*\]\([^)]*\)/g, '').replace(/\s+/g, ' ').trim()).filter(Boolean)
-  if (facts.length) return facts.slice(0, 6).map((f) => `- ${f}`).join('\n')
+  if (facts.length) return facts.slice(0, max).map((f) => `- ${f}`).join('\n')
   return text
     .split(/\r?\n/)
     .filter((line) => !/^\s*(?:[-*]\s*)?\**SOURCES?\**\s*:/i.test(line))
@@ -167,13 +177,15 @@ export async function pieceResearch(
   usage: UsageRecorder,
   /** Facts an earlier search of this issue returned: this search is to find others. */
   alreadyHave = '',
+  /** How many facts to ask for at most. */
+  wanted = LETTER_FACTS,
 ): Promise<{ facts: string; full: string }> {
   const row = await resolvePromptByKey(RESEARCH_KEY).catch(() => null)
   if (row?.isActive) {
     const angles = bullets.map((b) => b?.trim()).filter(Boolean)
     const found = await runNewsletterPrompt(
       RESEARCH_KEY,
-      { topic: topicText, angles: angles.length ? angles.map((a) => `- ${a}`).join('\n') : '- (none given)', industry: voice.industry, specialization: voice.specialization, who: voice.targetAudience, alreadyHave: alreadyHave.trim() || '(nothing yet)' },
+      { topic: topicText, angles: angles.length ? angles.map((a) => `- ${a}`).join('\n') : '- (none given)', industry: voice.industry, specialization: voice.specialization, who: voice.targetAudience, alreadyHave: alreadyHave.trim() || '(nothing yet)', howMany: IN_WORDS[wanted] ?? String(wanted) },
       { useSearch: true },
     )
     await usage.record(found.response)
@@ -288,7 +300,8 @@ export async function generateLetter(
   inputs: LetterInputs,
   opts: LetterOptions = {},
 ): Promise<CheckedArticle> {
-  const [research, restrictions] = await Promise.all([pieceResearch(topicText, bullets, voice, usage), advertisingRules(voice.industry)])
+  // Up to ten facts on the newsletter's topic in the one search: six for this letter, all of them for the small sections.
+  const [research, restrictions] = await Promise.all([pieceResearch(topicText, bullets, voice, usage, '', ISSUE_FACTS), advertisingRules(voice.industry)])
   const write = (notes: string) => writeLetter(letterVars(topicText, bullets, voice, inputs, research.facts, notes), imageKey, usage, opts)
 
   let letter: Awaited<ReturnType<typeof writeLetter>>
