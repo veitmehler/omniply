@@ -14,7 +14,7 @@ vi.mock('../../article-pipeline/enrichment/plain-language', () => ({ loadPlainLa
 vi.mock('../../lib/text/dash-sanitizer', () => ({ sanitizeDashesText: vi.fn(async (t: string) => t) }))
 
 import type { CheckError } from '../piece-check'
-import { FACTS_WANTED, KNOWN_FACTS_SYSTEM_PROMPT, KNOWN_FACTS_USER_PROMPT, TASK_BOTH, countFacts, fillFacts, generateKnownFacts, pooledFacts, topUpTask, withoutObjected } from '../known-facts'
+import { FACTS_WANTED, KNOWN_FACTS_SYSTEM_PROMPT, KNOWN_FACTS_USER_PROMPT, TASK_BOTH, countFacts, fillFacts, generateKnownFacts, pooledFacts, sameFact, topUpTask, withoutObjected } from '../known-facts'
 
 const usage = { record: vi.fn(async () => {}) }
 const voice = { writingStyle: '', targetAudience: 'desk workers', industry: 'Chiropractor', specialization: 'Family care' }
@@ -54,6 +54,17 @@ describe('small helpers', () => {
     expect(fillFacts(['New one.'], ['Old one.', 'new one', 'Old two.', 'Old three.', 'Old four.'])).toEqual(['New one.', 'Old one.', 'Old two.', 'Old three.'])
     expect(fillFacts(['A.', 'B.', 'C.', 'D.', 'E.'], ['Old.'])).toEqual(['A.', 'B.', 'C.', 'D.'])
     expect(fillFacts([], [])).toEqual([])
+  })
+
+  it('see the same fact told twice, also with a sentence added or in slightly other words, and tell two facts apart', () => {
+    // From the staging proof of 2026-12-17: the section showed this fact twice.
+    const once = 'People who squeeze all their exercise into just 1 or 2 sessions a week are more likely to injure their shoulders and elbows because they lack proper conditioning.'
+    expect(sameFact(once, `${once} Spreading your movement across more days of the week may be worth a look.`)).toBe(true)
+    expect(sameFact(once, 'Squeezing all your exercise into 1 or 2 sessions a week makes shoulder and elbow injuries more likely, because proper conditioning is missing.')).toBe(true)
+    expect(sameFact(once, 'Athletes who regularly get less than 8 hours of sleep a night are almost twice as likely to get injured.')).toBe(false)
+    expect(sameFact('Fact a.', 'Fact b.')).toBe(false)
+    expect(sameFact('', 'Fact b.')).toBe(false)
+    expect(fillFacts([once, 'Sleep matters for recovery after hard training days.'], [`${once} More days is better.`, 'Walking breaks lower blood sugar after meals.'])).toEqual([once, 'Sleep matters for recovery after hard training days.', 'Walking breaks lower blood sugar after meals.'])
   })
 
   it('take out exactly the item the check quoted', () => {

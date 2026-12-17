@@ -131,13 +131,31 @@ export const countFacts = (research: string): number => research.split(/\r?\n/).
  * once, up to four. A regeneration never leaves the client with fewer facts than before. Pure.
  */
 export function fillFacts(fresh: string[], old: string[], wanted = FACTS_WANTED): string[] {
-  const key = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
   const out: string[] = []
   for (const fact of [...fresh, ...old]) {
     if (out.length >= wanted) break
-    if (fact?.trim() && !out.some((o) => key(o) === key(fact))) out.push(fact)
+    if (fact?.trim() && !out.some((o) => sameFact(o, fact))) out.push(fact)
   }
   return out
+}
+
+/**
+ * Two items that tell the same fact: the same words, one inside the other, or three quarters of the shorter one's
+ * words in the longer. A replacement once came back as a fact the section already had with one sentence added, and the
+ * section showed it twice. Pure.
+ */
+export function sameFact(a: string, b: string): boolean {
+  const plain = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+  const [x, y] = [plain(a), plain(b)]
+  if (!x || !y) return false
+  if (x === y || x.includes(y) || y.includes(x)) return true
+  // Words by their first five letters, so that 'injure' and 'injuries' count as one.
+  const words = (t: string) => new Set(t.split(' ').filter((w) => w.length >= 4).map((w) => w.slice(0, 5)))
+  const [small, large] = [words(x), words(y)].sort((p, q) => p.size - q.size)
+  if (small.size < 4) return false
+  let shared = 0
+  for (const w of small) if (large.has(w)) shared++
+  return shared / small.size >= 0.75
 }
 
 const loose = (t: string): string => t.toLowerCase().replace(/[‘’`´]/g, "'").replace(/\s+/g, ' ').trim()
@@ -225,7 +243,9 @@ export async function generateKnownFacts(input: KnownFactsInput, voice: VoiceVar
   const failed = `did not pass the check after ${check.attempts} version${check.attempts === 1 ? '' : 's'}: ${why}`
   // A check that could not be run has cleared nothing.
   if (!check.passed && check.problem) throw new Error(failed)
-  const kept = check.passed ? { facts: piece.facts, question: piece.question, answer: piece.answer } : withoutObjected(piece.facts, piece.question, piece.answer, check.errors)
+  const passed = check.passed ? { facts: piece.facts, question: piece.question, answer: piece.answer } : withoutObjected(piece.facts, piece.question, piece.answer, check.errors)
+  // No fact twice, also where the writer told one in two items.
+  const kept = { ...passed, facts: fillFacts(passed.facts, []) }
   const turnedDown: CheckError[] = [...(check.turnedDown ?? []), ...(check.passed ? [] : check.errors)]
 
   // Replacements for what is missing, each through the check, until there are four.
