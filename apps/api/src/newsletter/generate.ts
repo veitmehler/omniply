@@ -18,8 +18,8 @@ import { logger } from '../lib/logger'
 import { runNewsletterPrompt, runNewsletterWriterJson, runNewsletterJsonPrompt } from './llm'
 import { generateArticle, type VoiceVars, type UsageRecorder, type NewsletterArticle } from './article'
 import { noteDropped, recordDroppedSections, type DroppedSection } from './dropped'
-import { factsOnly, generateLetter, letterModeOn, letterSubject, subjectFromLetterOn, type CheckedArticle } from './letter'
-import { generateKnownFacts, knownFactsOn, pooledFacts } from './known-facts'
+import { factsOnly, generateLetter, letterModeOn, letterSubject, pieceResearch, subjectFromLetterOn, type CheckedArticle } from './letter'
+import { FACTS_WANTED, fillFacts, generateKnownFacts, knownFactsOn, pooledFacts } from './known-facts'
 import { generateKnownTips, knownTipsOn } from './known-tips'
 import { loadLetterInputs, type LetterInputs } from './letter-inputs'
 import { generateShortPiece, shortPieceOn } from './short-piece'
@@ -319,8 +319,8 @@ function validateNewsletter(parts: {
     ['teasers', (parts.teasers?.length ?? 0) >= 3],
     // Tips that went through the check come without the ones it objected to: two or more make the section.
     ['tips', (parts.quickHits?.tips.length ?? 0) >= 2],
-    // Facts written from the issue's research come one per fact that holds: two or more make the section.
-    ['facts', (parts.quickHits?.facts.length ?? 0) >= 2],
+    // The section shows four facts (Veit, 2026-12-17); with fewer it counts as incomplete.
+    ['facts', (parts.quickHits?.facts.length ?? 0) >= FACTS_WANTED],
     ['trivia', !!parts.fun?.triviaQuestion && !!parts.fun?.triviaAnswer],
     ['joke', !!parts.fun?.joke],
     ['subjectLine', !!parts.subjectLine],
@@ -556,6 +556,8 @@ async function knownFactsFor(ctx: GenContext, feature: unknown, second: unknown,
         alreadySaid: [(feature as NewsletterArticle | null)?.body ?? '', (second as NewsletterArticle | null)?.body ?? ''],
         practice: ctx.letter?.practice ?? '',
         spelling: ctx.letter?.spelling ?? 'American',
+        // Where the issue's research is too thin for four facts, the newsletter's topic is searched once more.
+        moreResearch: async (alreadyHave) => (await pieceResearch(ctx.topic.topic, ctx.bullets, ctx.voice, ctx.usage, alreadyHave)).facts,
       },
       ctx.voice,
       ctx.usage,
@@ -563,7 +565,7 @@ async function knownFactsFor(ctx: GenContext, feature: unknown, second: unknown,
     // What is missing after the check took an item out is noted with the check's own reason.
     const objected = k.check && !k.check.passed ? `left out after the check: ${errorsInWords(k.check.errors)}` : null
     if (!k.triviaQuestion) noteDropped(dropped, 'trivia', objected ?? 'the writer gave no trivia question for this issue\'s research')
-    if (k.facts.length < 2) noteDropped(dropped, 'facts', objected ?? `the research of this issue gave ${k.facts.length} usable fact${k.facts.length === 1 ? '' : 's'}`)
+    if (k.facts.length < FACTS_WANTED) noteDropped(dropped, 'facts', k.short ?? objected ?? `the research of this issue gave ${k.facts.length} usable fact${k.facts.length === 1 ? '' : 's'}`)
     return k
   } catch (err) {
     logger.warn({ topicId: ctx.topic.id, err }, '[newsletter/generate] quick facts and trivia from the research failed')
@@ -577,14 +579,17 @@ async function knownFactsFor(ctx: GenContext, feature: unknown, second: unknown,
  * The tips from the issue's research, checked. Never throws: where they cannot be written, the section is left out
  * and the reason is noted; null then tells a caller that has older tips to keep them.
  */
-async function knownTipsFor(ctx: GenContext, feature: unknown, second: unknown, facts: string[], dropped?: DroppedSection[]): Promise<string[] | null> {
+async function knownTipsFor(ctx: GenContext, feature: unknown, facts: string[], dropped?: DroppedSection[]): Promise<string[] | null> {
   try {
     const k = await generateKnownTips(
       {
         topic: ctx.topic.topic,
         angles: ctx.bullets,
-        research: issueFacts(feature, second),
-        alreadySaid: [(feature as NewsletterArticle | null)?.body ?? '', (second as NewsletterArticle | null)?.body ?? '', facts.join('\n')],
+        // The tips are on the NEWSLETTER'S topic (Veit, 2026-12-17), so they rest on the research of the letter,
+        // which is written on that topic, and not on the second article's, which has a topic of its own.
+        research: issueFacts(feature, null),
+        practiceOffers: ctx.letter?.practiceOffers ?? '',
+        alreadySaid: [(feature as NewsletterArticle | null)?.body ?? '', facts.join('\n')],
         practice: ctx.letter?.practice ?? '',
         spelling: ctx.letter?.spelling ?? 'American',
       },
@@ -898,7 +903,7 @@ export async function generateNewsletterForCustomer(userId: string, topicId: str
     fun.triviaAnswer = known.triviaAnswer
   }
   // After the facts, so that no tip repeats one of them.
-  if (ctx.knownTips) quickHits.tips = (await knownTipsFor(ctx, featureArticle, secondaryArticle, quickHits.facts, dropped)) ?? []
+  if (ctx.knownTips) quickHits.tips = (await knownTipsFor(ctx, featureArticle, quickHits.facts, dropped)) ?? []
   const modules = buildModules(research)
   // A recipe the topic asks for comes from the shared topic research; when that has none, say why.
   for (const slot of ['recipe', 'recipe2'] as const) {
@@ -1037,11 +1042,11 @@ export async function regenerateNewsletterSection(
         const old = stored?.quickHits as QuickHits | null
         if (ctx.knownFacts) {
           const known = await knownFactsFor(ctx, stored?.featureArticle, stored?.secondaryArticle)
-          // Where no new facts could be written from the research, the ones the client has stay.
-          quick.facts = known.facts.length ? known.facts : (old?.facts ?? [])
+          // The new facts first; where fewer than four passed, the ones the client has fill the section up.
+          quick.facts = fillFacts(known.facts, old?.facts ?? [])
         }
         if (ctx.knownTips) {
-          const tips = await knownTipsFor(ctx, stored?.featureArticle, stored?.secondaryArticle, quick.facts)
+          const tips = await knownTipsFor(ctx, stored?.featureArticle, quick.facts)
           // The same for the tips: no new ones, so the ones the client has stay.
           quick.tips = tips?.length ? tips : (old?.tips ?? [])
         }

@@ -7,28 +7,45 @@
  * piece each rest on a research step that returns up to six sourced facts and use two or three of them; the rest
  * were thrown away. They now become the quick facts and the trivia, which then go through the same check as the
  * letter (piece-check.ts). An item the check still objects to in the second version is left out, and the items
- * it found nothing wrong with stay: a whole item goes, no sentence is ever patched. Where the research found
- * nothing, or nothing is left, the sections are missing with their reason on the Errors page: no fact rather than
- * a doubtful one.
+ * it found nothing wrong with stay: a whole item goes, no sentence is ever patched.
+ *
+ * The section shows FOUR facts (Veit, 2026-12-17: "we should always have 4 facts to show ... whatever that
+ * requires"). So an item the check took out is replaced: the writer is asked for as many new items as are missing,
+ * from facts the issue has not used, and those go through the check as well, up to three times. Where the issue's
+ * research holds too few facts for that, the topic is searched once more for facts it has not returned yet. What
+ * never happens is a fact printed without the check: where four cannot be reached even so, the section shows the
+ * ones that passed and the Errors page says why.
  *
  * On only where both prompt rows exist (nl_known_facts_system / nl_known_facts_user); otherwise the facts and the
  * trivia are written as before.
  */
 import { resolvePromptByKey } from '../lib/prompt-resolver'
 import { sanitizeDashesText } from '../lib/text/dash-sanitizer'
+import { logger } from '../lib/logger'
 import type { UsageRecorder, VoiceVars } from './article'
 import { runNewsletterWriterJson } from './llm'
-import { advertisingRules, checkOn, plainText, writeChecked, type CheckError, type PieceCheck } from './piece-check'
+import { advertisingRules, checkNotes, checkOn, checkOnce, errorsInWords, plainText, writeChecked, type CheckError, type CheckSources, type PieceCheck } from './piece-check'
 
 export const KNOWN_FACTS_SYSTEM_KEY = 'nl_known_facts_system'
 export const KNOWN_FACTS_USER_KEY = 'nl_known_facts_user'
+
+/** The 'Did You Know?' section shows this many facts. */
+export const FACTS_WANTED = 4
+/** How often the writer is asked for replacements for items the check took out. */
+export const MAX_TOP_UPS = 3
+
+export const TASK_BOTH = 'Write the two sections.'
+/** The brief for replacements: `n` more items and no trivia. Pure. */
+export const topUpTask = (n: number): string =>
+  `Write ${n} more 'Did You Know?' item${n === 1 ? '' : 's'} and nothing else. ${n === 1 ? 'It rests' : 'Each rests'} on a fact from RESEARCH that nothing under ALREADY IN THIS ISSUE uses. Leave trivia_question and trivia_answer empty.`
 
 export const KNOWN_FACTS_SYSTEM_PROMPT = `You write two small sections of this week's email newsletter from {{practice}}, a business in the {{industry}} field, for these readers: {{who}}. The sections are 'Did You Know?' and the trivia question.
 
 Everything you state comes from RESEARCH in the brief. You add no fact, figure or finding from your own knowledge.
 
 DID YOU KNOW
-- Up to four items, each built on one fact from RESEARCH, and each on a different fact. With fewer usable facts, write fewer items.
+- Four items, each built on one fact from RESEARCH, and each on a different fact. Write fewer only when RESEARCH holds fewer than four facts you can use under these rules.
+- The brief may ask for a different number of items, or for items without the trivia. Then write exactly what it asks for.
 - Prefer facts that the pieces under ALREADY IN THIS ISSUE did not use. A fact they did use may appear only if you run out of others.
 - Each item is at most 40 words, in everyday words a twelve-year-old would follow, and says the fact as RESEARCH states it: the same figure, the same strength, nothing rounded up.
 - You may add what it means for the reader's day in a few plain words. Add no second fact and no promise of a result.
@@ -56,7 +73,7 @@ ADVERTISING RULES (what this profession may not say in its marketing):
 ALREADY IN THIS ISSUE (so that you do not repeat it):
 {{alreadySaid}}
 {{checkNotes}}
-Write the two sections. Output STRICT JSON only, in the shape the system instructions define.`
+{{task}} Output STRICT JSON only, in the shape the system instructions define.`
 
 /** Both prompt rows exist and are active: the quick facts and the trivia are written from the research. */
 export async function knownFactsOn(userId?: string | null): Promise<boolean> {
@@ -88,6 +105,8 @@ export interface KnownFacts {
   triviaQuestion: string | null
   triviaAnswer: string | null
   check?: PieceCheck
+  /** Set when fewer than four facts could be shown: why, in one line for the Errors page. */
+  short?: string
 }
 
 export interface KnownFactsInput {
@@ -97,6 +116,28 @@ export interface KnownFactsInput {
   alreadySaid: string[]
   practice: string
   spelling: string
+  /**
+   * Searches the issue's topic once more for facts beyond the ones given, and returns them as bare facts ('' when
+   * it found none). Called at most once, and only when the issue's research is too thin for four facts.
+   */
+  moreResearch?: (alreadyHave: string) => Promise<string>
+}
+
+/** How many facts a block of research holds. Pure. */
+export const countFacts = (research: string): number => research.split(/\r?\n/).filter((line) => /^\s*[-*]\s*\S/.test(line)).length
+
+/**
+ * The facts a section shows after a regeneration: the new ones first, then the ones the client already had, each
+ * once, up to four. A regeneration never leaves the client with fewer facts than before. Pure.
+ */
+export function fillFacts(fresh: string[], old: string[], wanted = FACTS_WANTED): string[] {
+  const key = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+  const out: string[] = []
+  for (const fact of [...fresh, ...old]) {
+    if (out.length >= wanted) break
+    if (fact?.trim() && !out.some((o) => key(o) === key(fact))) out.push(fact)
+  }
+  return out
 }
 
 const loose = (t: string): string => t.toLowerCase().replace(/[‘’`´]/g, "'").replace(/\s+/g, ' ').trim()
@@ -113,64 +154,111 @@ export function withoutObjected(facts: string[], question: string, answer: strin
 }
 
 /**
- * Write the quick facts and the trivia from the research. Throws when there is nothing to write them from, when
- * the writer gives no usable answer, when the check could not be run, or when nothing is left after the items the
- * check objected to are taken out: the caller leaves the sections out and notes why.
+ * Write the quick facts and the trivia from the research, and bring the facts to four. Throws when there is nothing
+ * to write them from, when the writer gives no usable answer, when the check could not be run, or when nothing is
+ * left after the items the check objected to are taken out: the caller leaves the sections out and notes why.
  */
 export async function generateKnownFacts(input: KnownFactsInput, voice: VoiceVars, usage: UsageRecorder): Promise<KnownFacts> {
-  if (!input.research.trim()) throw new Error('the research of this issue found no fact that holds, so none is printed')
-  const said = input.alreadySaid.map((t) => plainText(t)).filter(Boolean).join('\n\n').slice(0, 9000)
+  let research = input.research.trim()
+  let searchedAgain = false
+  /** One more search of the topic, for facts the issue does not have yet. Never throws. */
+  const searchAgain = async (): Promise<void> => {
+    if (searchedAgain || !input.moreResearch) return
+    searchedAgain = true
+    try {
+      research = pooledFacts(research, await input.moreResearch(research))
+    } catch (err) {
+      logger.warn({ err, topic: input.topic }, '[newsletter/known-facts] the second search for facts failed')
+    }
+  }
+  // Four facts and a trivia question need five facts to rest on.
+  if (countFacts(research) < FACTS_WANTED + 1) await searchAgain()
+  if (!research.trim()) throw new Error('the research of this issue found no fact that holds, so none is printed')
+
   const rules = await advertisingRules(voice.industry)
-  const write = async (notes: string) => {
+  const saidByPieces = input.alreadySaid.map((t) => plainText(t)).filter(Boolean)
+  const write = async (notes: string, task = TASK_BOTH, alsoSaid: string[] = []) => {
     const out = await runNewsletterWriterJson<{ facts?: unknown; trivia_question?: string; trivia_answer?: string }>(KNOWN_FACTS_SYSTEM_KEY, KNOWN_FACTS_USER_KEY, {
       practice: input.practice,
       industry: voice.industry,
       who: voice.targetAudience,
       spelling: input.spelling,
       topic: input.topic,
-      research: input.research,
-      alreadySaid: said || '(nothing yet)',
+      research,
+      alreadySaid: [...saidByPieces, ...alsoSaid].filter(Boolean).join('\n\n').slice(0, 9000) || '(nothing yet)',
       restrictions: rules || '(none on record)',
       checkNotes: notes,
+      task,
     })
     await usage.record(out.response)
-    const raw = Array.isArray(out.data.facts) ? out.data.facts.filter((f): f is string => typeof f === 'string' && !!f.trim()).slice(0, 4) : []
+    const raw = Array.isArray(out.data.facts) ? out.data.facts.filter((f): f is string => typeof f === 'string' && !!f.trim()).slice(0, FACTS_WANTED) : []
     const facts = await Promise.all(raw.map((f) => sanitizeDashesText(f.trim(), { surface: 'nl_facts' })))
     const question = out.data.trivia_question?.trim() ? await sanitizeDashesText(out.data.trivia_question.trim(), { surface: 'nl_trivia' }) : ''
     const answer = out.data.trivia_answer?.trim() ? await sanitizeDashesText(out.data.trivia_answer.trim(), { surface: 'nl_trivia' }) : ''
-    // The shape the check reads: the facts as a list, then the question and its answer.
-    const body = `<ul>${facts.map((f) => `<li>${f}</li>`).join('')}</ul>${question ? `<p>${question}</p><p>${answer}</p>` : ''}`
-    return { title: '', teaser: '', body, facts, question, answer }
+    return { title: '', teaser: '', body: asList(facts, question, answer), facts, question, answer }
   }
-  const result = (piece: Awaited<ReturnType<typeof write>>, check?: PieceCheck): KnownFacts => ({
-    facts: piece.facts,
-    triviaQuestion: piece.question && piece.answer ? piece.question : null,
-    triviaAnswer: piece.question && piece.answer ? piece.answer : null,
+  const result = (facts: string[], question: string, answer: string, check?: PieceCheck, short?: string): KnownFacts => ({
+    facts,
+    triviaQuestion: question && answer ? question : null,
+    triviaAnswer: question && answer ? answer : null,
     ...(check ? { check } : {}),
+    ...(short ? { short } : {}),
   })
-  if (!(await checkOn())) return result(await write(''))
-  const { piece, check } = await writeChecked(
-    write,
-    {
-      pieceKind: "the 'Did You Know?' items and one trivia question with its answer, for the practice's email newsletter; each may state only what RESEARCH states, and nothing about the practice",
-      author: 'the practice',
-      practice: input.practice,
-      practiceFacts: '',
-      practiceOffers: '',
-      material: '',
-      voiceCard: '',
-      signatureLine: '',
-      research: input.research,
-      restrictions: rules,
-    },
-    usage,
-  )
-  if (check.passed) return result(piece, check)
+  if (!(await checkOn())) {
+    const piece = await write('')
+    return result(piece.facts, piece.question, piece.answer)
+  }
+  const sources = (): CheckSources => ({
+    pieceKind: "the 'Did You Know?' items and one trivia question with its answer, for the practice's email newsletter; each may state only what RESEARCH states, and nothing about the practice",
+    author: 'the practice',
+    practice: input.practice,
+    practiceFacts: '',
+    practiceOffers: '',
+    material: '',
+    voiceCard: '',
+    signatureLine: '',
+    research,
+    restrictions: rules,
+  })
+  const { piece, check } = await writeChecked((notes) => write(notes), sources(), usage)
   const why = check.problem ?? check.errors.map((e) => `'${e.quote.slice(0, 120)}': ${e.why}`).join(' | ').slice(0, 900)
   const failed = `did not pass the check after ${check.attempts} version${check.attempts === 1 ? '' : 's'}: ${why}`
   // A check that could not be run has cleared nothing.
-  if (check.problem) throw new Error(failed)
-  const left = withoutObjected(piece.facts, piece.question, piece.answer, check.errors)
-  if (!left.facts.length && !left.question) throw new Error(failed)
-  return result({ ...piece, ...left }, check)
+  if (!check.passed && check.problem) throw new Error(failed)
+  const kept = check.passed ? { facts: piece.facts, question: piece.question, answer: piece.answer } : withoutObjected(piece.facts, piece.question, piece.answer, check.errors)
+  const turnedDown: CheckError[] = [...(check.turnedDown ?? []), ...(check.passed ? [] : check.errors)]
+
+  // Replacements for what is missing, each through the check, until there are four.
+  let facts = kept.facts
+  let rounds = 0
+  while (facts.length < FACTS_WANTED && rounds < MAX_TOP_UPS) {
+    rounds++
+    // The first try uses the facts the issue has; before the second, the topic is searched once more.
+    if (rounds === 2) await searchAgain()
+    const need = FACTS_WANTED - facts.length
+    let more: Awaited<ReturnType<typeof write>>
+    try {
+      more = await write(checkNotes(turnedDown), topUpTask(need), [...facts, kept.question, kept.answer])
+    } catch (err) {
+      logger.warn({ err, topic: input.topic }, '[newsletter/known-facts] the writer gave no replacement facts')
+      break
+    }
+    const fresh = fillFacts(facts, more.facts, FACTS_WANTED).slice(facts.length)
+    if (!fresh.length) continue
+    const verdict = await checkOnce({ title: '', teaser: '', body: asList(fresh, '', '') }, sources(), usage)
+    if (verdict.problem) break
+    facts = [...facts, ...withoutObjected(fresh, '', '', verdict.errors).facts]
+    turnedDown.push(...verdict.errors)
+  }
+  if (!facts.length && !kept.question) throw new Error(failed)
+  const short =
+    facts.length < FACTS_WANTED
+      ? `${facts.length} of ${FACTS_WANTED} facts passed the check after ${rounds} round${rounds === 1 ? '' : 's'} of replacements${searchedAgain ? ' and a second search' : ''}${turnedDown.length ? `: ${errorsInWords(turnedDown.slice(-6))}` : ''}`
+      : undefined
+  return result(facts, kept.question, kept.answer, check, short)
+}
+
+/** The shape the check reads: the facts as a list, then the question and its answer. Pure. */
+function asList(facts: string[], question: string, answer: string): string {
+  return `<ul>${facts.map((f) => `<li>${f}</li>`).join('')}</ul>${question ? `<p>${question}</p><p>${answer}</p>` : ''}`
 }

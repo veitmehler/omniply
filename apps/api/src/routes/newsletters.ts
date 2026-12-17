@@ -523,7 +523,7 @@ export async function newsletterRoutes(app: FastifyInstance) {
     const config = await getNewsletterEmailConfig(userId)
     if (!config) {
       return reply.status(400).send({
-        error: 'Newsletter delivery is not configured — set a GHL tag and From email in newsletter settings.',
+        error: 'Newsletter delivery is not configured: set a tag and a From email in your newsletter settings.',
       })
     }
 
@@ -556,7 +556,7 @@ export async function newsletterRoutes(app: FastifyInstance) {
     const config = await getNewsletterEmailConfig(userId)
     if (!config) {
       return reply.status(400).send({
-        error: 'Newsletter delivery is not configured — set a GHL tag and From email in newsletter settings.',
+        error: 'Newsletter delivery is not configured: set a tag and a From email in your newsletter settings.',
       })
     }
 

@@ -118,6 +118,8 @@ ANGLES:
 {{angles}}
 THE PRACTICE: {{industry}} ({{specialization}})
 THE READERS: {{who}}
+ALREADY FOUND (return none of these again, in these or in other words; find different facts):
+{{alreadyHave}}
 
 Return up to six facts. Each one has to meet all of these:
 - You found it stated in a primary or authoritative source during this search: a peer-reviewed review or study, a national health body, or a professional guideline. Popular articles, product pages and blogs do not count as sources.
@@ -158,13 +160,20 @@ export const NO_RESEARCH = '(none this week: state no facts and no numbers about
  * Research one piece. Uses the single research step where its row exists; otherwise the two old steps (outline,
  * then facts per section), so that the letter still works where only its two writer rows were applied.
  */
-export async function pieceResearch(topicText: string, bullets: string[], voice: VoiceVars, usage: UsageRecorder): Promise<{ facts: string; full: string }> {
+export async function pieceResearch(
+  topicText: string,
+  bullets: string[],
+  voice: VoiceVars,
+  usage: UsageRecorder,
+  /** Facts an earlier search of this issue returned: this search is to find others. */
+  alreadyHave = '',
+): Promise<{ facts: string; full: string }> {
   const row = await resolvePromptByKey(RESEARCH_KEY).catch(() => null)
   if (row?.isActive) {
     const angles = bullets.map((b) => b?.trim()).filter(Boolean)
     const found = await runNewsletterPrompt(
       RESEARCH_KEY,
-      { topic: topicText, angles: angles.length ? angles.map((a) => `- ${a}`).join('\n') : '- (none given)', industry: voice.industry, specialization: voice.specialization, who: voice.targetAudience },
+      { topic: topicText, angles: angles.length ? angles.map((a) => `- ${a}`).join('\n') : '- (none given)', industry: voice.industry, specialization: voice.specialization, who: voice.targetAudience, alreadyHave: alreadyHave.trim() || '(nothing yet)' },
       { useSearch: true },
     )
     await usage.record(found.response)

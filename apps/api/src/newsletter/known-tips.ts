@@ -4,10 +4,18 @@
  * The tips were the last section a reader takes as advice that was still written from the model's own knowledge,
  * with nothing behind it and no check: one told the readers of a recovery center to "expect a pressure test" at a
  * first session, which nothing in the practice's notes says. They are now written like the 'Did You Know?' facts
- * (known-facts.ts): the writer gets the issue's research and the advertising rules, a tip states no figure or
- * finding the research does not hold and nothing about the practice, and the four go through the same check as
- * the letter (piece-check.ts). A tip the check still objects to in the second version is left out and the others
- * stay: a whole tip goes, no sentence is ever patched.
+ * (known-facts.ts): the writer gets research and the advertising rules, a tip states no figure or finding the
+ * research does not hold, and the four go through the same check as the letter (piece-check.ts). A tip the check
+ * still objects to in the second version is left out and the others stay: a whole tip goes, no sentence is ever
+ * patched.
+ *
+ * The tips are on the NEWSLETTER'S OWN TOPIC (Veit, 2026-12-17: "they should generally relate to the topic at
+ * hand, not the article topic, but the actual newsletter topic"). A first version drew on the research of both
+ * pieces and forbade every word about the practice: on an issue about one of the practice's services the tips
+ * then wandered off to the second article's subject (an issue on strength training with cuffs got tips on
+ * walking breaks). So the writer now gets the research of the letter only, which is written on the newsletter's
+ * topic, and the practice's own notes on what it offers, the same ones the letter is given: a tip may say about a
+ * visit or a session what those notes say, and nothing else.
  *
  * A tip is advice, so it does not need a fact behind it: common sense passes (set a timer, put the phone in
  * another room). An issue whose research found nothing still gets its tips; they then state no fact at all.
@@ -28,11 +36,11 @@ export const KNOWN_TIPS_USER_KEY = 'nl_known_tips_user'
 export const KNOWN_TIPS_SYSTEM_PROMPT = `You write the 'Tips' section of this week's email newsletter from {{practice}}, a business in the {{industry}} field, for these readers: {{who}}.
 
 THE TIPS
-- Four tips on this week's topic. Each is one thing the reader can do today, at home or at work, with what they already have.
-- Each tip is at most 25 words, in everyday words a twelve-year-old would follow, and specific: it says what to do, and when or where.
-- A tip may rest on a fact from RESEARCH in the brief, or on plain common sense that nobody would look up. It states no figure, finding or effect on the body that RESEARCH does not contain. A number you simply choose as advice (two minutes, three times a day) is fine.
+- Four tips, all of them on THIS WEEK'S TOPIC in the brief. A reader who saw only the four tips could name the topic. A tip on general health that would fit any week does not belong here.
+- Each tip is one thing the reader can do: today, or before, during or after the thing the topic is about. It is at most 25 words, in everyday words a twelve-year-old would follow, and specific: it says what to do, and when or where.
+- Prefer tips that rest on a fact from RESEARCH in the brief. Plain common sense that nobody would look up is fine too. A tip states no figure, finding or effect on the body that RESEARCH does not contain. A number you simply choose as advice (two minutes, three times a day) is fine.
 - A tip must be doable exactly as written, in the place and moment it names.
-- Say nothing about the practice: not what it offers, not what happens at a visit or a session, not how a treatment is run or what it does. The tips are about the reader's own day.
+- Where the topic is something the practice offers, the tips help the reader get ready for it, get more out of it, or carry it into the days in between. What a visit or a session involves, what to wear or bring, and what happens there come only from WHAT THE PRACTICE OFFERS in the brief, in the words of those notes. Where the notes are silent, the tip is silent too: nothing about a visit, a session, equipment or settings comes from RESEARCH or from your own knowledge.
 - Promise no result. A tip says what to do, never what it will cure, fix, prevent or relieve. Follow the ADVERTISING RULES in the brief.
 - Do not repeat what the pieces under ALREADY IN THIS ISSUE tell the reader to do. Four different tips, with different openings.
 - If you cannot write four tips that keep these rules, write fewer.
@@ -52,6 +60,9 @@ ANGLES: {{angles}}
 
 RESEARCH (the only source for any fact, figure or finding you state):
 {{research}}
+
+WHAT THE PRACTICE OFFERS (its own notes, and the only source for anything about a visit or a session):
+{{practiceOffers}}
 
 ADVERTISING RULES (what this profession may not say in its marketing):
 {{restrictions}}
@@ -79,14 +90,17 @@ export interface KnownTipsInput {
   topic: string
   /** The topic's angles, as the calendar holds them. */
   angles: string[]
-  /** The issue's research as bare facts; '' where it found none. */
+  /** The research on the newsletter's own topic (the letter's), as bare facts; '' where it found none. */
   research: string
-  /** What the reader already gets in this issue: the two pieces (HTML or text) and the quick facts. */
+  /** What the practice offers and how a visit goes, in its own notes without anything about money; '' where it has none. */
+  practiceOffers: string
+  /** What the reader already gets in this issue on its topic: the letter (HTML or text) and the quick facts. */
   alreadySaid: string[]
   practice: string
   spelling: string
 }
 
+export const NO_NOTES = '(no notes on record: say nothing about a visit, a session or a service)'
 export const NO_RESEARCH = '(The research for this issue found no fact. Write common-sense tips only, and state no figure and no finding.)'
 
 /**
@@ -107,6 +121,7 @@ export async function generateKnownTips(input: KnownTipsInput, voice: VoiceVars,
       topic: input.topic,
       angles: input.angles.map((a) => a?.trim()).filter(Boolean).join(' | ') || '(none given)',
       research: input.research.trim() || NO_RESEARCH,
+      practiceOffers: input.practiceOffers.trim() || NO_NOTES,
       alreadySaid: said || '(nothing yet)',
       restrictions: rules || '(none on record)',
       checkNotes: notes,
@@ -123,11 +138,11 @@ export async function generateKnownTips(input: KnownTipsInput, voice: VoiceVars,
     write,
     {
       pieceKind:
-        "the short 'Tips' list of the practice's email newsletter: up to four things the reader can do today. A tip may rest on RESEARCH or on plain common sense; it may state nothing about the practice, and no figure or finding that RESEARCH does not contain",
+        "the short 'Tips' list of the practice's email newsletter: up to four things the reader can do, on this week's topic. A tip may rest on RESEARCH or on plain common sense; about a visit or a session it may say only what WHAT THE PRACTICE OFFERS says; it may state no figure or finding that RESEARCH does not contain",
       author: 'the practice',
       practice: input.practice,
       practiceFacts: '',
-      practiceOffers: '',
+      practiceOffers: input.practiceOffers,
       material: '',
       voiceCard: '',
       signatureLine: '',

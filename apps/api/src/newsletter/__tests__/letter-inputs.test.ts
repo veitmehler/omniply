@@ -344,7 +344,7 @@ describe('the quick facts and the trivia', () => {
     const usr = fillPrompt(KNOWN_FACTS_USER_PROMPT, vars)
     expect(sys + usr).not.toMatch(/\{\{/)
     expect(sys).toContain('You add no fact, figure or finding from your own knowledge.')
-    expect(sys).toContain('With fewer usable facts, write fewer items.')
+    expect(sys).toContain('Write fewer only when RESEARCH holds fewer than four facts you can use under these rules.')
     expect(usr).toContain('ALREADY IN THIS ISSUE')
     expect(usr).toContain('ADVERTISING RULES (what this profession may not say in its marketing):\nNo outcome claims.')
   })

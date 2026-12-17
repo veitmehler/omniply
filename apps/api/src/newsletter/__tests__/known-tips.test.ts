@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// The tips are written from the issue's research and go through the check (Veit, 2026-12-17). One tip had told the
-// readers of a recovery center to "expect a pressure test" at a first session: nothing the practice wrote says so.
+// The tips are written from research and go through the check (Veit, 2026-12-17). One tip had told the readers of
+// a recovery center to "expect a pressure test" at a first session: nothing the practice wrote says so. They are on
+// the newsletter's own topic, so they get the letter's research and the practice's own notes.
 const writer = vi.fn()
 const jsonPrompt = vi.fn()
 const resolve = vi.fn()
@@ -12,11 +13,11 @@ vi.mock('../llm', () => ({ runNewsletterWriterJson: (...a: unknown[]) => writer(
 vi.mock('../../article-pipeline/enrichment/plain-language', () => ({ loadPlainLanguageConfig: vi.fn(async () => ({ restrictions: 'No promise of a cure.' })) }))
 vi.mock('../../lib/text/dash-sanitizer', () => ({ sanitizeDashesText: vi.fn(async (t: string) => t) }))
 
-import { KNOWN_TIPS_SYSTEM_PROMPT, KNOWN_TIPS_USER_PROMPT, NO_RESEARCH, generateKnownTips, knownTipsOn } from '../known-tips'
+import { KNOWN_TIPS_SYSTEM_PROMPT, KNOWN_TIPS_USER_PROMPT, NO_NOTES, NO_RESEARCH, generateKnownTips, knownTipsOn } from '../known-tips'
 
 const usage = { record: vi.fn(async () => {}) }
 const voice = { writingStyle: 'Warm and direct.', targetAudience: 'busy parents', industry: 'Wellness', specialization: 'Recovery' }
-const input = { topic: 'Your first quiet hour', angles: ['what to bring', '', 'how to wind down'], research: '- Slow breathing lowers the heart rate.', alreadySaid: ['<p>Put the phone in another room.</p>', '', 'A fact.'], practice: 'Whealth', spelling: 'American' }
+const input = { topic: 'Your first quiet hour', angles: ['what to bring', '', 'how to wind down'], research: '- Slow breathing lowers the heart rate.', practiceOffers: 'Hyperbaric sessions take 60 minutes. Guests rest in a chair.', alreadySaid: ['<p>Put the phone in another room.</p>', '', 'A fact.'], practice: 'Whealth', spelling: 'American' }
 const wrote = (tips: unknown) => ({ data: { tips }, response: { cost: 0.01 } })
 const checked = (errors: unknown[]) => ({ data: { errors }, response: { cost: 0.01 } })
 const TEST = { check: 'practice', quote: 'Expect a pressure test at your first session.', why: 'Your practice notes do not say this.' }
@@ -30,12 +31,14 @@ beforeEach(() => {
 })
 
 describe('the tips prompt', () => {
-  it('ties every fact to the research, keeps the practice out, and promises nothing', () => {
-    expect(KNOWN_TIPS_SYSTEM_PROMPT).toContain('It states no figure, finding or effect on the body that RESEARCH does not contain.')
-    expect(KNOWN_TIPS_SYSTEM_PROMPT).toContain('Say nothing about the practice')
+  it('keeps the tips on the topic of the newsletter, ties every fact to the research and every word about a visit to the practice notes, and promises nothing', () => {
+    expect(KNOWN_TIPS_SYSTEM_PROMPT).toContain("all of them on THIS WEEK'S TOPIC in the brief")
+    expect(KNOWN_TIPS_SYSTEM_PROMPT).toContain('A tip on general health that would fit any week does not belong here.')
+    expect(KNOWN_TIPS_SYSTEM_PROMPT).toContain('A tip states no figure, finding or effect on the body that RESEARCH does not contain.')
+    expect(KNOWN_TIPS_SYSTEM_PROMPT).toContain('come only from WHAT THE PRACTICE OFFERS in the brief')
     expect(KNOWN_TIPS_SYSTEM_PROMPT).toContain('Promise no result.')
     expect(KNOWN_TIPS_SYSTEM_PROMPT).toContain('No prices.')
-    for (const v of ['{{topic}}', '{{angles}}', '{{research}}', '{{restrictions}}', '{{alreadySaid}}', '{{checkNotes}}']) expect(KNOWN_TIPS_USER_PROMPT).toContain(v)
+    for (const v of ['{{topic}}', '{{angles}}', '{{research}}', '{{practiceOffers}}', '{{restrictions}}', '{{alreadySaid}}', '{{checkNotes}}']) expect(KNOWN_TIPS_USER_PROMPT).toContain(v)
   })
 
   it('is on only where both of its rows exist and are active', async () => {
@@ -53,20 +56,23 @@ describe('writing the tips', () => {
     expect(out.tips).toEqual(['Breathe out slowly for a count of six.', 'Leave your phone in the car.', 'Dim the lights an hour before bed.'])
     expect(out.check).toMatchObject({ passed: true, attempts: 1 })
     const vars = writer.mock.calls[0][2] as Record<string, string>
-    expect(vars).toMatchObject({ practice: 'Whealth', industry: 'Wellness', who: 'busy parents', writingStyle: 'Warm and direct.', topic: 'Your first quiet hour', angles: 'what to bring | how to wind down', research: '- Slow breathing lowers the heart rate.', restrictions: 'No promise of a cure.', checkNotes: '' })
+    expect(vars).toMatchObject({ practice: 'Whealth', industry: 'Wellness', who: 'busy parents', writingStyle: 'Warm and direct.', topic: 'Your first quiet hour', angles: 'what to bring | how to wind down', research: '- Slow breathing lowers the heart rate.', practiceOffers: 'Hyperbaric sessions take 60 minutes. Guests rest in a chair.', restrictions: 'No promise of a cure.', checkNotes: '' })
     expect(vars.alreadySaid).toBe('Put the phone in another room.\n\nA fact.')
-    // The check gets the research and nothing about the practice: whatever a tip says about it is an error.
+    // The check gets the same research and the same practice notes: what a tip says about a visit beyond them is an error.
     const sources = jsonPrompt.mock.calls[0][1] as Record<string, string>
-    expect(sources).toMatchObject({ research: '- Slow breathing lowers the heart rate.', practiceOffers: '(none)', practiceFacts: '(none)', restrictions: 'No promise of a cure.' })
+    expect(sources).toMatchObject({ research: '- Slow breathing lowers the heart rate.', practiceOffers: 'Hyperbaric sessions take 60 minutes. Guests rest in a chair.', practiceFacts: '(none)', restrictions: 'No promise of a cure.' })
     expect(sources.body).toBe('Breathe out slowly for a count of six.\nLeave your phone in the car.\nDim the lights an hour before bed.')
   })
 
   it('writes common-sense tips when the research found nothing, and says so to the writer', async () => {
     writer.mockResolvedValue(wrote(['Leave your phone in the car.', 'Set a timer for ten minutes.']))
     jsonPrompt.mockResolvedValue(checked([]))
-    const out = await generateKnownTips({ ...input, research: '  ' }, voice, usage)
+    const out = await generateKnownTips({ ...input, research: '  ', practiceOffers: '' }, voice, usage)
     expect(out.tips).toHaveLength(2)
     expect((writer.mock.calls[0][2] as Record<string, string>).research).toBe(NO_RESEARCH)
+    // A practice without notes: the writer is told to say nothing about a visit, and the check gets none either.
+    expect((writer.mock.calls[0][2] as Record<string, string>).practiceOffers).toBe(NO_NOTES)
+    expect((jsonPrompt.mock.calls[0][1] as Record<string, string>).practiceOffers).toBe('(none)')
   })
 
   it('writes the tips again once with the errors named, and uses the second version when it passes', async () => {

@@ -10,6 +10,7 @@ const shortPiece = vi.fn()
 const subject = vi.fn()
 const known = vi.fn()
 const tips = vi.fn()
+const research = vi.fn()
 const TOPIC = { id: 't1', topic: 'Tech neck', secondaryTopic: 'Better sleep', bullet1: 'a', bullet2: 'b', bullet3: 'c', date: new Date('2026-12-16'), recipe: null, recipe2: null, research: {}, researchStatus: 'complete', calendar: null }
 
 vi.mock('@omniply/shared', () => ({
@@ -34,12 +35,16 @@ vi.mock('../letter', () => ({
   letterModeOn: vi.fn(async () => true),
   subjectFromLetterOn: vi.fn(async () => true),
   factsOnly: (s: string) => s.replace(/^FACT: /gm, '- '),
+  pieceResearch: (...a: unknown[]) => research(...a),
   generateLetter: (...a: unknown[]) => letter(...a),
   letterSubject: (...a: unknown[]) => subject(...a),
 }))
-vi.mock('../letter-inputs', () => ({ loadLetterInputs: vi.fn(async () => ({ practice: 'The Chiropractic Clinic', spelling: 'American', styleForOtherSections: '' })) }))
+vi.mock('../letter-inputs', () => ({ loadLetterInputs: vi.fn(async () => ({ practice: 'The Chiropractic Clinic', spelling: 'American', styleForOtherSections: '', practiceOffers: 'A first visit takes 45 minutes.' })) }))
 vi.mock('../short-piece', () => ({ shortPieceOn: vi.fn(async () => true), generateShortPiece: (...a: unknown[]) => shortPiece(...a) }))
-vi.mock('../known-facts', () => ({ knownFactsOn: vi.fn(async () => true), generateKnownFacts: (...a: unknown[]) => known(...a), pooledFacts: (...a: string[]) => a.filter(Boolean).join('\n') }))
+vi.mock('../known-facts', async () => {
+  const real = await vi.importActual<typeof import('../known-facts')>('../known-facts')
+  return { FACTS_WANTED: real.FACTS_WANTED, fillFacts: real.fillFacts, knownFactsOn: vi.fn(async () => true), generateKnownFacts: (...a: unknown[]) => known(...a), pooledFacts: (...a: string[]) => a.filter(Boolean).join('\n') }
+})
 vi.mock('../known-tips', () => ({ knownTipsOn: vi.fn(async () => true), generateKnownTips: (...a: unknown[]) => tips(...a) }))
 vi.mock('../article', () => ({ generateArticle: vi.fn(async () => { throw new Error('the article chain must not run in letter mode') }) }))
 vi.mock('../llm', () => ({
@@ -72,7 +77,8 @@ beforeEach(() => {
   letter.mockReset()
   shortPiece.mockReset()
   subject.mockReset().mockResolvedValue({ subjectLine: 'Your neck flinches first', previewText: 'One small thing to practice before you go.', from: 'letter' })
-  known.mockReset().mockResolvedValue({ facts: ['Fact one.', 'Fact two.'], triviaQuestion: 'Which muscles react first?', triviaAnswer: 'The ones in your neck.' })
+  known.mockReset().mockResolvedValue({ facts: ['Fact one.', 'Fact two.', 'Fact three.', 'Fact four.'], triviaQuestion: 'Which muscles react first?', triviaAnswer: 'The ones in your neck.' })
+  research.mockReset().mockResolvedValue({ facts: '- one more fact.', full: 'FACT: one more fact.' })
   tips.mockReset().mockResolvedValue({ tips: ['Tip one.', 'Tip two.', 'Tip three.'] })
 })
 
@@ -85,18 +91,25 @@ describe('an issue whose pieces passed', () => {
     expect(data.status).toBe('ready_for_review')
     expect(data.subjectLine).toBe('Your neck flinches first')
     expect(data.previewText).toBe('One small thing to practice before you go.')
-    expect(data.quickHits).toMatchObject({ facts: ['Fact one.', 'Fact two.'] })
+    expect(data.quickHits).toMatchObject({ facts: ['Fact one.', 'Fact two.', 'Fact three.', 'Fact four.'] })
     expect(data.fun).toMatchObject({ triviaQuestion: 'Which muscles react first?', triviaAnswer: 'The ones in your neck.' })
     // The facts writer was handed the research of both pieces and what they already said.
-    const input = known.mock.calls[0][0] as { research: string; alreadySaid: string[] }
+    const input = known.mock.calls[0][0] as { research: string; alreadySaid: string[]; moreResearch: (have: string) => Promise<string> }
     expect(input.research).toBe('- a fact.\n- a fact.')
     expect(input.alreadySaid).toEqual(['<p>Body.</p>', '<p>Body.</p>'])
-    // The tips come from the same research, are told the angles of the topic, and are told the facts so that none repeats one.
+    // Where the research is too thin for four facts, the facts writer can have the NEWSLETTER'S topic searched once more.
+    expect(await input.moreResearch('- a fact.')).toBe('- one more fact.')
+    expect(research.mock.calls[0][0]).toBe('Tech neck')
+    expect(research.mock.calls[0][4]).toBe('- a fact.')
+    // The tips are on the newsletter's topic: the letter's research only, the practice's notes, the angles of the
+    // topic, and the letter and the facts so that none is repeated. The second article is not among them.
     expect(data.quickHits).toMatchObject({ tips: ['Tip one.', 'Tip two.', 'Tip three.'] })
-    const tipsInput = tips.mock.calls[0][0] as { research: string; angles: string[]; alreadySaid: string[] }
-    expect(tipsInput.research).toBe('- a fact.\n- a fact.')
+    const tipsInput = tips.mock.calls[0][0] as { topic: string; research: string; angles: string[]; alreadySaid: string[]; practiceOffers: string }
+    expect(tipsInput.topic).toBe('Tech neck')
+    expect(tipsInput.research).toBe('- a fact.')
+    expect(tipsInput.practiceOffers).toBe('A first visit takes 45 minutes.')
     expect(tipsInput.angles).toEqual(['a', 'b', 'c'])
-    expect(tipsInput.alreadySaid).toEqual(['<p>Body.</p>', '<p>Body.</p>', 'Fact one.\nFact two.'])
+    expect(tipsInput.alreadySaid).toEqual(['<p>Body.</p>', 'Fact one.\nFact two.\nFact three.\nFact four.'])
     expect(errorLog).not.toHaveBeenCalled()
     expect(alert).not.toHaveBeenCalled()
     expect(openChecks(data)).toEqual([])
@@ -120,7 +133,7 @@ describe('the tips of an issue', () => {
     shortPiece.mockResolvedValue(piece(PASSED))
     tips.mockRejectedValue(new Error("did not pass the check after 2 versions: 'Expect a pressure test.': Your practice notes do not say this."))
     await generateNewsletterForCustomer('u1', 't1')
-    expect(saved()[0].quickHits).toMatchObject({ tips: [], facts: ['Fact one.', 'Fact two.'] })
+    expect(saved()[0].quickHits).toMatchObject({ tips: [], facts: ['Fact one.', 'Fact two.', 'Fact three.', 'Fact four.'] })
     const rows = errorLog.mock.calls.map((c) => (c[0] as { data: { errorMessage: string } }).data.errorMessage)
     expect(rows).toEqual(["tips: did not pass the check after 2 versions: 'Expect a pressure test.': Your practice notes do not say this."])
   })
@@ -248,16 +261,22 @@ describe('regenerating the small sections', () => {
     update.mockClear()
     tips.mockRejectedValue(new Error('did not pass the check after 2 versions'))
     await regenerateNewsletterSection('n1', 'quickHits')
-    expect(saved()[0].quickHits).toMatchObject({ tips: ['old tip'], facts: ['Fact one.', 'Fact two.'] })
+    expect(saved()[0].quickHits).toMatchObject({ tips: ['old tip'], facts: ['Fact one.', 'Fact two.', 'Fact three.', 'Fact four.'] })
   })
 
   it('writes new facts from the research and keeps the ones the client has when none can be written', async () => {
     await regenerateNewsletterSection('n1', 'quickHits')
-    expect(saved()[0].quickHits).toMatchObject({ facts: ['Fact one.', 'Fact two.'] })
+    expect(saved()[0].quickHits).toMatchObject({ facts: ['Fact one.', 'Fact two.', 'Fact three.', 'Fact four.'] })
     update.mockClear()
     known.mockRejectedValue(new Error('did not pass the check after 2 versions'))
     await regenerateNewsletterSection('n1', 'quickHits')
     expect(saved()[0].quickHits).toMatchObject({ facts: ['old fact'] })
+  })
+
+  it('never leaves the client with fewer facts than before: where fewer than four new ones passed, the old ones fill the section up', async () => {
+    known.mockResolvedValue({ facts: ['Fact one.'], triviaQuestion: null, triviaAnswer: null, short: '1 of 4 facts passed the check' })
+    await regenerateNewsletterSection('n1', 'quickHits')
+    expect(saved()[0].quickHits).toMatchObject({ facts: ['Fact one.', 'old fact'] })
   })
 
   it('writes a new trivia question from the research and keeps the old one when none can be written', async () => {
