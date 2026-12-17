@@ -20,9 +20,10 @@ import { generateArticle, type VoiceVars, type UsageRecorder, type NewsletterArt
 import { noteDropped, recordDroppedSections, type DroppedSection } from './dropped'
 import { factsOnly, generateLetter, letterModeOn, letterSubject, subjectFromLetterOn, type CheckedArticle } from './letter'
 import { generateKnownFacts, knownFactsOn, pooledFacts } from './known-facts'
+import { generateKnownTips, knownTipsOn } from './known-tips'
 import { loadLetterInputs, type LetterInputs } from './letter-inputs'
 import { generateShortPiece, shortPieceOn } from './short-piece'
-import { errorsInWords, stillOpen, type CheckError, type PieceCheck } from './piece-check'
+import { errorsInWords, isPriceError, stillOpen, type CheckError, type PieceCheck } from './piece-check'
 import { sendFailureAlert } from '../lib/alerts'
 import { loadPlainLanguageConfig, formatExemplars } from '../article-pipeline/enrichment/plain-language'
 import { sanitizeDashesText } from '../lib/text/dash-sanitizer'
@@ -176,11 +177,13 @@ async function generateQuickHits(
   dropped?: DroppedSection[],
   /** false where the facts are written from the issue's research instead (known-facts.ts). */
   withFacts = true,
+  /** false where the tips are written from the issue's research instead (known-tips.ts). */
+  withTips = true,
 ): Promise<QuickHits> {
   const vars = { ...topicVars, ...voiceToVars(voice) }
   const result: QuickHits = { tips: [], facts: [] }
 
-  try {
+  if (withTips) try {
     const { data, response } = await runNewsletterWriterJson<Record<string, string>>(
       'nl_tips_system',
       'nl_tips_user',
@@ -314,7 +317,8 @@ function validateNewsletter(parts: {
   const checks: Array<[string, boolean]> = [
     ['featureArticle', !!parts.featureArticle && parts.featureArticle.body.length >= 200],
     ['teasers', (parts.teasers?.length ?? 0) >= 3],
-    ['tips', (parts.quickHits?.tips.length ?? 0) >= 4],
+    // Tips that went through the check come without the ones it objected to: two or more make the section.
+    ['tips', (parts.quickHits?.tips.length ?? 0) >= 2],
     // Facts written from the issue's research come one per fact that holds: two or more make the section.
     ['facts', (parts.quickHits?.facts.length ?? 0) >= 2],
     ['trivia', !!parts.fun?.triviaQuestion && !!parts.fun?.triviaAnswer],
@@ -377,6 +381,8 @@ interface GenContext {
   shortPiece: boolean
   /** The quick facts and the trivia are written from the issue's research (known-facts.ts). Only together with the letter. */
   knownFacts: boolean
+  /** The tips are written from the issue's research and checked (known-tips.ts). Only together with the letter. */
+  knownTips: boolean
   /** The subject line and the preview text are written from the letter (letter.ts). */
   subjectFromLetter: boolean
 }
@@ -435,6 +441,7 @@ async function loadGenContext(newsletterId: string): Promise<GenContext> {
     letter,
     shortPiece: !!letter && (await shortPieceOn(newsletter.userId)),
     knownFacts: !!letter && (await knownFactsOn(newsletter.userId)),
+    knownTips: !!letter && (await knownTipsOn(newsletter.userId)),
     subjectFromLetter: !!letter && (await subjectFromLetterOn(newsletter.userId)),
   }
 }
@@ -449,8 +456,8 @@ export interface OpenCheck {
 
 /**
  * The pieces of an issue that still stand in the way of its approval: each failed its check twice and has not been
- * regenerated or edited since (Veit, 2026-12-16: "they should be able to regenerate or edit the failed version
- * with exact instructions why they failed"). Pure.
+ * regenerated, edited or confirmed as correct since (Veit, 2026-12-16: "they should be able to regenerate or edit
+ * the failed version with exact instructions why they failed"). Pure.
  */
 export function openChecks(nl: { featureArticle?: unknown; secondaryArticle?: unknown; sectionsDisabled?: unknown }): OpenCheck[] {
   const off = Array.isArray(nl.sectionsDisabled) ? (nl.sectionsDisabled as unknown[]) : []
@@ -467,7 +474,29 @@ export function openChecks(nl: { featureArticle?: unknown; secondaryArticle?: un
 /** What a client is told when an issue cannot be approved yet. Pure. */
 export function notYetApprovable(open: OpenCheck[]): string {
   const what = open.map((o) => o.label).join(' and ')
-  return `This newsletter cannot be approved yet: our check found points in ${what} that are still open. Regenerate ${open.length > 1 ? 'them' : 'it'} or edit the text, then approve.`
+  return `This newsletter cannot be approved yet: our check found points in ${what} that are still open. Regenerate ${open.length > 1 ? 'them' : 'it'}, edit the text, or confirm that it is correct as written, then approve.`
+}
+
+/** Why a failed piece cannot be confirmed as correct; null where it can. Pure. */
+export function notConfirmable(stored: unknown): string | null {
+  const check = (stored && typeof stored === 'object' ? (stored as { check?: PieceCheck }).check : undefined) ?? undefined
+  if (!stillOpen(check)) return 'There is nothing to confirm for this section.'
+  // A check that never ran has named nothing the owner could confirm.
+  if (check!.problem || !(check!.errors ?? []).length) return 'Our check could not be completed for this section, so there is nothing to confirm. Regenerate it or edit the text.'
+  // No price is ever printed (the writer is never given one, so a price in its text is invented).
+  if (check!.errors.some(isPriceError)) return 'This section names a price, and a price cannot be confirmed. Regenerate it or edit the text.'
+  return null
+}
+
+/**
+ * A failed piece its owner has read and confirmed as correct as written (Veit, 2026-12-17: the check sometimes
+ * objects to something true about the practice). The words stay as they are, the errors stay on record, and the
+ * piece no longer stands in the way of approval. Null where there is nothing to confirm. Pure.
+ */
+export function confirmedByOwner(stored: unknown, now = new Date()): Record<string, unknown> | null {
+  if (notConfirmable(stored)) return null
+  const article = stored as Record<string, unknown>
+  return { ...article, check: { ...(article.check as PieceCheck), resolvedBy: 'owner', resolvedAt: now.toISOString() } }
 }
 
 /**
@@ -541,6 +570,33 @@ async function knownFactsFor(ctx: GenContext, feature: unknown, second: unknown,
     noteDropped(dropped, 'facts', err)
     noteDropped(dropped, 'trivia', err)
     return { facts: [], triviaQuestion: null, triviaAnswer: null }
+  }
+}
+
+/**
+ * The tips from the issue's research, checked. Never throws: where they cannot be written, the section is left out
+ * and the reason is noted; null then tells a caller that has older tips to keep them.
+ */
+async function knownTipsFor(ctx: GenContext, feature: unknown, second: unknown, facts: string[], dropped?: DroppedSection[]): Promise<string[] | null> {
+  try {
+    const k = await generateKnownTips(
+      {
+        topic: ctx.topic.topic,
+        angles: ctx.bullets,
+        research: issueFacts(feature, second),
+        alreadySaid: [(feature as NewsletterArticle | null)?.body ?? '', (second as NewsletterArticle | null)?.body ?? '', facts.join('\n')],
+        practice: ctx.letter?.practice ?? '',
+        spelling: ctx.letter?.spelling ?? 'American',
+      },
+      ctx.voice,
+      ctx.usage,
+    )
+    if (k.tips.length < 2) noteDropped(dropped, 'tips', k.check && !k.check.passed ? `left out after the check: ${errorsInWords(k.check.errors)}` : `the writer gave ${k.tips.length} usable tip${k.tips.length === 1 ? '' : 's'}`)
+    return k.tips
+  } catch (err) {
+    logger.warn({ topicId: ctx.topic.id, err }, '[newsletter/generate] tips from the research failed')
+    noteDropped(dropped, 'tips', err)
+    return null
   }
 }
 
@@ -832,7 +888,7 @@ export async function generateNewsletterForCustomer(userId: string, topicId: str
       noteDropped(dropped, 'teasers', err)
       return null
     }),
-    generateQuickHits(topicVars, voice, usage, dropped, !ctx.knownFacts),
+    generateQuickHits(topicVars, voice, usage, dropped, !ctx.knownFacts, !ctx.knownTips),
     generateFun(topicVars, voice, usage, dropped, !ctx.knownFacts),
   ])
   if (ctx.knownFacts) {
@@ -841,6 +897,8 @@ export async function generateNewsletterForCustomer(userId: string, topicId: str
     fun.triviaQuestion = known.triviaQuestion
     fun.triviaAnswer = known.triviaAnswer
   }
+  // After the facts, so that no tip repeats one of them.
+  if (ctx.knownTips) quickHits.tips = (await knownTipsFor(ctx, featureArticle, secondaryArticle, quickHits.facts, dropped)) ?? []
   const modules = buildModules(research)
   // A recipe the topic asks for comes from the shared topic research; when that has none, say why.
   for (const slot of ['recipe', 'recipe2'] as const) {
@@ -973,12 +1031,20 @@ export async function regenerateNewsletterSection(
       data.teasers = J(await voiceTeasers(research.teaserSources ?? [], voice, usage))
       break
     case 'quickHits': {
-      const quick = await generateQuickHits(topicVars, voice, usage, undefined, !ctx.knownFacts)
-      if (ctx.knownFacts) {
+      const quick = await generateQuickHits(topicVars, voice, usage, undefined, !ctx.knownFacts, !ctx.knownTips)
+      if (ctx.knownFacts || ctx.knownTips) {
         const stored = await prisma.newsletter.findUnique({ where: { id: newsletterId }, select: { featureArticle: true, secondaryArticle: true, quickHits: true } })
-        const known = await knownFactsFor(ctx, stored?.featureArticle, stored?.secondaryArticle)
-        // Where no new facts could be written from the research, the ones the client has stay.
-        quick.facts = known.facts.length ? known.facts : ((stored?.quickHits as QuickHits | null)?.facts ?? [])
+        const old = stored?.quickHits as QuickHits | null
+        if (ctx.knownFacts) {
+          const known = await knownFactsFor(ctx, stored?.featureArticle, stored?.secondaryArticle)
+          // Where no new facts could be written from the research, the ones the client has stay.
+          quick.facts = known.facts.length ? known.facts : (old?.facts ?? [])
+        }
+        if (ctx.knownTips) {
+          const tips = await knownTipsFor(ctx, stored?.featureArticle, stored?.secondaryArticle, quick.facts)
+          // The same for the tips: no new ones, so the ones the client has stay.
+          quick.tips = tips?.length ? tips : (old?.tips ?? [])
+        }
       }
       data.quickHits = J(quick)
       break

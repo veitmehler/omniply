@@ -10,12 +10,16 @@ import {
   openChecks,
   notYetApprovable,
   withServerCheck,
+  notConfirmable,
+  confirmedByOwner,
   toRenderBrand,
   type NewsletterSection,
 } from '../newsletter/generate'
 import { getNewsletterEmailConfig, type NewsletterEmailConfig } from '../lib/ghl/settings'
 import { renderNewsletterHtml, type RenderBrand, type RenderInput } from '../newsletter/render'
 import { findAlternateVideo, explicitVideo } from '../newsletter/research'
+import { recordConfirmedCheck } from '../newsletter/confirmed'
+import type { PieceCheck } from '../newsletter/piece-check'
 import { processLogo } from '../newsletter/logo-process'
 import { maybeEnqueueNewsletterSocialAutomation } from '../social/automation/enqueue'
 import { generateWithGeminiImage, uploadBufferWithKey, deleteOldVersions, deleteS3Keys } from '@omniply/shared'
@@ -407,6 +411,51 @@ export async function newsletterRoutes(app: FastifyInstance) {
         const message = err instanceof Error ? err.message : String(err)
         return reply.status(500).send({ error: message })
       }
+      const updated = await prisma.newsletter.findUnique({
+        where: { id: nl.id },
+        include: { topic: { select: { date: true, topic: true, secondaryTopic: true, calendar: { select: { name: true } } } } },
+      })
+      return reply.send({ newsletter: updated })
+    },
+  )
+
+  // POST /newsletters/:id/confirm-check { section } — the owner confirms that a piece our check objected to is
+  // correct as written (Veit, 2026-12-17). The words stay, the piece no longer blocks approval, and the use is
+  // recorded for us (newsletter/confirmed.ts).
+  app.post<{ Params: { id: string }; Body: { section?: string } }>(
+    '/newsletters/:id/confirm-check',
+    async (request, reply) => {
+      const clerkId = await requireAuth(request, reply)
+      if (!clerkId) return
+      const userId = await resolveUserId(clerkId)
+      if (!userId) return reply.status(404).send({ error: 'User not found' })
+
+      const pieces = { feature: ['featureArticle', 'the letter'], secondary: ['secondaryArticle', 'the second article'] } as const
+      const piece = pieces[request.body?.section as keyof typeof pieces]
+      if (!piece) return reply.status(400).send({ error: 'section must be one of: feature, secondary' })
+      const [field, label] = piece
+
+      const nl = await prisma.newsletter.findFirst({
+        where: { id: request.params.id, userId },
+        select: { id: true, status: true, topicId: true, featureArticle: true, secondaryArticle: true },
+      })
+      if (!nl) return reply.status(404).send({ error: 'Newsletter not found' })
+      if (nl.status !== 'ready_for_review') {
+        return reply.status(400).send({ error: `Cannot confirm a section of an edition in status "${nl.status}"` })
+      }
+      const refused = notConfirmable(nl[field])
+      const confirmed = refused ? null : confirmedByOwner(nl[field])
+      if (!confirmed) return reply.status(400).send({ error: refused ?? 'There is nothing to confirm for this section.' })
+
+      await prisma.newsletter.update({ where: { id: nl.id }, data: { [field]: J(confirmed) } })
+      await recordConfirmedCheck({
+        userId,
+        newsletterId: nl.id,
+        topicId: nl.topicId,
+        section: field,
+        label,
+        errors: ((nl[field] as { check?: PieceCheck } | null)?.check?.errors ?? []),
+      })
       const updated = await prisma.newsletter.findUnique({
         where: { id: nl.id },
         include: { topic: { select: { date: true, topic: true, secondaryTopic: true, calendar: { select: { name: true } } } } },

@@ -9,13 +9,14 @@ const letter = vi.fn()
 const shortPiece = vi.fn()
 const subject = vi.fn()
 const known = vi.fn()
+const tips = vi.fn()
 const TOPIC = { id: 't1', topic: 'Tech neck', secondaryTopic: 'Better sleep', bullet1: 'a', bullet2: 'b', bullet3: 'c', date: new Date('2026-12-16'), recipe: null, recipe2: null, research: {}, researchStatus: 'complete', calendar: null }
 
 vi.mock('@omniply/shared', () => ({
   brandSettingsForUser: vi.fn(async () => null),
   prisma: {
     newsletter: {
-      findUnique: vi.fn(async () => ({ id: 'n1', userId: 'u1', topicId: 't1', createdAt: new Date(), topic: TOPIC, featureArticle: { title: 'T', teaser: 'tz', body: 'x'.repeat(300), research: 'FACT: one.' }, secondaryArticle: null, teasers: null, quickHits: { tips: [], facts: ['old fact'] }, fun: { triviaQuestion: 'old?', triviaAnswer: 'old.', joke: null }, subjectLine: 'Old subject', previewText: null, sectionsDisabled: null })),
+      findUnique: vi.fn(async () => ({ id: 'n1', userId: 'u1', topicId: 't1', createdAt: new Date(), topic: TOPIC, featureArticle: { title: 'T', teaser: 'tz', body: 'x'.repeat(300), research: 'FACT: one.' }, secondaryArticle: null, teasers: null, quickHits: { tips: ['old tip'], facts: ['old fact'] }, fun: { triviaQuestion: 'old?', triviaAnswer: 'old.', joke: null }, subjectLine: 'Old subject', previewText: null, sectionsDisabled: null })),
       findMany: vi.fn(async () => []),
       update: (a: unknown) => update(a),
     },
@@ -39,11 +40,12 @@ vi.mock('../letter', () => ({
 vi.mock('../letter-inputs', () => ({ loadLetterInputs: vi.fn(async () => ({ practice: 'The Chiropractic Clinic', spelling: 'American', styleForOtherSections: '' })) }))
 vi.mock('../short-piece', () => ({ shortPieceOn: vi.fn(async () => true), generateShortPiece: (...a: unknown[]) => shortPiece(...a) }))
 vi.mock('../known-facts', () => ({ knownFactsOn: vi.fn(async () => true), generateKnownFacts: (...a: unknown[]) => known(...a), pooledFacts: (...a: string[]) => a.filter(Boolean).join('\n') }))
+vi.mock('../known-tips', () => ({ knownTipsOn: vi.fn(async () => true), generateKnownTips: (...a: unknown[]) => tips(...a) }))
 vi.mock('../article', () => ({ generateArticle: vi.fn(async () => { throw new Error('the article chain must not run in letter mode') }) }))
 vi.mock('../llm', () => ({
   runNewsletterPrompt: vi.fn(async () => { throw new Error('the subject line must come from the letter') }),
   runNewsletterWriterJson: vi.fn(async (key: string) => {
-    if (key === 'nl_facts_system' || key === 'nl_trivia_system') throw new Error(`${key} must not run: facts and trivia come from the research`)
+    if (key === 'nl_facts_system' || key === 'nl_trivia_system' || key === 'nl_tips_system') throw new Error(`${key} must not run: tips, facts and trivia come from the research`)
     return { data: {}, response: { cost: 0, tokens: { input: 0, output: 0 }, provider: 'x', model: 'y' } }
   }),
   runNewsletterJsonPrompt: vi.fn(),
@@ -55,7 +57,7 @@ vi.mock('../../article-pipeline/enrichment/plain-language', () => ({ loadPlainLa
 vi.mock('../../lib/text/dash-sanitizer', () => ({ sanitizeDashesText: vi.fn(async (t: string) => t) }))
 vi.mock('../../article-pipeline/output-cleaner', () => ({ cleanTextOutput: (t: string) => t }))
 
-import { generateNewsletterForCustomer, notYetApprovable, openChecks, regenerateNewsletterSection, withServerCheck } from '../generate'
+import { confirmedByOwner, generateNewsletterForCustomer, notConfirmable, notYetApprovable, openChecks, regenerateNewsletterSection, withServerCheck } from '../generate'
 
 const ERR = { check: 'practice', quote: 'Her shoes were part of that.', why: 'Your story does not mention her shoes.' }
 const FAILED = { passed: false, attempts: 2, errors: [ERR] }
@@ -71,6 +73,7 @@ beforeEach(() => {
   shortPiece.mockReset()
   subject.mockReset().mockResolvedValue({ subjectLine: 'Your neck flinches first', previewText: 'One small thing to practice before you go.', from: 'letter' })
   known.mockReset().mockResolvedValue({ facts: ['Fact one.', 'Fact two.'], triviaQuestion: 'Which muscles react first?', triviaAnswer: 'The ones in your neck.' })
+  tips.mockReset().mockResolvedValue({ tips: ['Tip one.', 'Tip two.', 'Tip three.'] })
 })
 
 describe('an issue whose pieces passed', () => {
@@ -88,6 +91,13 @@ describe('an issue whose pieces passed', () => {
     const input = known.mock.calls[0][0] as { research: string; alreadySaid: string[] }
     expect(input.research).toBe('- a fact.\n- a fact.')
     expect(input.alreadySaid).toEqual(['<p>Body.</p>', '<p>Body.</p>'])
+    // The tips come from the same research, are told the angles of the topic, and are told the facts so that none repeats one.
+    expect(data.quickHits).toMatchObject({ tips: ['Tip one.', 'Tip two.', 'Tip three.'] })
+    const tipsInput = tips.mock.calls[0][0] as { research: string; angles: string[]; alreadySaid: string[] }
+    expect(tipsInput.research).toBe('- a fact.\n- a fact.')
+    expect(tipsInput.angles).toEqual(['a', 'b', 'c'])
+    expect(tipsInput.alreadySaid).toEqual(['<p>Body.</p>', '<p>Body.</p>', 'Fact one.\nFact two.'])
+    expect(errorLog).not.toHaveBeenCalled()
     expect(alert).not.toHaveBeenCalled()
     expect(openChecks(data)).toEqual([])
   })
@@ -104,6 +114,28 @@ describe('an issue whose pieces passed', () => {
   })
 })
 
+describe('the tips of an issue', () => {
+  it('are left out, with the reason, when none passes the check', async () => {
+    letter.mockResolvedValue(piece(PASSED))
+    shortPiece.mockResolvedValue(piece(PASSED))
+    tips.mockRejectedValue(new Error("did not pass the check after 2 versions: 'Expect a pressure test.': Your practice notes do not say this."))
+    await generateNewsletterForCustomer('u1', 't1')
+    expect(saved()[0].quickHits).toMatchObject({ tips: [], facts: ['Fact one.', 'Fact two.'] })
+    const rows = errorLog.mock.calls.map((c) => (c[0] as { data: { errorMessage: string } }).data.errorMessage)
+    expect(rows).toEqual(["tips: did not pass the check after 2 versions: 'Expect a pressure test.': Your practice notes do not say this."])
+  })
+
+  it('stay in when the check took one out, and a single tip left is noted as too few', async () => {
+    letter.mockResolvedValue(piece(PASSED))
+    shortPiece.mockResolvedValue(piece(PASSED))
+    tips.mockResolvedValue({ tips: ['Tip one.'], check: { passed: false, attempts: 2, errors: [{ check: 'practice', quote: 'Expect a pressure test.', why: 'Your practice notes do not say this.' }] } })
+    await generateNewsletterForCustomer('u1', 't1')
+    expect(saved()[0].quickHits).toMatchObject({ tips: ['Tip one.'] })
+    const rows = errorLog.mock.calls.map((c) => (c[0] as { data: { errorMessage: string } }).data.errorMessage)
+    expect(rows).toEqual(["tips: left out after the check: [practice] 'Expect a pressure test.': Your practice notes do not say this."])
+  })
+})
+
 describe('an issue whose letter failed its check twice', () => {
   it('goes to the client with the exact reasons, cannot be approved yet, and operations are told', async () => {
     letter.mockResolvedValue(piece(FAILED))
@@ -114,7 +146,7 @@ describe('an issue whose letter failed its check twice', () => {
     expect(data.featureArticle).toMatchObject({ body: '<p>Body.</p>', check: FAILED })
     const open = openChecks(data)
     expect(open).toEqual([{ section: 'featureArticle', label: 'the letter', errors: [ERR], problem: null }])
-    expect(notYetApprovable(open)).toBe('This newsletter cannot be approved yet: our check found points in the letter that are still open. Regenerate it or edit the text, then approve.')
+    expect(notYetApprovable(open)).toBe('This newsletter cannot be approved yet: our check found points in the letter that are still open. Regenerate it, edit the text, or confirm that it is correct as written, then approve.')
     expect(alert).toHaveBeenCalledTimes(1)
     const sent = alert.mock.calls[0][0] as { errorType: string; message: string }
     expect(sent.errorType).toBe('newsletter_check_failed')
@@ -141,7 +173,7 @@ describe('a second article that failed its check twice', () => {
     const open = openChecks(data)
     expect(open.map((o) => o.label)).toEqual(['the second article'])
     expect(openChecks({ ...data, sectionsDisabled: ['secondaryArticle'] })).toEqual([])
-    expect(notYetApprovable([...openChecks({ featureArticle: piece(FAILED) }), ...open])).toContain('points in the letter and the second article that are still open. Regenerate them or edit the text')
+    expect(notYetApprovable([...openChecks({ featureArticle: piece(FAILED) }), ...open])).toContain('points in the letter and the second article that are still open. Regenerate them, edit the text, or confirm')
   })
 })
 
@@ -174,7 +206,51 @@ describe('an edit by the client', () => {
   })
 })
 
+describe('a failed piece its owner confirms as correct', () => {
+  const now = new Date('2026-12-17T12:00:00Z')
+
+  it('keeps its words and its errors, and no longer stands in the way of approval', () => {
+    const stored = piece(FAILED)
+    expect(notConfirmable(stored)).toBeNull()
+    const confirmed = confirmedByOwner(stored, now) as { body: string; research: string; check: Record<string, unknown> }
+    expect(confirmed.body).toBe('<p>Body.</p>')
+    expect(confirmed.research).toBe('FACT: a fact.')
+    expect(confirmed.check).toEqual({ ...FAILED, resolvedBy: 'owner', resolvedAt: '2026-12-17T12:00:00.000Z' })
+    expect(openChecks({ featureArticle: confirmed })).toEqual([])
+    // The piece that was handed in is not changed.
+    expect((stored as unknown as { check: Record<string, unknown> }).check.resolvedBy).toBeUndefined()
+  })
+
+  it('cannot be confirmed when the check never ran: there is nothing the owner could confirm', () => {
+    const unchecked = piece({ passed: false, attempts: 1, errors: [], problem: 'the check could not be run: timeout' })
+    expect(notConfirmable(unchecked)).toContain('could not be completed')
+    expect(confirmedByOwner(unchecked, now)).toBeNull()
+  })
+
+  it('cannot be confirmed when it names a price: no price is ever printed', () => {
+    const priced = piece({ passed: false, attempts: 2, errors: [ERR, { check: 'number', quote: 'A session is $95.', why: 'This names a price; no price is ever printed in a newsletter.' }] })
+    expect(notConfirmable(priced)).toContain('a price cannot be confirmed')
+    expect(confirmedByOwner(priced, now)).toBeNull()
+  })
+
+  it('has nothing to confirm on a piece that passed, was edited, was confirmed before, or does not exist', () => {
+    for (const p of [piece(PASSED), piece({ ...FAILED, resolvedBy: 'edit' }), piece({ ...FAILED, resolvedBy: 'owner' }), piece(), null]) {
+      expect(notConfirmable(p)).toBe('There is nothing to confirm for this section.')
+      expect(confirmedByOwner(p, now)).toBeNull()
+    }
+  })
+})
+
 describe('regenerating the small sections', () => {
+  it('writes new tips from the research and keeps the ones the client has when none can be written', async () => {
+    await regenerateNewsletterSection('n1', 'quickHits')
+    expect(saved()[0].quickHits).toMatchObject({ tips: ['Tip one.', 'Tip two.', 'Tip three.'] })
+    update.mockClear()
+    tips.mockRejectedValue(new Error('did not pass the check after 2 versions'))
+    await regenerateNewsletterSection('n1', 'quickHits')
+    expect(saved()[0].quickHits).toMatchObject({ tips: ['old tip'], facts: ['Fact one.', 'Fact two.'] })
+  })
+
   it('writes new facts from the research and keeps the ones the client has when none can be written', async () => {
     await regenerateNewsletterSection('n1', 'quickHits')
     expect(saved()[0].quickHits).toMatchObject({ facts: ['Fact one.', 'Fact two.'] })

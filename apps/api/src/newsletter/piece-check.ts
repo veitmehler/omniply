@@ -106,12 +106,15 @@ export interface PieceCheck {
   problem?: string
   /** What the first version was turned down for, where the piece was written again. */
   turnedDown?: CheckError[]
-  /** Set when the client has dealt with a failed piece by editing it: the errors are then theirs to judge. */
-  resolvedBy?: 'edit'
+  /**
+   * Set when the client has dealt with a failed piece: by editing it (the errors are then theirs to judge) or by
+   * confirming that it is correct as written (Veit, 2026-12-17).
+   */
+  resolvedBy?: 'edit' | 'owner'
   resolvedAt?: string
 }
 
-/** A piece the client still has to deal with: it failed its check and has not been edited since. Pure. */
+/** A piece the client still has to deal with: it failed its check and has not been edited or confirmed since. Pure. */
 export function stillOpen(check: PieceCheck | null | undefined): boolean {
   return !!check && check.passed === false && !check.resolvedBy
 }
@@ -165,14 +168,19 @@ export function keepQuoted(errors: CheckError[], piece: CheckablePiece): CheckEr
   })
 }
 
+const PRICE_WHY = 'This names a price; no price is ever printed in a newsletter.'
+
 /** A money amount anywhere in the piece, found in code: no price ever goes out, whatever the check says. Pure. */
 export function priceErrors(piece: CheckablePiece): CheckError[] {
   const out: CheckError[] = []
   for (const sentence of [piece.title, piece.teaser, ...plainText(piece.body).split(/(?<=[.!?])\s+|\n/)]) {
-    if (sentence && namesAPrice(sentence)) out.push({ check: 'number', quote: sentence.trim().slice(0, 200), why: 'This names a price; no price is ever printed in a newsletter.' })
+    if (sentence && namesAPrice(sentence)) out.push({ check: 'number', quote: sentence.trim().slice(0, 200), why: PRICE_WHY })
   }
   return out
 }
+
+/** An error that is a price found in code (priceErrors). Pure. */
+export const isPriceError = (e: CheckError): boolean => e.why === PRICE_WHY
 
 /** What the checker answered, as errors. Anything that is not an error of one of the four kinds with a quote is left out. Pure. */
 export function readErrors(data: unknown): CheckError[] {

@@ -30,8 +30,8 @@ interface Newsletter extends EditableSections {
 }
 
 // The result of our check on the letter and the second article (API: newsletter/piece-check.ts). A piece that
-// failed twice is shown with the exact words the check objected to; the client regenerates or edits it, and only
-// then can the issue be approved (Veit, 2026-12-16).
+// failed twice is shown with the exact words the check objected to; the client regenerates it, edits it, or
+// confirms that it is correct as written, and only then can the issue be approved (Veit, 2026-12-16 and -17).
 interface CheckError {
   check: string
   quote: string
@@ -122,6 +122,7 @@ export function NewsletterEditionContent({
   const [preview, setPreview] = useState('')
   const [savingMeta, setSavingMeta] = useState(false)
   const [regenerating, setRegenerating] = useState<string | null>(null)
+  const [confirming, setConfirming] = useState<string | null>(null)
   const [approving, setApproving] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -201,6 +202,31 @@ export function NewsletterEditionContent({
       setError((err as Error).message ?? 'Regenerate failed')
     } finally {
       setRegenerating(null)
+    }
+  }
+
+  // The owner says that what our check objected to is correct as written: the words stay as they are.
+  async function confirmCorrect(section: string, label: string) {
+    setConfirming(section)
+    setNotice(null)
+    setError(null)
+    try {
+      const res = await fetch(`/api/newsletters/${newsletterId}/confirm-check`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ section }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setError(data.error ?? `HTTP ${res.status}`)
+        return
+      }
+      setNl(data.newsletter)
+      setNotice(`Kept as written: ${label}.`)
+    } catch (err) {
+      setError((err as Error).message ?? 'Could not save your confirmation')
+    } finally {
+      setConfirming(null)
     }
   }
 
@@ -557,7 +583,7 @@ export function NewsletterEditionContent({
           <button
             onClick={approve}
             disabled={approving || flagged.length > 0}
-            title={flagged.length > 0 ? 'Regenerate or edit the marked text first' : undefined}
+            title={flagged.length > 0 ? 'Regenerate, edit or confirm the marked text first' : undefined}
             className="inline-flex flex-shrink-0 items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
           >
             {approving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
@@ -586,8 +612,9 @@ export function NewsletterEditionContent({
                 <>
                   <p className="mt-1">
                     Our check found {piece.check.errors!.length === 1 ? 'this point' : 'these points'} in {piece.label}.
-                    Regenerate it, or edit the text in the preview to fix {piece.check.errors!.length === 1 ? 'it' : 'them'}.
-                    After either, you can approve the newsletter.
+                    Regenerate it, edit the text in the preview to fix {piece.check.errors!.length === 1 ? 'it' : 'them'},
+                    or tell us that {piece.check.errors!.length === 1 ? 'it is' : 'they are'} correct as written.
+                    After any of these, you can approve the newsletter.
                   </p>
                   <ul className="mt-2 list-disc space-y-2 pl-5">
                     {piece.check.errors!.map((e, i) => (
@@ -605,14 +632,26 @@ export function NewsletterEditionContent({
                   text in the preview if you are happy with it.
                 </p>
               )}
-              <button
-                onClick={() => regenerate(piece.section)}
-                disabled={regenerating !== null}
-                className="mt-3 inline-flex items-center gap-2 rounded-md border border-amber-400 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 disabled:opacity-50"
-              >
-                {regenerating === piece.section ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                Regenerate {piece.label}
-              </button>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  onClick={() => regenerate(piece.section)}
+                  disabled={regenerating !== null || confirming !== null}
+                  className="inline-flex items-center gap-2 rounded-md border border-amber-400 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 disabled:opacity-50"
+                >
+                  {regenerating === piece.section ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                  Regenerate {piece.label}
+                </button>
+                {(piece.check.errors ?? []).length > 0 && !piece.check.problem && (
+                  <button
+                    onClick={() => confirmCorrect(piece.section, piece.label)}
+                    disabled={regenerating !== null || confirming !== null}
+                    className="inline-flex items-center gap-2 rounded-md border border-amber-400 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 disabled:opacity-50"
+                  >
+                    {confirming === piece.section ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+                    This is correct, keep it as written
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
