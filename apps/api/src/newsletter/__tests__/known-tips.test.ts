@@ -13,7 +13,8 @@ vi.mock('../llm', () => ({ runNewsletterWriterJson: (...a: unknown[]) => writer(
 vi.mock('../../article-pipeline/enrichment/plain-language', () => ({ loadPlainLanguageConfig: vi.fn(async () => ({ restrictions: 'No promise of a cure.' })) }))
 vi.mock('../../lib/text/dash-sanitizer', () => ({ sanitizeDashesText: vi.fn(async (t: string) => t) }))
 
-import { KNOWN_TIPS_SYSTEM_PROMPT, KNOWN_TIPS_USER_PROMPT, NO_NOTES, NO_RESEARCH, carriesContact, generateKnownTips, knownTipsOn, withoutContact } from '../known-tips'
+import { KNOWN_TIPS_SYSTEM_PROMPT, KNOWN_TIPS_USER_PROMPT, NO_NOTES, NO_RESEARCH, generateKnownTips, knownTipsOn } from '../known-tips'
+import { carriesContact, withoutContact } from '../letter-inputs'
 
 const usage = { record: vi.fn(async () => {}) }
 const voice = { writingStyle: 'Warm and direct.', targetAudience: 'busy parents', industry: 'Wellness', specialization: 'Recovery' }

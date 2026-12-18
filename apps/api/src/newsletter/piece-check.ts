@@ -15,8 +15,21 @@
  * never judges voice or style, and it never rewrites: on a fail the WRITER writes the piece again once, from its
  * brief, with the errors named. A piece that fails twice is kept with its errors and shown to the client, who
  * regenerates or edits it before the issue can be approved (Veit, 2026-12-16: "they should be able to regenerate
- * or edit the failed version with exact instructions why they failed"). Sentence patching is what kept breaking
- * the articles, so no finished text is ever edited here.
+ * or edit the failed version with exact instructions why they failed").
+ *
+ * THE REPAIR (Veit, 2026-12-18: "can't we devise an error fixing mechanism, instead of rewriting the whole letter
+ * and risking to break everything else?"). Writing a 450-word letter again to remove one sentence throws every good
+ * sentence away with it, and the new version can fail for something else. So where the check names one or two
+ * errors that sit in a sentence, the writer is asked for that sentence only: what to find and what stands in its
+ * place (or nothing: a sentence that cannot be made true is cut). The swap is made IN CODE, on that passage and
+ * nowhere else, and the repaired piece goes through the same check again. Only where that does not work is the
+ * piece written again as before. This is not the sentence patching that kept breaking the articles: there a model
+ * rewrote a finished article freely, pass after pass. Here it can touch nothing but the passage the check quoted,
+ * the size of what it may put there is limited, and nothing is kept unless the check passes it.
+ *
+ * Trial before it was built (staging, 2026-12-18): a planted wrong sentence was cut with 40 of 41 sentences
+ * untouched, and a real failed letter lost one unsupported sentence and had the next one adjusted, 49 of 51
+ * untouched; both passed the check, at about 3 cents each.
  *
  * On only where its prompt row exists (nl_piece_check), like the letter itself.
  */
@@ -106,6 +119,8 @@ export interface PieceCheck {
   problem?: string
   /** What the first version was turned down for, where the piece was written again. */
   turnedDown?: CheckError[]
+  /** The errors a repair took out of the piece that is kept (the passage was replaced or cut, and the check passed after). */
+  repaired?: CheckError[]
   /**
    * Set when the client has dealt with a failed piece: by editing it (the errors are then theirs to judge) or by
    * confirming that it is correct as written (Veit, 2026-12-17).
@@ -249,6 +264,164 @@ export async function checkOnce(piece: CheckablePiece, sources: CheckSources, us
   }
 }
 
+// ── The repair ──────────────────────────────────────────────────────────────
+
+export const REPAIR_KEY = 'nl_piece_repair'
+
+export const REPAIR_SYSTEM_PROMPT = `You repair one short piece of writing before a practice sends it to its email list. A check found the errors listed under ERRORS. Fix exactly these and change nothing else in the piece.
+
+HOW TO FIX
+- For each error give 'find' and 'replace'. 'find' is the whole sentence of the BODY that carries the error, copied character for character from the BODY as it is given, with any tags that stand inside it. 'replace' is what stands in its place.
+- 'replace' says only what the SOURCES allow. Where a sentence cannot be made true from the SOURCES, cut it: 'replace' is then an empty text. Cutting is better than inventing.
+- If the sentence right after it leans on what you changed or cut ('That scan...', 'It...', 'This is why...'), put both sentences in 'find' and adjust the second one in 'replace', so that the passage still reads on.
+- A sentence that is a paragraph of its own is found with its <p> and </p> and replaced with them, or with an empty text.
+- Keep the author's voice and rhythm. 'replace' is never longer than 'find' by more than a few words. Add no fact, figure, claim, promise or detail about the practice that the SOURCES do not hold, and never a price.
+- Touch nothing the ERRORS do not name. Two errors in one sentence share one fix.
+
+Output STRICT JSON only (no markdown fences, no commentary), with standard double quotes around every key and every value, in exactly this shape:
+{"fixes": [{"find": "...", "replace": "..."}]}`
+
+export const REPAIR_USER_PROMPT = `THE PIECE: {{pieceKind}}
+AUTHOR: {{author}} of {{practice}}
+
+TITLE: {{title}}
+TEASER: {{teaser}}
+BODY:
+{{body}}
+
+ERRORS
+{{errors}}
+
+SOURCES (all that may be said about the practice, its people and the author)
+
+PRACTICE FACTS:
+{{practiceFacts}}
+
+WHAT THE PRACTICE OFFERS:
+{{practiceOffers}}
+
+PERSONAL MATERIAL:
+{{material}}
+
+RESEARCH (all facts and figures about health and the body that the piece may state)
+{{research}}
+
+ADVERTISING RULES (what this profession may not say in its marketing)
+{{restrictions}}
+
+Return the fixes. Output STRICT JSON only, in the shape the system instructions define.`
+
+/** The repair is on: its prompt row exists and is active. */
+export async function repairOn(userId?: string | null): Promise<boolean> {
+  const row = await resolvePromptByKey(REPAIR_KEY, { userId: userId ?? undefined }).catch(() => null)
+  return !!row?.isActive
+}
+
+/** The most a repair may deal with: more errors than this, and the piece is better written again. */
+export const MAX_REPAIRED_ERRORS = 2
+const MAX_FIND_CHARS = 700
+const MAX_GROWTH_CHARS = 120
+
+/**
+ * Can these errors be repaired in place? One or two, each quoting words of the BODY, and none of the kind that
+ * says something is missing from the piece (a thread: the cure is an introduction somewhere else, not a change to
+ * the sentence quoted). An error in the title or the teaser is not in the body and needs the writer. Pure.
+ */
+export function repairable(errors: CheckError[], piece: CheckablePiece): boolean {
+  if (!errors.length || errors.length > MAX_REPAIRED_ERRORS) return false
+  if (errors.some((e) => e.check === 'thread')) return false
+  const body: CheckablePiece = { title: '', teaser: '', body: piece.body }
+  return keepQuoted(errors, body).length === errors.length
+}
+
+export interface Fix {
+  find: string
+  replace: string
+}
+
+/** What the repair answered, as fixes. Pure. */
+export function readFixes(data: unknown): Fix[] {
+  const list = (data as { fixes?: unknown } | null)?.fixes
+  if (!Array.isArray(list)) return []
+  return list
+    .map((f) => f as { find?: unknown; replace?: unknown })
+    .filter((f) => typeof f?.find === 'string' && f.find.trim().length > 0)
+    .map((f) => ({ find: String(f.find), replace: typeof f.replace === 'string' ? f.replace : '' }))
+}
+
+/**
+ * The body with the fixes made, or null where they cannot be made safely. Each passage must stand in the body
+ * exactly once, word for word; a fix may not be a rewrite in disguise (a long passage, or a replacement that
+ * grows); and afterwards none of the quoted errors may still stand there. Everything outside the passages stays
+ * byte for byte what it was. Pure.
+ */
+export function applyFixes(body: string, fixes: Fix[], errors: CheckError[]): string | null {
+  if (!fixes.length || fixes.length > errors.length) return null
+  let out = body
+  for (const f of fixes) {
+    if (f.find.length > MAX_FIND_CHARS || f.replace.length > f.find.length + MAX_GROWTH_CHARS) return null
+    if (out.split(f.find).length - 1 !== 1) return null
+    out = out.replace(f.find, () => f.replace)
+  }
+  // A cut can leave an empty paragraph or a doubled space behind.
+  out = out.replace(/<p>\s*<\/p>/g, '').replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+<\/p>/g, '</p>').replace(/<p>[ \t]+/g, '<p>')
+  if (!plainText(out).trim()) return null
+  if (keepQuoted(errors, { title: '', teaser: '', body: out }).length) return null
+  return out
+}
+
+/**
+ * Repair a piece in place and check it again. Returns the repaired piece where the check passes it, else null (the
+ * caller then does what it did before there was a repair). Never throws.
+ */
+export async function repairChecked<T extends CheckablePiece>(piece: T, errors: CheckError[], sources: CheckSources, usage: UsageRecorder): Promise<T | null> {
+  if (!repairable(errors, piece)) return null
+  try {
+    const { data, response } = await runNewsletterJsonPrompt(
+      REPAIR_KEY,
+      {
+        pieceKind: sources.pieceKind,
+        author: sources.author,
+        practice: sources.practice,
+        title: piece.title,
+        teaser: piece.teaser,
+        body: piece.body,
+        errors: errors.map((e) => `- '${e.quote.replace(/\s+/g, ' ')}': ${e.why}`).join('\n'),
+        practiceFacts: sources.practiceFacts || '(none)',
+        practiceOffers: sources.practiceOffers || '(none)',
+        material: sources.material || '(none)',
+        research: sources.research || '(none: the piece may state no figures and no scientific findings)',
+        restrictions: sources.restrictions || '(none on record)',
+      },
+      { thinking: 'off', temperature: 0.3 },
+    )
+    await usage.record(response)
+    const body = applyFixes(piece.body, readFixes(data), errors)
+    if (body === null) {
+      logger.warn({ kind: sources.pieceKind }, '[newsletter/check] the repair could not be applied to the piece')
+      return null
+    }
+    const repaired = { ...piece, body }
+    const again = await checkOnce(repaired, sources, usage)
+    if (again.errors.length || again.problem) {
+      logger.warn({ kind: sources.pieceKind, errors: again.errors }, '[newsletter/check] the repaired piece did not pass the check')
+      return null
+    }
+    return repaired
+  } catch (err) {
+    logger.warn({ err }, '[newsletter/check] the repair could not be run')
+    return null
+  }
+}
+
+export interface WriteCheckedOptions {
+  /**
+   * Try a repair in place before the piece is written again, and once more on a second version that fails (see THE
+   * REPAIR above). For pieces that are one text; the lists (tips, facts) take an item out instead.
+   */
+  repair?: boolean
+}
+
 /**
  * Write, check, and on a fail write once more and check again.
  *
@@ -260,10 +433,17 @@ export async function writeChecked<T extends CheckablePiece>(
   write: (notes: string) => Promise<T>,
   sources: CheckSources,
   usage: UsageRecorder,
+  opts: WriteCheckedOptions = {},
 ): Promise<{ piece: T; check: PieceCheck }> {
+  const repair = !!opts.repair && (await repairOn())
   const first = await write('')
   const one = await checkOnce(first, sources, usage)
   if (!one.errors.length && !one.problem) return { piece: first, check: { passed: true, errors: [], attempts: 1 } }
+  // One or two errors that sit in a sentence: that sentence is repaired and everything else stays.
+  if (repair && !one.problem) {
+    const mended = await repairChecked(first, one.errors, sources, usage)
+    if (mended) return { piece: mended, check: { passed: true, errors: [], attempts: 1, repaired: one.errors } }
+  }
   // A check that could not be run is run again on a second version only if it found something; otherwise once more on the same text.
   if (!one.errors.length) {
     const again = await checkOnce(first, sources, usage)
@@ -272,5 +452,9 @@ export async function writeChecked<T extends CheckablePiece>(
   logger.warn({ kind: sources.pieceKind, errors: one.errors }, '[newsletter/check] first version turned down: writing again')
   const second = await write(checkNotes(one.errors))
   const two = await checkOnce(second, sources, usage)
+  if (repair && two.errors.length && !two.problem) {
+    const mended = await repairChecked(second, two.errors, sources, usage)
+    if (mended) return { piece: mended, check: { passed: true, errors: [], attempts: 2, turnedDown: one.errors, repaired: two.errors } }
+  }
   return { piece: second, check: { passed: !two.errors.length && !two.problem, errors: two.errors, attempts: 2, ...(two.problem ? { problem: two.problem } : {}), turnedDown: one.errors } }
 }

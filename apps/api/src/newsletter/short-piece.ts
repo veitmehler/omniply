@@ -134,7 +134,7 @@ export async function generateShortPiece(topicText: string, voice: VoiceVars, im
   let piece: Awaited<ReturnType<typeof write>>
   let check: PieceCheck | undefined
   if (await checkOn()) {
-    const checked = await writeChecked(write, shortPieceSources(ctx, research.facts, await advertisingRules(voice.industry)), usage)
+    const checked = await writeChecked(write, shortPieceSources(ctx, research.facts, await advertisingRules(voice.industry)), usage, { repair: true })
     piece = checked.piece
     check = checked.check
   } else {

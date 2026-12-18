@@ -36,6 +36,7 @@ import type { UsageRecorder, VoiceVars } from './article'
 import { withoutObjected } from './known-facts'
 import { runNewsletterWriterJson } from './llm'
 import { advertisingRules, checkOn, plainText, writeChecked, type PieceCheck } from './piece-check'
+import { carriesContact, withoutContact } from './letter-inputs'
 
 export const KNOWN_TIPS_SYSTEM_KEY = 'nl_known_tips_system'
 export const KNOWN_TIPS_USER_KEY = 'nl_known_tips_user'
@@ -108,31 +109,8 @@ export interface KnownTipsInput {
   spelling: string
 }
 
-/** A phone number (nine digits or more in one run of digits, spaces, dots, dashes and brackets), a web address or an e-mail address. */
-export function carriesContact(text: string): boolean {
-  if (/\bhttps?:\/\/\S+|\bwww\.\S+|[\w.+-]+@[\w-]+\.[a-z]{2,}|\b[\w-]+\.(?:com|org|net|io|co|health|clinic|care)\b/i.test(text)) return true
-  for (const m of text.matchAll(/\+?\(?\d[\d\s().-]{7,}\d/g)) if (m[0].replace(/\D/g, '').length >= 9) return true
-  return false
-}
-
-/** The practice's notes without the sentences that say how to reach or book it: the tips writer has no use for them. Pure. */
-export function withoutContact(notes: string): string {
-  return String(notes ?? '')
-    .split(/\r?\n/)
-    .map((line) => {
-      if (!carriesContact(line)) return line
-      const bullet = (line.match(/^\s*(?:[-*•]|\d+[.)])\s+/) ?? [''])[0]
-      const sentences = line.slice(bullet.length).split(/(?<=[.!?])\s+/).filter((sentence) => !carriesContact(sentence))
-      const kept = sentences.join(' ').trim()
-      // What is left of such a line must still say something: "Questions?" alone does not, and neither does a
-      // question of the practice's own list whose answer was the phone number ("How can I schedule an appointment?").
-      const onlyQuestions = sentences.every((sentence) => /\?\s*$/.test(sentence))
-      return kept.split(/\s+/).length >= 4 && !onlyQuestions ? `${bullet}${kept}` : null
-    })
-    .filter((line): line is string => line !== null)
-    .join('\n')
-    .trim()
-}
+// carriesContact and withoutContact live with the practice notes (letter-inputs.ts): since 2026-12-18 the letter
+// gets its notes without contact details too, so here they are a second line of defence.
 
 export const NO_NOTES = '(no notes on record: say nothing about a visit, a session or a service)'
 export const NO_RESEARCH = '(The research for this issue found no fact. Write common-sense tips only, and state no figure and no finding.)'

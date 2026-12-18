@@ -234,8 +234,37 @@ export function pickMaterial(src: LetterSource, topics: string[]): LetterMateria
   return { kind: chosen.kind, text: excerpt(withoutPrices(chosen.text), 900) }
 }
 
+/** A phone number (nine digits or more in one run of digits, spaces, dots, dashes and brackets), a web address or an e-mail address. */
+export function carriesContact(text: string): boolean {
+  if (/\bhttps?:\/\/\S+|\bwww\.\S+|[\w.+-]+@[\w-]+\.[a-z]{2,}|\b[\w-]+\.(?:com|org|net|io|co|health|clinic|care)\b/i.test(text)) return true
+  for (const m of text.matchAll(/\+?\(?\d[\d\s().-]{7,}\d/g)) if (m[0].replace(/\D/g, '').length >= 9) return true
+  return false
+}
+
+/** The practice's notes without the sentences that say how to reach or book it: the tips writer has no use for them. Pure. */
+export function withoutContact(notes: string): string {
+  return String(notes ?? '')
+    .split(/\r?\n/)
+    .map((line) => {
+      if (!carriesContact(line)) return line
+      const bullet = (line.match(/^\s*(?:[-*•]|\d+[.)])\s+/) ?? [''])[0]
+      const sentences = line.slice(bullet.length).split(/(?<=[.!?])\s+/).filter((sentence) => !carriesContact(sentence))
+      const kept = sentences.join(' ').trim()
+      // What is left of such a line must still say something: "Questions?" alone does not, and neither does a
+      // question of the practice's own list whose answer was the phone number ("How can I schedule an appointment?").
+      const onlyQuestions = sentences.every((sentence) => /\?\s*$/.test(sentence))
+      return kept.split(/\s+/).length >= 4 && !onlyQuestions ? `${bullet}${kept}` : null
+    })
+    .filter((line): line is string => line !== null)
+    .join('\n')
+    .trim()
+}
+
+/** A sentence that tells the reader how to book: "You can book by calling the office or online". */
+const HOW_TO_BOOK_RE = /\bbook(?:ed|ing)?\s+(?:an?\s+|your\s+|the\s+)?(?:appointments?|visits?|sessions?|slots?|online|ahead|in advance|now|through|via|by)\b|\bbookings?\b|\bschedul\w*|\breservations?\b|\breserve (?:an?|your)\b/i
+
 /** Questions a letter has no use for: where, when, how to book, who to call, what it costs. */
-const FAQ_NOT_FOR_A_LETTER = /\b(?:insur\w*|health funds?|cancel\w*|reschedul\w*|book\w*|park\w*|located|location|address|contact|e-?mail|phone|languages?|opening hours|outside|practitioners?|referral|respon\w+)\b/i
+const FAQ_NOT_FOR_A_LETTER = /\b(?:insur\w*|health funds?|cancel\w*|reschedul\w*|schedul\w*|book\w*|park\w*|located|location|address|contact|e-?mail|phone|languages?|opening hours|outside|practitioners?|referral|respon\w+)\b/i
 const MAX_FAQ_CHARS = 1800
 
 /**
@@ -243,7 +272,12 @@ const MAX_FAQ_CHARS = 1800
  * assistant (prices, packages and memberships taken out in code, and the services this issue is not about in their
  * short form: practice-services.ts) and its own questions and answers about a visit. Nothing about money, booking
  * or opening hours comes through. The letter described a session from general research ("cotton clothing",
- * "I run the session"); now it is given the practice's own account and told to say nothing beyond it. Pure.
+ * "I run the session"); now it is given the practice's own account and told to say nothing beyond it.
+ *
+ * Nothing about how to REACH or BOOK the practice comes through either (Veit, 2026-12-18): the demo clinic's own
+ * answer to "How can I schedule an appointment?" handed every writer "by calling the office at 507-483-5331", and
+ * a tip printed it. A question about scheduling is left out, so is a sentence of an answer that says how to book,
+ * and no sentence with a phone number, a web address or an e-mail address is passed on. Pure.
  */
 export function practiceNotes(sheet: string | null | undefined, faqs: unknown, about: string): string {
   const parts: string[] = []
@@ -255,7 +289,7 @@ export function practiceNotes(sheet: string | null | undefined, faqs: unknown, a
     const q = typeof f?.q === 'string' ? withoutFree(f.q.replace(/\s+/g, ' ').trim()) : ''
     const answer = typeof f?.a === 'string' ? withoutFree(f.a.replace(/\s+/g, ' ').trim()) : ''
     if (!q || !answer || FAQ_NOT_FOR_A_LETTER.test(q) || speaksOfMoney(q)) continue
-    const a = answer.split(/(?<=[.!?])\s+/).filter((sentence) => !speaksOfMoney(sentence)).join(' ').trim()
+    const a = answer.split(/(?<=[.!?])\s+/).filter((sentence) => !speaksOfMoney(sentence) && !HOW_TO_BOOK_RE.test(sentence) && !carriesContact(sentence)).join(' ').trim()
     if (!a) continue
     const line = `- ${q} ${a}`
     if (used + line.length > MAX_FAQ_CHARS) break
@@ -263,7 +297,7 @@ export function practiceNotes(sheet: string | null | undefined, faqs: unknown, a
     used += line.length
   }
   if (lines.length) parts.push(`In the practice's own words:\n${lines.join('\n')}`)
-  return parts.join('\n\n')
+  return withoutContact(parts.join('\n\n'))
 }
 
 /** How the owner sounds, for the writer: from the spoken-word profile where there is one, else from the style note and the onboarding answers. Pure. */

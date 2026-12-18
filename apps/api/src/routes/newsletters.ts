@@ -12,6 +12,8 @@ import {
   withServerCheck,
   notConfirmable,
   confirmedByOwner,
+  notFixable,
+  fixNewsletterSection,
   toRenderBrand,
   type NewsletterSection,
 } from '../newsletter/generate'
@@ -461,6 +463,41 @@ export async function newsletterRoutes(app: FastifyInstance) {
         include: { topic: { select: { date: true, topic: true, secondaryTopic: true, calendar: { select: { name: true } } } } },
       })
       return reply.send({ newsletter: updated })
+    },
+  )
+
+  // POST /newsletters/:id/fix-check { section } — fix the points our check found in a piece, in place (Veit,
+  // 2026-12-18): the quoted sentence is replaced or cut, the rest stays word for word, and the piece is checked
+  // again. Where the fix does not hold, nothing changes and the client is told so.
+  app.post<{ Params: { id: string }; Body: { section?: string } }>(
+    '/newsletters/:id/fix-check',
+    async (request, reply) => {
+      const clerkId = await requireAuth(request, reply)
+      if (!clerkId) return
+      const userId = await resolveUserId(clerkId)
+      if (!userId) return reply.status(404).send({ error: 'User not found' })
+
+      const section = request.body?.section
+      if (section !== 'feature' && section !== 'secondary') return reply.status(400).send({ error: 'section must be one of: feature, secondary' })
+      const nl = await prisma.newsletter.findFirst({ where: { id: request.params.id, userId }, select: { id: true, status: true, featureArticle: true, secondaryArticle: true } })
+      if (!nl) return reply.status(404).send({ error: 'Newsletter not found' })
+      if (nl.status !== 'ready_for_review') {
+        return reply.status(400).send({ error: `Cannot fix a section of an edition in status "${nl.status}"` })
+      }
+      const refused = notFixable(section === 'feature' ? nl.featureArticle : nl.secondaryArticle)
+      if (refused) return reply.status(400).send({ error: refused })
+
+      try {
+        const result = await fixNewsletterSection(nl.id, section)
+        const updated = await prisma.newsletter.findUnique({
+          where: { id: nl.id },
+          include: { topic: { select: { date: true, topic: true, secondaryTopic: true, calendar: { select: { name: true } } } } },
+        })
+        return reply.send({ newsletter: updated, fixed: result.fixed, ...(result.fixed ? {} : { message: result.reason }) })
+      } catch (err) {
+        request.log.error({ err, newsletterId: nl.id, section }, '[newsletters] fix-check failed')
+        return reply.status(500).send({ error: 'The fix could not be run. Try again, or regenerate the section.' })
+      }
     },
   )
 

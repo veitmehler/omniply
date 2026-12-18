@@ -18,13 +18,13 @@ import { logger } from '../lib/logger'
 import { runNewsletterPrompt, runNewsletterWriterJson, runNewsletterJsonPrompt } from './llm'
 import { generateArticle, type VoiceVars, type UsageRecorder, type NewsletterArticle } from './article'
 import { noteDropped, recordDroppedSections, type DroppedSection } from './dropped'
-import { ISSUE_FACTS, factsOnly, generateLetter, letterModeOn, letterSubject, pieceResearch, subjectFromLetterOn, type CheckedArticle } from './letter'
+import { ISSUE_FACTS, factsOnly, generateLetter, letterModeOn, letterSources, letterSubject, pieceResearch, subjectFromLetterOn, type CheckedArticle } from './letter'
 import { FACTS_WANTED, fillFacts, generateKnownFacts, knownFactsOn, pooledFacts } from './known-facts'
 import { generateKnownTips, knownTipsOn } from './known-tips'
 import { JOKE_AGAIN, JOKE_LEFT_OUT, JOKE_SYSTEM_KEY, JOKE_USER_KEY, speaksAsClinician } from './joke'
 import { loadLetterInputs, type LetterInputs } from './letter-inputs'
-import { generateShortPiece, shortPieceOn } from './short-piece'
-import { errorsInWords, isPriceError, stillOpen, type CheckError, type PieceCheck } from './piece-check'
+import { generateShortPiece, shortPieceOn, shortPieceSources } from './short-piece'
+import { advertisingRules, errorsInWords, isPriceError, repairChecked, repairOn, repairable, stillOpen, type CheckError, type CheckablePiece, type PieceCheck } from './piece-check'
 import { sendFailureAlert } from '../lib/alerts'
 import { loadPlainLanguageConfig, formatExemplars } from '../article-pipeline/enrichment/plain-language'
 import { sanitizeDashesText } from '../lib/text/dash-sanitizer'
@@ -508,6 +508,50 @@ export function confirmedByOwner(stored: unknown, now = new Date()): Record<stri
   if (notConfirmable(stored)) return null
   const article = stored as Record<string, unknown>
   return { ...article, check: { ...(article.check as PieceCheck), resolvedBy: 'owner', resolvedAt: now.toISOString() } }
+}
+
+/**
+ * Why the points our check found in a piece cannot be fixed in place; null where a fix can be tried (Veit,
+ * 2026-12-18: fix the one sentence instead of writing the whole letter again). Pure.
+ */
+export function notFixable(stored: unknown): string | null {
+  const piece = (stored && typeof stored === 'object' ? stored : null) as (CheckablePiece & { check?: PieceCheck }) | null
+  const check = piece?.check
+  if (!piece || !stillOpen(check)) return 'There is nothing to fix for this section.'
+  if (check!.problem || !(check!.errors ?? []).length) return 'Our check could not be completed for this section, so there is no single point to fix. Regenerate it or edit the text.'
+  if (!repairable(check!.errors, piece)) return 'These points cannot be fixed one by one. Regenerate the section or edit the text.'
+  return null
+}
+
+/** What the client is told when the fix did not hold. */
+export const FIX_DID_NOT_HOLD = 'We could not fix this point on its own. Regenerate the section, edit the text, or confirm that it is correct as written.'
+
+/**
+ * Fix the points our check found in the letter or the second article, in place: the sentence the check quoted is
+ * replaced or cut, everything else stays word for word, and the piece goes through the check again. Returns
+ * whether the fix held; where it did not, nothing is changed.
+ */
+export async function fixNewsletterSection(newsletterId: string, section: 'feature' | 'secondary'): Promise<{ fixed: boolean; reason?: string }> {
+  const field = section === 'feature' ? 'featureArticle' : 'secondaryArticle'
+  const nl = await prisma.newsletter.findUnique({ where: { id: newsletterId }, select: { featureArticle: true, secondaryArticle: true } })
+  const stored = nl?.[field] as (CheckedArticle & Record<string, unknown>) | null
+  const refused = notFixable(stored)
+  if (refused || !stored) return { fixed: false, reason: refused ?? 'There is nothing to fix for this section.' }
+  if (!(await repairOn())) return { fixed: false, reason: FIX_DID_NOT_HOLD }
+  const ctx = await loadGenContext(newsletterId)
+  if (!ctx.letter) return { fixed: false, reason: FIX_DID_NOT_HOLD }
+  const research = factsOnly(stored.research ?? '')
+  const rules = await advertisingRules(ctx.voice.industry)
+  const sources = section === 'feature' ? letterSources(ctx.letter, research, rules) : shortPieceSources({ practice: ctx.letter.practice, spelling: ctx.letter.spelling }, research, rules)
+  const errors = stored.check!.errors
+  const mended = await repairChecked(stored, errors, sources, ctx.usage)
+  const data: Prisma.NewsletterUpdateInput = { cost: { increment: ctx.usage.cost }, inputTokens: { increment: ctx.usage.input }, outputTokens: { increment: ctx.usage.output } }
+  if (mended) data[field] = J({ ...mended, check: { passed: true, errors: [], attempts: stored.check!.attempts, ...(stored.check!.turnedDown ? { turnedDown: stored.check!.turnedDown } : {}), repaired: errors } })
+  await prisma.newsletter.update({ where: { id: newsletterId }, data })
+  if (!mended) return { fixed: false, reason: FIX_DID_NOT_HOLD }
+  await renderAndSave(newsletterId)
+  logger.info({ newsletterId, section }, '[newsletter/generate] flagged points fixed in place')
+  return { fixed: true }
 }
 
 /**

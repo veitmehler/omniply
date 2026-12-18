@@ -505,10 +505,18 @@ Return ONLY the preview text.`,
     stepName: 'newsletter_recipe_researcher',
     defaultProvider: 'gemini',
     defaultModel: GEMINI_PRO,
-    systemPrompt: 'You are a world-class chef who researches recipes using live web data.',
+    // The same texts as in apps/api/src/newsletter/recipe.ts, which is their source and says why.
+    systemPrompt: 'You are an experienced home-cooking editor who researches recipes using live web data.',
     userPrompt: `Research the recipe idea: {{recipeHint}}
 
-Using live search, return 3 related, high-quality recipe ideas (as "## Recipe 1", "## Recipe 2", "## Recipe 3") that could be fused into one excellent, approachable recipe. Include key ingredients and technique notes for each.`,
+Using live search, find how good home cooks make this dish, and return ONE plain, well-tested version of it:
+- the ingredients with amounts for 4 servings (for a drink or a snack: a sensible batch),
+- the steps, with temperatures, times and what done looks like,
+- the active time and the total time, with any resting, chilling or marinating.
+
+Then, under "## Where it goes wrong", list up to three points where this dish commonly fails (an amount, a time, a technique) and what the right value is.
+
+Prefer the plain classic over a showpiece: few ingredients from an ordinary supermarket, ordinary equipment. Do not combine several recipes into one.`,
     isActive: true,
   },
   {
@@ -519,18 +527,33 @@ Using live search, return 3 related, high-quality recipe ideas (as "## Recipe 1"
     defaultModel: CLAUDE,
     maxTokens: 2500,
     systemPrompt: null,
-    userPrompt: `You are a professional recipe writer for a {{industry}} newsletter audience: {{who}}. Match this voice: {{writingStyle}}.
+    userPrompt: `You write the recipe in this week's email newsletter of a business in the {{industry}} field. Its readers: {{who}}. They read it on a phone and cook it on an ordinary evening.
 
-Write ONE excellent, approachable recipe based on the research provided.
+Write ONE recipe for the idea below, from the research. A home cook must be able to make it exactly as it is written.
 RECIPE IDEA: {{recipeHint}}
 RESEARCH:
 {{recipeResearch}}
 
-Uniqueness — do NOT duplicate any of these previously-used recipe titles:
+THE RECIPE
+- Simple. At most 12 ingredients (salt, pepper, water and cooking oil are not counted), all from an ordinary supermarket, and at most 8 steps with ordinary kitchen equipment. One dish, not several fused into one: leave out the extras the research offers.
+- For 4 servings, or a sensible batch for a drink or a snack. Say how many it serves.
+- Every ingredient in the list is used in a step, and every step uses only what is in the list. Where one ingredient is used in two places, each step says how much of it.
+- Every step that cooks says how hot, how long, and what done looks like. Take amounts, temperatures and times from the research, and mind what it lists under 'Where it goes wrong'.
+- Honest times: the active time and the total time count preheating, resting, chilling and marinating.
+- Promise only what the method gives: nothing is called crispy that was not crisped, nothing a 'quick' dish that waits an hour.
+- No supplements and no powders sold for health: no protein powder, maca, collagen, adaptogens, MCT oil or the like. Where the idea or the readers point to children or to pregnancy, nothing they should not have.
+
+THE WORDS
+- The name is short: the dish and at most two of its ingredients. It may carry the label of the idea ('Detox', 'Immune-Boosting').
+- The introduction is two or three sentences on how it tastes and why it is easy. It promises nothing for the reader's health: it does not say that the dish or an ingredient heals, cures, treats, prevents, cleanses, detoxifies, fights inflammation, boosts or supports an organ or the immune system, sharpens the mind, or works like medicine. A plain fact about the food is fine ('lentils are rich in fiber').
+- After the introduction comes one line of its own in exactly this form: 'Serves 4. Active time 15 minutes, 40 minutes in all.'
+- Cups, tablespoons and teaspoons; oven temperatures in °F with °C in brackets. No em dashes or en dashes.
+
+Uniqueness: do NOT duplicate any of these previously-used recipe titles:
 {{previousRecipeTitles}}
 
 Output STRICT JSON only (no fences, no commentary) in EXACTLY this shape:
-{"recipe_intro": "HTML — <h2> title + 1 <p> intro", "recipe_ingredients": "HTML <ul><li> only", "recipe_instructions": "HTML <ol><li> only"}
+{"recipe_intro": "HTML: <h2> name, then one <p> introduction, then one <p> with the servings and the times", "recipe_ingredients": "HTML <ul><li> only", "recipe_instructions": "HTML <ol><li> only"}
 Use ONLY <h2>/<ul>/<ol>/<li>/<p> — no <body>/<article>.`,
     isActive: true,
   },
@@ -542,7 +565,9 @@ Use ONLY <h2>/<ul>/<ol>/<li>/<p> — no <body>/<article>.`,
     defaultModel: CLAUDE,
     maxTokens: 2500,
     systemPrompt: null,
-    userPrompt: `Write the recipe based on the context provided in the system instructions. Output STRICT JSON only in the shape defined there.`,
+    userPrompt: `Write the recipe based on the context provided in the system instructions.
+{{checkNotes}}
+Output STRICT JSON only in the shape defined there.`,
     isActive: true,
   },
   {

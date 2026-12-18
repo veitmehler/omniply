@@ -9,7 +9,7 @@ import {
   Save,
 } from 'lucide-react'
 import { useRef } from 'react'
-import { MessageSquarePlus } from 'lucide-react'
+import { MessageSquarePlus, Wand2 } from 'lucide-react'
 import { NewsletterSocialPreview } from '@/features/social/NewsletterSocialPreview'
 import { EditRequestPanel, type PendingEdit } from '@/features/review/EditRequestPanel'
 import { buildSectionPatch, type DirtyEdit } from './reverse-map'
@@ -42,6 +42,12 @@ interface PieceCheck {
   resolvedBy?: string
   errors?: CheckError[]
   problem?: string
+}
+// One or two points that sit in a sentence can be fixed in place: only that sentence changes (API:
+// repairable in newsletter/piece-check.ts, which has the last word). Veit, 2026-12-18.
+function fixableInPlace(check: PieceCheck): boolean {
+  const errors = check.errors ?? []
+  return !check.problem && errors.length > 0 && errors.length <= 2 && errors.every((e) => e.check !== 'thread')
 }
 const CHECKED_PIECES: Array<{ field: string; section: string; label: string; toggle?: string }> = [
   { field: 'featureArticle', section: 'feature', label: 'the letter' },
@@ -123,6 +129,7 @@ export function NewsletterEditionContent({
   const [savingMeta, setSavingMeta] = useState(false)
   const [regenerating, setRegenerating] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
+  const [fixing, setFixing] = useState<string | null>(null)
   const [approving, setApproving] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -227,6 +234,32 @@ export function NewsletterEditionContent({
       setError((err as Error).message ?? 'Could not save your confirmation')
     } finally {
       setConfirming(null)
+    }
+  }
+
+  // Fix the points our check found, in place: the marked sentence is corrected or cut, the rest stays as it is.
+  async function fixPoints(section: string, label: string) {
+    setFixing(section)
+    setNotice(null)
+    setError(null)
+    try {
+      const res = await fetch(`/api/newsletters/${newsletterId}/fix-check`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ section }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setError(data.error ?? `HTTP ${res.status}`)
+        return
+      }
+      if (data.newsletter) setNl(data.newsletter)
+      if (data.fixed) setNotice(`Fixed: ${label}. Only the marked text was changed; please read it once more in the preview.`)
+      else setError(data.message ?? 'We could not fix this on its own. Regenerate the section or edit the text.')
+    } catch (err) {
+      setError((err as Error).message ?? 'The fix could not be run')
+    } finally {
+      setFixing(null)
     }
   }
 
@@ -612,7 +645,9 @@ export function NewsletterEditionContent({
                 <>
                   <p className="mt-1">
                     Our check found {piece.check.errors!.length === 1 ? 'this point' : 'these points'} in {piece.label}.
-                    Regenerate it, edit the text in the preview to fix {piece.check.errors!.length === 1 ? 'it' : 'them'},
+                    {fixableInPlace(piece.check)
+                      ? ` We can fix ${piece.check.errors!.length === 1 ? 'it' : 'them'} for you, and only the marked text changes. Or regenerate ${piece.label}, edit the text in the preview,`
+                      : ` Regenerate it, edit the text in the preview to fix ${piece.check.errors!.length === 1 ? 'it' : 'them'},`}{' '}
                     or tell us that {piece.check.errors!.length === 1 ? 'it is' : 'they are'} correct as written.
                     After any of these, you can approve the newsletter.
                   </p>
@@ -633,9 +668,19 @@ export function NewsletterEditionContent({
                 </p>
               )}
               <div className="mt-3 flex flex-wrap gap-2">
+                {fixableInPlace(piece.check) && (
+                  <button
+                    onClick={() => fixPoints(piece.section, piece.label)}
+                    disabled={regenerating !== null || confirming !== null || fixing !== null}
+                    className="inline-flex items-center gap-2 rounded-md border border-amber-500 bg-amber-100 px-3 py-1.5 text-sm font-medium text-amber-900 disabled:opacity-50"
+                  >
+                    {fixing === piece.section ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+                    Fix {piece.check.errors!.length === 1 ? 'this point' : 'these points'} for me
+                  </button>
+                )}
                 <button
                   onClick={() => regenerate(piece.section)}
-                  disabled={regenerating !== null || confirming !== null}
+                  disabled={regenerating !== null || confirming !== null || fixing !== null}
                   className="inline-flex items-center gap-2 rounded-md border border-amber-400 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 disabled:opacity-50"
                 >
                   {regenerating === piece.section ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
@@ -644,7 +689,7 @@ export function NewsletterEditionContent({
                 {(piece.check.errors ?? []).length > 0 && !piece.check.problem && (
                   <button
                     onClick={() => confirmCorrect(piece.section, piece.label)}
-                    disabled={regenerating !== null || confirming !== null}
+                    disabled={regenerating !== null || confirming !== null || fixing !== null}
                     className="inline-flex items-center gap-2 rounded-md border border-amber-400 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 disabled:opacity-50"
                   >
                     {confirming === piece.section ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}

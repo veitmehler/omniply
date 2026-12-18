@@ -79,6 +79,8 @@ export async function runNewsletterPrompt(
     maxTokens: opts.maxTokens ?? template.maxTokens ?? undefined,
     useGenerativeSearch: opts.useSearch,
     jsonMode: opts.jsonMode,
+    // Only where a caller asks: without it the model's own default stands, as before.
+    ...(opts.thinking ? { thinking: opts.thinking } : {}),
   })
 
   return { content: response.content, response }

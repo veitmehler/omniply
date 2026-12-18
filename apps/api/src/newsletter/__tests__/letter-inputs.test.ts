@@ -397,3 +397,21 @@ describe('"free" in what the practice says about itself', () => {
     expect(notes).not.toMatch(/\bfree\b/i)
   })
 })
+
+// Nothing about how to reach or book the practice reaches a writer (Veit, 2026-12-18: "4. yes"). The demo clinic's
+// own answer to "How can I schedule an appointment?" had handed every writer the phone number.
+describe('how to reach or book the practice stays out of the notes', () => {
+  const FAQ = [
+    { q: 'What should I bring or wear to my appointment?', a: 'Photo ID and comfortable clothes you can move in. Bring a book if you like to read while you wait.' },
+    { q: 'How can I schedule an appointment?', a: 'You can book an appointment by calling the office at 507-483-5331 or by using the online booking options.' },
+    { q: 'Does the clinic offer virtual appointments?', a: 'Yes, patients have the option to schedule a virtual appointment through the clinic\'s website.' },
+    { q: 'What happens at a first visit?', a: 'A first visit takes about 45 minutes. Call 507-483-5331 with questions. We listen first.' },
+  ]
+  it('leaves out the questions about scheduling and every sentence that says how to book or carries a number', () => {
+    const notes = practiceNotes('- Stretch class: 30 minutes, mats provided. Reserve your spot at simonchiro.com.', FAQ, 'anything')
+    expect(notes).toContain('- Stretch class: 30 minutes, mats provided.')
+    expect(notes).toContain('Bring a book if you like to read while you wait.')
+    expect(notes).toContain('A first visit takes about 45 minutes. We listen first.')
+    expect(notes).not.toMatch(/507|simonchiro|schedule|booking|virtual/i)
+  })
+})

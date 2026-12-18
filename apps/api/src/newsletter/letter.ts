@@ -307,7 +307,8 @@ export async function generateLetter(
   let letter: Awaited<ReturnType<typeof writeLetter>>
   let check: PieceCheck | undefined
   if (await checkOn()) {
-    const checked = await writeChecked(write, letterSources(inputs, research.facts, restrictions), usage)
+    // One or two errors that sit in a sentence are repaired in place before the letter is written again (piece-check.ts).
+    const checked = await writeChecked(write, letterSources(inputs, research.facts, restrictions), usage, { repair: true })
     letter = checked.piece
     check = checked.check
   } else {

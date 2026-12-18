@@ -35,6 +35,7 @@ import {
 import { decodeEntities } from './render'
 import { overlayPlayButton, overlayTitleBanner, vtoken } from './image-overlay'
 import { specializationLabel } from './calendar-routing'
+import { RECIPE_RESEARCHER_KEY, RECIPE_WRITER_SYSTEM_KEY, RECIPE_WRITER_USER_KEY, checkRecipe, recipeCheckOn, recipeErrorsInWords, recipeNotes, type RecipeError, type RecipeText } from './recipe'
 import { FAL_IMAGE_MODEL } from '../lib/media-costs'
 
 const NL_IMAGE_SIZE = 'landscape_16_9'
@@ -251,7 +252,58 @@ function firstH2(html: string): string | null {
 }
 
 /**
- * Research + write one recipe (shared, neutral voice). `slot` namespaces the S3
+ * Research, write and check one recipe (shared, neutral voice), without its picture. Throws where the recipe
+ * fails its check in two versions or the check cannot be run: the caller leaves the recipe out and notes why.
+ */
+export async function writeRecipe(
+  hint: string,
+  voice: TopicVoiceContext,
+  priorTitles: string[],
+  log: Record<string, unknown> = {},
+): Promise<RecipeText & { attempts: number; turnedDown?: RecipeError[] }> {
+  // 1. Grounded research: one plain, well-tested version and where the dish goes wrong (recipe.ts).
+  const { content: research } = await runNewsletterPrompt(RECIPE_RESEARCHER_KEY, { recipeHint: hint }, { useSearch: true })
+
+  // 2. Write (two-key system/user split). Shared content → neutral voice.
+  const who = await specializationLabel(voice.specializationKey)
+  const write = async (notes: string): Promise<RecipeText> => {
+    const { data } = await runNewsletterWriterJson<{
+      recipe_intro?: string
+      recipe_ingredients?: string
+      recipe_instructions?: string
+    }>(RECIPE_WRITER_SYSTEM_KEY, RECIPE_WRITER_USER_KEY, {
+      recipeHint: hint,
+      recipeResearch: research,
+      previousRecipeTitles: priorTitles.join('\n'),
+      industry: voice.industry,
+      specialization: who,
+      who,
+      writingStyle: '',
+      checkNotes: notes,
+    })
+    const intro = data.recipe_intro ?? ''
+    return { title: firstH2(intro), intro, ingredients: data.recipe_ingredients ?? '', instructions: data.recipe_instructions ?? '' }
+  }
+  const first = await write('')
+
+  // 3. The test cook (recipe.ts): a recipe that fails is written once more with the errors named; one that fails
+  // twice is not printed, and the topic's research says why. On only where the check's prompt row exists.
+  if (!(await recipeCheckOn())) return { ...first, attempts: 1 }
+  const ctx = { recipeHint: hint, industry: voice.industry, who }
+  const one = await checkRecipe(first, ctx)
+  // A check that could not be run has cleared nothing.
+  if (!one.errors.length && one.problem) throw new Error(one.problem)
+  if (!one.errors.length) return { ...first, attempts: 1 }
+  logger.warn({ ...log, errors: one.errors }, '[newsletter/research] recipe turned down by its check: writing again')
+  const second = await write(recipeNotes(one.errors))
+  const two = await checkRecipe(second, ctx)
+  if (two.errors.length) throw new Error(`the recipe did not pass its check in two versions: ${recipeErrorsInWords(two.errors)}`)
+  if (two.problem) throw new Error(two.problem)
+  return { ...second, attempts: 2, turnedDown: one.errors }
+}
+
+/**
+ * Research + write one recipe (shared, neutral voice), with its picture. `slot` namespaces the S3
  * image key so recipe and recipe2 don't collide. Used for both CSV recipe columns.
  */
 export async function researchOneRecipe(
@@ -262,33 +314,7 @@ export async function researchOneRecipe(
   slot: 'recipe' | 'recipe2',
 ): Promise<RecipeResearch | null> {
   if (!hint) return null
-
-  // 1. Grounded research.
-  const { content: research } = await runNewsletterPrompt(
-    'nl_recipe_researcher',
-    { recipeHint: hint },
-    { useSearch: true },
-  )
-
-  // 2. Write (two-key system/user split). Shared content → neutral voice.
-  const { data } = await runNewsletterWriterJson<{
-    recipe_intro?: string
-    recipe_ingredients?: string
-    recipe_instructions?: string
-  }>('nl_recipe_writer_system', 'nl_recipe_writer_user', {
-    recipeHint: hint,
-    recipeResearch: research,
-    previousRecipeTitles: priorTitles.join('\n'),
-    industry: voice.industry,
-    specialization: await specializationLabel(voice.specializationKey),
-    who: await specializationLabel(voice.specializationKey),
-    writingStyle: '',
-  })
-
-  const intro = data.recipe_intro ?? ''
-  const ingredients = data.recipe_ingredients ?? ''
-  const instructions = data.recipe_instructions ?? ''
-  const title = firstH2(intro)
+  const { title, intro, ingredients, instructions } = await writeRecipe(hint, voice, priorTitles, { topicId, slot })
 
   // 3. Image (16:9, non-fatal) — overlay the recipe name as a navy banner.
   let imageUrl: string | null = null
