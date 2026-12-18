@@ -640,7 +640,17 @@ function pieceFacts(piece: unknown): string {
  * The quick facts and the trivia from the issue's research. Never throws: where they cannot be written, both
  * sections are left out and the reason is noted.
  */
-async function knownFactsFor(ctx: GenContext, feature: unknown, second: unknown, dropped?: DroppedSection[]): Promise<{ facts: string[]; triviaQuestion: string | null; triviaAnswer: string | null }> {
+async function knownFactsFor(
+  ctx: GenContext,
+  feature: unknown,
+  second: unknown,
+  dropped?: DroppedSection[],
+  /**
+   * false when a section of an issue that exists is written AGAIN: it then rests on the research the issue holds,
+   * and the topic is not searched once more (Veit, 2026-12-18: research reuse "needs to apply to all generations").
+   */
+  mayResearch = true,
+): Promise<{ facts: string[]; triviaQuestion: string | null; triviaAnswer: string | null }> {
   try {
     const k = await generateKnownFacts(
       {
@@ -653,7 +663,7 @@ async function knownFactsFor(ctx: GenContext, feature: unknown, second: unknown,
         practice: ctx.letter?.practice ?? '',
         spelling: ctx.letter?.spelling ?? 'American',
         // Where the issue's research is too thin for four facts, the newsletter's topic is searched once more.
-        moreResearch: async (alreadyHave) => (await pieceResearch(ctx.topic.topic, ctx.bullets, ctx.voice, ctx.usage, alreadyHave)).facts,
+        ...(mayResearch ? { moreResearch: async (alreadyHave: string) => (await pieceResearch(ctx.topic.topic, ctx.bullets, ctx.voice, ctx.usage, alreadyHave)).facts } : {}),
       },
       ctx.voice,
       ctx.usage,
@@ -953,7 +963,15 @@ export async function renderAndSave(newsletterId: string): Promise<string> {
  * status=ready_for_review. The Newsletter row must already exist (enqueue creates
  * it). Assumes ensureTopicResearch has run (the handler calls it first).
  */
-export async function generateNewsletterForCustomer(userId: string, topicId: string): Promise<void> {
+export async function generateNewsletterForCustomer(
+  userId: string,
+  topicId: string,
+  /**
+   * The research of an issue that is being written again as a whole ("Regenerate everything"): the new letter and
+   * the new second article rest on it, so the issue keeps its facts and pays for no second search.
+   */
+  kept: { feature?: string; secondary?: string } = {},
+): Promise<void> {
   const row = await prisma.newsletter.findUnique({
     where: { userId_topicId: { userId, topicId } },
     select: { id: true },
@@ -970,9 +988,9 @@ export async function generateNewsletterForCustomer(userId: string, topicId: str
   // See .plans/production-throughput.implementation-plan.md Phase 1b.
   const [featureArticle, secondaryArticle] = await Promise.all([
     ctx.letter
-      ? generateLetter(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage, ctx.letter)
+      ? generateLetter(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage, ctx.letter, { research: kept.feature })
       : generateArticle(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage),
-    secondArticle(ctx, `${topic.id}/${userId}-secondary`).catch((err) => {
+    secondArticle(ctx, `${topic.id}/${userId}-secondary`, kept.secondary).catch((err) => {
       logger.warn({ topicId, err }, '[newsletter/generate] secondary article failed')
       noteDropped(dropped, 'secondaryArticle', err)
       return null
@@ -1096,10 +1114,14 @@ export async function regenerateNewsletterSection(
   if (section === 'all') {
     const nl = await prisma.newsletter.findUnique({
       where: { id: newsletterId },
-      select: { userId: true, topicId: true },
+      select: { userId: true, topicId: true, featureArticle: true, secondaryArticle: true },
     })
     if (!nl) throw new Error(`Newsletter ${newsletterId} not found`)
-    await generateNewsletterForCustomer(nl.userId, nl.topicId)
+    // The whole issue is written again on the research it already holds: the same facts, and no second search.
+    await generateNewsletterForCustomer(nl.userId, nl.topicId, {
+      feature: (nl.featureArticle as CheckedArticle | null)?.research,
+      secondary: (nl.secondaryArticle as CheckedArticle | null)?.research,
+    })
     return
   }
 
@@ -1145,7 +1167,7 @@ export async function regenerateNewsletterSection(
         const stored = await prisma.newsletter.findUnique({ where: { id: newsletterId }, select: { featureArticle: true, secondaryArticle: true, quickHits: true } })
         const old = stored?.quickHits as QuickHits | null
         if (ctx.knownFacts) {
-          const known = await knownFactsFor(ctx, stored?.featureArticle, stored?.secondaryArticle)
+          const known = await knownFactsFor(ctx, stored?.featureArticle, stored?.secondaryArticle, undefined, false)
           // The new facts first; where fewer than four passed, the ones the client has fill the section up.
           quick.facts = fillFacts(known.facts, old?.facts ?? [])
         }
@@ -1162,7 +1184,7 @@ export async function regenerateNewsletterSection(
       const fun = await generateFun(topicVars, voice, usage, undefined, !ctx.knownFacts)
       if (ctx.knownFacts) {
         const stored = await prisma.newsletter.findUnique({ where: { id: newsletterId }, select: { featureArticle: true, secondaryArticle: true, fun: true } })
-        const known = await knownFactsFor(ctx, stored?.featureArticle, stored?.secondaryArticle)
+        const known = await knownFactsFor(ctx, stored?.featureArticle, stored?.secondaryArticle, undefined, false)
         const old = stored?.fun as Fun | null
         fun.triviaQuestion = known.triviaQuestion ?? old?.triviaQuestion ?? null
         fun.triviaAnswer = known.triviaQuestion ? known.triviaAnswer : (old?.triviaAnswer ?? null)

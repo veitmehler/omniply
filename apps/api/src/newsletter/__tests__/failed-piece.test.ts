@@ -355,3 +355,33 @@ describe('regenerating a piece', () => {
     expect(notFixable({ title: 'T', teaser: '', body: '<p>x</p>', check: { passed: true, errors: [], attempts: 1 } })).toBe('There is nothing to fix for this section.')
   })
 })
+
+// Research reuse applies to every way of writing a part of an issue again (Veit, 2026-12-18: it "needs to apply to
+// all generations").
+describe('writing parts of an issue again never searches for new facts', () => {
+  it('the facts and the trivia rest on the research the issue holds: the writer is given no way to search again', async () => {
+    known.mockResolvedValue({ facts: ['f1', 'f2', 'f3', 'f4'], triviaQuestion: 'Q?', triviaAnswer: 'A.' })
+    tips.mockResolvedValue({ tips: ['t1', 't2'] })
+    await regenerateNewsletterSection('n1', 'quickHits')
+    expect((known.mock.calls[known.mock.calls.length - 1][0] as { moreResearch?: unknown }).moreResearch).toBeUndefined()
+    await regenerateNewsletterSection('n1', 'fun')
+    expect((known.mock.calls[known.mock.calls.length - 1][0] as { moreResearch?: unknown }).moreResearch).toBeUndefined()
+  })
+  it('a first issue may still search once more when its research is too thin for four facts', async () => {
+    letter.mockResolvedValue(piece({ passed: true, errors: [], attempts: 1 }))
+    known.mockResolvedValue({ facts: ['f1', 'f2', 'f3', 'f4'], triviaQuestion: 'Q?', triviaAnswer: 'A.' })
+    tips.mockResolvedValue({ tips: ['t1', 't2'] })
+    await generateNewsletterForCustomer('u1', 't1')
+    expect(typeof (known.mock.calls[known.mock.calls.length - 1][0] as { moreResearch?: unknown }).moreResearch).toBe('function')
+    // No research is handed in for a first issue: the letter searches.
+    expect(letter.mock.calls[letter.mock.calls.length - 1][6]).toEqual({ research: undefined })
+  })
+  it('"Regenerate everything" writes the new letter on the research the old one had', async () => {
+    letter.mockResolvedValue(piece({ passed: true, errors: [], attempts: 1 }))
+    known.mockResolvedValue({ facts: ['f1', 'f2', 'f3', 'f4'], triviaQuestion: 'Q?', triviaAnswer: 'A.' })
+    tips.mockResolvedValue({ tips: ['t1', 't2'] })
+    await regenerateNewsletterSection('n1', 'all')
+    expect(letter.mock.calls[letter.mock.calls.length - 1][6]).toEqual({ research: 'FACT: one.' })
+  })
+})
+

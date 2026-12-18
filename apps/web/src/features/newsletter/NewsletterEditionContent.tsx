@@ -50,8 +50,8 @@ function fixableInPlace(check: PieceCheck): boolean {
   return !check.problem && errors.length > 0 && errors.length <= 2 && errors.every((e) => e.check !== 'thread')
 }
 // A flagged piece is written again only so often (API: MAX_FLAGGED_REGENERATIONS in newsletter/generate.ts, which
-// has the last word). After that the Regenerate buttons go and the client is taken to the marked words: every new
-// version costs a writer and a check, and editing the marked sentence is the faster way out. Veit, 2026-12-18.
+// has the last word). After that the Regenerate buttons go: every new version costs a writer and a check, and
+// fixing or editing the marked sentence is the faster way out. Veit, 2026-12-18.
 const MAX_FLAGGED_REGENERATIONS = 2
 function regenerationsOf(piece: unknown): number {
   const n = (piece as { regenerations?: unknown } | null | undefined)?.regenerations
@@ -397,17 +397,15 @@ export function NewsletterEditionContent({
   }, [editHtml])
 
   // The words our check objected to are marked in the preview, so the client sees at once where to look. Sent
-  // whenever the bridge is up or the flagged points change (an empty list clears the marks). Where a piece has
-  // used up its regenerations, the preview goes straight to the marked words.
+  // whenever the bridge is up or the flagged points change (an empty list clears the marks). The preview never
+  // moves there by itself: only the "Show me where" button does that (Veit, 2026-12-18: "We should not move
+  // automatically to the error, only if they click that button").
   const flaggedNow = nl && editable ? openChecksOf(nl as unknown as Record<string, unknown> & { sectionsDisabled?: string[] | null }) : []
   const flagQuotes = JSON.stringify(flaggedNow.flatMap((p) => (p.check.errors ?? []).map((e) => e.quote)))
-  const jumpTo = flaggedNow.find((p) => p.usedUp)?.field ?? null
   useEffect(() => {
     if (!bridgeReady) return
-    const win = iframeRef.current?.contentWindow
-    win?.postMessage({ type: 'nl-flag', quotes: JSON.parse(flagQuotes) }, '*')
-    if (jumpTo) win?.postMessage({ type: 'nl-jump-flag', section: `${jumpTo}.body` }, '*')
-  }, [bridgeReady, flagQuotes, jumpTo])
+    iframeRef.current?.contentWindow?.postMessage({ type: 'nl-flag', quotes: JSON.parse(flagQuotes) }, '*')
+  }, [bridgeReady, flagQuotes])
 
   function showInPreview(field: string) {
     iframeRef.current?.contentWindow?.postMessage({ type: 'nl-jump-flag', section: `${field}.body` }, '*')
