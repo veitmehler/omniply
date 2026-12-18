@@ -33,7 +33,7 @@ beforeEach(() => {
 // A tip never sells (Veit, 2026-12-18: "no selling in tips"). The fourth tip of a production test issue read "Call
 // 507-483-5331 or book online if stiffness lingers... Ask for the free 10-minute posture screen".
 describe('a tip never sells', () => {
-  const NOTES = ['- First visit: about 45 minutes, with a 10-minute posture screen. Call 507-483-5331 or book online at simonchiro.com.', '- Wear clothes you can move in.', 'Questions? Write to hello@simonchiro.com', '- Open Saturdays 10:00 to 15:00, closed 2026-12-25.'].join('\n')
+  const NOTES = ['- First visit: about 45 minutes, with a 10-minute posture screen. Call 507-483-5331 or book online at simonchiro.com.', '- Wear clothes you can move in.', 'Questions? Write to hello@simonchiro.com', '- How can I schedule an appointment? You can book an appointment by calling the office at 507-483-5331 or online.', '- Open Saturdays 10:00 to 15:00, closed 2026-12-25.'].join('\n')
 
   it('says so in the brief', () => {
     expect(KNOWN_TIPS_SYSTEM_PROMPT).toContain('A tip never sells.')

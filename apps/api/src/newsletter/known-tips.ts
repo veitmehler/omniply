@@ -122,9 +122,12 @@ export function withoutContact(notes: string): string {
     .map((line) => {
       if (!carriesContact(line)) return line
       const bullet = (line.match(/^\s*(?:[-*•]|\d+[.)])\s+/) ?? [''])[0]
-      const kept = line.slice(bullet.length).split(/(?<=[.!?])\s+/).filter((sentence) => !carriesContact(sentence)).join(' ').trim()
-      // What is left of such a line must still say something: "Questions?" alone does not.
-      return kept.split(/\s+/).length >= 4 ? `${bullet}${kept}` : null
+      const sentences = line.slice(bullet.length).split(/(?<=[.!?])\s+/).filter((sentence) => !carriesContact(sentence))
+      const kept = sentences.join(' ').trim()
+      // What is left of such a line must still say something: "Questions?" alone does not, and neither does a
+      // question of the practice's own list whose answer was the phone number ("How can I schedule an appointment?").
+      const onlyQuestions = sentences.every((sentence) => /\?\s*$/.test(sentence))
+      return kept.split(/\s+/).length >= 4 && !onlyQuestions ? `${bullet}${kept}` : null
     })
     .filter((line): line is string => line !== null)
     .join('\n')
