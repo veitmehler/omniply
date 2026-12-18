@@ -35,6 +35,7 @@ import {
 import { decodeEntities } from './render'
 import { overlayPlayButton, overlayTitleBanner, vtoken } from './image-overlay'
 import { specializationLabel } from './calendar-routing'
+import { MAX_SOURCE_TRIES, addressIsAPractice, checkTeaserSource, teaserSourceCheckOn } from './teaser-source'
 import { RECIPE_RESEARCHER_KEY, RECIPE_WRITER_SYSTEM_KEY, RECIPE_WRITER_USER_KEY, checkRecipe, recipeCheckOn, recipeErrorsInWords, recipeNotes, type RecipeError, type RecipeText } from './recipe'
 import { FAL_IMAGE_MODEL } from '../lib/media-costs'
 
@@ -435,6 +436,12 @@ async function researchOneTeaser(
   }
   if (valid.length === 0) return null
 
+  // A practice of the client's own kind is a competitor: its pages are not offered to the selector at all.
+  const offered = valid.filter((u) => !addressIsAPractice(u))
+  if (offered.length === 0) return null
+  valid.length = 0
+  valid.push(...offered)
+
   // Pick the best URL (fallback to the first valid one).
   let chosen = valid[0]
   try {
@@ -450,11 +457,36 @@ async function researchOneTeaser(
     logger.warn({ bullet, err }, '[newsletter/research] teaser URL selector failed — using first valid')
   }
 
-  const { html } = await scrapeUrl(chosen)
-  const extract = extractReadable(html)
-  if (!extract) return null
-  const { headline, image } = extractMeta(html)
-  return { bullet, url: chosen, extract: decodeEntities(extract), headline: headline ? decodeEntities(headline) : headline, image }
+  // The page that was picked is READ before it is used (teaser-source.ts): another practice's site, a shop, a
+  // page critical of the profession and a page that is no article are turned down, and the next candidate gets
+  // its turn. Without the check's prompt row the first readable page is taken, as before.
+  const checked = await teaserSourceCheckOn()
+  const inOrder = [chosen, ...valid.filter((u) => u !== chosen)].slice(0, MAX_SOURCE_TRIES)
+  for (const url of inOrder) {
+    let html = ''
+    try {
+      html = (await scrapeUrl(url)).html
+    } catch (err) {
+      logger.warn({ bullet, url, err }, '[newsletter/research] teaser page could not be fetched: trying the next one')
+      continue
+    }
+    const extract = extractReadable(html)
+    if (!extract) {
+      if (!checked) return null
+      continue
+    }
+    const { headline, image } = extractMeta(html)
+    const title = headline ? decodeEntities(headline) : headline
+    if (checked) {
+      const fit = await checkTeaserSource({ url, title, extract: decodeEntities(extract), bullet, industry: voice.industry })
+      if (!fit.ok) {
+        logger.info({ bullet, url, verdict: fit.verdict, why: fit.why }, '[newsletter/research] teaser page turned down: trying the next one')
+        continue
+      }
+    }
+    return { bullet, url, extract: decodeEntities(extract), headline: title, image }
+  }
+  return null
 }
 
 export async function researchTeaserSources(

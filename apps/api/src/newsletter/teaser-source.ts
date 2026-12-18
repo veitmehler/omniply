@@ -1,0 +1,106 @@
+/**
+ * Is this page fit to be linked from a teaser? (Veit, 2026-12-18: "we should check the teaser links that these are
+ * valid articles and don't go to competitors".)
+ *
+ * A teaser sends the reader to somebody else's article. The article was picked by a small model from a list of web
+ * addresses alone, without anyone reading the page. Of the 160 teaser links production held on 2026-12-18, at
+ * least 11 went to ANOTHER PRACTICE'S own website (other chiropractors, a physical-therapy clinic, a massage
+ * studio), and a few to shops (a desk seller, a garden-lighting company): a clinic's newsletter sending its
+ * readers to a competitor. And nothing kept out a page that argues against the profession itself, which the
+ * research of the articles never cites (research-source-fitness).
+ *
+ * So the page that was picked is read once before it is used: a practice's own site, a shop, a page critical of
+ * the profession and a page that is no article are turned down, and the next candidate is tried. A site whose
+ * address says outright that it is a practice of the same profession is not even fetched. This happens once per
+ * calendar topic, which every client of the calendar shares, with a small model: a fraction of a cent per topic.
+ *
+ * On only where its prompt row exists (nl_teaser_source_check).
+ */
+import { resolvePromptByKey } from '../lib/prompt-resolver'
+import { logger } from '../lib/logger'
+import { runNewsletterJsonPrompt } from './llm'
+
+export const TEASER_SOURCE_CHECK_KEY = 'nl_teaser_source_check'
+
+export const TEASER_SOURCE_CHECK_SYSTEM = 'You decide whether a web page is a fit article for a business newsletter to link to. You answer in JSON only.'
+
+export const TEASER_SOURCE_CHECK_PROMPT = `A business in the {{industry}} field wants to link to this page from its email newsletter, for this angle: {{bulletPoint}}
+
+URL: {{url}}
+PAGE TITLE: {{title}}
+START OF THE PAGE:
+{{extract}}
+
+Give ONE verdict:
+- "practice": the page is on the website of a practice, clinic or studio that sells care or treatment to its own patients or clients: a chiropractor, a physical therapist, a massage or acupuncture practice, a med spa, a wellness or recovery center, a private medical or dental practice. Such a site is a competitor of the business, however good the article is. NOT this: large hospital systems, universities, government sites, professional associations, publishers, news sites and health magazines.
+- "shop": the page mainly sells something: a product or category page, or the blog of a company whose article leads to its own product.
+- "critical": the page argues that the {{industry}} profession or its usual services do not work, are unsafe or are a scam.
+- "not_article": it is not a readable article on the angle: a list of links, a login or paywall notice, a video-only page, a forum thread, an error page, or a page on another subject.
+- "ok": none of the above: an informative article by a publisher, an institution or an independent author.
+
+Output STRICT JSON only (no markdown fences, no commentary), in exactly this shape:
+{"verdict": "ok" | "practice" | "shop" | "critical" | "not_article", "why": "one short sentence"}`
+
+export type SourceVerdict = 'ok' | 'practice' | 'shop' | 'critical' | 'not_article'
+const VERDICTS: SourceVerdict[] = ['ok', 'practice', 'shop', 'critical', 'not_article']
+
+/** How many candidate pages are fetched and read for one teaser before it is given up. */
+export const MAX_SOURCE_TRIES = 4
+
+/**
+ * A web address that says outright that it is a practice of the client's own kind ("chirovb.com",
+ * "formchiropractickc.com"): not worth a fetch. Deliberately narrow; everything else is for the check to read.
+ * Pure.
+ */
+export function addressIsAPractice(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase()
+    return /chiro/.test(host)
+  } catch {
+    return false
+  }
+}
+
+/** What the check answered; anything unreadable counts as not fit. Pure. */
+export function readVerdict(data: unknown): { verdict: SourceVerdict; why: string } | null {
+  const v = (data as { verdict?: unknown; why?: unknown } | null)?.verdict
+  if (typeof v !== 'string' || !VERDICTS.includes(v as SourceVerdict)) return null
+  const why = (data as { why?: unknown }).why
+  return { verdict: v as SourceVerdict, why: typeof why === 'string' ? why.trim().slice(0, 240) : '' }
+}
+
+/** The check is on: its prompt row exists and is active. */
+export async function teaserSourceCheckOn(): Promise<boolean> {
+  const row = await resolvePromptByKey(TEASER_SOURCE_CHECK_KEY, {}).catch(() => null)
+  return !!row?.isActive
+}
+
+export interface TeaserCandidate {
+  url: string
+  title: string | null
+  extract: string
+  bullet: string
+  industry: string
+}
+
+/**
+ * Read one candidate page. Never throws: a check that cannot be run has cleared nothing, so the page counts as
+ * not fit and the next candidate gets its turn.
+ */
+export async function checkTeaserSource(c: TeaserCandidate): Promise<{ ok: boolean; verdict: SourceVerdict | 'unchecked'; why: string }> {
+  try {
+    const { data } = await runNewsletterJsonPrompt(TEASER_SOURCE_CHECK_KEY, {
+      industry: c.industry || 'health and wellness',
+      bulletPoint: c.bullet,
+      url: c.url,
+      title: c.title ?? '(none)',
+      extract: c.extract.slice(0, 3000),
+    })
+    const read = readVerdict(data)
+    if (!read) return { ok: false, verdict: 'unchecked', why: 'the check gave no verdict' }
+    return { ok: read.verdict === 'ok', verdict: read.verdict, why: read.why }
+  } catch (err) {
+    logger.warn({ err, url: c.url }, '[newsletter/teaser-source] the source check could not be run')
+    return { ok: false, verdict: 'unchecked', why: 'the check could not be run' }
+  }
+}

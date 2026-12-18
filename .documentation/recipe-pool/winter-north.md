@@ -1,0 +1,970 @@
+# Recipe pool: winter (Northern calendars), first two months
+
+Written by hand on 2026-12-18 for Veit to read, with no paid model call. **Not loaded into the product yet.**
+
+- 44 recipes: 24 dishes, 10 drinks, 10 snacks and breakfasts. The busiest calendar needs 43 in two months.
+- Every recipe keeps the rules of the recipe writer: at most 12 ingredients and 8 steps, a servings and time line, every ingredient used, no supplements, no health promises, nothing with alcohol, raw egg or unpasteurized food (so the set also fits the prenatal and pediatric calendars).
+- Each passed the product's own counting checks. The test-cook check (a paid call, about 1.5 cents a recipe) was NOT run.
+- No pictures: a picture is a paid call.
+- `winter-north.pool.json` holds the same recipes in the shape the product stores.
+
+### 1. Chicken and Vegetable Soup  _(dish)_
+
+A clear, savory broth with tender chicken, soft vegetables and small pasta in every spoonful. Everything cooks in one pot, and the chicken shreds itself with two forks.
+
+*Serves 4. Active time 15 minutes, 45 minutes in all.*
+
+**Ingredients**
+- 1 tablespoon olive oil
+- 1 medium onion, diced
+- 2 carrots, sliced
+- 2 celery stalks, sliced
+- 2 cloves garlic, minced
+- 1 teaspoon dried thyme
+- 6 cups low-sodium chicken broth
+- 1 pound boneless, skinless chicken thighs
+- 1 cup small pasta (ditalini or small shells)
+- 2 tablespoons chopped fresh parsley
+- Salt and pepper
+
+**Steps**
+1. Heat the olive oil in a large pot over medium heat. Add the onion, carrots and celery and cook for 6 to 8 minutes, stirring now and then, until soft.
+2. Stir in the garlic and thyme and cook for 30 seconds, until fragrant.
+3. Pour in the broth and add the chicken thighs whole. Bring to a boil, then lower the heat, cover and simmer for 15 minutes, until the chicken is cooked through (165°F / 74°C in the thickest part).
+4. Lift the chicken onto a plate and shred it with two forks.
+5. Add the pasta to the simmering soup and cook for 8 to 10 minutes, until tender.
+6. Return the chicken to the pot, season with salt and pepper, and stir in the parsley.
+
+### 2. White Bean and Kale Soup  _(dish)_
+
+Creamy beans, sweet carrots and tender kale in a tomato broth with a squeeze of lemon at the end. It is made almost entirely from cans and one bunch of greens.
+
+*Serves 4. Active time 15 minutes, 35 minutes in all.*
+
+**Ingredients**
+- 1 tablespoon olive oil
+- 1 medium onion, diced
+- 2 carrots, diced
+- 3 cloves garlic, minced
+- 1 teaspoon dried Italian seasoning
+- 2 cans (15 ounces each) cannellini beans, drained and rinsed
+- 1 can (14.5 ounces) diced tomatoes
+- 4 cups vegetable broth
+- 4 cups chopped kale, stems removed
+- 1 tablespoon lemon juice
+- Salt and pepper
+
+**Steps**
+1. Heat the olive oil in a large pot over medium heat. Cook the onion and carrots for 6 to 8 minutes, until soft.
+2. Add the garlic and Italian seasoning and stir for 30 seconds.
+3. Add the beans, the tomatoes with their juice, and the broth. Bring to a boil, then lower the heat and simmer for 15 minutes.
+4. Mash some of the beans against the side of the pot with a spoon to thicken the soup.
+5. Stir in the kale and simmer for 5 minutes, until it is tender and bright green.
+6. Stir in the lemon juice and season with salt and pepper.
+
+### 3. Sheet Pan Chicken Thighs with Root Vegetables  _(dish)_
+
+Golden chicken with crisp skin, roasted next to potatoes, carrots and sweet red onion that soak up the pan juices. One pan goes into the oven and dinner comes out.
+
+*Serves 4. Active time 10 minutes, 55 minutes in all.*
+
+**Ingredients**
+- 1 1/2 pounds bone-in, skin-on chicken thighs (about 6)
+- 1 pound baby potatoes, halved
+- 3 carrots, cut into 1-inch pieces
+- 1 red onion, cut into wedges
+- 2 tablespoons olive oil, divided
+- 1 teaspoon dried thyme
+- 1 teaspoon paprika
+- 1 teaspoon kosher salt, divided
+- 1/2 teaspoon black pepper
+
+**Steps**
+1. Heat the oven to 425°F (220°C).
+2. On a large rimmed baking sheet, toss the potatoes, carrots and onion with 1 tablespoon of the olive oil and 1/2 teaspoon of the salt. Spread them out in one layer.
+3. Rub the chicken with the remaining 1 tablespoon olive oil, the thyme, the paprika, the remaining 1/2 teaspoon salt and the pepper.
+4. Set the chicken skin side up among the vegetables.
+5. Roast for 35 to 40 minutes, until the skin is golden, the potatoes are tender when pierced with a fork, and the chicken reaches 165°F (74°C).
+6. Let everything rest on the pan for 5 minutes before serving.
+
+### 4. Turkey and Bean Chili  _(dish)_
+
+A thick, mildly spiced chili with ground turkey, kidney beans and sweet bell pepper. It simmers by itself while you set the table, and it tastes even better the next day.
+
+*Serves 4. Active time 15 minutes, 45 minutes in all.*
+
+**Ingredients**
+- 1 tablespoon olive oil
+- 1 medium onion, diced
+- 1 bell pepper, diced
+- 2 cloves garlic, minced
+- 1 pound ground turkey
+- 2 tablespoons chili powder
+- 1 teaspoon ground cumin
+- 1 can (28 ounces) crushed tomatoes
+- 2 cans (15 ounces each) kidney beans, drained and rinsed
+- 1 cup low-sodium chicken broth
+- Salt
+
+**Steps**
+1. Heat the olive oil in a large pot over medium heat. Cook the onion and bell pepper for 5 minutes, until soft. Stir in the garlic for 30 seconds.
+2. Add the turkey and cook for 6 to 8 minutes, breaking it up with a spoon, until no pink is left.
+3. Stir in the chili powder and cumin and cook for 1 minute.
+4. Add the crushed tomatoes, the beans and the broth. Bring to a boil.
+5. Lower the heat and simmer, partly covered, for 25 minutes, stirring now and then, until thick.
+6. Season with salt and serve.
+
+### 5. Baked Salmon with Lemon and Dill  _(dish)_
+
+Tender, flaky salmon with bright lemon and fresh dill. There is no pan to watch: the fish goes into the oven on one sheet and is done in a quarter of an hour.
+
+*Serves 4. Active time 5 minutes, 25 minutes in all.*
+
+**Ingredients**
+- 4 salmon fillets (about 6 ounces each)
+- 1 tablespoon olive oil
+- 1/2 teaspoon salt
+- 1/4 teaspoon black pepper
+- 1 lemon
+- 2 tablespoons chopped fresh dill (or 2 teaspoons dried)
+
+**Steps**
+1. Heat the oven to 400°F (200°C) and line a rimmed baking sheet with parchment paper.
+2. Cut the lemon in half. Slice one half into thin rounds and keep the other half for squeezing.
+3. Lay the salmon on the sheet, skin side down. Brush it with the olive oil and sprinkle with the salt, pepper and dill. Put the lemon slices on top.
+4. Bake for 12 to 15 minutes, until the fish flakes easily with a fork and reaches 145°F (63°C) in the thickest part.
+5. Squeeze the remaining lemon half over the fish and serve.
+
+### 6. Lentil and Carrot Soup  _(dish)_
+
+An earthy, filling soup with soft lentils, sweet carrots and a little cumin, finished with lemon. The lentils need no soaking, so it goes from cupboard to table in under an hour.
+
+*Serves 4. Active time 10 minutes, 50 minutes in all.*
+
+**Ingredients**
+- 1 tablespoon olive oil
+- 1 medium onion, diced
+- 2 carrots, diced
+- 2 celery stalks, diced
+- 2 cloves garlic, minced
+- 1 teaspoon ground cumin
+- 1 cup brown or green lentils, rinsed
+- 1 can (14.5 ounces) diced tomatoes
+- 6 cups vegetable broth
+- 1 tablespoon lemon juice
+- Salt and pepper
+
+**Steps**
+1. Heat the olive oil in a large pot over medium heat. Cook the onion, carrots and celery for 6 to 8 minutes, until soft.
+2. Stir in the garlic and cumin and cook for 30 seconds.
+3. Add the lentils, the tomatoes with their juice, and the broth. Bring to a boil.
+4. Lower the heat, cover partly and simmer for 30 to 35 minutes, until the lentils are tender.
+5. Stir in the lemon juice and season with salt and pepper.
+
+### 7. Butternut Squash and Apple Soup  _(dish)_
+
+Smooth, slightly sweet and gently warming, with apple and a little ginger behind the squash. The pot does the cooking and a blender does the rest.
+
+*Serves 4. Active time 15 minutes, 40 minutes in all.*
+
+**Ingredients**
+- 1 tablespoon olive oil
+- 1 medium onion, chopped
+- 2 cloves garlic, minced
+- 2 pounds butternut squash, peeled and cut into 1-inch cubes (about 6 cups)
+- 1 apple, peeled and chopped
+- 1/2 teaspoon ground ginger
+- 4 cups vegetable broth
+- 1/2 cup milk
+- Salt and pepper
+
+**Steps**
+1. Heat the olive oil in a large pot over medium heat. Cook the onion for 5 minutes, until soft. Stir in the garlic and ginger for 30 seconds.
+2. Add the squash, the apple and the broth. Bring to a boil.
+3. Lower the heat, cover and simmer for 20 minutes, until the squash is very soft when pierced with a fork.
+4. Take the pot off the heat. Blend the soup with an immersion blender until smooth, or in batches in a blender with the lid slightly open so steam can escape.
+5. Stir in the milk, warm the soup over low heat for 2 minutes, and season with salt and pepper.
+
+### 8. Vegetable Fried Rice  _(dish)_
+
+Savory rice with soft scrambled egg, peas, carrots and scallions, and a little toasted sesame at the end. It uses yesterday's rice and a bag of frozen vegetables, and it is ready in fifteen minutes.
+
+*Serves 4. Active time 15 minutes, 15 minutes in all.*
+
+**Ingredients**
+- 3 cups cold cooked rice (best a day old)
+- 2 tablespoons neutral oil, divided
+- 2 eggs, beaten
+- 2 cups frozen peas and carrots
+- 3 scallions, sliced, white and green parts kept apart
+- 2 cloves garlic, minced
+- 2 tablespoons soy sauce
+- 1 teaspoon toasted sesame oil
+
+**Steps**
+1. Heat 1 tablespoon of the oil in a large skillet over medium-high heat. Pour in the eggs and stir for about 1 minute, until just set. Move them to a plate.
+2. Add the remaining 1 tablespoon oil and the frozen peas and carrots. Cook for 3 minutes, until hot.
+3. Stir in the garlic and the white parts of the scallions for 30 seconds.
+4. Add the rice and break up any clumps. Cook for 4 to 5 minutes, stirring, until the rice is hot and starting to crisp at the edges.
+5. Add the soy sauce, the sesame oil and the eggs, and toss for 1 minute.
+6. Scatter the green parts of the scallions on top.
+
+### 9. Stuffed Bell Peppers  _(dish)_
+
+Soft, sweet peppers filled with seasoned beef, rice and tomato under a layer of melted cheese. The filling is made in one skillet, and the oven finishes the job.
+
+*Serves 4. Active time 20 minutes, 1 hour 5 minutes in all.*
+
+**Ingredients**
+- 4 large bell peppers, halved lengthwise and seeded
+- 1 pound lean ground beef (or ground turkey)
+- 1 small onion, diced
+- 2 cloves garlic, minced
+- 1 teaspoon dried Italian seasoning
+- 1 cup cooked rice
+- 1 can (15 ounces) tomato sauce, divided
+- 3/4 teaspoon salt
+- 1 cup shredded mozzarella
+
+**Steps**
+1. Heat the oven to 375°F (190°C). Set the pepper halves cut side up in a 9x13-inch baking dish.
+2. Cook the beef and onion in a large skillet over medium-high heat for 6 to 8 minutes, breaking up the meat, until no pink is left. Drain off the fat.
+3. Stir in the garlic and Italian seasoning for 30 seconds. Take the skillet off the heat and mix in the rice, 1 cup of the tomato sauce and the salt.
+4. Spoon the filling into the peppers. Stir 1/4 cup water into the remaining tomato sauce and pour it into the dish around the peppers.
+5. Cover the dish with foil and bake for 30 minutes.
+6. Uncover, sprinkle with the mozzarella and bake for 10 to 15 minutes more, until the peppers are tender and the cheese is golden.
+
+### 10. Turkey Meatballs in Tomato Sauce  _(dish)_
+
+Tender baked meatballs with Parmesan and garlic, finished in a warm marinara. Baking them on a sheet means no splatter and no turning at the stove.
+
+*Serves 4. Active time 15 minutes, 40 minutes in all.*
+
+**Ingredients**
+- 1 pound ground turkey
+- 1/2 cup breadcrumbs
+- 1 egg
+- 1/4 cup grated Parmesan
+- 2 cloves garlic, minced
+- 1 teaspoon dried Italian seasoning
+- 1/2 teaspoon salt
+- 1 jar (24 ounces) marinara sauce
+
+**Steps**
+1. Heat the oven to 400°F (200°C) and line a rimmed baking sheet with parchment paper.
+2. In a large bowl, mix the turkey, breadcrumbs, egg, Parmesan, garlic, Italian seasoning and salt with your hands until just combined.
+3. Roll the mixture into 16 meatballs, about 1 1/2 inches wide, and set them on the sheet.
+4. Bake for 15 to 18 minutes, until lightly browned and cooked through (165°F / 74°C).
+5. Warm the marinara in a large skillet over medium heat for 5 minutes, until it bubbles gently.
+6. Add the meatballs, turn them in the sauce and simmer for 5 minutes.
+
+### 11. Roasted Root Vegetables  _(dish)_
+
+Carrots, parsnips and sweet potatoes roasted until their edges brown and their centers turn soft and sweet. The only work is the cutting.
+
+*Serves 4. Active time 15 minutes, 50 minutes in all.*
+
+**Ingredients**
+- 1 pound carrots, peeled and cut into 1-inch pieces
+- 1 pound parsnips, peeled and cut into 1-inch pieces
+- 1 pound sweet potatoes, peeled and cut into 1-inch pieces
+- 2 tablespoons olive oil
+- 1 teaspoon dried thyme
+- 1 teaspoon kosher salt
+- 1/2 teaspoon black pepper
+
+**Steps**
+1. Heat the oven to 425°F (220°C).
+2. In a large bowl, toss the carrots, parsnips and sweet potatoes with the olive oil, thyme, salt and pepper.
+3. Spread the vegetables on two rimmed baking sheets in one layer, with space between the pieces.
+4. Roast for 30 to 35 minutes, turning the vegetables and switching the sheets halfway through, until the edges are browned and a fork slides in easily.
+
+### 12. Garlic Green Beans  _(dish)_
+
+Bright, crisp-tender green beans tossed with butter, garlic and a little lemon. They take one pot and one skillet, and they go with almost any dinner.
+
+*Serves 4. Active time 15 minutes, 20 minutes in all.*
+
+**Ingredients**
+- 1 pound green beans, trimmed
+- 1 tablespoon olive oil
+- 1 tablespoon butter
+- 3 cloves garlic, thinly sliced
+- 1/4 teaspoon salt, plus more for the water
+- 1 teaspoon lemon juice
+- Black pepper
+
+**Steps**
+1. Bring a large pot of salted water to a boil. Cook the green beans for 4 minutes, until bright green and just tender. Drain well.
+2. Heat the olive oil and butter in a large skillet over medium heat. Add the garlic and cook for 1 minute, until fragrant but not browned.
+3. Add the green beans and toss for 2 minutes, until hot.
+4. Season with the 1/4 teaspoon salt, the lemon juice and a little pepper.
+
+### 13. Mashed Sweet Potatoes  _(dish)_
+
+Smooth, buttery and naturally sweet, with a hint of cinnamon. They boil faster than regular potatoes and mash in the same pot.
+
+*Serves 4. Active time 10 minutes, 30 minutes in all.*
+
+**Ingredients**
+- 2 pounds sweet potatoes, peeled and cut into 1-inch cubes
+- 2 tablespoons butter
+- 1/4 cup milk
+- 1/2 teaspoon salt, plus more for the water
+- 1/4 teaspoon ground cinnamon
+
+**Steps**
+1. Put the sweet potatoes in a large pot and cover with cold water by about 1 inch. Add a good pinch of salt and bring to a boil.
+2. Lower the heat and simmer for 12 to 15 minutes, until a fork slides in with no resistance.
+3. Drain well and return the sweet potatoes to the pot.
+4. Add the butter, milk, the 1/2 teaspoon salt and the cinnamon, and mash until smooth.
+
+### 14. Honey Mustard Chicken  _(dish)_
+
+Juicy chicken thighs baked in a sweet and tangy sauce of mustard, honey and garlic. The sauce is stirred together in the baking dish, so there is one thing to wash.
+
+*Serves 4. Active time 10 minutes, 45 minutes in all.*
+
+**Ingredients**
+- 1 1/2 pounds boneless, skinless chicken thighs
+- 3 tablespoons Dijon mustard
+- 2 tablespoons honey
+- 1 tablespoon olive oil
+- 2 cloves garlic, minced
+- 1/2 teaspoon salt
+- 1/4 teaspoon black pepper
+
+**Steps**
+1. Heat the oven to 400°F (200°C).
+2. In a 9x13-inch baking dish, stir together the mustard, honey, olive oil, garlic, salt and pepper.
+3. Add the chicken and turn it until every piece is coated. Arrange the pieces in one layer.
+4. Bake for 25 to 30 minutes, until the chicken reaches 165°F (74°C) and the sauce bubbles at the edges.
+5. Spoon the sauce from the dish over the chicken and serve.
+
+### 15. Beef and Broccoli Stir-Fry  _(dish)_
+
+Tender slices of beef and crisp broccoli in a glossy, savory sauce with garlic and ginger. It cooks in one skillet, faster than takeout arrives.
+
+*Serves 4. Active time 20 minutes, 20 minutes in all.*
+
+**Ingredients**
+- 1 pound flank steak, thinly sliced across the grain
+- 4 cups broccoli florets
+- 2 tablespoons neutral oil, divided
+- 3 cloves garlic, minced
+- 1 tablespoon grated fresh ginger
+- 1/4 cup low-sodium soy sauce
+- 1 tablespoon cornstarch
+- 1 tablespoon honey
+- Cooked rice, for serving
+
+**Steps**
+1. In a small bowl, whisk the soy sauce, cornstarch, honey and 1/2 cup water until smooth.
+2. Heat 1 tablespoon of the oil in a large skillet over high heat. Add the beef in one layer and cook for 1 to 2 minutes per side, until browned. Move it to a plate.
+3. Add the remaining 1 tablespoon oil, the broccoli and 2 tablespoons water. Cover and cook for 3 minutes, until the broccoli is bright green and just tender.
+4. Stir in the garlic and ginger for 30 seconds.
+5. Return the beef to the skillet, pour in the sauce and stir for 1 to 2 minutes, until the sauce is thick and glossy.
+6. Serve over the rice.
+
+### 16. Quinoa Bowls with Roasted Vegetables  _(dish)_
+
+Fluffy quinoa under roasted sweet potato, broccoli and crisp chickpeas, with a sharp lemon and mustard dressing. The oven and one small pot do the work at the same time.
+
+*Serves 4. Active time 15 minutes, 40 minutes in all.*
+
+**Ingredients**
+- 1 cup quinoa, rinsed
+- 1 medium sweet potato, peeled and cut into 1/2-inch cubes
+- 1 can (15 ounces) chickpeas, drained, rinsed and patted dry
+- 2 cups broccoli florets
+- 3 tablespoons olive oil, divided
+- 1/2 teaspoon salt, divided
+- 2 tablespoons lemon juice
+- 1 teaspoon Dijon mustard
+
+**Steps**
+1. Heat the oven to 425°F (220°C). On a rimmed baking sheet, toss the sweet potato and chickpeas with 1 tablespoon of the olive oil and 1/4 teaspoon of the salt. Roast for 10 minutes.
+2. Toss the broccoli with 1 tablespoon of the olive oil, add it to the sheet and roast for 15 minutes more, until the vegetables are tender and browned at the edges.
+3. Meanwhile, bring the quinoa and 2 cups water to a boil in a small pot. Cover, lower the heat and cook for 15 minutes, until the water is absorbed. Leave it covered off the heat for 5 minutes, then fluff with a fork.
+4. Whisk the lemon juice, the mustard, the remaining 1 tablespoon olive oil and the remaining 1/4 teaspoon salt.
+5. Divide the quinoa among four bowls, top with the roasted vegetables and chickpeas, and spoon the dressing over.
+
+### 17. Baked Penne with Spinach  _(dish)_
+
+Pasta in tomato sauce with pockets of creamy ricotta, wilted spinach and a golden cheese top. The spinach cooks in the pasta water, so nothing extra needs a pan.
+
+*Serves 6. Active time 15 minutes, 45 minutes in all.*
+
+**Ingredients**
+- 12 ounces penne
+- 5 ounces baby spinach
+- 1 jar (24 ounces) marinara sauce
+- 1 cup ricotta
+- 1 1/2 cups shredded mozzarella, divided
+- 1/4 cup grated Parmesan
+- 1/2 teaspoon salt, plus more for the water
+
+**Steps**
+1. Heat the oven to 375°F (190°C). Bring a large pot of salted water to a boil.
+2. Cook the penne for 2 minutes less than the package says. Stir the spinach into the pot for the last 30 seconds, then drain everything.
+3. In a 9x13-inch baking dish, mix the pasta and spinach with the marinara, the ricotta, 1/2 cup of the mozzarella and the 1/2 teaspoon salt.
+4. Sprinkle the remaining 1 cup mozzarella and the Parmesan over the top.
+5. Bake for 20 to 25 minutes, until the sauce bubbles at the edges and the cheese is golden.
+
+### 18. Black Bean and Corn Quesadillas  _(dish)_
+
+Crisp tortillas around melted cheese, creamy black beans and sweet corn. They are filled from a can and a freezer bag and cooked two at a time in one skillet.
+
+*Serves 4. Active time 20 minutes, 20 minutes in all.*
+
+**Ingredients**
+- 1 can (15 ounces) black beans, drained and rinsed
+- 1 cup frozen corn, thawed
+- 1 teaspoon ground cumin
+- 1 1/2 cups shredded cheddar or Monterey Jack
+- 4 large flour tortillas (10 inches)
+- 1 tablespoon neutral oil
+- Salsa, for serving
+
+**Steps**
+1. In a bowl, roughly mash half of the beans with a fork. Stir in the rest of the beans, the corn and the cumin.
+2. Spread a quarter of the bean mixture over one half of each tortilla, sprinkle with a quarter of the cheese and fold the tortilla over.
+3. Heat half of the oil in a large skillet over medium heat. Cook two quesadillas for 2 to 3 minutes per side, until golden and crisp and the cheese has melted.
+4. Repeat with the remaining oil and quesadillas.
+5. Cut each one into wedges and serve with salsa.
+
+### 19. Oven-Baked Chicken Tenders  _(dish)_
+
+Crunchy on the outside, juicy inside, with a Parmesan and paprika coating that browns in the oven. No frying, and children can help with the breading.
+
+*Serves 4. Active time 15 minutes, 35 minutes in all.*
+
+**Ingredients**
+- 1 1/2 pounds chicken tenders
+- 1 cup panko breadcrumbs
+- 1/4 cup grated Parmesan
+- 1 teaspoon paprika
+- 1/2 teaspoon garlic powder
+- 1/2 teaspoon salt
+- 2 eggs
+- 1 tablespoon olive oil
+
+**Steps**
+1. Heat the oven to 425°F (220°C) and brush a rimmed baking sheet with the olive oil.
+2. In a shallow dish, mix the panko, Parmesan, paprika, garlic powder and salt. Beat the eggs in a second shallow dish.
+3. Dip each chicken tender in the egg, let the extra drip off, then press it into the crumbs on both sides. Set it on the sheet.
+4. Bake for 15 to 18 minutes, turning the tenders once halfway through, until golden and crisp and cooked through (165°F / 74°C).
+
+### 20. Baked Sweet Potatoes with Black Beans  _(dish)_
+
+Soft, sweet potatoes split open and filled with warm spiced beans, melted cheddar and a cool spoonful of yogurt. The oven does nearly all of it.
+
+*Serves 4. Active time 10 minutes, 1 hour in all.*
+
+**Ingredients**
+- 4 medium sweet potatoes, scrubbed
+- 1 can (15 ounces) black beans, drained and rinsed
+- 1/2 cup salsa
+- 1/2 teaspoon ground cumin
+- 1/2 cup shredded cheddar
+- 1/4 cup plain Greek yogurt
+- 2 scallions, sliced
+
+**Steps**
+1. Heat the oven to 425°F (220°C). Prick each sweet potato a few times with a fork and set them on a rimmed baking sheet.
+2. Bake for 45 to 50 minutes, until the potatoes feel soft when squeezed with an oven mitt.
+3. In a small saucepan, warm the beans, salsa and cumin over medium heat for 5 minutes, stirring now and then.
+4. Cut each potato open lengthwise and press the ends to open it up.
+5. Fill with the beans, then top with the cheddar, the yogurt and the scallions.
+
+### 21. Winter Citrus Salad  _(dish)_
+
+Juicy orange slices over tender greens with thin red onion, toasted almonds and a light honey and lemon dressing. Nothing is cooked, and it is on the table in fifteen minutes.
+
+*Serves 4. Active time 15 minutes, 15 minutes in all.*
+
+**Ingredients**
+- 3 navel oranges
+- 5 ounces baby spinach or arugula
+- 1/2 small red onion, thinly sliced
+- 1/4 cup toasted sliced almonds
+- 2 tablespoons olive oil
+- 1 tablespoon lemon juice
+- 1 teaspoon honey
+- 1/4 teaspoon salt
+
+**Steps**
+1. Cut the top and bottom off each orange. Stand it on a cutting board and cut away the peel and white pith, following the curve of the fruit. Slice the oranges into rounds.
+2. In a large bowl, whisk the olive oil, lemon juice, honey and salt.
+3. Add the greens to the bowl and toss until lightly coated.
+4. Spread the greens on a platter and arrange the orange slices and the onion on top.
+5. Sprinkle with the almonds.
+
+### 22. Cabbage and Apple Slaw  _(dish)_
+
+Crunchy cabbage, sweet apple and carrot in a light, tangy yogurt dressing. It is tossed in one bowl and gets better after a short rest.
+
+*Serves 4. Active time 15 minutes, 30 minutes in all.*
+
+**Ingredients**
+- 4 cups shredded green cabbage (about 1/2 small head)
+- 1 large apple, cut into thin matchsticks
+- 2 carrots, grated
+- 1/4 cup plain Greek yogurt
+- 1 tablespoon apple cider vinegar
+- 1 tablespoon honey
+- 1 teaspoon Dijon mustard
+- 1/2 teaspoon salt
+
+**Steps**
+1. In a large bowl, whisk the yogurt, vinegar, honey, mustard and salt until smooth.
+2. Add the cabbage, apple and carrots and toss until everything is coated.
+3. Let the slaw rest for 15 minutes so the cabbage softens slightly, then toss once more and serve.
+
+### 23. Roasted Broccoli with Parmesan  _(dish)_
+
+Broccoli with browned, nutty edges, finished with Parmesan and lemon. It needs five minutes of your time and one baking sheet.
+
+*Serves 4. Active time 5 minutes, 30 minutes in all.*
+
+**Ingredients**
+- 1 1/2 pounds broccoli, cut into florets
+- 2 tablespoons olive oil
+- 1/2 teaspoon garlic powder
+- 1/2 teaspoon salt
+- 1/4 teaspoon black pepper
+- 1/4 cup grated Parmesan
+- 1 tablespoon lemon juice
+
+**Steps**
+1. Heat the oven to 425°F (220°C).
+2. On a large rimmed baking sheet, toss the broccoli with the olive oil, garlic powder, salt and pepper. Spread it out in one layer.
+3. Roast for 18 to 20 minutes, until the edges are browned and the stems are tender when pierced with a fork.
+4. Sprinkle with the Parmesan and the lemon juice while the broccoli is still hot.
+
+### 24. Slow Cooker Chicken Stew  _(dish)_
+
+Chicken, potatoes and carrots in a savory gravy with thyme, with sweet peas stirred in at the end. Everything goes into the slow cooker raw, and it is ready when you come home.
+
+*Serves 4. Active time 15 minutes, 6 hours 30 minutes in all.*
+
+**Ingredients**
+- 1 1/2 pounds boneless, skinless chicken thighs, cut into 1 1/2-inch pieces
+- 2 tablespoons all-purpose flour
+- 1 teaspoon salt
+- 1 pound baby potatoes, halved
+- 3 carrots, cut into 1-inch pieces
+- 1 medium onion, chopped
+- 2 cloves garlic, minced
+- 1 teaspoon dried thyme
+- 2 cups low-sodium chicken broth
+- 1 tablespoon tomato paste
+- 1 cup frozen peas
+
+**Steps**
+1. Put the chicken in the slow cooker and toss it with the flour and salt until coated.
+2. Add the potatoes, carrots, onion, garlic and thyme.
+3. Whisk the tomato paste into the broth and pour it over everything. Stir once.
+4. Cover and cook on LOW for 6 hours (or on HIGH for 3 hours), until the chicken is tender and the potatoes are soft.
+5. Stir in the peas, cover and cook for 10 minutes more, until they are bright green.
+6. Taste and add more salt if needed.
+
+### 25. Stovetop Hot Chocolate  _(drink)_
+
+Rich, glossy and not too sweet, made with cocoa and real chocolate. It takes one saucepan, one whisk and ten minutes.
+
+*Serves 4. Active time 10 minutes, 10 minutes in all.*
+
+**Ingredients**
+- 4 cups whole milk
+- 1/4 cup unsweetened cocoa powder
+- 1/4 cup sugar
+- 1/2 cup semi-sweet chocolate chips
+- 1 teaspoon vanilla extract
+- 1 pinch salt
+
+**Steps**
+1. Off the heat, whisk the cocoa, the sugar and 1/2 cup of the milk in a medium saucepan until you have a smooth paste.
+2. Whisk in the remaining 3 1/2 cups milk.
+3. Warm over medium-low heat for 5 to 6 minutes, stirring often, until steaming with small bubbles at the edge. Do not let it boil.
+4. Add the chocolate chips and whisk for 1 to 2 minutes, until melted and glossy.
+5. Take the pan off the heat, whisk in the vanilla and salt, and pour into mugs.
+
+### 26. Spiced Apple Cider  _(drink)_
+
+Warm cider with orange, cinnamon and a few cloves, sweet and fragrant. Five minutes of work, then the pot steeps quietly.
+
+*Serves 4. Active time 5 minutes, 25 minutes in all.*
+
+**Ingredients**
+- 4 cups pasteurized apple cider
+- 1 small orange, sliced into rounds
+- 2 cinnamon sticks
+- 6 whole cloves
+
+**Steps**
+1. Put the cider, orange slices, cinnamon sticks and cloves in a medium saucepan.
+2. Warm over medium heat for about 5 minutes, until small bubbles break at the edge. Do not let it boil hard.
+3. Turn the heat to its lowest setting, cover and steep for 15 minutes.
+4. Lift out the orange slices and spices with a slotted spoon and pour the cider into mugs.
+
+### 27. Honey Lemon Ginger Tea  _(drink)_
+
+Hot, bright and a little spicy from fresh ginger, softened with honey. It is made from three things most kitchens already have.
+
+*Serves 4. Active time 5 minutes, 15 minutes in all.*
+
+**Ingredients**
+- 4 cups water
+- 1 piece fresh ginger (2 inches), thinly sliced
+- 3 tablespoons lemon juice (from 1 large lemon)
+- 2 tablespoons honey, or to taste
+
+**Steps**
+1. Bring the water and the ginger to a boil in a small saucepan.
+2. Lower the heat and simmer for 10 minutes.
+3. Take the pan off the heat and stir in the lemon juice and the honey.
+4. Pour through a strainer into mugs.
+
+### 28. Warm Cinnamon Vanilla Milk  _(drink)_
+
+Gently sweet steamed milk with vanilla and cinnamon, a quiet drink for the end of the day. It is ready before the kettle would be.
+
+*Serves 4. Active time 10 minutes, 10 minutes in all.*
+
+**Ingredients**
+- 4 cups milk
+- 2 tablespoons honey or maple syrup
+- 1 teaspoon vanilla extract
+- 1/2 teaspoon ground cinnamon
+
+**Steps**
+1. Pour the milk into a medium saucepan and whisk in the honey and the cinnamon.
+2. Warm over medium-low heat for 5 to 6 minutes, whisking often, until steaming. Do not let it boil.
+3. Take the pan off the heat, whisk in the vanilla and pour into mugs.
+
+### 29. Orange Banana Smoothie  _(drink)_
+
+Creamy, bright and sweet from ripe fruit alone, like an orange cream in a glass. Everything goes into the blender at once.
+
+*Serves 2. Active time 5 minutes, 5 minutes in all.*
+
+**Ingredients**
+- 2 oranges, peeled and broken into segments
+- 2 bananas, sliced and frozen
+- 1 cup plain yogurt
+- 1/2 cup milk
+
+**Steps**
+1. Put the oranges, frozen bananas, yogurt and milk in a blender.
+2. Blend on high for about 1 minute, until completely smooth.
+3. Pour into two glasses and serve right away.
+
+### 30. Berry Yogurt Smoothie  _(drink)_
+
+Thick, deep purple and tangy-sweet, with berries, banana and creamy yogurt. Frozen fruit means there is no ice to water it down.
+
+*Serves 2. Active time 5 minutes, 5 minutes in all.*
+
+**Ingredients**
+- 2 cups frozen mixed berries
+- 1 banana
+- 1 cup plain Greek yogurt
+- 1 cup milk
+- 1 tablespoon honey
+
+**Steps**
+1. Put the berries, banana, yogurt, milk and honey in a blender.
+2. Blend on high for about 1 minute, until smooth. Add a splash more milk if it is too thick to pour.
+3. Pour into two glasses and serve right away.
+
+### 31. Cranberry Orange Sparkler  _(drink)_
+
+Tart cranberry and sweet orange with a lively fizz, a festive drink for every age at the table. It is stirred together in a pitcher in five minutes.
+
+*Serves 4. Active time 5 minutes, 5 minutes in all.*
+
+**Ingredients**
+- 2 cups cranberry juice
+- 1 cup orange juice
+- 2 cups sparkling water, chilled
+- 1 orange, sliced into rounds
+- Ice
+
+**Steps**
+1. Stir the cranberry juice and the orange juice together in a pitcher.
+2. Just before serving, pour in the sparkling water and stir once.
+3. Fill four glasses with ice, add an orange slice to each and pour the sparkler over.
+
+### 32. Spiced Milk Tea  _(drink)_
+
+Warm, milky tea scented with cinnamon, cardamom, cloves and ginger, lightly sweetened with honey. One saucepan, and decaf tea makes it an evening drink.
+
+*Serves 4. Active time 5 minutes, 15 minutes in all.*
+
+**Ingredients**
+- 2 cups water
+- 1 cinnamon stick
+- 4 whole cloves
+- 4 cardamom pods, lightly crushed
+- 3 thin slices fresh ginger
+- 2 decaf black tea bags
+- 2 cups milk
+- 2 tablespoons honey
+
+**Steps**
+1. Bring the water, cinnamon stick, cloves, cardamom and ginger to a boil in a medium saucepan. Lower the heat and simmer for 5 minutes.
+2. Take the pan off the heat, add the tea bags and steep for 4 minutes. Remove the tea bags.
+3. Add the milk and warm over medium-low heat for 3 to 4 minutes, until steaming. Do not let it boil.
+4. Stir in the honey and pour through a strainer into mugs.
+
+### 33. Pear Ginger Smoothie  _(drink)_
+
+Smooth and mellow, with ripe pear, banana and a small spark of fresh ginger. Ripe pears blend in seconds, skin and all.
+
+*Serves 2. Active time 5 minutes, 5 minutes in all.*
+
+**Ingredients**
+- 2 ripe pears, cored and chopped
+- 1 banana, sliced and frozen
+- 1 cup plain yogurt
+- 1/2 cup milk
+- 1/2 teaspoon grated fresh ginger
+- 1 pinch ground cinnamon
+
+**Steps**
+1. Put the pears, frozen banana, yogurt, milk, ginger and cinnamon in a blender.
+2. Blend on high for about 1 minute, until completely smooth.
+3. Pour into two glasses and serve right away.
+
+### 34. Citrus Mint Water  _(drink)_
+
+Cold water with a clean taste of orange, lemon and fresh mint. Slice, pour and let the refrigerator do the rest.
+
+*Serves 8. Active time 5 minutes, 1 hour 5 minutes in all.*
+
+**Ingredients**
+- 8 cups cold water
+- 1 orange, thinly sliced
+- 1 lemon, thinly sliced
+- 10 fresh mint leaves
+
+**Steps**
+1. Put the orange slices, lemon slices and mint leaves in a large pitcher.
+2. Press them gently a few times with a wooden spoon to release their flavor.
+3. Pour in the water and refrigerate for 1 hour before serving.
+
+### 35. Apple Cinnamon Oatmeal  _(snack)_
+
+Creamy oats with soft pieces of apple, cinnamon and a little maple, topped with crunchy walnuts. The apples cook right in the pot with the oats.
+
+*Serves 4. Active time 10 minutes, 15 minutes in all.*
+
+**Ingredients**
+- 2 cups old-fashioned rolled oats
+- 2 cups milk
+- 2 cups water
+- 2 apples, cored and diced
+- 1 teaspoon ground cinnamon
+- 1 pinch salt
+- 2 tablespoons maple syrup
+- 1/4 cup chopped walnuts
+
+**Steps**
+1. Bring the milk, water and salt to a gentle boil in a medium saucepan over medium heat.
+2. Stir in the oats, apples and cinnamon.
+3. Lower the heat and simmer for 5 to 7 minutes, stirring often, until the oatmeal is thick and creamy and the apples are tender.
+4. Stir in the maple syrup, spoon into bowls and top with the walnuts.
+
+### 36. Banana Oat Pancakes  _(snack)_
+
+Soft, lightly sweet pancakes that taste of banana and cinnamon, with no flour and no added sugar. The batter is made in the blender in under a minute.
+
+*Serves 4. Active time 20 minutes, 25 minutes in all.*
+
+**Ingredients**
+- 2 ripe bananas
+- 2 eggs
+- 1 cup old-fashioned rolled oats
+- 1/2 cup milk
+- 1 teaspoon baking powder
+- 1/2 teaspoon ground cinnamon
+- 1 pinch salt
+- 1 tablespoon butter or oil, for the pan
+
+**Steps**
+1. Put the bananas, eggs, oats, milk, baking powder, cinnamon and salt in a blender. Blend for 30 to 45 seconds, until smooth.
+2. Let the batter rest for 5 minutes so it thickens.
+3. Heat a large skillet over medium heat and grease it lightly with a little of the butter.
+4. Pour in about 1/4 cup of batter for each pancake. Cook for 2 to 3 minutes, until bubbles form on top and the edges look set.
+5. Flip and cook for 1 to 2 minutes more, until golden and cooked through. Repeat with the rest of the batter, greasing the pan as needed.
+
+### 37. No-Bake Peanut Butter Oat Bites  _(snack)_
+
+Chewy little bites of oats, peanut butter and honey with chocolate chips in every one. There is nothing to bake: stir, chill and roll.
+
+*Makes 16 bites. Active time 10 minutes, 40 minutes in all.*
+
+**Ingredients**
+- 1 cup old-fashioned rolled oats
+- 1/2 cup peanut butter
+- 1/3 cup honey
+- 1/2 cup mini chocolate chips
+- 1/4 cup unsweetened shredded coconut
+- 1 teaspoon vanilla extract
+
+**Steps**
+1. In a medium bowl, stir together the oats, peanut butter, honey, chocolate chips, coconut and vanilla until evenly mixed.
+2. Cover the bowl and chill for 30 minutes, until the mixture is firm enough to shape.
+3. Roll the mixture into 16 balls, about 1 tablespoon each.
+4. Keep the bites in a covered container in the refrigerator for up to 1 week.
+
+### 38. Baked Cinnamon Apples  _(snack)_
+
+Tender apple slices in a syrupy cinnamon and maple glaze with toasted nuts, like the inside of an apple pie. One dish, and the oven does the rest.
+
+*Serves 4. Active time 10 minutes, 45 minutes in all.*
+
+**Ingredients**
+- 4 apples, cored and cut into 1/2-inch slices
+- 1 tablespoon butter, melted
+- 2 tablespoons maple syrup
+- 1 teaspoon ground cinnamon
+- 1/4 cup chopped walnuts or pecans
+- Plain yogurt, for serving
+
+**Steps**
+1. Heat the oven to 375°F (190°C).
+2. In an 8x8-inch baking dish, toss the apple slices with the melted butter, maple syrup and cinnamon.
+3. Cover the dish with foil and bake for 20 minutes.
+4. Uncover, stir, sprinkle with the nuts and bake for 10 to 15 minutes more, until the apples are tender and the juices are syrupy.
+5. Serve warm with a spoonful of yogurt.
+
+### 39. Yogurt Parfaits with Granola  _(snack)_
+
+Cool, creamy yogurt layered with crunchy granola, fruit and a thread of honey. It is assembled in a glass in a few minutes, and children can build their own.
+
+*Serves 4. Active time 10 minutes, 10 minutes in all.*
+
+**Ingredients**
+- 2 cups plain or vanilla Greek yogurt
+- 1 cup granola
+- 2 bananas, sliced
+- 1 cup frozen berries, thawed
+- 2 tablespoons honey
+
+**Steps**
+1. Spoon 1/4 cup of the yogurt into each of four glasses.
+2. Add a layer of banana slices and berries, then 2 tablespoons of the granola.
+3. Repeat the layers with the remaining yogurt, fruit and granola.
+4. Drizzle the honey over the top and serve right away, while the granola is still crunchy.
+
+### 40. Crispy Roasted Chickpeas  _(snack)_
+
+Crunchy, salty and smoky, a snack to eat by the handful or scatter over a salad. Two cans and four pantry staples are all it takes.
+
+*Serves 4. Active time 10 minutes, 45 minutes in all.*
+
+**Ingredients**
+- 2 cans (15 ounces each) chickpeas, drained and rinsed
+- 1 tablespoon olive oil
+- 1 teaspoon smoked paprika
+- 1/2 teaspoon garlic powder
+- 1/2 teaspoon salt
+
+**Steps**
+1. Heat the oven to 425°F (220°C).
+2. Spread the chickpeas on a clean kitchen towel and rub them until they are completely dry. Dry chickpeas are what makes them crisp.
+3. On a rimmed baking sheet, toss the chickpeas with the olive oil, paprika, garlic powder and salt, and spread them out in one layer.
+4. Roast for 25 to 30 minutes, shaking the pan halfway through, until deep golden and crisp.
+5. Let them cool on the pan for 5 minutes; they get crunchier as they cool.
+
+### 41. Veggie Egg Muffins  _(snack)_
+
+Small, fluffy baked eggs with spinach, sweet pepper and melted cheddar, good warm or cold. They bake all at once in a muffin tin and keep for days.
+
+*Makes 12 egg muffins. Active time 10 minutes, 35 minutes in all.*
+
+**Ingredients**
+- 6 eggs
+- 1/4 cup milk
+- 1/4 teaspoon salt
+- 1 cup chopped baby spinach
+- 1/2 cup finely diced bell pepper
+- 1/2 cup shredded cheddar
+- Oil or butter, for the tin
+
+**Steps**
+1. Heat the oven to 375°F (190°C) and grease a 12-cup muffin tin well.
+2. In a large measuring cup or bowl, whisk the eggs, milk and salt.
+3. Divide the spinach, bell pepper and cheddar among the muffin cups.
+4. Pour the egg mixture over the vegetables, filling each cup about halfway.
+5. Bake for 18 to 20 minutes, until the eggs are puffed and firm in the center.
+6. Cool for 5 minutes, then run a knife around each one to lift it out.
+
+### 42. Hummus with Vegetable Sticks  _(snack)_
+
+Smooth, nutty hummus with lemon and a little cumin, and crisp raw vegetables for dipping. A food processor makes it in ten minutes.
+
+*Serves 6. Active time 10 minutes, 10 minutes in all.*
+
+**Ingredients**
+- 1 can (15 ounces) chickpeas, drained and rinsed
+- 1/4 cup tahini
+- 2 tablespoons lemon juice
+- 2 tablespoons olive oil
+- 1 small clove garlic
+- 1/2 teaspoon ground cumin
+- 1/2 teaspoon salt
+- 2 carrots, cut into sticks
+- 1 cucumber, cut into sticks
+- 1 bell pepper, cut into strips
+
+**Steps**
+1. Put the chickpeas, tahini, lemon juice, olive oil, garlic, cumin and salt in a food processor.
+2. Blend for 2 to 3 minutes, scraping down the sides once, and add 2 to 4 tablespoons cold water a little at a time until the hummus is smooth and creamy.
+3. Spoon into a bowl and serve with the carrot, cucumber and bell pepper.
+
+### 43. Cranberry Almond Granola  _(snack)_
+
+Golden, crunchy oats and almonds with maple and cinnamon and chewy dried cranberries. One bowl, one baking sheet, and a jar that lasts two weeks.
+
+*Makes about 5 cups. Active time 10 minutes, 1 hour 15 minutes in all.*
+
+**Ingredients**
+- 3 cups old-fashioned rolled oats
+- 1 cup sliced almonds
+- 1/3 cup maple syrup
+- 1/4 cup olive oil
+- 1 teaspoon ground cinnamon
+- 1/2 teaspoon salt
+- 3/4 cup dried cranberries
+
+**Steps**
+1. Heat the oven to 325°F (165°C) and line a rimmed baking sheet with parchment paper.
+2. In a large bowl, stir together the oats, almonds, maple syrup, olive oil, cinnamon and salt until everything is coated.
+3. Spread the mixture on the sheet in an even layer.
+4. Bake for 22 to 25 minutes, stirring once halfway through, until golden.
+5. Let the granola cool completely on the sheet, about 30 minutes; it crisps as it cools.
+6. Stir in the cranberries and store in a covered jar for up to 2 weeks.
+
+### 44. Scrambled Egg Breakfast Tacos  _(snack)_
+
+Soft scrambled eggs in warm tortillas with melted cheese, creamy avocado and a spoonful of salsa. One skillet, fifteen minutes, and everyone fills their own.
+
+*Serves 4. Active time 15 minutes, 15 minutes in all.*
+
+**Ingredients**
+- 8 small corn or flour tortillas
+- 6 eggs
+- 1/4 teaspoon salt
+- 1 tablespoon butter
+- 1/2 cup shredded cheddar
+- 1 avocado, sliced
+- Salsa, for serving
+
+**Steps**
+1. Warm the tortillas in a dry skillet over medium heat for about 30 seconds per side. Wrap them in a clean kitchen towel to keep them warm.
+2. Whisk the eggs and salt in a bowl.
+3. Melt the butter in the same skillet over medium-low heat. Pour in the eggs and cook for 2 to 3 minutes, stirring gently, until softly set with no liquid egg left.
+4. Divide the eggs among the tortillas and top with the cheddar, the avocado and a spoonful of salsa.
