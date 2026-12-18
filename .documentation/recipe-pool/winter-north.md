@@ -1,8 +1,8 @@
-# Recipe pool: winter (Northern calendars), first two months
+# Recipe pool: winter, for January and February 2027 (Northern calendars)
 
 Written by hand on 2026-12-18 for Veit to read, with no paid model call. **Not loaded into the product yet.**
 
-- 44 recipes: 24 dishes, 10 drinks, 10 snacks and breakfasts. The busiest calendar needs 43 in two months.
+- 44 recipes: 24 dishes, 10 drinks, 10 snacks and breakfasts. In January and February 2027 the northern calendars need between 31 and 42 recipes each (the busiest is Sports Northern with 42), so a calendar can go through both months without a repeat. The southern calendars are in summer then and need a set of their own (up to 40), which is not written yet.
 - Every recipe keeps the rules of the recipe writer: at most 12 ingredients and 8 steps, a servings and time line, every ingredient used, no supplements, no health promises, nothing with alcohol, raw egg or unpasteurized food (so the set also fits the prenatal and pediatric calendars).
 - Each passed the product's own counting checks. The test-cook check (a paid call, about 1.5 cents a recipe) was NOT run.
 - No pictures: a picture is a paid call.

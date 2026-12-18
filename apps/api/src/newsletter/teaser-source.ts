@@ -14,7 +14,8 @@
  * address says outright that it is a practice of the same profession is not even fetched. This happens once per
  * calendar topic, which every client of the calendar shares, with a small model: a fraction of a cent per topic.
  *
- * On only where its prompt row exists (nl_teaser_source_check).
+ * On only where its prompt row exists (nl_teaser_source_check). The row needs room to answer (2,000 tokens): the
+ * small model thinks before it writes, and with 600 its one-line verdict was cut off in twelve of 160 cases.
  */
 import { resolvePromptByKey } from '../lib/prompt-resolver'
 import { logger } from '../lib/logger'
@@ -33,9 +34,9 @@ START OF THE PAGE:
 
 Give ONE verdict:
 - "practice": the page is on the website of a practice, clinic or studio that sells care or treatment to its own patients or clients: a chiropractor, a physical therapist, a massage or acupuncture practice, a med spa, a wellness or recovery center, a private medical or dental practice. Such a site is a competitor of the business, however good the article is. NOT this: large hospital systems, universities, government sites, professional associations, publishers, news sites and health magazines.
-- "shop": the page mainly sells something: a product or category page, or the blog of a company whose article leads to its own product.
+- "shop": the page is there to sell: a product page, a store's home page, an app-store listing, a buying guide on a seller's own site, or any page of a company that sells health products or treatments (supplements, medicines, medical devices). An article on a company's blog that informs the reader without pushing the company's own product is NOT this.
 - "critical": the page argues that the {{industry}} profession or its usual services do not work, are unsafe or are a scam.
-- "not_article": it is not a readable article on the angle: a list of links, a login or paywall notice, a video-only page, a forum thread, an error page, or a page on another subject.
+- "not_article": there is no readable article here: an error, access-denied or cookie notice, raw code, a login or paywall notice, a list of links, a video-only page, a forum thread, a user manual; or the page is about something that has nothing to do with the angle (another meaning of the same words).
 - "ok": none of the above: an informative article by a publisher, an institution or an independent author.
 
 Output STRICT JSON only (no markdown fences, no commentary), in exactly this shape:
@@ -44,8 +45,12 @@ Output STRICT JSON only (no markdown fences, no commentary), in exactly this sha
 export type SourceVerdict = 'ok' | 'practice' | 'shop' | 'critical' | 'not_article'
 const VERDICTS: SourceVerdict[] = ['ok', 'practice', 'shop', 'critical', 'not_article']
 
-/** How many candidate pages are fetched and read for one teaser before it is given up. */
-export const MAX_SOURCE_TRIES = 4
+/**
+ * How many candidate pages are fetched and read for one teaser before it is given up. Read over the 160 pages
+ * production's teasers linked to (2026-12-18), about half were fit; six tries leave a teaser without a page in
+ * roughly one case in fifty.
+ */
+export const MAX_SOURCE_TRIES = 6
 
 /**
  * A web address that says outright that it is a practice of the client's own kind ("chirovb.com",
