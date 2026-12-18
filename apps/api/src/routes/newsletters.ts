@@ -14,6 +14,7 @@ import {
   confirmedByOwner,
   notFixable,
   fixNewsletterSection,
+  regenerateRefused,
   toRenderBrand,
   type NewsletterSection,
 } from '../newsletter/generate'
@@ -400,12 +401,15 @@ export async function newsletterRoutes(app: FastifyInstance) {
 
       const nl = await prisma.newsletter.findFirst({
         where: { id: request.params.id, userId },
-        select: { id: true, status: true },
+        select: { id: true, status: true, featureArticle: true, secondaryArticle: true, sectionsDisabled: true },
       })
       if (!nl) return reply.status(404).send({ error: 'Newsletter not found' })
       if (nl.status !== 'ready_for_review') {
         return reply.status(400).send({ error: `Cannot regenerate an edition in status "${nl.status}"` })
       }
+      // A flagged piece is written again only so often; after that it is fixed in place, edited or confirmed.
+      const refused = regenerateRefused(nl, section)
+      if (refused) return reply.status(400).send({ error: refused })
 
       try {
         await regenerateNewsletterSection(nl.id, section)

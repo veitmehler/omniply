@@ -9,7 +9,7 @@ import {
   Save,
 } from 'lucide-react'
 import { useRef } from 'react'
-import { MessageSquarePlus, Wand2 } from 'lucide-react'
+import { Crosshair, MessageSquarePlus, Wand2 } from 'lucide-react'
 import { NewsletterSocialPreview } from '@/features/social/NewsletterSocialPreview'
 import { EditRequestPanel, type PendingEdit } from '@/features/review/EditRequestPanel'
 import { buildSectionPatch, type DirtyEdit } from './reverse-map'
@@ -49,6 +49,14 @@ function fixableInPlace(check: PieceCheck): boolean {
   const errors = check.errors ?? []
   return !check.problem && errors.length > 0 && errors.length <= 2 && errors.every((e) => e.check !== 'thread')
 }
+// A flagged piece is written again only so often (API: MAX_FLAGGED_REGENERATIONS in newsletter/generate.ts, which
+// has the last word). After that the Regenerate buttons go and the client is taken to the marked words: every new
+// version costs a writer and a check, and editing the marked sentence is the faster way out. Veit, 2026-12-18.
+const MAX_FLAGGED_REGENERATIONS = 2
+function regenerationsOf(piece: unknown): number {
+  const n = (piece as { regenerations?: unknown } | null | undefined)?.regenerations
+  return typeof n === 'number' && n > 0 ? Math.floor(n) : 0
+}
 const CHECKED_PIECES: Array<{ field: string; section: string; label: string; toggle?: string }> = [
   { field: 'featureArticle', section: 'feature', label: 'the letter' },
   { field: 'secondaryArticle', section: 'secondary', label: 'the second article', toggle: 'secondaryArticle' },
@@ -58,7 +66,9 @@ export function openChecksOf(nl: Record<string, unknown> & { sectionsDisabled?: 
   return CHECKED_PIECES.flatMap((piece) => {
     if (piece.toggle && (nl.sectionsDisabled ?? []).includes(piece.toggle)) return []
     const check = (nl[piece.field] as { check?: PieceCheck } | null | undefined)?.check
-    return check && check.passed === false && !check.resolvedBy ? [{ ...piece, check }] : []
+    return check && check.passed === false && !check.resolvedBy
+      ? [{ ...piece, check, usedUp: regenerationsOf(nl[piece.field]) >= MAX_FLAGGED_REGENERATIONS }]
+      : []
   })
 }
 
@@ -386,6 +396,23 @@ export function NewsletterEditionContent({
     setBridgeReady(false)
   }, [editHtml])
 
+  // The words our check objected to are marked in the preview, so the client sees at once where to look. Sent
+  // whenever the bridge is up or the flagged points change (an empty list clears the marks). Where a piece has
+  // used up its regenerations, the preview goes straight to the marked words.
+  const flaggedNow = nl && editable ? openChecksOf(nl as unknown as Record<string, unknown> & { sectionsDisabled?: string[] | null }) : []
+  const flagQuotes = JSON.stringify(flaggedNow.flatMap((p) => (p.check.errors ?? []).map((e) => e.quote)))
+  const jumpTo = flaggedNow.find((p) => p.usedUp)?.field ?? null
+  useEffect(() => {
+    if (!bridgeReady) return
+    const win = iframeRef.current?.contentWindow
+    win?.postMessage({ type: 'nl-flag', quotes: JSON.parse(flagQuotes) }, '*')
+    if (jumpTo) win?.postMessage({ type: 'nl-jump-flag', section: `${jumpTo}.body` }, '*')
+  }, [bridgeReady, flagQuotes, jumpTo])
+
+  function showInPreview(field: string) {
+    iframeRef.current?.contentWindow?.postMessage({ type: 'nl-jump-flag', section: `${field}.body` }, '*')
+  }
+
   function toggleRequestMode() {
     const next = !requestMode
     setRequestMode(next)
@@ -645,11 +672,13 @@ export function NewsletterEditionContent({
                 <>
                   <p className="mt-1">
                     Our check found {piece.check.errors!.length === 1 ? 'this point' : 'these points'} in {piece.label}.
+                    {' '}The words are marked in the preview.
                     {fixableInPlace(piece.check)
-                      ? ` We can fix ${piece.check.errors!.length === 1 ? 'it' : 'them'} for you, and only the marked text changes. Or regenerate ${piece.label}, edit the text in the preview,`
-                      : ` Regenerate it, edit the text in the preview to fix ${piece.check.errors!.length === 1 ? 'it' : 'them'},`}{' '}
+                      ? ` We can fix ${piece.check.errors!.length === 1 ? 'it' : 'them'} for you, and only the marked text changes. Or ${piece.usedUp ? '' : `regenerate ${piece.label}, `}edit the text in the preview,`
+                      : ` ${piece.usedUp ? 'Edit' : 'Regenerate it, edit'} the text in the preview to fix ${piece.check.errors!.length === 1 ? 'it' : 'them'},`}{' '}
                     or tell us that {piece.check.errors!.length === 1 ? 'it is' : 'they are'} correct as written.
                     After any of these, you can approve the newsletter.
+                    {piece.usedUp && ` You have regenerated ${piece.label} twice, so regenerating is no longer offered for it.`}
                   </p>
                   <ul className="mt-2 list-disc space-y-2 pl-5">
                     {piece.check.errors!.map((e, i) => (
@@ -678,14 +707,25 @@ export function NewsletterEditionContent({
                     Fix {piece.check.errors!.length === 1 ? 'this point' : 'these points'} for me
                   </button>
                 )}
-                <button
-                  onClick={() => regenerate(piece.section)}
-                  disabled={regenerating !== null || confirming !== null || fixing !== null}
-                  className="inline-flex items-center gap-2 rounded-md border border-amber-400 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 disabled:opacity-50"
-                >
-                  {regenerating === piece.section ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                  Regenerate {piece.label}
-                </button>
+                {(piece.check.errors ?? []).length > 0 && (
+                  <button
+                    onClick={() => showInPreview(piece.field)}
+                    className="inline-flex items-center gap-2 rounded-md border border-amber-400 bg-white px-3 py-1.5 text-sm font-medium text-amber-900"
+                  >
+                    <Crosshair className="h-4 w-4" />
+                    Show me where
+                  </button>
+                )}
+                {!piece.usedUp && (
+                  <button
+                    onClick={() => regenerate(piece.section)}
+                    disabled={regenerating !== null || confirming !== null || fixing !== null}
+                    className="inline-flex items-center gap-2 rounded-md border border-amber-400 bg-white px-3 py-1.5 text-sm font-medium text-amber-900 disabled:opacity-50"
+                  >
+                    {regenerating === piece.section ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                    Regenerate {piece.label}
+                  </button>
+                )}
                 {(piece.check.errors ?? []).length > 0 && !piece.check.problem && (
                   <button
                     onClick={() => confirmCorrect(piece.section, piece.label)}
@@ -769,7 +809,7 @@ export function NewsletterEditionContent({
                 Regenerate a section
               </h3>
               <div className="space-y-1.5">
-                {SECTIONS.filter((s) => s.key !== 'secondary' || nl.topic?.secondaryTopic).map((s) => (
+                {SECTIONS.filter((s) => s.key !== 'secondary' || nl.topic?.secondaryTopic).filter((s) => !flagged.some((p) => p.usedUp && p.section === s.key)).map((s) => (
                   <button
                     key={s.key}
                     onClick={() => regenerate(s.key)}
@@ -784,8 +824,10 @@ export function NewsletterEditionContent({
                     )}
                   </button>
                 ))}
+                {/* One flagged piece that has used up its regenerations stops "everything" too: it would write that piece again. */}
                 <button
                   onClick={() => regenerate('all')}
+                  hidden={flagged.some((p) => p.usedUp)}
                   disabled={regenerating !== null}
                   className="flex w-full items-center justify-between rounded-md border border-border bg-background px-3 py-2 text-left text-sm font-medium hover:bg-muted disabled:opacity-50"
                 >

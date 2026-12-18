@@ -16,7 +16,7 @@ import { resolvePromptByKey } from '../lib/prompt-resolver'
 import { sanitizeDashesText } from '../lib/text/dash-sanitizer'
 import { articleImage, type UsageRecorder, type VoiceVars } from './article'
 import { runNewsletterWriterJson } from './llm'
-import { NO_RESEARCH, pieceResearch, type CheckedArticle } from './letter'
+import { NO_RESEARCH, pieceResearch, type CheckedArticle, storedResearch } from './letter'
 import { advertisingRules, checkOn, writeChecked, type CheckSources, type PieceCheck } from './piece-check'
 
 export const SHORT_SYSTEM_KEY = 'nl_short_piece_system'
@@ -107,8 +107,9 @@ interface PieceJson {
  * that failed its check twice comes back with `check.passed === false`: it is kept with its errors for the client
  * to regenerate or edit.
  */
-export async function generateShortPiece(topicText: string, voice: VoiceVars, imageKey: string, usage: UsageRecorder, ctx: ShortPieceContext): Promise<CheckedArticle> {
-  const research = await pieceResearch(topicText, [], voice, usage)
+export async function generateShortPiece(topicText: string, voice: VoiceVars, imageKey: string, usage: UsageRecorder, ctx: ShortPieceContext, keptResearch?: string): Promise<CheckedArticle> {
+  // A piece written again for the same issue rests on the research the issue already holds (letter.ts: storedResearch).
+  const research = storedResearch(keptResearch) ?? (await pieceResearch(topicText, [], voice, usage))
   const write = async (notes: string) => {
     // The writer thinks first, like the letter's (letter.ts: LetterOptions), with the output limit raised for it.
     const writer = await runNewsletterWriterJson<PieceJson>(SHORT_SYSTEM_KEY, SHORT_USER_KEY, {

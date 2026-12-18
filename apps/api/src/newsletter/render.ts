@@ -812,12 +812,20 @@ ${theme.editAnchors ? EDIT_BRIDGE_SCRIPT : ''}
  * contentEditable, streams {section, html} edits to the parent, captures
  * selections while request-mode is armed, and highlights request pins.
  * Plain inline JS — the preview iframe has no bundler.
+ *
+ * It also marks the words our check objected to (Veit, 2026-12-18: "highlight the area with the issue, because
+ * otherwise the client has no idea where to look and where to fix it"): 'nl-flag' marks the quoted words, or
+ * outlines their paragraph where the quote runs across formatting, and 'nl-jump-flag' scrolls to them. A mark is
+ * only ever in the preview: the HTML an edit sends back is taken from a copy with every mark removed, so no
+ * highlight can end up in the stored text or in the email. (The script is a template string: no backslashes.)
  */
 const EDIT_BRIDGE_SCRIPT = `<style>
   [data-nl-section] { outline: 1px dashed transparent; transition: outline-color .15s; border-radius: 3px; }
   [data-nl-section]:hover { outline-color: #7cb8c4; }
   [data-nl-section]:focus { outline: 2px solid #2d808e; }
   mark[data-nl-pin] { background: #fde68a; padding: 0 2px; }
+  mark[data-nl-flag] { background: #fed7aa; border-bottom: 2px solid #ea580c; padding: 0 2px; }
+  [data-nl-flag-block] { outline: 3px solid #ea580c; outline-offset: 4px; border-radius: 3px; }
 </style>
 <script>
 (function () {
@@ -839,9 +847,86 @@ const EDIT_BRIDGE_SCRIPT = `<style>
     el.addEventListener('blur', function () {
       if (!dirtyFlagged) return;
       dirtyFlagged = false;
-      post({ type: 'nl-edit', section: el.getAttribute('data-nl-section'), html: el.innerHTML, text: el.innerText });
+      post({ type: 'nl-edit', section: el.getAttribute('data-nl-section'), html: withoutMarks(el), text: el.innerText });
     });
   });
+  function unwrap(m) {
+    var par = m.parentNode;
+    if (!par) return;
+    while (m.firstChild) par.insertBefore(m.firstChild, m);
+    par.removeChild(m);
+    par.normalize();
+  }
+  // What an edit sends back: the section without any mark of ours (request pins, flagged words).
+  function withoutMarks(el) {
+    var copy = el.cloneNode(true);
+    var marks = copy.querySelectorAll('mark[data-nl-pin], mark[data-nl-flag]');
+    for (var i = 0; i < marks.length; i++) unwrap(marks[i]);
+    var blocks = copy.querySelectorAll('[data-nl-flag-block]');
+    for (var j = 0; j < blocks.length; j++) blocks[j].removeAttribute('data-nl-flag-block');
+    return copy.innerHTML;
+  }
+  function clearFlags() {
+    var marks = document.querySelectorAll('mark[data-nl-flag]');
+    for (var i = 0; i < marks.length; i++) unwrap(marks[i]);
+    var blocks = document.querySelectorAll('[data-nl-flag-block]');
+    for (var j = 0; j < blocks.length; j++) blocks[j].removeAttribute('data-nl-flag-block');
+  }
+  // A text with runs of white space as one space, straight quotes and small letters, and where each of its
+  // characters stood: the check quotes the words a reader sees, not the spacing of the HTML.
+  function loose(str) {
+    var out = '', map = [], wasSpace = false;
+    for (var i = 0; i < str.length; i++) {
+      var code = str.charCodeAt(i), c = str.charAt(i);
+      var space = code === 32 || code === 160 || code === 9 || code === 10 || code === 13;
+      if (space) { if (wasSpace) continue; wasSpace = true; c = ' '; } else wasSpace = false;
+      if (code === 8216 || code === 8217 || code === 96 || code === 180) c = "'";
+      if (code === 8220 || code === 8221) c = '"';
+      out += c.toLowerCase();
+      map.push(i);
+    }
+    return { text: out, map: map };
+  }
+  function locateLoose(full, quote) {
+    var a = loose(full), b = loose(quote).text;
+    // A quote the check shortened with an ellipsis is found by its first part.
+    var cut = b.indexOf('...');
+    if (cut < 0) cut = b.indexOf(String.fromCharCode(8230));
+    if (cut >= 8) b = b.slice(0, cut);
+    while (b.length && ' .,;:!?'.indexOf(b.charAt(b.length - 1)) >= 0) b = b.slice(0, -1);
+    while (b.length && b.charAt(0) === ' ') b = b.slice(1);
+    if (b.length < 3) return null;
+    var i = a.text.indexOf(b);
+    if (i < 0) return null;
+    var start = a.map[i], end = a.map[i + b.length - 1] + 1;
+    return { idx: start, len: end - start };
+  }
+  function blockOf(node) {
+    var el = node && node.nodeType === 3 ? node.parentElement : node;
+    while (el && el.parentElement && ['P', 'LI', 'DIV', 'TD', 'H1', 'H2', 'H3'].indexOf(el.tagName) < 0) el = el.parentElement;
+    return el;
+  }
+  function flag(quote) {
+    var tx = collectText();
+    var loc = locateLoose(tx.full, quote);
+    if (!loc) return;
+    var st = nodeAt(tx, loc.idx);
+    var en = nodeAt(tx, loc.idx + loc.len - 1);
+    // Only inside what the client can edit: never the header, the footer or this script.
+    if (!st.node.parentElement || !st.node.parentElement.closest('[data-nl-section]')) return;
+    try {
+      var range = document.createRange();
+      range.setStart(st.node, Math.min(st.offset, st.node.length));
+      range.setEnd(en.node, Math.min(en.offset + 1, en.node.length));
+      var mark = document.createElement('mark');
+      mark.setAttribute('data-nl-flag', '');
+      range.surroundContents(mark);
+    } catch (err) {
+      // The quote runs across formatting: its paragraph is outlined instead.
+      var block = blockOf(st.node);
+      if (block) block.setAttribute('data-nl-flag-block', '');
+    }
+  }
   // Links must not navigate while reviewing.
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest ? e.target.closest('a') : null;
@@ -936,6 +1021,15 @@ const EDIT_BRIDGE_SCRIPT = `<style>
         target.style.outline = '3px solid #f59e0b';
         setTimeout(function () { target.style.outline = prev; }, 2000);
       }
+    }
+    if (d.type === 'nl-flag' && Array.isArray(d.quotes)) {
+      clearFlags();
+      d.quotes.forEach(function (q) { if (typeof q === 'string' && q) flag(q); });
+    }
+    if (d.type === 'nl-jump-flag') {
+      var spot = document.querySelector('mark[data-nl-flag], [data-nl-flag-block]');
+      if (!spot && d.section) spot = document.querySelector('[data-nl-section="' + d.section + '"]');
+      if (spot) spot.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
     if (d.type === 'nl-highlight' && Array.isArray(d.quotes)) {
       // Accepts both bare quote strings (legacy) and {q, p, s} context objects.

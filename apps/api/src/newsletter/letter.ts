@@ -262,7 +262,7 @@ interface LetterJson {
 }
 
 /** A newsletter piece with how its check went and the research it rests on (kept with the piece for whoever reviews a held issue). */
-export type CheckedArticle = NewsletterArticle & { check?: PieceCheck; research?: string }
+export type CheckedArticle = NewsletterArticle & { check?: PieceCheck; research?: string; /** How often the client has had the piece written again (generate.ts: MAX_FLAGGED_REGENERATIONS). */ regenerations?: number }
 
 export interface LetterOptions {
   /**
@@ -272,6 +272,20 @@ export interface LetterOptions {
    * thinking counts against it.
    */
   thinking?: 'off' | 'adaptive'
+  /**
+   * The research this issue already holds for the letter (the full answer of its search, as stored with the
+   * piece). A letter that is written AGAIN for the same issue rests on it: no second search, and the same facts
+   * as the 'Did You Know?' and tips sections, which were written from it (Veit, 2026-12-18: "it doesn't make
+   * sense to run a new research and then have different facts for the same newsletter issue").
+   */
+  research?: string
+}
+
+/** Stored research as a search result, where it still holds a fact; null where a new search is needed. Pure. */
+export function storedResearch(full: string | null | undefined): { facts: string; full: string } | null {
+  const text = String(full ?? '').trim()
+  const facts = text ? factsOnly(text) : ''
+  return facts ? { facts, full: text } : null
 }
 
 /** Write one version of the letter from its brief. */
@@ -301,7 +315,8 @@ export async function generateLetter(
   opts: LetterOptions = {},
 ): Promise<CheckedArticle> {
   // Up to ten facts on the newsletter's topic in the one search: six for this letter, all of them for the small sections.
-  const [research, restrictions] = await Promise.all([pieceResearch(topicText, bullets, voice, usage, '', ISSUE_FACTS), advertisingRules(voice.industry)])
+  const kept = storedResearch(opts.research)
+  const [research, restrictions] = await Promise.all([kept ?? pieceResearch(topicText, bullets, voice, usage, '', ISSUE_FACTS), advertisingRules(voice.industry)])
   const write = (notes: string) => writeLetter(letterVars(topicText, bullets, voice, inputs, research.facts, notes), imageKey, usage, opts)
 
   let letter: Awaited<ReturnType<typeof writeLetter>>

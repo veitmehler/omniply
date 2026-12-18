@@ -6,7 +6,7 @@ vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), err
 vi.mock('../../article-pipeline/enrichment/plain-language', () => ({ loadPlainLanguageConfig: vi.fn(async () => null) }))
 
 import { buildLetterInputs, buildVoiceCard, excerpt, fitScore, pickInTurn, pickMaterial, practiceNotes, rotate, spellingFor, splitStories, splitWritingStyle, withoutPrices, withoutPricesOrFree, type LetterSource } from '../letter-inputs'
-import { LETTER_SYSTEM_PROMPT, LETTER_USER_PROMPT, NO_RESEARCH, RESEARCH_SYSTEM_PROMPT, RESEARCH_USER_PROMPT, SUBJECT_SYSTEM_PROMPT, SUBJECT_USER_PROMPT, factsOnly, firstSentence, letterSources, letterVars, subjectFallback } from '../letter'
+import { LETTER_SYSTEM_PROMPT, LETTER_USER_PROMPT, NO_RESEARCH, RESEARCH_SYSTEM_PROMPT, RESEARCH_USER_PROMPT, SUBJECT_SYSTEM_PROMPT, SUBJECT_USER_PROMPT, factsOnly, firstSentence, letterSources, letterVars, storedResearch, subjectFallback } from '../letter'
 import { KNOWN_FACTS_SYSTEM_PROMPT, KNOWN_FACTS_USER_PROMPT, pooledFacts, withoutObjected } from '../known-facts'
 import { OLD_QUOTES_RULE, QUOTES_RULE } from '../llm'
 import { SHORT_SYSTEM_PROMPT, SHORT_USER_PROMPT, shortPieceSources } from '../short-piece'
@@ -413,5 +413,18 @@ describe('how to reach or book the practice stays out of the notes', () => {
     expect(notes).toContain('Bring a book if you like to read while you wait.')
     expect(notes).toContain('A first visit takes about 45 minutes. We listen first.')
     expect(notes).not.toMatch(/507|simonchiro|schedule|booking|virtual/i)
+  })
+})
+
+// A piece written again for the same issue rests on the research the issue already holds (Veit, 2026-12-18).
+describe('the research an issue already holds', () => {
+  it('is used again where it still holds a fact', () => {
+    const full = 'FACT: Looking up for long strains the neck.\nSOURCE: https://example.org/a\nFACT: Short breaks help.'
+    expect(storedResearch(full)).toEqual({ facts: '- Looking up for long strains the neck.\n- Short breaks help.', full })
+  })
+  it('is not used where there is none or it found nothing: then the topic is searched again', () => {
+    expect(storedResearch(undefined)).toBeNull()
+    expect(storedResearch('   ')).toBeNull()
+    expect(storedResearch('NO FACTS')).toBeNull()
   })
 })

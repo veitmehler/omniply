@@ -321,3 +321,22 @@ describe('toRenderBrand completeness (run-3 finding: silently dropped nl* fields
     expect(dropped).toEqual([])
   })
 })
+
+// The words our check objected to are marked in the review preview (Veit, 2026-12-18). The marks live in the
+// preview only: an edit sends the section back without them.
+describe('the review preview marks flagged words', () => {
+  const edit = renderNewsletterHtml(full, brand, { editMode: true })
+  const script = edit.slice(edit.lastIndexOf('<script>') + '<script>'.length, edit.lastIndexOf('</script>'))
+  it('carries a script that parses, and none of it in the email itself', () => {
+    expect(() => new Function(script)).not.toThrow()
+    expect(renderNewsletterHtml(full, brand)).not.toContain('nl-flag')
+  })
+  it('knows how to mark, to jump and to clear, and sends an edit back without any mark', () => {
+    expect(script).toContain("d.type === 'nl-flag'")
+    expect(script).toContain("d.type === 'nl-jump-flag'")
+    expect(script).toContain('clearFlags()')
+    expect(script).toContain('html: withoutMarks(el)')
+    expect(script).not.toContain('html: el.innerHTML')
+    expect(edit).toContain('mark[data-nl-flag]')
+  })
+})

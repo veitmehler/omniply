@@ -63,7 +63,7 @@ vi.mock('../../article-pipeline/enrichment/plain-language', () => ({ loadPlainLa
 vi.mock('../../lib/text/dash-sanitizer', () => ({ sanitizeDashesText: vi.fn(async (t: string) => t) }))
 vi.mock('../../article-pipeline/output-cleaner', () => ({ cleanTextOutput: (t: string) => t }))
 
-import { confirmedByOwner, generateNewsletterForCustomer, notConfirmable, notYetApprovable, openChecks, regenerateNewsletterSection, withServerCheck } from '../generate'
+import { MAX_FLAGGED_REGENERATIONS, confirmedByOwner, generateNewsletterForCustomer, noMoreRegenerations, notConfirmable, notFixable, notYetApprovable, openChecks, regenerateNewsletterSection, regenerateRefused, regenerationsOf, regenerationsUsedUp, withServerCheck } from '../generate'
 
 const ERR = { check: 'practice', quote: 'Her shoes were part of that.', why: 'Your story does not mention her shoes.' }
 const FAILED = { passed: false, attempts: 2, errors: [ERR] }
@@ -298,5 +298,60 @@ describe('regenerating the small sections', () => {
     update.mockClear()
     await regenerateNewsletterSection('n1', 'preview')
     expect(saved()[0]).toMatchObject({ previewText: 'One small thing to practice before you go.' })
+  })
+})
+
+// Only the piece with the error is written again, on the research the issue already has, and only so often
+// (Veit, 2026-12-18: "it doesn't make sense to run a new research and then have different facts for the same
+// newsletter issue" and "after a set number of regenerations, we should hide the regenerate button").
+describe('regenerating a piece', () => {
+  it('hands the writer the research the issue already holds, and counts the regeneration', async () => {
+    letter.mockResolvedValueOnce({ title: 'New', teaser: 't', tldr: '', body: '<p>new</p>', imageUrl: null, research: 'FACT: one.', check: { passed: true, errors: [], attempts: 1 } })
+    subject.mockResolvedValueOnce({ subjectLine: 'S', previewText: 'P' })
+    await regenerateNewsletterSection('n1', 'feature')
+    // generateLetter(topic, bullets, voice, imageKey, usage, inputs, opts)
+    expect(letter.mock.calls[letter.mock.calls.length - 1][6]).toEqual({ research: 'FACT: one.' })
+    const article = saved()[0].featureArticle as { regenerations: number; title: string }
+    expect(article.title).toBe('New')
+    expect(article.regenerations).toBe(1)
+  })
+  it('counts on from what the piece already holds, and reads no count as none', () => {
+    expect(regenerationsOf({ regenerations: 2 })).toBe(2)
+    expect(regenerationsOf({})).toBe(0)
+    expect(regenerationsOf(null)).toBe(0)
+    expect(regenerationsOf({ regenerations: 'many' })).toBe(0)
+  })
+  const FLAG = { passed: false, errors: [{ check: 'practice', quote: 'a 90-minute scan', why: 'Your practice notes say 45 minutes.' }], attempts: 2 }
+  it('is no longer offered for a flagged piece that was regenerated twice, and stays open for every other piece', () => {
+    expect(MAX_FLAGGED_REGENERATIONS).toBe(2)
+    expect(regenerationsUsedUp({ body: 'b', check: FLAG, regenerations: 2 })).toBe(true)
+    expect(regenerationsUsedUp({ body: 'b', check: FLAG, regenerations: 1 })).toBe(false)
+    // Not flagged: no limit, however often it was written again.
+    expect(regenerationsUsedUp({ body: 'b', check: { passed: true, errors: [], attempts: 1 }, regenerations: 9 })).toBe(false)
+    // Dealt with by an edit or by the owner's confirmation: no longer flagged.
+    expect(regenerationsUsedUp({ body: 'b', check: { ...FLAG, resolvedBy: 'edit' }, regenerations: 5 })).toBe(false)
+  })
+  it('refuses that piece and "everything", names the ways on, and lets the other sections be regenerated', () => {
+    const nl = { featureArticle: { body: 'b', check: FLAG, regenerations: 2 }, secondaryArticle: { body: 'c', check: FLAG, regenerations: 0 } }
+    expect(regenerateRefused(nl, 'feature')).toBe(noMoreRegenerations('the letter'))
+    expect(noMoreRegenerations('the letter')).toContain('You have regenerated the letter twice')
+    expect(noMoreRegenerations('the letter')).toContain('"Fix this point for me"')
+    expect(regenerateRefused(nl, 'all')).toBe(noMoreRegenerations('the letter'))
+    expect(regenerateRefused(nl, 'secondary')).toBeNull()
+    expect(regenerateRefused(nl, 'quickHits')).toBeNull()
+    expect(regenerateRefused(nl, 'fun')).toBeNull()
+    // A second article the client switched off holds nothing up.
+    expect(regenerateRefused({ secondaryArticle: { body: 'c', check: FLAG, regenerations: 3 }, sectionsDisabled: ['secondaryArticle'] }, 'all')).toBeNull()
+  })
+  it('keeps the count the server holds when the client sends an edited piece back', () => {
+    const stored = { title: 'T', body: '<p>old</p>', check: FLAG, regenerations: 2 }
+    const after = withServerCheck(stored, { title: 'T', body: '<p>new</p>', regenerations: 0 }) as { regenerations: number; check: { resolvedBy?: string } }
+    expect(after.regenerations).toBe(2)
+    expect(after.check.resolvedBy).toBe('edit')
+  })
+  it('can be fixed in place when the check quotes one or two points in the body, and not otherwise', () => {
+    expect(notFixable({ title: 'T', teaser: '', body: '<p>We offer a 90-minute scan to all.</p>', check: FLAG })).toBeNull()
+    expect(notFixable({ title: 'T', teaser: '', body: '<p>Nothing of the kind here.</p>', check: FLAG })).toContain('cannot be fixed one by one')
+    expect(notFixable({ title: 'T', teaser: '', body: '<p>x</p>', check: { passed: true, errors: [], attempts: 1 } })).toBe('There is nothing to fix for this section.')
   })
 })

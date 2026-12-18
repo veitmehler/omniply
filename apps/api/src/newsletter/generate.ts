@@ -565,7 +565,9 @@ export function withServerCheck(stored: unknown, edited: unknown, now = new Date
   const after = { ...(edited as Record<string, unknown>) }
   delete after.check
   delete after.research
+  delete after.regenerations
   if (before.research !== undefined) after.research = before.research
+  if (before.regenerations !== undefined) after.regenerations = before.regenerations
   const check = before.check as PieceCheck | undefined
   if (check) {
     const changed = (['title', 'teaser', 'body'] as const).some((k) => typeof after[k] === 'string' && after[k] !== before[k])
@@ -585,11 +587,48 @@ export function notPassedReason(check: PieceCheck): string {
  * failed its check twice is returned with its errors, like the letter. Throws like the article chain does when
  * nothing usable was written; the caller notes the drop.
  */
-async function secondArticle(ctx: GenContext, imageKey: string): Promise<NewsletterArticle | null> {
+async function secondArticle(ctx: GenContext, imageKey: string, keptResearch?: string): Promise<NewsletterArticle | null> {
   const { topic, voice, usage, bullets } = ctx
   if (!topic.secondaryTopic) return null
   if (!ctx.shortPiece || !ctx.letter) return generateArticle(topic.secondaryTopic, bullets, voice, imageKey, usage)
-  return generateShortPiece(topic.secondaryTopic, voice, imageKey, usage, { practice: ctx.letter.practice, spelling: ctx.letter.spelling })
+  return generateShortPiece(topic.secondaryTopic, voice, imageKey, usage, { practice: ctx.letter.practice, spelling: ctx.letter.spelling }, keptResearch)
+}
+
+/**
+ * How often a client may have a FLAGGED piece written again (Veit, 2026-12-18: "after a set number of
+ * regenerations, we should hide the regenerate button and just go to the area where they have to fix the issue").
+ * Every new version costs a writer and a check; a client who keeps pressing Regenerate on a piece the check keeps
+ * flagging pays for none of it and gets nowhere. After this many, the ways on are the fix in place, an edit of the
+ * marked words, or the owner's confirmation. A piece that is not flagged is not limited.
+ */
+export const MAX_FLAGGED_REGENERATIONS = 2
+
+/** How often the client has had this piece written again. Pure. */
+export function regenerationsOf(stored: unknown): number {
+  const n = (stored && typeof stored === 'object' ? (stored as { regenerations?: unknown }).regenerations : 0) as unknown
+  return typeof n === 'number' && n > 0 ? Math.floor(n) : 0
+}
+
+/** A flagged piece that has used up its regenerations. Pure. */
+export function regenerationsUsedUp(stored: unknown): boolean {
+  const check = (stored && typeof stored === 'object' ? (stored as { check?: PieceCheck }).check : undefined) ?? undefined
+  return stillOpen(check) && regenerationsOf(stored) >= MAX_FLAGGED_REGENERATIONS
+}
+
+/** What the client is told when a flagged piece cannot be regenerated once more. Pure. */
+export function noMoreRegenerations(label: string): string {
+  return `You have regenerated ${label} ${MAX_FLAGGED_REGENERATIONS === 2 ? 'twice' : `${MAX_FLAGGED_REGENERATIONS} times`} and our check still finds a point in it. Use "Fix this point for me", edit the marked text in the preview, or confirm that it is correct as written.`
+}
+
+/** Why this section cannot be regenerated now; null where it can. `all` rewrites every piece, so one used-up piece stops it too. Pure. */
+export function regenerateRefused(nl: { featureArticle?: unknown; secondaryArticle?: unknown; sectionsDisabled?: unknown }, section: string): string | null {
+  const off = Array.isArray(nl.sectionsDisabled) ? (nl.sectionsDisabled as unknown[]) : []
+  const pieces = [
+    { section: 'feature', stored: nl.featureArticle, label: 'the letter' },
+    { section: 'secondary', stored: off.includes('secondaryArticle') ? null : nl.secondaryArticle, label: 'the second article' },
+  ]
+  const stuck = pieces.find((p) => (section === 'all' || section === p.section) && regenerationsUsedUp(p.stored))
+  return stuck ? noMoreRegenerations(stuck.label) : null
 }
 
 /** The research of one piece of the issue as bare facts, every one it holds, for the small sections. Pure. */
@@ -1067,14 +1106,20 @@ export async function regenerateNewsletterSection(
   const ctx = await loadGenContext(newsletterId)
   const { topic, voice, research, usage, bullets, topicVars, userId } = ctx
   const data: Prisma.NewsletterUpdateInput = {}
+  // The piece as it stands: its research is kept for the new version (no second search, and the same facts as the
+  // rest of the issue), and its count of regenerations goes up by one.
+  const before = section === 'feature' || section === 'secondary' ? await prisma.newsletter.findUnique({ where: { id: newsletterId }, select: { featureArticle: true, secondaryArticle: true } }) : null
+  const again = <T extends object>(piece: T, stored: unknown): T & { regenerations: number } => ({ ...piece, regenerations: regenerationsOf(stored) + 1 })
 
   switch (section) {
     case 'feature': {
       // A new letter that fails its check is saved like any other, with its errors: the client sees exactly what
       // the check objected to and regenerates again or edits it.
-      const feature: CheckedArticle = ctx.letter
-        ? await generateLetter(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage, ctx.letter)
+      const old = before?.featureArticle as CheckedArticle | null | undefined
+      const written: CheckedArticle = ctx.letter
+        ? await generateLetter(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage, ctx.letter, { research: old?.research })
         : await generateArticle(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage)
+      const feature = again(written, old)
       data.featureArticle = J(feature)
       // A new letter has a new idea, so the two lines that announce it are written again from it.
       if (ctx.letter && ctx.subjectFromLetter) {
@@ -1086,7 +1131,9 @@ export async function regenerateNewsletterSection(
     }
     case 'secondary': {
       if (!topic.secondaryTopic) throw new Error('No secondary topic for this edition')
-      data.secondaryArticle = J(await secondArticle(ctx, `${topic.id}/${userId}-secondary`))
+      const old = before?.secondaryArticle as CheckedArticle | null | undefined
+      const written = await secondArticle(ctx, `${topic.id}/${userId}-secondary`, old?.research)
+      data.secondaryArticle = J(written ? again(written, old) : written)
       break
     }
     case 'teasers':
