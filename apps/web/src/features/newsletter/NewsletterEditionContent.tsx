@@ -678,7 +678,6 @@ export function NewsletterEditionContent({
                       : ` ${piece.usedUp ? 'Edit' : 'Regenerate it, edit'} the text in the preview to fix ${piece.check.errors!.length === 1 ? 'it' : 'them'},`}{' '}
                     or tell us that {piece.check.errors!.length === 1 ? 'it is' : 'they are'} correct as written.
                     After any of these, you can approve the newsletter.
-                    {piece.usedUp && ` You have regenerated ${piece.label} twice, so regenerating is no longer offered for it.`}
                   </p>
                   <ul className="mt-2 list-disc space-y-2 pl-5">
                     {piece.check.errors!.map((e, i) => (
