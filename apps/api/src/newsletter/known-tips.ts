@@ -175,8 +175,10 @@ export async function generateKnownTips(input: KnownTipsInput, voice: VoiceVars,
   const { piece, check } = await writeChecked(
     write,
     {
-      pieceKind:
-        "the short 'Tips' list of the practice's email newsletter: up to four things the reader can do, on this week's topic. A tip may rest on RESEARCH or on plain common sense; about a visit or a session it may say only what WHAT THE PRACTICE OFFERS says; it may state no figure or finding that RESEARCH does not contain",
+      // The check reads the list on its own, so it is told the week's topic: without it, it took every tip that
+      // speaks from inside the topic ("on the road home", "while you unpack") for something nobody had introduced,
+      // and an issue on coming back from a trip was left with one tip (staging, 2026-12-18).
+      pieceKind: `the short 'Tips' list of the practice's email newsletter: up to four things the reader can do, on this week's topic. The reader knows that topic from the rest of the issue: '${input.topic.replace(/\s+/g, ' ').trim()}'. A tip may speak from inside it without introducing it (the trip, the session, the season the topic names). A tip may rest on RESEARCH or on plain common sense; about a visit or a session it may say only what WHAT THE PRACTICE OFFERS says; it may state no figure or finding that RESEARCH does not contain`,
       author: 'the practice',
       practice: input.practice,
       practiceFacts: '',

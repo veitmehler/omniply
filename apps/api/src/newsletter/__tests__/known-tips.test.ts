@@ -58,6 +58,8 @@ describe('a tip never sells', () => {
     expect(brief.practiceOffers).not.toContain('simonchiro')
     expect(brief.practiceOffers).toContain('Wear clothes you can move in.')
     const checkedAgainst = jsonPrompt.mock.calls[0][1] as Record<string, string>
+    // The check is told the week's topic, so a tip that speaks from inside it is not taken for a loose end.
+    expect(checkedAgainst.pieceKind).toContain("The reader knows that topic from the rest of the issue: 'Your first quiet hour'")
     expect(checkedAgainst.practiceOffers).not.toContain('507')
     expect(checkedAgainst.body).not.toContain('507')
   })
