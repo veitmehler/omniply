@@ -21,6 +21,7 @@ import { noteDropped, recordDroppedSections, type DroppedSection } from './dropp
 import { ISSUE_FACTS, factsOnly, generateLetter, letterModeOn, letterSubject, pieceResearch, subjectFromLetterOn, type CheckedArticle } from './letter'
 import { FACTS_WANTED, fillFacts, generateKnownFacts, knownFactsOn, pooledFacts } from './known-facts'
 import { generateKnownTips, knownTipsOn } from './known-tips'
+import { JOKE_AGAIN, JOKE_LEFT_OUT, JOKE_SYSTEM_KEY, JOKE_USER_KEY, speaksAsClinician } from './joke'
 import { loadLetterInputs, type LetterInputs } from './letter-inputs'
 import { generateShortPiece, shortPieceOn } from './short-piece'
 import { errorsInWords, isPriceError, stillOpen, type CheckError, type PieceCheck } from './piece-check'
@@ -245,13 +246,23 @@ async function generateFun(
   }
 
   try {
-    const { data, response } = await runNewsletterWriterJson<{ joke?: string }>(
-      'nl_joke_system',
-      'nl_joke_user',
-      vars,
-    )
-    await usage.record(response)
-    fun.joke = data.joke ? await sanitizeDashesText(data.joke, { surface: 'nl_joke' }) : null
+    const writeJoke = async (again: string): Promise<string | null> => {
+      const { data, response } = await runNewsletterWriterJson<{ joke?: string }>(JOKE_SYSTEM_KEY, JOKE_USER_KEY, { ...vars, again })
+      await usage.record(response)
+      return data.joke ? await sanitizeDashesText(data.joke, { surface: 'nl_joke' }) : null
+    }
+    // The joke is told by nobody in particular (Veit, 2026-12-18): one that speaks as a practitioner is written
+    // once more, and left out if the second one does too.
+    let joke = await writeJoke('')
+    if (joke && speaksAsClinician(joke)) {
+      logger.warn({ joke: joke.slice(0, 200) }, '[newsletter/generate] joke told in a practitioner\'s voice: writing again')
+      joke = await writeJoke(JOKE_AGAIN)
+      if (joke && speaksAsClinician(joke)) {
+        noteDropped(dropped, 'joke', JOKE_LEFT_OUT)
+        joke = null
+      }
+    }
+    fun.joke = joke
   } catch (err) {
     logger.warn({ err }, '[newsletter/generate] joke failed')
     noteDropped(dropped, 'joke', err)

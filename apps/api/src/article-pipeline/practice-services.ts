@@ -17,8 +17,49 @@ const PRICE_RE = /(?:US\$|RD\$|AU\$|A\$|NZ\$|C\$|CA\$|\$|€|£|¥|₹)\s?\d|\b\
 /** Commercial terms: a line that is about what something costs or how it is sold, even without a figure. */
 const COMMERCIAL_RE = /\b(?:price[sd]?|pricing|costs?|fees?|rates?|discount(?:s|ed)?|% off|percent off|free of charge|complimentary|deposit|refund|payment|pay|paid|membership|members?|points?|credits?|bundle[sd]?|packages?|\d+[- ]?packs?|packs?|per (?:session|visit|hour|person|month|week))\b/i
 
+/**
+ * "Free" is a price too (Veit, 2026-12-18: "strip free"). The notes of a practice said "a free 10-minute posture
+ * screen", and a newsletter tip came out as "Ask for the free 10-minute posture screen". Two cases:
+ *
+ *  - The word stands before the thing it prices ("a free 10-minute posture screen", "Free consultation"): the WORD
+ *    goes and the service stays ("a 10-minute posture screen"). The writer still knows the service exists and never
+ *    learns what it costs.
+ *  - The word is the statement itself ("the first screen is free", "for free", "at no charge", "kids under five
+ *    free"): the clause is about what something costs and is treated like every other commercial term.
+ *
+ * Words that only contain it are left alone: pain-free, free weights, feel free to, free of pain, free your neck.
+ */
+const FREE = '(?<![\\w-])free(?![\\w-])'
+/** After "free": a word that makes it something other than a price ("free weights", "free to", "free your shoulders"). */
+const FREE_NOT_A_PRICE =
+  'weights?|time|range|radicals?|will|play|movement|motion|flow|hands?|standing|form|style|space|speech|fall|spirit|to|from|of|up|for|with|when|if|your|yourself|the|a|an|it|them|this|that|my|our|his|her|their'
+const FREE_STATED_RE = new RegExp(
+  `\\b(?:for|is|are|was|were|be|it's|always|completely|totally|absolutely|entirely) ${FREE}(?!\\s+(?:of|from|to)\\b)|${FREE}(?=\\s*(?:[.!?;,)]|$))|${FREE}\\s+(?:for|with|when|if)\\b|\\bat no (?:extra |additional )?(?:cost|charge)\\b|\\bno charge\\b|\\bwithout charge\\b|\\bon the house\\b`,
+  'i',
+)
+// "a free and confidential screening" loses the "and" with the word: "a confidential screening".
+const FREE_BEFORE_RE = new RegExp(`(\\b(?:a|an)\\s+)?(?<!feel )${FREE},?\\s+(?:and\\s+)?(?!(?:${FREE_NOT_A_PRICE})\\b)(\\S)`, 'gi')
+
+/** "Free" said as a price in its own right ("is free", "for free", "at no charge"). */
+export const statesFree = (text: string): boolean => FREE_STATED_RE.test(text)
+
+/** A text without the word "free" where it prices the thing that follows; the thing itself stays. Pure. */
+export function withoutFree(text: string): string {
+  return String(text ?? '').replace(FREE_BEFORE_RE, (_m, article: string | undefined, next: string, offset: number, whole: string) => {
+    if (article) {
+      // "a free initial visit" → "an initial visit"; "a free 10-minute screen" → "a 10-minute screen".
+      const an = /^[aeiou]/i.test(next) || /^(?:8|11|18)/.test(whole.slice(offset + _m.length - 1))
+      const word = an ? 'an' : 'a'
+      return `${/^A/.test(article) ? word[0].toUpperCase() + word.slice(1) : word}${article.slice(article.trimEnd().length)}${next}`
+    }
+    // At the start of a line or a sentence the next word takes the capital the word "Free" had.
+    const before = whole.slice(0, offset).replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '')
+    return !before.trim() || /[.!?:]\s*$/.test(before) ? next.toUpperCase() : next
+  })
+}
+
 /** Does this text name a price or speak of how something is sold? (The newsletter's letter uses the same test.) */
-export const speaksOfMoney = (text: string): boolean => PRICE_RE.test(text) || COMMERCIAL_RE.test(text)
+export const speaksOfMoney = (text: string): boolean => PRICE_RE.test(text) || COMMERCIAL_RE.test(text) || FREE_STATED_RE.test(text)
 /** Does this text carry a money amount? */
 export const namesAPrice = (text: string): boolean => PRICE_RE.test(text)
 
@@ -30,9 +71,10 @@ const tidy = (s: string): string => s.replace(/\s{2,}/g, ' ').replace(/\s+([,.;:
 
 /** One line of the sheet with everything about money taken out; null when nothing else is left. */
 export function lineWithoutPrices(line: string): string | null {
-  const raw = line.trim()
+  // "Free" before the thing it prices goes first, so that the service it stands on is judged without it.
+  const raw = withoutFree(line.trim())
   if (!raw || FOR_THE_ASSISTANT_RE.test(raw)) return null
-  if (!PRICE_RE.test(raw) && !COMMERCIAL_RE.test(raw)) return raw
+  if (!speaksOfMoney(raw)) return raw
   // "Acupuncture (60-minute session, Saturdays 10:00 to 15:00, with Dennis Ripoll): $95, members $80": what stands
   // before the colon names the service and how it runs; what follows is the price list.
   const bullet = (raw.match(/^\s*(?:[-*•]|\d+[.)])\s+/) ?? [''])[0]
@@ -41,7 +83,7 @@ export function lineWithoutPrices(line: string): string | null {
   let cut = -1
   for (const m of body.matchAll(/:\s/g)) {
     const rest = body.slice(m.index + 1)
-    if (PRICE_RE.test(rest) || COMMERCIAL_RE.test(rest)) {
+    if (speaksOfMoney(rest)) {
       cut = m.index
       break
     }
@@ -49,13 +91,12 @@ export function lineWithoutPrices(line: string): string | null {
   let kept = cut > 0 ? body.slice(0, cut) : body
   // Inside what is kept, drop every clause that still speaks of money or of how the service is sold.
   const clauses = kept.split(/(?<=[,;])\s+|\s+[–-]\s+/)
-  const about = (clause: string): boolean => PRICE_RE.test(clause) || COMMERCIAL_RE.test(clause)
   // A line that OPENS with money or selling ("Same rates for massage, physiotherapy…") is a sentence about price:
   // what would be left of it is a fragment, so the whole line goes.
-  if (clauses.length > 0 && about(clauses[0])) return null
-  kept = clauses.filter((clause) => !about(clause)).join(' ')
+  if (clauses.length > 0 && speaksOfMoney(clauses[0])) return null
+  kept = clauses.filter((clause) => !speaksOfMoney(clause)).join(' ')
   kept = tidy(kept.replace(/\(\s*\)/g, ''))
-  if (!hasLetters(kept) || PRICE_RE.test(kept) || COMMERCIAL_RE.test(kept)) return null
+  if (!hasLetters(kept) || speaksOfMoney(kept)) return null
   return `${bullet}${kept}`
 }
 

@@ -10,7 +10,7 @@
  */
 import { prisma } from '@omniply/shared'
 import type { VoiceProfile } from '../lib/voice/profile'
-import { NO_SERVICE_NOTES, practiceServicesFor, speaksOfMoney } from '../article-pipeline/practice-services'
+import { NO_SERVICE_NOTES, practiceServicesFor, speaksOfMoney, statesFree, withoutFree } from '../article-pipeline/practice-services'
 
 export interface LetterMaterial {
   kind: 'story' | 'opinion' | 'myth' | 'none'
@@ -85,6 +85,20 @@ export function withoutPrices(text: string): string {
   return String(text ?? '')
     .split(/(?<=[.!?])\s+/)
     .filter((s) => !/[$€£]\s?\d|\b\d+(?:[.,]\d+)?\s?(?:dollars|usd|euros?|pesos)\b/i.test(s))
+    .join(' ')
+    .trim()
+}
+
+/**
+ * What the practice says about itself, without prices and without "free", which is a price too (Veit, 2026-12-18):
+ * a sentence that states it goes ("the first screen is free"), and before the thing it prices only the word goes
+ * ("a free posture screen" becomes "a posture screen"). Only for texts about the practice: in the owner's own
+ * stories "free" is rarely a price ("for the first time I felt free"), so those keep withoutPrices. Pure.
+ */
+export function withoutPricesOrFree(text: string): string {
+  return withoutPrices(withoutFree(String(text ?? '')))
+    .split(/(?<=[.!?])\s+/)
+    .filter((s) => !statesFree(s))
     .join(' ')
     .trim()
 }
@@ -238,8 +252,8 @@ export function practiceNotes(sheet: string | null | undefined, faqs: unknown, a
   const lines: string[] = []
   let used = 0
   for (const f of Array.isArray(faqs) ? (faqs as Array<{ q?: unknown; a?: unknown }>) : []) {
-    const q = typeof f?.q === 'string' ? f.q.replace(/\s+/g, ' ').trim() : ''
-    const answer = typeof f?.a === 'string' ? f.a.replace(/\s+/g, ' ').trim() : ''
+    const q = typeof f?.q === 'string' ? withoutFree(f.q.replace(/\s+/g, ' ').trim()) : ''
+    const answer = typeof f?.a === 'string' ? withoutFree(f.a.replace(/\s+/g, ' ').trim()) : ''
     if (!q || !answer || FAQ_NOT_FOR_A_LETTER.test(q) || speaksOfMoney(q)) continue
     const a = answer.split(/(?<=[.!?])\s+/).filter((sentence) => !speaksOfMoney(sentence)).join(' ').trim()
     if (!a) continue
@@ -286,7 +300,7 @@ export function buildLetterInputs(src: LetterSource, topics: string[]): LetterIn
   const practice = src.profile?.author.practice?.trim() || src.brand.organizationName?.trim() || 'the practice'
   const split = splitWritingStyle(src.writingStyle)
   const pool = src.profile?.manner.phrases.filter((x) => x?.trim()).length ? src.profile.manner.phrases.filter((x) => x?.trim()) : split.signatures
-  const facts = [src.brand.businessDescription, src.brand.ourExperience, src.profile?.identity.stated].filter((x): x is string => !!x?.trim()).map((x) => excerpt(withoutPrices(x), 700))
+  const facts = [src.brand.businessDescription, src.brand.ourExperience, src.profile?.identity.stated].filter((x): x is string => !!x?.trim()).map((x) => excerpt(withoutPricesOrFree(x), 700))
   return {
     author,
     practice,

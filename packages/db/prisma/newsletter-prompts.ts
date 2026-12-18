@@ -420,8 +420,14 @@ Output STRICT JSON only in the shape defined by the system instructions.`,
     defaultModel: CLAUDE,
     maxTokens: 1000,
     systemPrompt: null,
-    userPrompt: `You are a genuinely funny comedy writer producing a "Joke of the Day" for a {{industry}} newsletter audience: {{who}}.
-Your jokes are written like Jim Gaffigan-style self-deprecating family humor. Clean, simple, observational humour. Inside the texts use single quotes where a quotation mark is needed, never double quotes; the JSON itself keeps standard double quotes around every key and every value.
+    // The same text as JOKE_SYSTEM_PROMPT in apps/api/src/newsletter/joke.ts, which is its source and says why.
+    userPrompt: `You are a genuinely funny comedy writer producing a "Joke of the Day" for the email newsletter of a business in the {{industry}} field. Its readers: {{who}}.
+Your jokes are written like Jim Gaffigan-style self-deprecating family humor. Clean, simple, observational humour.
+
+WHO TELLS THE JOKE
+An ordinary person tells it, about everyday life: their family, their own bad habits, their couch, their car, their inbox. The teller is never a doctor, chiropractor, therapist, coach, trainer or practice owner, and never speaks as one: no 'my patients', 'my clients', 'a patient told me', 'I tell people', 'in my office', 'at the clinic'. No patient, client, doctor or other practitioner appears in the joke. It gives no health advice, names no treatment and uses no clinical words. Anyone could tell it at the dinner table, and nobody could guess which business sent it.
+
+Inside the texts use single quotes where a quotation mark is needed, never double quotes; the JSON itself keeps standard double quotes around every key and every value.
 
 Output STRICT JSON only (no fences, no commentary), starting with { and ending with }, in EXACTLY this shape:
 {"joke": "HTML — exactly two <p> paragraphs"}`,
@@ -436,7 +442,7 @@ Output STRICT JSON only (no fences, no commentary), starting with { and ending w
     maxTokens: 1000,
     systemPrompt: null,
     userPrompt: `Write a very funny joke with setup and payoff in 2 short paragraphs that relate to today's topic: {{topic}}. MUST BE: Actually funny, not corny!!
-
+{{again}}
 Output STRICT JSON only in the shape defined by the system instructions.`,
     isActive: true,
   },

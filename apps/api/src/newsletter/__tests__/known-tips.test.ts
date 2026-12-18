@@ -13,7 +13,7 @@ vi.mock('../llm', () => ({ runNewsletterWriterJson: (...a: unknown[]) => writer(
 vi.mock('../../article-pipeline/enrichment/plain-language', () => ({ loadPlainLanguageConfig: vi.fn(async () => ({ restrictions: 'No promise of a cure.' })) }))
 vi.mock('../../lib/text/dash-sanitizer', () => ({ sanitizeDashesText: vi.fn(async (t: string) => t) }))
 
-import { KNOWN_TIPS_SYSTEM_PROMPT, KNOWN_TIPS_USER_PROMPT, NO_NOTES, NO_RESEARCH, generateKnownTips, knownTipsOn } from '../known-tips'
+import { KNOWN_TIPS_SYSTEM_PROMPT, KNOWN_TIPS_USER_PROMPT, NO_NOTES, NO_RESEARCH, carriesContact, generateKnownTips, knownTipsOn, withoutContact } from '../known-tips'
 
 const usage = { record: vi.fn(async () => {}) }
 const voice = { writingStyle: 'Warm and direct.', targetAudience: 'busy parents', industry: 'Wellness', specialization: 'Recovery' }
@@ -28,6 +28,39 @@ beforeEach(() => {
   usage.record.mockClear()
   // Both tips rows and the check row exist.
   resolve.mockReset().mockResolvedValue({ isActive: true })
+})
+
+// A tip never sells (Veit, 2026-12-18: "no selling in tips"). The fourth tip of a production test issue read "Call
+// 507-483-5331 or book online if stiffness lingers... Ask for the free 10-minute posture screen".
+describe('a tip never sells', () => {
+  const NOTES = ['- First visit: about 45 minutes, with a 10-minute posture screen. Call 507-483-5331 or book online at simonchiro.com.', '- Wear clothes you can move in.', 'Questions? Write to hello@simonchiro.com', '- Open Saturdays 10:00 to 15:00, closed 2026-12-25.'].join('\n')
+
+  it('says so in the brief', () => {
+    expect(KNOWN_TIPS_SYSTEM_PROMPT).toContain('A tip never sells.')
+    expect(KNOWN_TIPS_SYSTEM_PROMPT).toContain('It does not tell the reader to call, book, schedule, come in, or ask the practice for a service, a screening or an offer')
+    expect(KNOWN_TIPS_SYSTEM_PROMPT).toContain('it names no phone number, no web address and no offer')
+  })
+  it('knows a phone number, a web address and an e-mail address, and takes a time or a date for neither', () => {
+    for (const yes of ['Call 507-483-5331 today.', 'Ring +1 (507) 483 5331', 'See www.example.org', 'Book at simonchiro.com', 'Mail hello@simonchiro.com', 'https://x.io/book']) expect(carriesContact(yes)).toBe(true)
+    for (const no of ['Open Saturdays 10:00 to 15:00.', 'Closed on 2026-12-25.', 'Hold for 20 to 30 seconds, 3 times a day.', 'Walk 2,000 steps after dinner.']) expect(carriesContact(no)).toBe(false)
+  })
+  it('hands the writer the notes without the sentences that say how to reach the practice', () => {
+    const out = withoutContact(NOTES)
+    expect(out).toBe(['- First visit: about 45 minutes, with a 10-minute posture screen.', '- Wear clothes you can move in.', '- Open Saturdays 10:00 to 15:00, closed 2026-12-25.'].join('\n'))
+  })
+  it('gives the writer and the check those notes, and leaves out a tip that names a number anyway', async () => {
+    writer.mockResolvedValueOnce(wrote(['Stand up every half hour on the drive home.', 'Call 507-483-5331 or book online if stiffness lingers.', 'Pack the heavy bag last and lift it with both hands.']))
+    jsonPrompt.mockResolvedValueOnce(checked([]))
+    const out = await generateKnownTips({ ...input, practiceOffers: NOTES }, voice, usage)
+    expect(out.tips).toEqual(['Stand up every half hour on the drive home.', 'Pack the heavy bag last and lift it with both hands.'])
+    const brief = writer.mock.calls[0][2] as Record<string, string>
+    expect(brief.practiceOffers).not.toContain('507')
+    expect(brief.practiceOffers).not.toContain('simonchiro')
+    expect(brief.practiceOffers).toContain('Wear clothes you can move in.')
+    const checkedAgainst = jsonPrompt.mock.calls[0][1] as Record<string, string>
+    expect(checkedAgainst.practiceOffers).not.toContain('507')
+    expect(checkedAgainst.body).not.toContain('507')
+  })
 })
 
 describe('the tips prompt', () => {

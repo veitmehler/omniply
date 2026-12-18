@@ -5,7 +5,7 @@ vi.mock('../../lib/prompt-resolver', () => ({ resolvePromptByKey: vi.fn() }))
 vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 vi.mock('../../article-pipeline/enrichment/plain-language', () => ({ loadPlainLanguageConfig: vi.fn(async () => null) }))
 
-import { buildLetterInputs, buildVoiceCard, excerpt, fitScore, pickInTurn, pickMaterial, practiceNotes, rotate, spellingFor, splitStories, splitWritingStyle, withoutPrices, type LetterSource } from '../letter-inputs'
+import { buildLetterInputs, buildVoiceCard, excerpt, fitScore, pickInTurn, pickMaterial, practiceNotes, rotate, spellingFor, splitStories, splitWritingStyle, withoutPrices, withoutPricesOrFree, type LetterSource } from '../letter-inputs'
 import { LETTER_SYSTEM_PROMPT, LETTER_USER_PROMPT, NO_RESEARCH, RESEARCH_SYSTEM_PROMPT, RESEARCH_USER_PROMPT, SUBJECT_SYSTEM_PROMPT, SUBJECT_USER_PROMPT, factsOnly, firstSentence, letterSources, letterVars, subjectFallback } from '../letter'
 import { KNOWN_FACTS_SYSTEM_PROMPT, KNOWN_FACTS_USER_PROMPT, pooledFacts, withoutObjected } from '../known-facts'
 import { OLD_QUOTES_RULE, QUOTES_RULE } from '../llm'
@@ -379,5 +379,21 @@ describe('the quotation-mark rule of the small writers', () => {
 describe('the closing line', () => {
   it('may bring in nothing the letter has not mentioned', () => {
     expect(LETTER_SYSTEM_PROMPT).toContain('It brings in nothing new: no place, object, plan or person the letter has not mentioned.')
+  })
+})
+
+// "Free" is a price too (Veit, 2026-12-18: "strip free").
+describe('"free" in what the practice says about itself', () => {
+  it('goes from the description of the practice: the word before a service, the sentence where it is the statement', () => {
+    expect(withoutPricesOrFree('We start every new patient with a free posture screen. The screen is free. A visit is $60. We listen first.')).toBe('We start every new patient with a posture screen. We listen first.')
+  })
+  it('stays in the owner\'s own stories, where it is rarely a price', () => {
+    expect(withoutPrices('For the first time in years I felt free. I got a free ticket and went.')).toBe('For the first time in years I felt free. I got a free ticket and went.')
+  })
+  it('goes from the practice\'s own questions and answers', () => {
+    const notes = practiceNotes(null, [{ q: 'What happens at a first visit?', a: 'We start with a free 10-minute posture screen. The screen is free for new patients. Then we talk about your week.' }], 'anything')
+    expect(notes).toContain('We start with a 10-minute posture screen.')
+    expect(notes).toContain('Then we talk about your week.')
+    expect(notes).not.toMatch(/\bfree\b/i)
   })
 })
