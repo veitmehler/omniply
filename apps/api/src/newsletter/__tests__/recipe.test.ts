@@ -57,6 +57,8 @@ describe('the recipe prompts', () => {
     expect(RECIPE_WRITER_SYSTEM_PROMPT).toContain("It may carry the label of the idea ('Detox', 'Immune-Boosting').")
     expect(RECIPE_WRITER_SYSTEM_PROMPT).toContain("It promises nothing for the reader's health")
     expect(RECIPE_CHECK_SYSTEM_PROMPT).toContain("The NAME of the recipe is exempt: a label such as 'Detox' or 'Immune-Boosting' in the name is allowed.")
+    // 'Recovery & Wellness' is a kind of business: the check once took it for readers recovering from addiction and objected to a liqueur.
+    expect(RECIPE_CHECK_SYSTEM_PROMPT).toContain("never a place for addiction or illness")
   })
 })
 
