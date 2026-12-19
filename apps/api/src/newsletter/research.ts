@@ -36,7 +36,7 @@ import { decodeEntities } from './render'
 import { overlayPlayButton, overlayTitleBanner, vtoken } from './image-overlay'
 import { specializationLabel } from './calendar-routing'
 import { MAX_SOURCE_TRIES, addressIsAPractice, checkTeaserSource, teaserSourceCheckOn } from './teaser-source'
-import { hostOf, onAlignedSite, trustedCandidates, trustedSitesOn } from './teaser-sites'
+import { onAlignedSite, sourceOf, trustedCandidates, trustedSitesOn } from './teaser-sites'
 import { recipeFromPool } from './recipe-pool'
 import { RECIPE_RESEARCHER_KEY, RECIPE_WRITER_SYSTEM_KEY, RECIPE_WRITER_USER_KEY, checkRecipe, recipeCheckOn, recipeErrorsInWords, recipeNotes, type RecipeError, type RecipeText } from './recipe'
 import { FAL_IMAGE_MODEL } from '../lib/media-costs'
@@ -556,7 +556,7 @@ export async function researchTeaserSources(
       const ts = await researchOneTeaser(bullet, voice, usedHosts)
       if (ts) {
         out.push(ts)
-        usedHosts.add(hostOf(ts.url))
+        usedHosts.add(sourceOf(ts.url))
       }
     } catch (err) {
       logger.warn({ topicId: topic.id, bullet, err }, '[newsletter/research] teaser source failed')

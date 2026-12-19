@@ -17,7 +17,7 @@ vi.mock('../oxylabs', () => ({ isOxylabsConfigured: vi.fn(async () => true), goo
 vi.mock('../image-overlay', () => ({ overlayPlayButton: vi.fn(), overlayTitleBanner: vi.fn(), vtoken: vi.fn() }))
 vi.mock('../calendar-routing', () => ({ specializationLabel: vi.fn(async () => 'Family Care') }))
 
-import { ALIGNED_SITES, BROAD_SITES, CORE_SITES, MAX_SITE_SEARCHES, MAX_TRUSTED_TRIES, SPECIALIST_SITES, TRUSTED_SITES, hostOf, onAlignedSite, onTrustedSite, shuffled, siteGroupsFor, siteQuery, trustedCandidates } from '../teaser-sites'
+import { ALIGNED_SITES, BROAD_SITES, CORE_SITES, MAX_SITE_SEARCHES, MAX_TRUSTED_TRIES, SPECIALIST_SITES, TRUSTED_SITES, hostOf, onAlignedSite, onTrustedSite, shuffled, siteGroupsFor, siteQuery, sourceOf, trustedCandidates } from '../teaser-sites'
 import { APPROVED_SITE_NOTE, TEASER_SOURCE_CHECK_PROMPT } from '../teaser-source'
 import { researchTeaserSources } from '../research'
 
@@ -125,6 +125,22 @@ describe('which sites are searched for an angle', () => {
     const cands = await trustedCandidates('neck', new Set(), web)
     expect(web).toHaveBeenCalledTimes(MAX_SITE_SEARCHES)
     expect(cands.every((u) => onTrustedSite(u))).toBe(true)
+  })
+})
+
+describe('one source per issue', () => {
+  it('takes the two Cleveland Clinic addresses, and the two Mercola ones, for one source each', () => {
+    expect(sourceOf('https://health.clevelandclinic.org/a')).toBe('clevelandclinic.org')
+    expect(sourceOf('https://my.clevelandclinic.org/health/b')).toBe('clevelandclinic.org')
+    expect(sourceOf('https://articles.mercola.com/sites/articles/archive/2026/12/01/x.aspx')).toBe('mercola.com')
+    expect(sourceOf('https://www.healthline.com/health/c')).toBe('healthline.com')
+    expect(sourceOf('https://www.betterhealth.vic.gov.au/d')).toBe('vic.gov.au')
+    expect(sourceOf('https://www.nhs.uk/e')).toBe('nhs.uk')
+  })
+  it('puts a second page of a source the issue has used behind every other source', async () => {
+    const web = vi.fn(async (q: string) => (q.includes('site:healthline.com') ? ['https://my.clevelandclinic.org/health/a', 'https://www.webmd.com/b'] : []))
+    const cands = await trustedCandidates('neck', new Set(['clevelandclinic.org']), web)
+    expect(cands.map(hostOf).slice(0, 2)).toEqual(['webmd.com', 'my.clevelandclinic.org'])
   })
 })
 

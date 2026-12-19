@@ -64,9 +64,28 @@ export const ALIGNED_SITES = [
   'ifm.org',
   'osteopathic.org',
   'icpa4kids.com',
-  'pathwaystofamilywellness.org',
   'palmer.edu',
   'dynamicchiropractic.com',
+  // Added on his word of 2026-12-19 ("all of those sites should be on the list"; a site's stance on vaccines is
+  // "not a deal breaker because it doesn't have anything to do with the angle itself"). Each address was checked
+  // on 2026-12-19: it answers and lists its pages. drjohnbergman.com and naturalheartdoctor.com did not answer
+  // that day and are not in yet; pathwaystofamilywellness.org did not answer either and was taken out.
+  'drberg.com',
+  'drwillcole.com',
+  'drmindypelz.com',
+  'drruscio.com',
+  'thedr.com',
+  'drknews.com',
+  'drpeterosborne.com',
+  'drrobertsilverman.com',
+  'academyofosteopathy.org',
+  'thedo.osteopathic.org',
+  'amymyersmd.com',
+  'terrywahls.com',
+  'thyroidpharmacist.com',
+  'zachbushmd.com',
+  'spinalresearch.com.au',
+  'drtenpenny.com',
 ]
 
 /** Sites that are strong on their own subject. */
@@ -220,6 +239,17 @@ export function hostOf(url: string): string {
   }
 }
 
+/**
+ * The organization behind an address, for "has this issue used this source already": health.clevelandclinic.org
+ * and my.clevelandclinic.org are one source to a reader, and so are mercola.com and articles.mercola.com. Pure.
+ */
+export function sourceOf(url: string): string {
+  const parts = hostOf(url).split('.')
+  if (parts.length <= 2) return parts.join('.')
+  const twoPartEnding = parts[parts.length - 1].length === 2 && ['com', 'org', 'gov', 'co', 'net', 'edu', 'ac'].includes(parts[parts.length - 2])
+  return parts.slice(twoPartEnding ? -3 : -2).join('.')
+}
+
 const LISTED = new Set(TRUSTED_SITES)
 
 /** Is this page on a listed site? The address must be the listed one exactly, not something else under its name. Pure. */
@@ -281,7 +311,7 @@ export function siteQuery(angle: string, sites: string[]): string {
  * sites). The core search and the search on the owner's own sites both run; their results are taken in turn (the
  * best of the one, the best of the other, the second of the one, and so on), so a page from the owner's sites is
  * read early and not only when everything else failed. The third search runs only when those two gave too little.
- * Pages of a site this issue has used already go to the back. Never throws: a search that fails gives nothing.
+ * Pages of a source this issue has used already go to the back (`usedHosts` holds sources: sourceOf). Never throws: a search that fails gives nothing.
  */
 export async function trustedCandidates(angle: string, usedHosts: Set<string>, search: (query: string) => Promise<string[]>): Promise<string[]> {
   const [core, own, rest] = siteGroupsFor(angle)
@@ -298,7 +328,7 @@ export async function trustedCandidates(angle: string, usedHosts: Set<string>, s
     for (const u of [a[i], b[i]]) if (u && !found.includes(u)) found.push(u)
   }
   if (found.length < WANTED_CANDIDATES) for (const u of await listed(rest)) if (!found.includes(u)) found.push(u)
-  const fresh = found.filter((u) => !usedHosts.has(hostOf(u)))
-  const again = found.filter((u) => usedHosts.has(hostOf(u)))
+  const fresh = found.filter((u) => !usedHosts.has(sourceOf(u)))
+  const again = found.filter((u) => usedHosts.has(sourceOf(u)))
   return [...fresh, ...again].slice(0, MAX_TRUSTED_TRIES)
 }

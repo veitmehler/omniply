@@ -1,6 +1,6 @@
 # Trusted sites for teaser links
 
-Approved by Veit on 2026-12-19 ("Yes to both, and if you can, maybe expand the list of valid sites") and expanded from the first draft of 63 to 152 sites, including the sites he named himself. **The list the product uses is `apps/api/src/newsletter/teaser-sites.ts`; this page is its readable copy.** To add or remove a site, change it there.
+Approved by Veit on 2026-12-19 ("Yes to both, and if you can, maybe expand the list of valid sites") and expanded from the first draft of 63 to 167 sites, including the sites he named himself. **The list the product uses is `apps/api/src/newsletter/teaser-sites.ts`; this page is its readable copy.** To add or remove a site, change it there.
 
 How it is used: for each of an issue's three angles, the search runs inside this list. A first search covers the six core sites (Healthline, Harvard Health, the two Cleveland Clinic health sites, WebMD, Mayo Clinic) and two more broad ones; a second search covers eight of the owner's own choices; a third, with more broad and specialist sites, runs only when the first two gave too little. The results of the first two are read in turn, a site the issue has not used yet first, and the first page the check finds fit is taken. Only where the list has nothing fit does the open web search take over, behind the same check.
 
@@ -29,9 +29,11 @@ Tested on 45 real angles before it was built (staging, 2026-12-19, with the firs
 - self.com
 - prevention.com
 
-## Integrative and natural health, chiropractic and osteopathy (17): the owner's own choice
+## Integrative and natural health, chiropractic and osteopathy (32): the owner's own choice
 
-Veit, 2026-12-19: "Dr. Mercola's website, Dr. Hyman's website, and there are a few other alternative health authority sites that are large and have credibility ... Anything in that kind of direction should be allowed." The first two are his; the others are my reading of "that kind of direction" and can be struck. They have a search of their own for every angle, and the page check does not turn a page down for who runs the site or what else it sells; it still turns down a product page, a page that is no article, and a page against the profession.
+Veit, 2026-12-19: "Dr. Mercola's website, Dr. Hyman's website, and there are a few other alternative health authority sites that are large and have credibility ... Anything in that kind of direction should be allowed." Later the same day: "all of those sites should be on the list", and a site's stance on vaccines is "not a deal breaker because it doesn't have anything to do with the angle itself". They have a search of their own for every angle, and the page check does not turn a page down for who runs the site or what else it sells; it still turns down a product page, a page that is no article, a page off the angle, and a page against the profession.
+
+Not in yet: drjohnbergman.com and naturalheartdoctor.com (they did not answer when checked on 2026-12-19).
 
 - articles.mercola.com
 - mercola.com
@@ -47,9 +49,24 @@ Veit, 2026-12-19: "Dr. Mercola's website, Dr. Hyman's website, and there are a f
 - ifm.org
 - osteopathic.org
 - icpa4kids.com
-- pathwaystofamilywellness.org
 - palmer.edu
 - dynamicchiropractic.com
+- drberg.com
+- drwillcole.com
+- drmindypelz.com
+- drruscio.com
+- thedr.com
+- drknews.com
+- drpeterosborne.com
+- drrobertsilverman.com
+- academyofosteopathy.org
+- thedo.osteopathic.org
+- amymyersmd.com
+- terrywahls.com
+- thyroidpharmacist.com
+- zachbushmd.com
+- spinalresearch.com.au
+- drtenpenny.com
 
 ## Hospitals and medical schools (patient education) (22)
 
