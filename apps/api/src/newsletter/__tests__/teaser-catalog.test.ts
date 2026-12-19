@@ -225,11 +225,13 @@ describe('from an angle to an article', () => {
     expect(termWeight(53_000, 53_000)).toBe(0.1)
   })
   it('asks the database for any of those words, and lets no source fill the shortlist alone', async () => {
-    catalogHas([...Array.from({ length: 20 }, (_, i) => row(i, 'articles.mercola.com', `pillow article number ${i}`)), row(90, 'mercola.com', 'another pillow article here'), row(91, 'drhyman.com', 'travel pillow and sleep'), row(92, 'drjockers.com', 'episode 532 the best pillow')], { 'bringing:*': 300, 'ergonomic:*': 20, 'pillow:*': 0 })
+    catalogHas([...Array.from({ length: 20 }, (_, i) => row(i, 'articles.mercola.com', `pillow article number ${i}`)), row(90, 'mercola.com', 'another pillow article here'), row(91, 'drhyman.com', 'travel pillow and sleep'), row(92, 'drjockers.com', 'episode 532 the best pillow'), row(93, 'drhyman.com', 'travel pillow and sleep')], { 'bringing:*': 300, 'ergonomic:*': 20, 'pillow:*': 0 })
     const list = await shortlist(['bringing', 'ergonomic', 'pillow'])
     // Mercola's two addresses are one source: eight of its articles at most.
     expect(list.filter((r) => r.host.endsWith('mercola.com'))).toHaveLength(8)
     expect(list.map((r) => r.host)).toContain('drhyman.com')
+    // The same article under a second address is listed once.
+    expect(list.filter((r) => r.host === 'drhyman.com')).toHaveLength(1)
     // A podcast episode that an older rule let into the catalog is passed over.
     expect(list.map((r) => r.host)).not.toContain('drjockers.com')
     const [asked, ranked] = queryRaw.mock.calls.map((c) => c[0] as { values: unknown[] })

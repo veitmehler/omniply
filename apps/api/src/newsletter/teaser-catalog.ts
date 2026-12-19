@@ -324,12 +324,16 @@ export async function shortlist(words: string[]): Promise<CatalogRow[]> {
       order by ${score} desc, m.uses asc, m.lastmod desc nulls last
       limit 400`,
   )
-  // No source fills the shortlist alone; an address the rules have since ruled out is passed over.
+  // No source fills the shortlist alone; an address the rules have since ruled out is passed over, and so is the
+  // second address of one article (a site often lists the same article under two dates).
   const perSource = new Map<string, number>()
+  const seen = new Set<string>()
   const out: CatalogRow[] = []
   for (const r of rows) {
     if (!isArticleAddress(r.url)) continue
     const s = sourceOf(r.url)
+    if (seen.has(`${s} ${r.words}`)) continue
+    seen.add(`${s} ${r.words}`)
     const n = perSource.get(s) ?? 0
     if (n >= SHORTLIST_PER_SOURCE) continue
     perSource.set(s, n + 1)
