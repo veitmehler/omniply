@@ -29,6 +29,10 @@ vi.mock('../calendar-routing', () => ({ specializationLabel: vi.fn(async () => '
 
 import {
   CATALOG_PICK_KEY,
+  CATALOG_WORDS_KEY,
+  CATALOG_WORDS_PROMPT,
+  angleWords,
+  readWords,
   CATALOG_PICK_PROMPT,
   CATALOG_SITES,
   CATALOG_TEASERS_PER_ISSUE,
@@ -42,6 +46,8 @@ import {
   searchTerms,
   shortlist,
   siteArticles,
+  termQuery,
+  termWeight,
   wordsOf,
 } from '../teaser-catalog'
 import { ALIGNED_SITES } from '../teaser-sites'
@@ -54,9 +60,18 @@ const row = (n: number, host: string, words: string) => ({ id: `id${n}`, host, u
 const voice = { industry: 'Chiropractic', specializationKey: null }
 const topic = (b: string[]) => ({ id: 't1', bullet1: b[0] ?? '', bullet2: b[1] ?? '', bullet3: b[2] ?? '' }) as never
 
+/** The catalog holds these rows; every word of an angle is in ten of its thousand articles unless `inArticles` says otherwise. */
+function catalogHas(rows: unknown[], inArticles: Record<string, number> = {}) {
+  count.mockResolvedValue(1000)
+  queryRaw.mockImplementation(async (sql: { strings: string[]; values: unknown[] }) =>
+    sql.strings.join('').includes('unnest') ? (sql.values[0] as string[]).map((q) => ({ q, n: inArticles[q] ?? 10 })) : rows,
+  )
+}
+
 /** The pick model answers with `picks`; the page check with `verdict`. */
-function answers(picks: number[] | ((angle: string) => number[]), verdict: string | ((url: string) => string) = 'ok') {
+function answers(picks: number[] | ((angle: string) => number[]), verdict: string | ((url: string) => string) = 'ok', words: string[] = []) {
   jsonPrompt.mockImplementation(async (key: string, vars: { angle?: string; url?: string }) => {
+    if (key === CATALOG_WORDS_KEY) return { data: { words }, response: { cost: 0.0002 } }
     if (key === CATALOG_PICK_KEY) return { data: { picks: typeof picks === 'function' ? picks(String(vars.angle)) : picks }, response: { cost: 0.0005 } }
     if (key === TEASER_SOURCE_CHECK_KEY) return { data: { verdict: typeof verdict === 'function' ? verdict(String(vars.url)) : verdict, why: 'because' }, response: { cost: 0.001 } }
     return { data: {}, response: { cost: 0 } }
@@ -71,7 +86,7 @@ beforeEach(() => {
   count.mockResolvedValue(5)
   createMany.mockImplementation(async ({ data }: { data: unknown[] }) => ({ count: data.length }))
   updateMany.mockResolvedValue({ count: 1 })
-  queryRaw.mockResolvedValue([])
+  catalogHas([])
   search.mockResolvedValue([])
   answers([])
   delete process.env.NEWSLETTER_TEASER_CATALOG
@@ -94,6 +109,8 @@ describe('from an address to a catalog entry', () => {
     expect(isArticleAddress('https://draxe.com/nutrition/')).toBe(false)
     expect(isArticleAddress('https://drhyman.com/cdn/how-to-calm-inflammation.pdf')).toBe(false)
     expect(isArticleAddress('https://www.icpa4kids.com/events/a-weekend-seminar-in-denver')).toBe(false)
+    expect(isArticleAddress('https://drjockers.com/episode-532-5-dangerous-foods-that-drive-inflammation/')).toBe(false)
+    expect(isArticleAddress('https://chriskresser.com/a-podcast-on-sleep-and-recovery/')).toBe(false)
     // A site that is not one of his own is not catalogued, whatever the page.
     expect(isArticleAddress('https://www.healthline.com/health/how-to-calm-inflammation')).toBe(false)
     expect(CATALOG_SITES).toEqual(ALIGNED_SITES)
@@ -130,7 +147,7 @@ describe("reading a site's articles", () => {
   })
   it('adds what the catalog does not hold yet and never takes anything out', async () => {
     createMany.mockResolvedValueOnce({ count: 1 })
-    const report = await refreshCatalog(['draxe.com', 'drweil.com'], fetchText)
+    const report = await refreshCatalog(['draxe.com', 'drweil.com'], fetchText, null)
     expect(report).toEqual([
       { host: 'draxe.com', listed: 2, added: 1 },
       { host: 'drweil.com', listed: 0, added: 0 },
@@ -139,6 +156,18 @@ describe("reading a site's articles", () => {
     const sent = createMany.mock.calls[0][0] as { data: Array<{ host: string; url: string; words: string }>; skipDuplicates: boolean }
     expect(sent.skipDuplicates).toBe(true)
     expect(sent.data[0]).toMatchObject({ host: 'draxe.com', url: 'https://draxe.com/health/benefits-of-walking-daily/', words: 'benefits of walking daily' })
+  })
+  it("reads a site through the fetching service where it refuses the server's own request (Mercola)", async () => {
+    scrape.mockImplementation(async (u: string) => (files[u.replace('articles.mercola.com', 'draxe.com')] ? { statusCode: 200, html: files[u.replace('articles.mercola.com', 'draxe.com')].replace(/draxe\.com/g, 'articles.mercola.com') } : { statusCode: 403, html: '<html>Just a moment...</html>' }))
+    const report = await refreshCatalog(['articles.mercola.com', 'drruscio.com'], async () => null)
+    expect(report).toEqual([
+      { host: 'articles.mercola.com', listed: 2, added: 2, via: 'service' },
+      { host: 'drruscio.com', listed: 0, added: 0 },
+    ])
+    // The service is not asked for a site that answers the plain request.
+    scrape.mockClear()
+    await refreshCatalog(['draxe.com'], fetchText)
+    expect(scrape).not.toHaveBeenCalled()
   })
   it('goes on with the next site when one fails', async () => {
     createMany.mockRejectedValueOnce(new Error('database away'))
@@ -165,16 +194,53 @@ describe('from an angle to an article', () => {
     expect(searchTerms('Bringing your own ergonomic pillow when you travel')).toEqual(['bringing', 'ergonomic', 'pillow', 'travel'])
     expect(searchTerms('How to sit?')).toEqual([])
   })
+  it("has a small model name the words of the angle's main subject, and searches the catalog with them", async () => {
+    expect(CATALOG_WORDS_PROMPT).toContain('{{angle}}')
+    expect(CATALOG_WORDS_PROMPT).toContain('the main subject of the angle and its closest synonyms, not the details around it')
+    expect(readWords({ words: ['Pillow', 'pillows', 'neck pain', 'the', 'pillow', 'sleep', 'travel', 'cervical', 'rest'] })).toEqual(['pillow', 'pillows', 'neck', 'pain', 'sleep', 'travel'])
+    expect(readWords({ words: 'pillow' })).toEqual([])
+    answers([], 'ok', ['inflammation', 'foods', 'diet'])
+    expect(await angleWords('Foods that calm inflammation after a long drive', 'Chiropractic')).toEqual(['inflammation', 'foods', 'diet'])
+    catalogHas([row(1, 'draxe.com', 'anti inflammatory foods list')])
+    await catalogCandidates('Foods that calm inflammation after a long drive', 'Chiropractic', new Set())
+    expect((queryRaw.mock.calls[0][0] as { values: unknown[] }).values).toEqual([['inflammation:*', 'foods', 'diet']])
+  })
+  it("falls back to the angle's own words where the model names none, fails, or its prompt row is missing", async () => {
+    answers([], 'ok', [])
+    expect(await angleWords('Bringing your own ergonomic pillow', 'Chiropractic')).toEqual(['bringing', 'ergonomic', 'pillow'])
+    jsonPrompt.mockRejectedValue(new Error('model away'))
+    expect(await angleWords('Bringing your own ergonomic pillow', 'Chiropractic')).toEqual(['bringing', 'ergonomic', 'pillow'])
+    jsonPrompt.mockClear()
+    resolve.mockImplementation(async (key: string) => (key === CATALOG_WORDS_KEY ? null : { isActive: true }))
+    expect(await angleWords('Bringing your own ergonomic pillow', 'Chiropractic')).toEqual(['bringing', 'ergonomic', 'pillow'])
+    expect(jsonPrompt).not.toHaveBeenCalled()
+  })
+  it('asks for a long word by its start and lets a rare word count for more than a common one', () => {
+    expect(termQuery('inflammation')).toBe('inflammation:*')
+    expect(termQuery('stairs')).toBe('stairs:*')
+    expect(termQuery('tree')).toBe('tree')
+    // "pillow" is in 12 of 53,000 articles, "health" in 2,600.
+    expect(termWeight(12, 53_000)).toBeGreaterThan(termWeight(2_600, 53_000) * 2)
+    expect(termWeight(0, 53_000)).toBe(0)
+    expect(termWeight(53_000, 53_000)).toBe(0.1)
+  })
   it('asks the database for any of those words, and lets no source fill the shortlist alone', async () => {
-    queryRaw.mockResolvedValue([...Array.from({ length: 20 }, (_, i) => row(i, 'articles.mercola.com', `pillow article number ${i}`)), row(90, 'mercola.com', 'another pillow article here'), row(91, 'drhyman.com', 'travel pillow and sleep')])
-    const list = await shortlist('Bringing your own ergonomic pillow')
+    catalogHas([...Array.from({ length: 20 }, (_, i) => row(i, 'articles.mercola.com', `pillow article number ${i}`)), row(90, 'mercola.com', 'another pillow article here'), row(91, 'drhyman.com', 'travel pillow and sleep'), row(92, 'drjockers.com', 'episode 532 the best pillow')], { 'bringing:*': 300, 'ergonomic:*': 20, 'pillow:*': 0 })
+    const list = await shortlist(['bringing', 'ergonomic', 'pillow'])
     // Mercola's two addresses are one source: eight of its articles at most.
     expect(list.filter((r) => r.host.endsWith('mercola.com'))).toHaveLength(8)
     expect(list.map((r) => r.host)).toContain('drhyman.com')
-    const sql = queryRaw.mock.calls[0][0] as { values: unknown[] }
-    expect(sql.values).toEqual(['bringing | ergonomic | pillow'])
+    // A podcast episode that an older rule let into the catalog is passed over.
+    expect(list.map((r) => r.host)).not.toContain('drjockers.com')
+    const [asked, ranked] = queryRaw.mock.calls.map((c) => c[0] as { values: unknown[] })
+    expect(asked.values).toEqual([['bringing:*', 'ergonomic:*', 'pillow:*']])
+    // A word no article has is left out of the search; the rarer of the others counts for more.
+    expect(ranked.values[0]).toBe('bringing:* | ergonomic:*')
+    const weights = ranked.values.filter((v) => typeof v === 'number') as number[]
+    expect(weights).toHaveLength(2)
+    expect(weights[1]).toBeGreaterThan(weights[0] * 2)
     queryRaw.mockClear()
-    expect(await shortlist('How to sit?')).toEqual([])
+    expect(await shortlist([])).toEqual([])
     expect(queryRaw).not.toHaveBeenCalled()
   })
   it('reads the picks of the model as places in the shortlist, at most three, each once', () => {
@@ -187,20 +253,22 @@ describe('from an angle to an article', () => {
     expect(CATALOG_PICK_PROMPT).toContain('{{angle}}')
     expect(CATALOG_PICK_PROMPT).toContain('{{articles}}')
     expect(CATALOG_PICK_PROMPT).toContain('an empty list is a good answer')
+    expect(CATALOG_PICK_PROMPT).toContain('It does not have to match every detail')
+    expect(CATALOG_PICK_PROMPT).toContain('Leave out what is written for practitioners')
     expect(CATALOG_PICK_PROMPT).toContain('{"picks": [3, 17]}')
   })
   it('gives the picked articles in order, a source the issue has used at the back', async () => {
-    queryRaw.mockResolvedValue([row(1, 'drhyman.com', 'travel pillow and sleep'), row(2, 'draxe.com', 'best pillow for neck pain'), row(3, 'drweil.com', 'tea tree oil uses')])
+    catalogHas([row(1, 'drhyman.com', 'travel pillow and sleep'), row(2, 'draxe.com', 'best pillow for neck pain'), row(3, 'drweil.com', 'tea tree oil uses')])
     answers([1, 2])
     expect(await catalogCandidates('ergonomic pillow', 'Chiropractic', new Set(['drhyman.com']))).toEqual(['https://draxe.com/articles/best-pillow-for-neck-pain', 'https://drhyman.com/articles/travel-pillow-and-sleep'])
-    const vars = jsonPrompt.mock.calls[0][1] as { articles: string; industry: string }
+    const vars = jsonPrompt.mock.calls.find((c) => c[0] === CATALOG_PICK_KEY)![1] as { articles: string; industry: string }
     expect(vars.articles).toBe('1. [drhyman.com] travel pillow and sleep\n2. [draxe.com] best pillow for neck pain\n3. [drweil.com] tea tree oil uses')
     expect(vars.industry).toBe('Chiropractic')
   })
-  it('gives nothing, without a model call, where the catalog has no article with the words; and nothing where the model fails', async () => {
+  it('gives nothing, without asking for a pick, where the catalog has no article with the words; and nothing where the model fails', async () => {
     expect(await catalogCandidates('ergonomic pillow', 'Chiropractic', new Set())).toEqual([])
-    expect(jsonPrompt).not.toHaveBeenCalled()
-    queryRaw.mockResolvedValue([row(1, 'drhyman.com', 'travel pillow and sleep')])
+    expect(jsonPrompt.mock.calls.some((c) => c[0] === CATALOG_PICK_KEY)).toBe(false)
+    catalogHas([row(1, 'drhyman.com', 'travel pillow and sleep')])
     jsonPrompt.mockRejectedValue(new Error('model away'))
     expect(await catalogCandidates('ergonomic pillow', 'Chiropractic', new Set())).toEqual([])
   })
@@ -223,7 +291,7 @@ describe('a teaser from the catalog', () => {
   const rows = [row(1, 'drhyman.com', 'travel pillow and sleep'), row(2, 'draxe.com', 'best pillow for neck pain'), row(3, 'drjockers.com', 'pillow height and posture')]
 
   it('comes before any web search: the picked page is read, checked as one of his own sites, and counted as used', async () => {
-    queryRaw.mockResolvedValue(rows)
+    catalogHas(rows)
     answers([2, 1])
     const out = await researchTeaserSources(topic(['ergonomic pillow']), voice)
     expect(out).toHaveLength(1)
@@ -234,7 +302,7 @@ describe('a teaser from the catalog', () => {
     expect(updateMany).toHaveBeenCalledWith({ where: { url: 'https://draxe.com/articles/best-pillow-for-neck-pain' }, data: { uses: { increment: 1 } } })
   })
   it('takes the next pick when the first page is turned down or cannot be read', async () => {
-    queryRaw.mockResolvedValue(rows)
+    catalogHas(rows)
     answers([1, 2, 3], (url) => (url.includes('drhyman.com') ? 'shop' : 'ok'))
     scrape.mockImplementation(async (u: string) => {
       if (u.includes('draxe.com')) throw new Error('page gone')
@@ -245,7 +313,7 @@ describe('a teaser from the catalog', () => {
     expect(updateMany).toHaveBeenCalledTimes(1)
   })
   it('falls back to the search inside the trusted list where the catalog has nothing fit', async () => {
-    queryRaw.mockResolvedValue(rows)
+    catalogHas(rows)
     answers([])
     search.mockImplementation(async (q: string) => (q.includes('site:healthline.com') ? ['https://www.healthline.com/health/pillow'] : []))
     const out = await researchTeaserSources(topic(['ergonomic pillow']), voice)
@@ -253,7 +321,7 @@ describe('a teaser from the catalog', () => {
     expect(updateMany).not.toHaveBeenCalled()
   })
   it('gives each teaser of an issue another source', async () => {
-    queryRaw.mockResolvedValue(rows)
+    catalogHas(rows)
     answers([1, 2, 3])
     const out = await researchTeaserSources(topic(['ergonomic pillow', 'pillow for travel', 'pillow height']), voice)
     expect(out.map((t) => new URL(t.url).hostname)).toEqual(['drhyman.com', 'draxe.com', 'drjockers.com'])
