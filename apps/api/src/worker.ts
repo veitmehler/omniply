@@ -40,6 +40,7 @@ import { promoEmailGenerateHandler, PromoEmailGenerateJobData } from './handlers
 import { promoEmailSafetyHandler } from './handlers/promo-email-safety'
 import { newsletterGenerateHandler } from './handlers/newsletter-generate'
 import { newsletterSafetyHandler } from './handlers/newsletter-safety'
+import { teaserCatalogRefreshHandler } from './handlers/teaser-catalog-refresh'
 import { newsletterNotifyHandler, NewsletterNotifyJobData } from './handlers/newsletter-notify'
 import type { NewsletterGenerateJobData } from './newsletter/enqueue'
 import { clientStorySpiderHandler, ClientStorySpiderJobData } from './handlers/client-story-spider'
@@ -135,6 +136,7 @@ async function main() {
   await boss.schedule(QUEUES.AGENT_RETENTION_CLEANUP, '15 3 * * *', {}) // daily 03:15 UTC — 180d chat-transcript retention (decision D)
   await boss.schedule(QUEUES.AGENT_FINALIZE, '*/10 * * * *', {}) // every 10 min — idle-chat contact reconcile + summary note
   await boss.schedule(QUEUES.AZAVEA_CADENCE, '0 8 * * *', {}) // daily 08:00 UTC — azavea vertical MWF article cadence (no-op on non-slot days)
+  await boss.schedule(QUEUES.TEASER_CATALOG_REFRESH, '0 5 * * 0', {}, { expireInSeconds: 3600 }) // Sunday 05:00 UTC — new articles of the owner's own sites into the teaser catalog (no-op while the catalog is off)
   // Standalone authority cron removed 2026-10-15 (registers moved INTO story
   // arcs + syndication, never shipped a post): drop the persisted schedule so
   // the orphaned queue never fills.
@@ -368,6 +370,14 @@ async function main() {
     { batchSize: 1 },
     withSentry('newsletter-safety', async () => {
       await newsletterSafetyHandler()
+    }),
+  )
+
+  await boss.work(
+    QUEUES.TEASER_CATALOG_REFRESH,
+    { batchSize: 1 },
+    withSentry('teaser-catalog-refresh', async () => {
+      await teaserCatalogRefreshHandler()
     }),
   )
 

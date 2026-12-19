@@ -2017,3 +2017,20 @@ model NewsletterOffer {
   @@index([userId, enabled])
   @@map("newsletter_offers")
 }
+
+// One article of a site the owner chose as a source for newsletter teasers
+// (apps/api/src/newsletter/teaser-catalog.ts). Filled from the sites' own sitemaps;
+// an angle is matched against `words` (full-text index in the migration).
+model TeaserArticle {
+  id        String    @id @default(cuid())
+  host      String
+  url       String    @unique
+  words     String    @db.Text // the words of the address's last part
+  lastmod   DateTime?
+  uses      Int       @default(0) // how often a teaser has linked to it
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([host])
+  @@map("teaser_articles")
+}
