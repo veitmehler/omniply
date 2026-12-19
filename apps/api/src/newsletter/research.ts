@@ -36,6 +36,7 @@ import { decodeEntities } from './render'
 import { overlayPlayButton, overlayTitleBanner, vtoken } from './image-overlay'
 import { specializationLabel } from './calendar-routing'
 import { MAX_SOURCE_TRIES, addressIsAPractice, checkTeaserSource, teaserSourceCheckOn } from './teaser-source'
+import { recipeFromPool } from './recipe-pool'
 import { RECIPE_RESEARCHER_KEY, RECIPE_WRITER_SYSTEM_KEY, RECIPE_WRITER_USER_KEY, checkRecipe, recipeCheckOn, recipeErrorsInWords, recipeNotes, type RecipeError, type RecipeText } from './recipe'
 import { FAL_IMAGE_MODEL } from '../lib/media-costs'
 
@@ -69,6 +70,8 @@ export interface VideoResearch {
 }
 
 export interface RecipeResearch {
+  /** Set where the recipe comes from the prepared set (recipe-pool.ts): its id there. */
+  poolId?: string
   title: string | null
   intro: string
   ingredients: string
@@ -561,11 +564,22 @@ export async function ensureTopicResearch(topicId: string): Promise<ResearchOutc
     problems.video = dropReason(err)
   }
 
-  // Recipes (each only when its column is populated). Both share neutral voice.
+  // Recipes (each only when its column is populated). A recipe comes from the prepared set where the set has one
+  // for this calendar and season (recipe-pool.ts: no search, no writer, cannot fail); otherwise it is written.
   const priors = topic.recipe || topic.recipe2 ? await priorRecipeTitles(topic.calendarId, topic.id) : []
+  const takenFromPool = new Set<string>()
+  const prepared = async (idea: string): Promise<RecipeResearch | null> => {
+    try {
+      const r = await recipeFromPool(topic, idea, takenFromPool)
+      return r ? { poolId: r.id, title: r.title, intro: r.intro, ingredients: r.ingredients, instructions: r.instructions, imageUrl: r.imageUrl } : null
+    } catch (err) {
+      logger.warn({ topicId, err }, '[newsletter/research] the prepared recipe set could not be read: writing a recipe instead')
+      return null
+    }
+  }
   if (topic.recipe) {
     try {
-      const recipe = await researchOneRecipe(topic.recipe, voice, priors, topic.id, 'recipe')
+      const recipe = (await prepared(topic.recipe)) ?? (await researchOneRecipe(topic.recipe, voice, priors, topic.id, 'recipe'))
       if (recipe) {
         research.recipe = recipe
         if (recipe.title) priors.push(recipe.title)
@@ -577,7 +591,7 @@ export async function ensureTopicResearch(topicId: string): Promise<ResearchOutc
   }
   if (topic.recipe2) {
     try {
-      const recipe2 = await researchOneRecipe(topic.recipe2, voice, priors, topic.id, 'recipe2')
+      const recipe2 = (await prepared(topic.recipe2)) ?? (await researchOneRecipe(topic.recipe2, voice, priors, topic.id, 'recipe2'))
       if (recipe2) research.recipe2 = recipe2
     } catch (err) {
       logger.warn({ topicId, err }, '[newsletter/research] recipe2 research threw')

@@ -1,14 +1,16 @@
 # Recipe pool: winter, for January and February 2027 (Northern calendars)
 
-Written by hand on 2026-12-18 for Veit to read, with no paid model call. **Not loaded into the product yet.**
+Written by hand on 2026-12-18 and 19 for Veit to read, with no paid model call. **Not loaded into the product yet.**
 
-- 44 recipes: 24 dishes, 10 drinks, 10 snacks and breakfasts. In January and February 2027 the northern calendars need between 31 and 42 recipes each (the busiest is Sports Northern with 42), so a calendar can go through both months without a repeat. The southern calendars are in summer then and need a set of their own (up to 40), which is not written yet.
-- Every recipe keeps the rules of the recipe writer: at most 12 ingredients and 8 steps, a servings and time line, every ingredient used, no supplements, no health promises, nothing with alcohol, raw egg or unpasteurized food (so the set also fits the prenatal and pediatric calendars).
+- 48 recipes: 27 dishes, 11 drinks, 10 snacks and breakfasts. In January and February 2027 the northern calendars need between 31 and 42 recipes each (the busiest is Sports Northern with 42), so a calendar can go through both months without a repeat. American measures.
+- Every recipe keeps the rules of the recipe writer: at most 12 ingredients and 8 steps, a servings and time line, every ingredient used, no supplements, no health promises, nothing with alcohol, raw egg, raw milk or raw-milk cheese (so the set also fits the prenatal and pediatric calendars). Fermented foods are in: yogurt, kefir, sauerkraut, kimchi and miso.
 - Each passed the product's own counting checks. The test-cook check (a paid call, about 1.5 cents a recipe) was NOT run.
-- No pictures: a picture is a paid call.
+- Pictures: 43 of 48 are made (the product's own picture step: a photo with the recipe's name on the navy banner). The rest wait for a top-up of the image provider's balance.
 - `winter-north.pool.json` holds the same recipes in the shape the product stores.
 
 ### 1. Chicken and Vegetable Soup  _(dish)_
+
+![Chicken and Vegetable Soup](https://cdn.omniply.io/newsletter/pool/winter-01-mxtokgbg.jpg)
 
 A clear, savory broth with tender chicken, soft vegetables and small pasta in every spoonful. Everything cooks in one pot, and the chicken shreds itself with two forks.
 
@@ -37,6 +39,8 @@ A clear, savory broth with tender chicken, soft vegetables and small pasta in ev
 
 ### 2. White Bean and Kale Soup  _(dish)_
 
+![White Bean and Kale Soup](https://cdn.omniply.io/newsletter/pool/winter-02-mxtonh0d.jpg)
+
 Creamy beans, sweet carrots and tender kale in a tomato broth with a squeeze of lemon at the end. It is made almost entirely from cans and one bunch of greens.
 
 *Serves 4. Active time 15 minutes, 35 minutes in all.*
@@ -64,6 +68,8 @@ Creamy beans, sweet carrots and tender kale in a tomato broth with a squeeze of 
 
 ### 3. Sheet Pan Chicken Thighs with Root Vegetables  _(dish)_
 
+![Sheet Pan Chicken Thighs with Root Vegetables](https://cdn.omniply.io/newsletter/pool/winter-03-mxtonh16.jpg)
+
 Golden chicken with crisp skin, roasted next to potatoes, carrots and sweet red onion that soak up the pan juices. One pan goes into the oven and dinner comes out.
 
 *Serves 4. Active time 10 minutes, 55 minutes in all.*
@@ -88,6 +94,8 @@ Golden chicken with crisp skin, roasted next to potatoes, carrots and sweet red 
 6. Let everything rest on the pan for 5 minutes before serving.
 
 ### 4. Turkey and Bean Chili  _(dish)_
+
+![Turkey and Bean Chili](https://cdn.omniply.io/newsletter/pool/winter-04-mxtongq7.jpg)
 
 A thick, mildly spiced chili with ground turkey, kidney beans and sweet bell pepper. It simmers by itself while you set the table, and it tastes even better the next day.
 
@@ -116,6 +124,8 @@ A thick, mildly spiced chili with ground turkey, kidney beans and sweet bell pep
 
 ### 5. Baked Salmon with Lemon and Dill  _(dish)_
 
+![Baked Salmon with Lemon and Dill](https://cdn.omniply.io/newsletter/pool/winter-05-mxtonoxk.jpg)
+
 Tender, flaky salmon with bright lemon and fresh dill. There is no pan to watch: the fish goes into the oven on one sheet and is done in a quarter of an hour.
 
 *Serves 4. Active time 5 minutes, 25 minutes in all.*
@@ -136,6 +146,8 @@ Tender, flaky salmon with bright lemon and fresh dill. There is no pan to watch:
 5. Squeeze the remaining lemon half over the fish and serve.
 
 ### 6. Lentil and Carrot Soup  _(dish)_
+
+![Lentil and Carrot Soup](https://cdn.omniply.io/newsletter/pool/winter-06-mxtonp8p.jpg)
 
 An earthy, filling soup with soft lentils, sweet carrots and a little cumin, finished with lemon. The lentils need no soaking, so it goes from cupboard to table in under an hour.
 
@@ -163,6 +175,8 @@ An earthy, filling soup with soft lentils, sweet carrots and a little cumin, fin
 
 ### 7. Butternut Squash and Apple Soup  _(dish)_
 
+![Butternut Squash and Apple Soup](https://cdn.omniply.io/newsletter/pool/winter-07-mxtonpk3.jpg)
+
 Smooth, slightly sweet and gently warming, with apple and a little ginger behind the squash. The pot does the cooking and a blender does the rest.
 
 *Serves 4. Active time 15 minutes, 40 minutes in all.*
@@ -187,6 +201,8 @@ Smooth, slightly sweet and gently warming, with apple and a little ginger behind
 
 ### 8. Vegetable Fried Rice  _(dish)_
 
+![Vegetable Fried Rice](https://cdn.omniply.io/newsletter/pool/winter-08-mxtony85.jpg)
+
 Savory rice with soft scrambled egg, peas, carrots and scallions, and a little toasted sesame at the end. It uses yesterday's rice and a bag of frozen vegetables, and it is ready in fifteen minutes.
 
 *Serves 4. Active time 15 minutes, 15 minutes in all.*
@@ -210,6 +226,8 @@ Savory rice with soft scrambled egg, peas, carrots and scallions, and a little t
 6. Scatter the green parts of the scallions on top.
 
 ### 9. Stuffed Bell Peppers  _(dish)_
+
+![Stuffed Bell Peppers](https://cdn.omniply.io/newsletter/pool/winter-09-mxtonxwr.jpg)
 
 Soft, sweet peppers filled with seasoned beef, rice and tomato under a layer of melted cheese. The filling is made in one skillet, and the oven finishes the job.
 
@@ -236,6 +254,8 @@ Soft, sweet peppers filled with seasoned beef, rice and tomato under a layer of 
 
 ### 10. Turkey Meatballs in Tomato Sauce  _(dish)_
 
+![Turkey Meatballs in Tomato Sauce](https://cdn.omniply.io/newsletter/pool/winter-10-mxtonxlr.jpg)
+
 Tender baked meatballs with Parmesan and garlic, finished in a warm marinara. Baking them on a sheet means no splatter and no turning at the stove.
 
 *Serves 4. Active time 15 minutes, 40 minutes in all.*
@@ -260,6 +280,8 @@ Tender baked meatballs with Parmesan and garlic, finished in a warm marinara. Ba
 
 ### 11. Roasted Root Vegetables  _(dish)_
 
+![Roasted Root Vegetables](https://cdn.omniply.io/newsletter/pool/winter-11-mxtoo6ln.jpg)
+
 Carrots, parsnips and sweet potatoes roasted until their edges brown and their centers turn soft and sweet. The only work is the cutting.
 
 *Serves 4. Active time 15 minutes, 50 minutes in all.*
@@ -280,6 +302,8 @@ Carrots, parsnips and sweet potatoes roasted until their edges brown and their c
 4. Roast for 30 to 35 minutes, turning the vegetables and switching the sheets halfway through, until the edges are browned and a fork slides in easily.
 
 ### 12. Garlic Green Beans  _(dish)_
+
+![Garlic Green Beans](https://cdn.omniply.io/newsletter/pool/winter-12-mxtoo68l.jpg)
 
 Bright, crisp-tender green beans tossed with butter, garlic and a little lemon. They take one pot and one skillet, and they go with almost any dinner.
 
@@ -302,6 +326,8 @@ Bright, crisp-tender green beans tossed with butter, garlic and a little lemon. 
 
 ### 13. Mashed Sweet Potatoes  _(dish)_
 
+![Mashed Sweet Potatoes](https://cdn.omniply.io/newsletter/pool/winter-13-mxtoo5eg.jpg)
+
 Smooth, buttery and naturally sweet, with a hint of cinnamon. They boil faster than regular potatoes and mash in the same pot.
 
 *Serves 4. Active time 10 minutes, 30 minutes in all.*
@@ -320,6 +346,8 @@ Smooth, buttery and naturally sweet, with a hint of cinnamon. They boil faster t
 4. Add the butter, milk, the 1/2 teaspoon salt and the cinnamon, and mash until smooth.
 
 ### 14. Honey Mustard Chicken  _(dish)_
+
+![Honey Mustard Chicken](https://cdn.omniply.io/newsletter/pool/winter-14-mxtoof09.jpg)
 
 Juicy chicken thighs baked in a sweet and tangy sauce of mustard, honey and garlic. The sauce is stirred together in the baking dish, so there is one thing to wash.
 
@@ -342,6 +370,8 @@ Juicy chicken thighs baked in a sweet and tangy sauce of mustard, honey and garl
 5. Spoon the sauce from the dish over the chicken and serve.
 
 ### 15. Beef and Broccoli Stir-Fry  _(dish)_
+
+![Beef and Broccoli Stir-Fry](https://cdn.omniply.io/newsletter/pool/winter-15-mxtoofnz.jpg)
 
 Tender slices of beef and crisp broccoli in a glossy, savory sauce with garlic and ginger. It cooks in one skillet, faster than takeout arrives.
 
@@ -368,6 +398,8 @@ Tender slices of beef and crisp broccoli in a glossy, savory sauce with garlic a
 
 ### 16. Quinoa Bowls with Roasted Vegetables  _(dish)_
 
+![Quinoa Bowls with Roasted Vegetables](https://cdn.omniply.io/newsletter/pool/winter-16-mxtoofc2.jpg)
+
 Fluffy quinoa under roasted sweet potato, broccoli and crisp chickpeas, with a sharp lemon and mustard dressing. The oven and one small pot do the work at the same time.
 
 *Serves 4. Active time 15 minutes, 40 minutes in all.*
@@ -391,6 +423,8 @@ Fluffy quinoa under roasted sweet potato, broccoli and crisp chickpeas, with a s
 
 ### 17. Baked Penne with Spinach  _(dish)_
 
+![Baked Penne with Spinach](https://cdn.omniply.io/newsletter/pool/winter-17-mxtoonyy.jpg)
+
 Pasta in tomato sauce with pockets of creamy ricotta, wilted spinach and a golden cheese top. The spinach cooks in the pasta water, so nothing extra needs a pan.
 
 *Serves 6. Active time 15 minutes, 45 minutes in all.*
@@ -412,6 +446,8 @@ Pasta in tomato sauce with pockets of creamy ricotta, wilted spinach and a golde
 5. Bake for 20 to 25 minutes, until the sauce bubbles at the edges and the cheese is golden.
 
 ### 18. Black Bean and Corn Quesadillas  _(dish)_
+
+![Black Bean and Corn Quesadillas](https://cdn.omniply.io/newsletter/pool/winter-18-mxtoooa1.jpg)
 
 Crisp tortillas around melted cheese, creamy black beans and sweet corn. They are filled from a can and a freezer bag and cooked two at a time in one skillet.
 
@@ -435,6 +471,8 @@ Crisp tortillas around melted cheese, creamy black beans and sweet corn. They ar
 
 ### 19. Oven-Baked Chicken Tenders  _(dish)_
 
+![Oven-Baked Chicken Tenders](https://cdn.omniply.io/newsletter/pool/winter-19-mxtooolo.jpg)
+
 Crunchy on the outside, juicy inside, with a Parmesan and paprika coating that browns in the oven. No frying, and children can help with the breading.
 
 *Serves 4. Active time 15 minutes, 35 minutes in all.*
@@ -457,6 +495,8 @@ Crunchy on the outside, juicy inside, with a Parmesan and paprika coating that b
 
 ### 20. Baked Sweet Potatoes with Black Beans  _(dish)_
 
+![Baked Sweet Potatoes with Black Beans](https://cdn.omniply.io/newsletter/pool/winter-20-mxtoowy3.jpg)
+
 Soft, sweet potatoes split open and filled with warm spiced beans, melted cheddar and a cool spoonful of yogurt. The oven does nearly all of it.
 
 *Serves 4. Active time 10 minutes, 1 hour in all.*
@@ -478,6 +518,8 @@ Soft, sweet potatoes split open and filled with warm spiced beans, melted chedda
 5. Fill with the beans, then top with the cheddar, the yogurt and the scallions.
 
 ### 21. Winter Citrus Salad  _(dish)_
+
+![Winter Citrus Salad](https://cdn.omniply.io/newsletter/pool/winter-21-mxtooxa8.jpg)
 
 Juicy orange slices over tender greens with thin red onion, toasted almonds and a light honey and lemon dressing. Nothing is cooked, and it is on the table in fifteen minutes.
 
@@ -502,6 +544,8 @@ Juicy orange slices over tender greens with thin red onion, toasted almonds and 
 
 ### 22. Cabbage and Apple Slaw  _(dish)_
 
+![Cabbage and Apple Slaw](https://cdn.omniply.io/newsletter/pool/winter-22-mxtooxlj.jpg)
+
 Crunchy cabbage, sweet apple and carrot in a light, tangy yogurt dressing. It is tossed in one bowl and gets better after a short rest.
 
 *Serves 4. Active time 15 minutes, 30 minutes in all.*
@@ -523,6 +567,8 @@ Crunchy cabbage, sweet apple and carrot in a light, tangy yogurt dressing. It is
 
 ### 23. Roasted Broccoli with Parmesan  _(dish)_
 
+![Roasted Broccoli with Parmesan](https://cdn.omniply.io/newsletter/pool/winter-23-mxtop4zv.jpg)
+
 Broccoli with browned, nutty edges, finished with Parmesan and lemon. It needs five minutes of your time and one baking sheet.
 
 *Serves 4. Active time 5 minutes, 30 minutes in all.*
@@ -543,6 +589,8 @@ Broccoli with browned, nutty edges, finished with Parmesan and lemon. It needs f
 4. Sprinkle with the Parmesan and the lemon juice while the broccoli is still hot.
 
 ### 24. Slow Cooker Chicken Stew  _(dish)_
+
+![Slow Cooker Chicken Stew](https://cdn.omniply.io/newsletter/pool/winter-24-mxtop3p1.jpg)
 
 Chicken, potatoes and carrots in a savory gravy with thyme, with sweet peas stirred in at the end. Everything goes into the slow cooker raw, and it is ready when you come home.
 
@@ -571,6 +619,8 @@ Chicken, potatoes and carrots in a savory gravy with thyme, with sweet peas stir
 
 ### 25. Stovetop Hot Chocolate  _(drink)_
 
+![Stovetop Hot Chocolate](https://cdn.omniply.io/newsletter/pool/winter-25-mxtop5hx.jpg)
+
 Rich, glossy and not too sweet, made with cocoa and real chocolate. It takes one saucepan, one whisk and ten minutes.
 
 *Serves 4. Active time 10 minutes, 10 minutes in all.*
@@ -592,6 +642,8 @@ Rich, glossy and not too sweet, made with cocoa and real chocolate. It takes one
 
 ### 26. Spiced Apple Cider  _(drink)_
 
+![Spiced Apple Cider](https://cdn.omniply.io/newsletter/pool/winter-26-mxtopdfn.jpg)
+
 Warm cider with orange, cinnamon and a few cloves, sweet and fragrant. Five minutes of work, then the pot steeps quietly.
 
 *Serves 4. Active time 5 minutes, 25 minutes in all.*
@@ -609,6 +661,8 @@ Warm cider with orange, cinnamon and a few cloves, sweet and fragrant. Five minu
 4. Lift out the orange slices and spices with a slotted spoon and pour the cider into mugs.
 
 ### 27. Honey Lemon Ginger Tea  _(drink)_
+
+![Honey Lemon Ginger Tea](https://cdn.omniply.io/newsletter/pool/winter-27-mxtopdv7.jpg)
 
 Hot, bright and a little spicy from fresh ginger, softened with honey. It is made from three things most kitchens already have.
 
@@ -628,6 +682,8 @@ Hot, bright and a little spicy from fresh ginger, softened with honey. It is mad
 
 ### 28. Warm Cinnamon Vanilla Milk  _(drink)_
 
+![Warm Cinnamon Vanilla Milk](https://cdn.omniply.io/newsletter/pool/winter-28-mxtopef1.jpg)
+
 Gently sweet steamed milk with vanilla and cinnamon, a quiet drink for the end of the day. It is ready before the kettle would be.
 
 *Serves 4. Active time 10 minutes, 10 minutes in all.*
@@ -645,6 +701,8 @@ Gently sweet steamed milk with vanilla and cinnamon, a quiet drink for the end o
 
 ### 29. Orange Banana Smoothie  _(drink)_
 
+![Orange Banana Smoothie](https://cdn.omniply.io/newsletter/pool/winter-29-mxtopmga.jpg)
+
 Creamy, bright and sweet from ripe fruit alone, like an orange cream in a glass. Everything goes into the blender at once.
 
 *Serves 2. Active time 5 minutes, 5 minutes in all.*
@@ -661,6 +719,8 @@ Creamy, bright and sweet from ripe fruit alone, like an orange cream in a glass.
 3. Pour into two glasses and serve right away.
 
 ### 30. Berry Yogurt Smoothie  _(drink)_
+
+![Berry Yogurt Smoothie](https://cdn.omniply.io/newsletter/pool/winter-30-mxtopmr0.jpg)
 
 Thick, deep purple and tangy-sweet, with berries, banana and creamy yogurt. Frozen fruit means there is no ice to water it down.
 
@@ -680,6 +740,8 @@ Thick, deep purple and tangy-sweet, with berries, banana and creamy yogurt. Froz
 
 ### 31. Cranberry Orange Sparkler  _(drink)_
 
+![Cranberry Orange Sparkler](https://cdn.omniply.io/newsletter/pool/winter-31-mxtopn2y.jpg)
+
 Tart cranberry and sweet orange with a lively fizz, a festive drink for every age at the table. It is stirred together in a pitcher in five minutes.
 
 *Serves 4. Active time 5 minutes, 5 minutes in all.*
@@ -697,6 +759,8 @@ Tart cranberry and sweet orange with a lively fizz, a festive drink for every ag
 3. Fill four glasses with ice, add an orange slice to each and pour the sparkler over.
 
 ### 32. Spiced Milk Tea  _(drink)_
+
+![Spiced Milk Tea](https://cdn.omniply.io/newsletter/pool/winter-32-mxtopum5.jpg)
 
 Warm, milky tea scented with cinnamon, cardamom, cloves and ginger, lightly sweetened with honey. One saucepan, and decaf tea makes it an evening drink.
 
@@ -720,6 +784,8 @@ Warm, milky tea scented with cinnamon, cardamom, cloves and ginger, lightly swee
 
 ### 33. Pear Ginger Smoothie  _(drink)_
 
+![Pear Ginger Smoothie](https://cdn.omniply.io/newsletter/pool/winter-33-mxtopvmc.jpg)
+
 Smooth and mellow, with ripe pear, banana and a small spark of fresh ginger. Ripe pears blend in seconds, skin and all.
 
 *Serves 2. Active time 5 minutes, 5 minutes in all.*
@@ -739,6 +805,8 @@ Smooth and mellow, with ripe pear, banana and a small spark of fresh ginger. Rip
 
 ### 34. Citrus Mint Water  _(drink)_
 
+![Citrus Mint Water](https://cdn.omniply.io/newsletter/pool/winter-34-mxtopuam.jpg)
+
 Cold water with a clean taste of orange, lemon and fresh mint. Slice, pour and let the refrigerator do the rest.
 
 *Serves 8. Active time 5 minutes, 1 hour 5 minutes in all.*
@@ -755,6 +823,8 @@ Cold water with a clean taste of orange, lemon and fresh mint. Slice, pour and l
 3. Pour in the water and refrigerate for 1 hour before serving.
 
 ### 35. Apple Cinnamon Oatmeal  _(snack)_
+
+![Apple Cinnamon Oatmeal](https://cdn.omniply.io/newsletter/pool/winter-35-mxtoq432.jpg)
 
 Creamy oats with soft pieces of apple, cinnamon and a little maple, topped with crunchy walnuts. The apples cook right in the pot with the oats.
 
@@ -777,6 +847,8 @@ Creamy oats with soft pieces of apple, cinnamon and a little maple, topped with 
 4. Stir in the maple syrup, spoon into bowls and top with the walnuts.
 
 ### 36. Banana Oat Pancakes  _(snack)_
+
+![Banana Oat Pancakes](https://cdn.omniply.io/newsletter/pool/winter-36-mxtoq3rs.jpg)
 
 Soft, lightly sweet pancakes that taste of banana and cinnamon, with no flour and no added sugar. The batter is made in the blender in under a minute.
 
@@ -801,6 +873,8 @@ Soft, lightly sweet pancakes that taste of banana and cinnamon, with no flour an
 
 ### 37. No-Bake Peanut Butter Oat Bites  _(snack)_
 
+![No-Bake Peanut Butter Oat Bites](https://cdn.omniply.io/newsletter/pool/winter-37-mxtoq3fw.jpg)
+
 Chewy little bites of oats, peanut butter and honey with chocolate chips in every one. There is nothing to bake: stir, chill and roll.
 
 *Makes 16 bites. Active time 10 minutes, 40 minutes in all.*
@@ -820,6 +894,8 @@ Chewy little bites of oats, peanut butter and honey with chocolate chips in ever
 4. Keep the bites in a covered container in the refrigerator for up to 1 week.
 
 ### 38. Baked Cinnamon Apples  _(snack)_
+
+![Baked Cinnamon Apples](https://cdn.omniply.io/newsletter/pool/winter-38-mxtoqbuu.jpg)
 
 Tender apple slices in a syrupy cinnamon and maple glaze with toasted nuts, like the inside of an apple pie. One dish, and the oven does the rest.
 
@@ -842,6 +918,8 @@ Tender apple slices in a syrupy cinnamon and maple glaze with toasted nuts, like
 
 ### 39. Yogurt Parfaits with Granola  _(snack)_
 
+![Yogurt Parfaits with Granola](https://cdn.omniply.io/newsletter/pool/winter-39-mxtoqckq.jpg)
+
 Cool, creamy yogurt layered with crunchy granola, fruit and a thread of honey. It is assembled in a glass in a few minutes, and children can build their own.
 
 *Serves 4. Active time 10 minutes, 10 minutes in all.*
@@ -860,6 +938,8 @@ Cool, creamy yogurt layered with crunchy granola, fruit and a thread of honey. I
 4. Drizzle the honey over the top and serve right away, while the granola is still crunchy.
 
 ### 40. Crispy Roasted Chickpeas  _(snack)_
+
+![Crispy Roasted Chickpeas](https://cdn.omniply.io/newsletter/pool/winter-40-mxtoqc8c.jpg)
 
 Crunchy, salty and smoky, a snack to eat by the handful or scatter over a salad. Two cans and four pantry staples are all it takes.
 
@@ -880,6 +960,8 @@ Crunchy, salty and smoky, a snack to eat by the handful or scatter over a salad.
 5. Let them cool on the pan for 5 minutes; they get crunchier as they cool.
 
 ### 41. Veggie Egg Muffins  _(snack)_
+
+![Veggie Egg Muffins](https://cdn.omniply.io/newsletter/pool/winter-41-mxtoql4k.jpg)
 
 Small, fluffy baked eggs with spinach, sweet pepper and melted cheddar, good warm or cold. They bake all at once in a muffin tin and keep for days.
 
@@ -904,6 +986,8 @@ Small, fluffy baked eggs with spinach, sweet pepper and melted cheddar, good war
 
 ### 42. Hummus with Vegetable Sticks  _(snack)_
 
+![Hummus with Vegetable Sticks](https://cdn.omniply.io/newsletter/pool/winter-42-mxtoqju6.jpg)
+
 Smooth, nutty hummus with lemon and a little cumin, and crisp raw vegetables for dipping. A food processor makes it in ten minutes.
 
 *Serves 6. Active time 10 minutes, 10 minutes in all.*
@@ -926,6 +1010,8 @@ Smooth, nutty hummus with lemon and a little cumin, and crisp raw vegetables for
 3. Spoon into a bowl and serve with the carrot, cucumber and bell pepper.
 
 ### 43. Cranberry Almond Granola  _(snack)_
+
+![Cranberry Almond Granola](https://cdn.omniply.io/newsletter/pool/winter-43-mxtoqkrn.jpg)
 
 Golden, crunchy oats and almonds with maple and cinnamon and chewy dried cranberries. One bowl, one baking sheet, and a jar that lasts two weeks.
 
@@ -968,3 +1054,83 @@ Soft scrambled eggs in warm tortillas with melted cheese, creamy avocado and a s
 2. Whisk the eggs and salt in a bowl.
 3. Melt the butter in the same skillet over medium-low heat. Pour in the eggs and cook for 2 to 3 minutes, stirring gently, until softly set with no liquid egg left.
 4. Divide the eggs among the tortillas and top with the cheddar, the avocado and a spoonful of salsa.
+
+### 45. Sausage and Sauerkraut Skillet  _(dish)_
+
+Browned sausage with sweet apple and onion and the bright tang of sauerkraut, held together by a spoonful of mustard. One skillet and twenty minutes.
+
+*Serves 4. Active time 20 minutes, 20 minutes in all.*
+
+**Ingredients**
+- 1 tablespoon olive oil
+- 12 ounces fully cooked chicken or turkey sausage, sliced
+- 1 medium onion, sliced
+- 1 apple, cored and sliced
+- 2 cups sauerkraut, drained
+- 1 tablespoon whole-grain mustard
+- Black pepper
+
+**Steps**
+1. Heat the olive oil in a large skillet over medium-high heat. Cook the sausage for 4 to 5 minutes, until browned on both sides.
+2. Add the onion and apple and cook for 5 to 6 minutes, stirring now and then, until soft and golden.
+3. Lower the heat to medium, stir in the sauerkraut and the mustard and warm for 2 minutes, just until heated through.
+4. Season with pepper and serve.
+
+### 46. Miso Soup with Tofu and Spinach  _(dish)_
+
+A light, savory broth with soft tofu, wilted spinach and scallions, finished with a few drops of sesame oil. It is on the table in fifteen minutes.
+
+*Serves 4. Active time 10 minutes, 15 minutes in all.*
+
+**Ingredients**
+- 4 cups water
+- 7 ounces firm tofu, cut into 1/2-inch cubes
+- 3 tablespoons white miso paste
+- 2 cups baby spinach
+- 2 scallions, sliced
+- 1 teaspoon toasted sesame oil
+
+**Steps**
+1. Bring the water to a gentle simmer in a medium saucepan. Add the tofu and warm it for 3 minutes.
+2. Ladle about 1/2 cup of the hot water into a small bowl and whisk in the miso until smooth.
+3. Take the pan off the heat. Stir in the miso mixture and the spinach, and let it stand for 1 minute, until the spinach wilts. Do not boil the soup once the miso is in.
+4. Ladle into bowls and top with the scallions and the sesame oil.
+
+### 47. Kimchi Fried Rice  _(dish)_
+
+Savory rice with the tangy, gently spicy bite of kimchi and soft scrambled egg. It uses leftover rice and one skillet, and mild kimchi keeps it friendly for children.
+
+*Serves 4. Active time 15 minutes, 15 minutes in all.*
+
+**Ingredients**
+- 3 cups cold cooked rice (best a day old)
+- 1 cup chopped kimchi, plus 2 tablespoons of its juice
+- 1 tablespoon neutral oil
+- 3 eggs, beaten
+- 1 tablespoon soy sauce
+- 1 teaspoon toasted sesame oil
+- 2 scallions, sliced
+
+**Steps**
+1. Heat the oil in a large skillet over medium-high heat. Add the kimchi and cook for 2 to 3 minutes, until fragrant.
+2. Add the rice and break up any clumps. Cook for 4 to 5 minutes, stirring, until hot.
+3. Push the rice to one side, pour the eggs into the empty side and stir them for 1 to 2 minutes, until fully set. Mix them into the rice.
+4. Stir in the kimchi juice, the soy sauce and the sesame oil and toss for 1 minute.
+5. Scatter the scallions on top.
+
+### 48. Kefir Berry Smoothie  _(drink)_
+
+Tangy, creamy and deep pink, with berries and banana blended into cold kefir. Frozen berries make it thick without ice.
+
+*Serves 2. Active time 5 minutes, 5 minutes in all.*
+
+**Ingredients**
+- 1 1/2 cups plain kefir
+- 1 1/2 cups frozen mixed berries
+- 1 banana
+- 1 tablespoon honey
+
+**Steps**
+1. Put the kefir, berries, banana and honey in a blender.
+2. Blend on high for about 1 minute, until smooth.
+3. Pour into two glasses and serve right away.
