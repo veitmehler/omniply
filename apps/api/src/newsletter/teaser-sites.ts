@@ -85,9 +85,9 @@ export const ALIGNED_SITES = [
   'zachbushmd.com',
   'spinalresearch.com.au',
   'drtenpenny.com',
-  // These two refuse a plain request and answer the fetching service (checked 2026-12-19; Veit: "if you can find
-  // drjohnbergman.com and naturalheartdoctor.com somehow and get them into there, that would be good").
-  'drjohnbergman.com',
+  // Refuses a plain request and answers the fetching service (checked 2026-12-19; Veit: "if you can find
+  // drjohnbergman.com and naturalheartdoctor.com somehow and get them into there, that would be good. If not, we
+  // just drop them"). drjohnbergman.com answers too but has no articles (20 pages, his content is video): dropped.
   'naturalheartdoctor.com',
 ]
 
