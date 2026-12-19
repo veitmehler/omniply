@@ -32,6 +32,13 @@ export async function clientStoryAutoGenerateCheckHandler(): Promise<void> {
     if (!account.subscriptionStartedAt) continue
     const cycleStart = billingWindows(account.subscriptionStartedAt).from
 
+    // Look first: this cycle's run is there on every tick but the first one. Creating it blindly worked (the
+    // unique key refused the duplicate) but made the database log an error twice every 15 minutes.
+    const already = await prisma.clientStorySpiderRun
+      .findUnique({ where: { accountId_cycleStart: { accountId: account.id, cycleStart } }, select: { id: true } })
+      .catch(() => null)
+    if (already) continue
+
     try {
       const run = await prisma.clientStorySpiderRun.create({
         data: { accountId: account.id, cycleStart },
@@ -44,8 +51,8 @@ export async function clientStoryAutoGenerateCheckHandler(): Promise<void> {
       )
       logger.info({ accountId: account.id, cycleStart }, '[client-story-auto-generate-check] spidering new cycle')
     } catch (err) {
-      // Unique constraint on (accountId, cycleStart) = already have a run for this cycle —
-      // harmless no-op, exactly the idempotent dedup this check relies on.
+      // Unique constraint on (accountId, cycleStart) = another tick created the run between the look above and
+      // this create: harmless, the unique key is still what guarantees one run per cycle.
       const isDuplicate = err instanceof Error && 'code' in err && (err as { code?: string }).code === 'P2002'
       if (!isDuplicate) {
         logger.warn({ accountId: account.id, err }, '[client-story-auto-generate-check] failed to create run')
