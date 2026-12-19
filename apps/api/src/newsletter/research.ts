@@ -38,6 +38,7 @@ import { specializationLabel } from './calendar-routing'
 import { MAX_SOURCE_TRIES, addressIsAPractice, checkTeaserSource, teaserSourceCheckOn } from './teaser-source'
 import { onAlignedSite, sourceOf, trustedCandidates, trustedSitesOn } from './teaser-sites'
 import { CATALOG_TEASERS_PER_ISSUE, catalogCandidates, catalogOn, noteCatalogUse } from './teaser-catalog'
+import { looserWordings, rewordOn } from './teaser-reword'
 import { recipeFromPool } from './recipe-pool'
 import { RECIPE_RESEARCHER_KEY, RECIPE_WRITER_SYSTEM_KEY, RECIPE_WRITER_USER_KEY, checkRecipe, recipeCheckOn, recipeErrorsInWords, recipeNotes, type RecipeError, type RecipeText } from './recipe'
 import { FAL_IMAGE_MODEL } from '../lib/media-costs'
@@ -84,6 +85,8 @@ export interface RecipeResearch {
 export interface TeaserSource {
   /** Where the page was found: the article catalog of the owner's sites, the list of trusted sites, or the open search. */
   from?: 'catalog' | 'list' | 'search'
+  /** Set where no article was found for the angle itself: the looser wording the page was found with (teaser-reword.ts). */
+  askedAs?: string
   bullet: string
   url: string
   extract: string
@@ -595,7 +598,19 @@ export async function researchTeaserSources(
   let fromCatalog = 0
   for (const bullet of bullets) {
     try {
-      const ts = await researchOneTeaser(bullet, voice, usedHosts, fromCatalog < CATALOG_TEASERS_PER_ISSUE)
+      let ts = await researchOneTeaser(bullet, voice, usedHosts, fromCatalog < CATALOG_TEASERS_PER_ISSUE)
+      // Nothing for the angle as the calendar words it: a couple of looser wordings get a try (Veit, 2026-12-19),
+      // so that an issue is not left with two teasers because one angle is too narrow for any article.
+      if (!ts && (await rewordOn())) {
+        for (const asked of await looserWordings(bullet, voice.industry)) {
+          const loose = await researchOneTeaser(asked, voice, usedHosts, fromCatalog < CATALOG_TEASERS_PER_ISSUE)
+          if (loose) {
+            logger.info({ topicId: topic.id, bullet, asked, url: loose.url }, '[newsletter/research] teaser page found with a looser wording of the angle')
+            ts = { ...loose, bullet, askedAs: asked }
+            break
+          }
+        }
+      }
       if (ts) {
         out.push(ts)
         usedHosts.add(sourceOf(ts.url))
