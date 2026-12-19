@@ -1,11 +1,11 @@
 # Recipe pool: winter, for January and February 2027 (Northern calendars)
 
-Written by hand on 2026-12-18 and 19 for Veit to read, with no paid model call. **Not loaded into the product yet.**
+Written by hand on 2026-12-18 and 19 for Veit to read, with no paid model call. The product draws from this set for issues dated from 1 January 2027 on.
 
 - 48 recipes: 27 dishes, 11 drinks, 10 snacks and breakfasts. In January and February 2027 the northern calendars need between 31 and 42 recipes each (the busiest is Sports Northern with 42), so a calendar can go through both months without a repeat. American measures.
 - Every recipe keeps the rules of the recipe writer: at most 12 ingredients and 8 steps, a servings and time line, every ingredient used, no supplements, no health promises, nothing with alcohol, raw egg, raw milk or raw-milk cheese (so the set also fits the prenatal and pediatric calendars). Fermented foods are in: yogurt, kefir, sauerkraut, kimchi and miso.
 - Each passed the product's own counting checks. The test-cook check (a paid call, about 1.5 cents a recipe) was NOT run.
-- Pictures: 43 of 48 are made (the product's own picture step: a photo with the recipe's name on the navy banner). The rest wait for a top-up of the image provider's balance.
+- Every recipe has its picture, made by the product's own picture step: a photo with the recipe's name on the navy banner.
 - `winter-north.pool.json` holds the same recipes in the shape the product stores.
 
 ### 1. Chicken and Vegetable Soup  _(dish)_
@@ -1036,6 +1036,8 @@ Golden, crunchy oats and almonds with maple and cinnamon and chewy dried cranber
 
 ### 44. Scrambled Egg Breakfast Tacos  _(snack)_
 
+![Scrambled Egg Breakfast Tacos](https://cdn.omniply.io/newsletter/pool/winter-44-mxtpjlkd.jpg)
+
 Soft scrambled eggs in warm tortillas with melted cheese, creamy avocado and a spoonful of salsa. One skillet, fifteen minutes, and everyone fills their own.
 
 *Serves 4. Active time 15 minutes, 15 minutes in all.*
@@ -1056,6 +1058,8 @@ Soft scrambled eggs in warm tortillas with melted cheese, creamy avocado and a s
 4. Divide the eggs among the tortillas and top with the cheddar, the avocado and a spoonful of salsa.
 
 ### 45. Sausage and Sauerkraut Skillet  _(dish)_
+
+![Sausage and Sauerkraut Skillet](https://cdn.omniply.io/newsletter/pool/winter-45-mxtpjlic.jpg)
 
 Browned sausage with sweet apple and onion and the bright tang of sauerkraut, held together by a spoonful of mustard. One skillet and twenty minutes.
 
@@ -1078,6 +1082,8 @@ Browned sausage with sweet apple and onion and the bright tang of sauerkraut, he
 
 ### 46. Miso Soup with Tofu and Spinach  _(dish)_
 
+![Miso Soup with Tofu and Spinach](https://cdn.omniply.io/newsletter/pool/winter-46-mxtpjl4h.jpg)
+
 A light, savory broth with soft tofu, wilted spinach and scallions, finished with a few drops of sesame oil. It is on the table in fifteen minutes.
 
 *Serves 4. Active time 10 minutes, 15 minutes in all.*
@@ -1097,6 +1103,8 @@ A light, savory broth with soft tofu, wilted spinach and scallions, finished wit
 4. Ladle into bowls and top with the scallions and the sesame oil.
 
 ### 47. Kimchi Fried Rice  _(dish)_
+
+![Kimchi Fried Rice](https://cdn.omniply.io/newsletter/pool/winter-47-mxtpju6c.jpg)
 
 Savory rice with the tangy, gently spicy bite of kimchi and soft scrambled egg. It uses leftover rice and one skillet, and mild kimchi keeps it friendly for children.
 
@@ -1119,6 +1127,8 @@ Savory rice with the tangy, gently spicy bite of kimchi and soft scrambled egg. 
 5. Scatter the scallions on top.
 
 ### 48. Kefir Berry Smoothie  _(drink)_
+
+![Kefir Berry Smoothie](https://cdn.omniply.io/newsletter/pool/winter-48-mxtpjtk3.jpg)
 
 Tangy, creamy and deep pink, with berries and banana blended into cold kefir. Frozen berries make it thick without ice.
 

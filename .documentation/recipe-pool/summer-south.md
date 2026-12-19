@@ -1,14 +1,16 @@
 # Recipe pool: summer, for January and February 2027 (Southern calendars)
 
-Written by hand on 2026-12-18 and 19 for Veit to read, with no paid model call. **Not loaded into the product yet.**
+Written by hand on 2026-12-18 and 19 for Veit to read, with no paid model call. The product draws from this set for issues dated from 1 January 2027 on.
 
 - 45 recipes: 23 dishes, 12 drinks, 10 snacks and breakfasts. In January and February 2027 the southern calendars need between 31 and 40 recipes each, so a calendar can go through both months without a repeat. Metric weights and temperatures first, American in brackets.
 - Every recipe keeps the rules of the recipe writer: at most 12 ingredients and 8 steps, a servings and time line, every ingredient used, no supplements, no health promises, nothing with alcohol, raw egg, raw milk or raw-milk cheese (so the set also fits the prenatal and pediatric calendars). Fermented foods are in: yogurt, kefir, sauerkraut, kimchi and miso.
 - Each passed the product's own counting checks. The test-cook check (a paid call, about 1.5 cents a recipe) was NOT run.
-- Pictures: 1 of 45 are made (the product's own picture step: a photo with the recipe's name on the navy banner). The rest wait for a top-up of the image provider's balance.
+- Every recipe has its picture, made by the product's own picture step: a photo with the recipe's name on the navy banner.
 - `summer-south.pool.json` holds the same recipes in the shape the product stores.
 
 ### 1. Grilled Lemon Herb Chicken  _(dish)_
+
+![Grilled Lemon Herb Chicken](https://cdn.omniply.io/newsletter/pool/summer-01-mxtpjtvo.jpg)
 
 Juicy chicken with charred edges and a bright taste of lemon, garlic and oregano. The marinade is stirred together in the dish the chicken rests in.
 
@@ -30,6 +32,8 @@ Juicy chicken with charred edges and a bright taste of lemon, garlic and oregano
 4. Rest the chicken on a plate for 5 minutes before serving.
 
 ### 2. Greek Salad  _(dish)_
+
+![Greek Salad](https://cdn.omniply.io/newsletter/pool/summer-02-mxtpk2vl.jpg)
 
 Sweet tomatoes, cool cucumber, salty olives and creamy feta in a sharp oregano dressing. Nothing is cooked: chop, toss and eat.
 
@@ -54,6 +58,8 @@ Sweet tomatoes, cool cucumber, salty olives and creamy feta in a sharp oregano d
 
 ### 3. Chilled Cucumber Yogurt Soup  _(dish)_
 
+![Chilled Cucumber Yogurt Soup](https://cdn.omniply.io/newsletter/pool/summer-03-mxtpk2kr.jpg)
+
 Cool, creamy and fresh, with cucumber, tangy yogurt, garlic and dill. The blender makes it in a minute and the refrigerator finishes it.
 
 *Serves 4. Active time 10 minutes, 40 minutes in all.*
@@ -73,6 +79,8 @@ Cool, creamy and fresh, with cucumber, tangy yogurt, garlic and dill. The blende
 3. Chill for 30 minutes, then stir and serve cold.
 
 ### 4. Shrimp Tacos with Lime Slaw  _(dish)_
+
+![Shrimp Tacos with Lime Slaw](https://cdn.omniply.io/newsletter/pool/summer-04-mxtpk23a.jpg)
 
 Warm, lightly spiced shrimp with a crisp, tangy cabbage slaw in soft tortillas. The shrimp cook in four minutes, so dinner is quick.
 
@@ -99,6 +107,8 @@ Warm, lightly spiced shrimp with a crisp, tangy cabbage slaw in soft tortillas. 
 
 ### 5. Summer Pasta Salad  _(dish)_
 
+![Summer Pasta Salad](https://cdn.omniply.io/newsletter/pool/summer-05-mxtpkbh1.jpg)
+
 Cool pasta with sweet cherry tomatoes, cucumber, soft mozzarella and fresh basil in a light vinaigrette. It can be made ahead and travels well to a picnic.
 
 *Serves 4. Active time 15 minutes, 25 minutes in all.*
@@ -122,6 +132,8 @@ Cool pasta with sweet cherry tomatoes, cucumber, soft mozzarella and fresh basil
 
 ### 6. Grilled Vegetable Skewers  _(dish)_
 
+![Grilled Vegetable Skewers](https://cdn.omniply.io/newsletter/pool/summer-06-mxtpkb49.jpg)
+
 Zucchini, sweet pepper, onion and mushrooms with smoky, browned edges and a touch of oregano. Thread, brush and grill.
 
 *Serves 4. Active time 20 minutes, 40 minutes in all.*
@@ -144,6 +156,8 @@ Zucchini, sweet pepper, onion and mushrooms with smoky, browned edges and a touc
 
 ### 7. Corn and Black Bean Salad  _(dish)_
 
+![Corn and Black Bean Salad](https://cdn.omniply.io/newsletter/pool/summer-07-mxtpkast.jpg)
+
 Sweet corn, creamy black beans and crisp pepper with lime, cumin and fresh cilantro. It is mixed in one bowl and keeps well in the refrigerator.
 
 *Serves 4. Active time 15 minutes, 15 minutes in all.*
@@ -165,6 +179,8 @@ Sweet corn, creamy black beans and crisp pepper with lime, cumin and fresh cilan
 3. Toss until everything is coated and serve, or chill until needed.
 
 ### 8. Baked Fish with Tomatoes and Olives  _(dish)_
+
+![Baked Fish with Tomatoes and Olives](https://cdn.omniply.io/newsletter/pool/summer-08-mxtpkjnh.jpg)
 
 Mild, flaky white fish baked with bursting cherry tomatoes, olives and garlic that make their own sauce. One dish, a hot oven and a quarter of an hour.
 
@@ -189,6 +205,8 @@ Mild, flaky white fish baked with bursting cherry tomatoes, olives and garlic th
 
 ### 9. Chicken Lettuce Wraps  _(dish)_
 
+![Chicken Lettuce Wraps](https://cdn.omniply.io/newsletter/pool/summer-09-mxtpkj6c.jpg)
+
 Savory ground chicken with garlic, ginger and carrot, wrapped in cool, crisp lettuce leaves. It cooks in one skillet and everyone fills their own.
 
 *Serves 4. Active time 15 minutes, 15 minutes in all.*
@@ -211,6 +229,8 @@ Savory ground chicken with garlic, ginger and carrot, wrapped in cool, crisp let
 4. Spoon the chicken into the lettuce leaves and serve.
 
 ### 10. Zucchini and Corn Fritters  _(dish)_
+
+![Zucchini and Corn Fritters](https://cdn.omniply.io/newsletter/pool/summer-10-mxtpkjxy.jpg)
 
 Golden, crisp-edged fritters with sweet corn, tender zucchini and a little cheese, served with cool yogurt. The batter is stirred in one bowl.
 
@@ -236,6 +256,8 @@ Golden, crisp-edged fritters with sweet corn, tender zucchini and a little chees
 
 ### 11. Tomato Gazpacho  _(dish)_
 
+![Tomato Gazpacho](https://cdn.omniply.io/newsletter/pool/summer-11-mxtpkrx1.jpg)
+
 A cold, smooth soup that tastes of ripe tomatoes, cucumber and sweet pepper, with a little vinegar to sharpen it. There is no cooking at all.
 
 *Serves 4. Active time 15 minutes, 1 hour 15 minutes in all.*
@@ -256,6 +278,8 @@ A cold, smooth soup that tastes of ripe tomatoes, cucumber and sweet pepper, wit
 4. Stir, taste for salt and serve cold.
 
 ### 12. Quinoa Tabbouleh  _(dish)_
+
+![Quinoa Tabbouleh](https://cdn.omniply.io/newsletter/pool/summer-12-mxtpkrmd.jpg)
 
 Light, lemony and full of fresh parsley and mint, with juicy tomato and cucumber. The quinoa cooks while you chop.
 
@@ -305,6 +329,8 @@ Rich salmon with a crisp skin under a sweet, fresh salsa of mango, pepper and li
 
 ### 14. Tomato, Mozzarella and Basil Salad  _(dish)_
 
+![Tomato, Mozzarella and Basil Salad](https://cdn.omniply.io/newsletter/pool/summer-14-mxtpkqds.jpg)
+
 Ripe tomatoes and creamy mozzarella with fresh basil, olive oil and a few drops of balsamic. Five ingredients, sliced and layered.
 
 *Serves 4. Active time 10 minutes, 10 minutes in all.*
@@ -323,6 +349,8 @@ Ripe tomatoes and creamy mozzarella with fresh basil, olive oil and a few drops 
 3. Drizzle with the olive oil and balsamic vinegar and season with salt and pepper.
 
 ### 15. Turkey Burgers with Avocado  _(dish)_
+
+![Turkey Burgers with Avocado](https://cdn.omniply.io/newsletter/pool/summer-15-mxtpl0br.jpg)
 
 Juicy turkey patties in soft buns with creamy avocado, tomato and crisp lettuce. They cook in one skillet in about ten minutes.
 
@@ -348,6 +376,8 @@ Juicy turkey patties in soft buns with creamy avocado, tomato and crisp lettuce.
 
 ### 16. Watermelon, Feta and Mint Salad  _(dish)_
 
+![Watermelon, Feta and Mint Salad](https://cdn.omniply.io/newsletter/pool/summer-16-mxtpl0rw.jpg)
+
 Cold, sweet watermelon with salty feta, fresh mint and a squeeze of lime. It takes ten minutes and no heat.
 
 *Serves 4. Active time 10 minutes, 10 minutes in all.*
@@ -366,6 +396,8 @@ Cold, sweet watermelon with salty feta, fresh mint and a squeeze of lime. It tak
 3. Scatter the feta and the mint over the top and serve cold.
 
 ### 17. Cold Sesame Noodles  _(dish)_
+
+![Cold Sesame Noodles](https://cdn.omniply.io/newsletter/pool/summer-17-mxtpky2c.jpg)
 
 Cool noodles in a nutty, savory sauce with crisp cucumber and carrot. The sauce is whisked from pantry jars while the noodles boil.
 
@@ -390,6 +422,8 @@ Cool noodles in a nutty, savory sauce with crisp cucumber and carrot. The sauce 
 
 ### 18. Chicken and Avocado Salad  _(dish)_
 
+![Chicken and Avocado Salad](https://cdn.omniply.io/newsletter/pool/summer-18-mxtpl8yc.jpg)
+
 Tender chicken, creamy avocado and sweet tomatoes on crisp greens with lime. It uses cooked chicken, so there is nothing to cook.
 
 *Serves 4. Active time 15 minutes, 15 minutes in all.*
@@ -411,6 +445,8 @@ Tender chicken, creamy avocado and sweet tomatoes on crisp greens with lime. It 
 
 ### 19. Grilled Corn with Lime Butter  _(dish)_
 
+![Grilled Corn with Lime Butter](https://cdn.omniply.io/newsletter/pool/summer-19-mxtpl9b6.jpg)
+
 Sweet corn with charred kernels, brushed with butter, lime and a pinch of paprika. Ten minutes on the grill is all it needs.
 
 *Serves 4. Active time 15 minutes, 20 minutes in all.*
@@ -430,6 +466,8 @@ Sweet corn with charred kernels, brushed with butter, lime and a pinch of paprik
 4. Spread the lime butter over the hot corn.
 
 ### 20. Tuna and White Bean Salad  _(dish)_
+
+![Tuna and White Bean Salad](https://cdn.omniply.io/newsletter/pool/summer-20-mxtpl9qb.jpg)
 
 Flaky tuna and creamy white beans with tomato, red onion and lemon. It comes together from two cans and a few fresh things in ten minutes.
 
@@ -451,6 +489,8 @@ Flaky tuna and creamy white beans with tomato, red onion and lemon. It comes tog
 3. Flake the tuna over the top and fold it in gently.
 
 ### 21. Summer Vegetable Frittata  _(dish)_
+
+![Summer Vegetable Frittata](https://cdn.omniply.io/newsletter/pool/summer-21-mxtplg0x.jpg)
 
 A thick, tender baked omelet with zucchini, sweet pepper, spinach and pockets of cheese, good warm or cold. It starts on the stove and finishes in the oven, in one pan.
 
@@ -475,6 +515,8 @@ A thick, tender baked omelet with zucchini, sweet pepper, spinach and pockets of
 
 ### 22. Peach and Arugula Salad  _(dish)_
 
+![Peach and Arugula Salad](https://cdn.omniply.io/newsletter/pool/summer-22-mxtplhhw.jpg)
+
 Sweet ripe peaches on peppery greens with toasted almonds, feta and a light honey balsamic dressing. Slice, toss and serve.
 
 *Serves 4. Active time 10 minutes, 10 minutes in all.*
@@ -496,6 +538,8 @@ Sweet ripe peaches on peppery greens with toasted almonds, feta and a light hone
 
 ### 23. Sauerkraut and Apple Slaw  _(dish)_
 
+![Sauerkraut and Apple Slaw](https://cdn.omniply.io/newsletter/pool/summer-23-mxtplgy7.jpg)
+
 Tangy sauerkraut with sweet, crisp apple and carrot, a cool side for anything off the grill. It is ready in ten minutes with nothing to cook.
 
 *Serves 4. Active time 10 minutes, 10 minutes in all.*
@@ -516,6 +560,8 @@ Tangy sauerkraut with sweet, crisp apple and carrot, a cool side for anything of
 
 ### 24. Cucumber Mint Water  _(drink)_
 
+![Cucumber Mint Water](https://cdn.omniply.io/newsletter/pool/summer-24-mxtplpn7.jpg)
+
 Cold water with the clean taste of cucumber, mint and a little lime. Slice, pour and chill.
 
 *Serves 8. Active time 5 minutes, 1 hour 5 minutes in all.*
@@ -532,6 +578,8 @@ Cold water with the clean taste of cucumber, mint and a little lime. Slice, pour
 3. Pour in the water and refrigerate for 1 hour before serving.
 
 ### 25. Watermelon Lime Cooler  _(drink)_
+
+![Watermelon Lime Cooler](https://cdn.omniply.io/newsletter/pool/summer-25-mxtplouc.jpg)
 
 Pure, cold watermelon with a squeeze of lime, sweet and thirst-quenching with no added sugar. It is blended in thirty seconds.
 
@@ -550,6 +598,8 @@ Pure, cold watermelon with a squeeze of lime, sweet and thirst-quenching with no
 3. Pour over ice and top with a few mint leaves.
 
 ### 26. Iced Peach Tea  _(drink)_
+
+![Iced Peach Tea](https://cdn.omniply.io/newsletter/pool/summer-26-mxtplpcs.jpg)
 
 Cold tea with the taste of ripe peaches and a little honey. It steeps in five minutes and chills while you do something else.
 
@@ -570,6 +620,8 @@ Cold tea with the taste of ripe peaches and a little honey. It steeps in five mi
 
 ### 27. Mango Kefir Smoothie  _(drink)_
 
+![Mango Kefir Smoothie](https://cdn.omniply.io/newsletter/pool/summer-27-mxtplxgh.jpg)
+
 Thick, tangy and tropical, with sweet mango and creamy kefir. Frozen mango makes it cold without ice.
 
 *Serves 2. Active time 5 minutes, 5 minutes in all.*
@@ -585,6 +637,8 @@ Thick, tangy and tropical, with sweet mango and creamy kefir. Frozen mango makes
 3. Pour into two glasses and serve right away.
 
 ### 28. Strawberry Lemonade  _(drink)_
+
+![Strawberry Lemonade](https://cdn.omniply.io/newsletter/pool/summer-28-mxtplwkm.jpg)
 
 Pink, tart and fruity, sweetened with honey. Fresh strawberries are blended straight into the lemon juice.
 
@@ -604,6 +658,8 @@ Pink, tart and fruity, sweetened with honey. Fresh strawberries are blended stra
 
 ### 29. Pineapple Mint Smoothie  _(drink)_
 
+![Pineapple Mint Smoothie](https://cdn.omniply.io/newsletter/pool/summer-29-mxtplyna.jpg)
+
 Bright, cold and lightly creamy, with sweet pineapple and a breath of fresh mint. Everything goes into the blender at once.
 
 *Serves 2. Active time 5 minutes, 5 minutes in all.*
@@ -620,6 +676,8 @@ Bright, cold and lightly creamy, with sweet pineapple and a breath of fresh mint
 3. Pour into two glasses and serve right away.
 
 ### 30. Citrus Sparkler  _(drink)_
+
+![Citrus Sparkler](https://cdn.omniply.io/newsletter/pool/summer-30-mxtpm70q.jpg)
 
 Fizzy, cold and bright with orange and lime. It is stirred together in a pitcher in five minutes.
 
@@ -640,6 +698,8 @@ Fizzy, cold and bright with orange and lime. It is stirred together in a pitcher
 
 ### 31. Raspberry Lime Fizz  _(drink)_
 
+![Raspberry Lime Fizz](https://cdn.omniply.io/newsletter/pool/summer-31-mxtpm6qx.jpg)
+
 Tart raspberries and lime under cold bubbles, lightly sweetened with honey. The fruit is mashed with a fork, so there is no blender to wash.
 
 *Serves 4. Active time 10 minutes, 10 minutes in all.*
@@ -657,6 +717,8 @@ Tart raspberries and lime under cold bubbles, lightly sweetened with honey. The 
 3. Pour in the sparkling water, stir once and serve over ice.
 
 ### 32. Iced Green Tea with Lemon and Mint  _(drink)_
+
+![Iced Green Tea with Lemon and Mint](https://cdn.omniply.io/newsletter/pool/summer-32-mxtpm6cb.jpg)
 
 Light, cold and fresh, with lemon, mint and a little honey. The tea steeps for three minutes and then cools in the refrigerator.
 
@@ -677,6 +739,8 @@ Light, cold and fresh, with lemon, mint and a little honey. The tea steeps for t
 
 ### 33. Peach Banana Smoothie  _(drink)_
 
+![Peach Banana Smoothie](https://cdn.omniply.io/newsletter/pool/summer-33-mxtpmezq.jpg)
+
 Soft, sweet and creamy, with ripe peaches and frozen banana. Ripe fruit does all the sweetening.
 
 *Serves 2. Active time 5 minutes, 5 minutes in all.*
@@ -693,6 +757,8 @@ Soft, sweet and creamy, with ripe peaches and frozen banana. Ripe fruit does all
 3. Pour into two glasses and serve right away.
 
 ### 34. Coconut Lime Refresher  _(drink)_
+
+![Coconut Lime Refresher](https://cdn.omniply.io/newsletter/pool/summer-34-mxtpmflf.jpg)
 
 Light, cool and gently sweet, with coconut water and fresh lime. Three ingredients, stirred in a pitcher.
 
@@ -712,6 +778,8 @@ Light, cool and gently sweet, with coconut water and fresh lime. Three ingredien
 
 ### 35. Berry Infused Water  _(drink)_
 
+![Berry Infused Water](https://cdn.omniply.io/newsletter/pool/summer-35-mxtpmfay.jpg)
+
 Cold water with a soft taste of strawberries, blueberries and lemon, and a pretty color in the glass. Drop the fruit in and chill.
 
 *Serves 8. Active time 5 minutes, 1 hour 5 minutes in all.*
@@ -728,6 +796,8 @@ Cold water with a soft taste of strawberries, blueberries and lemon, and a prett
 3. Pour in the water and refrigerate for 1 hour before serving.
 
 ### 36. Frozen Yogurt Bark  _(snack)_
+
+![Frozen Yogurt Bark](https://cdn.omniply.io/newsletter/pool/summer-36-mxtpmnan.jpg)
 
 Cold, creamy and crisp, with berries and a crunch of nuts in every piece. Spread it on a tray, freeze and break it up.
 
@@ -747,6 +817,8 @@ Cold, creamy and crisp, with berries and a crunch of nuts in every piece. Spread
 5. Break the bark into pieces and serve straight from the freezer.
 
 ### 37. Fruit Skewers with Yogurt Dip  _(snack)_
+
+![Fruit Skewers with Yogurt Dip](https://cdn.omniply.io/newsletter/pool/summer-37-mxtpmnln.jpg)
 
 Colorful, juicy fruit on a stick with a creamy vanilla and honey dip. Children can thread their own.
 
@@ -769,6 +841,8 @@ Colorful, juicy fruit on a stick with a creamy vanilla and honey dip. Children c
 
 ### 38. Overnight Oats with Berries  _(snack)_
 
+![Overnight Oats with Berries](https://cdn.omniply.io/newsletter/pool/summer-38-mxtpmmzw.jpg)
+
 Cool, creamy oats that soften in the refrigerator while you sleep, topped with fresh berries. Breakfast is ready when you wake up.
 
 *Serves 4. Active time 10 minutes, 6 hours 10 minutes in all.*
@@ -788,6 +862,8 @@ Cool, creamy oats that soften in the refrigerator while you sleep, topped with f
 
 ### 39. Banana Soft Serve  _(snack)_
 
+![Banana Soft Serve](https://cdn.omniply.io/newsletter/pool/summer-39-mxtpmxa3.jpg)
+
 Cold and creamy like soft-serve ice cream, made from frozen bananas and nothing much else. A food processor turns them smooth in a few minutes.
 
 *Serves 4. Active time 10 minutes, 10 minutes in all.*
@@ -804,6 +880,8 @@ Cold and creamy like soft-serve ice cream, made from frozen bananas and nothing 
 4. Serve right away.
 
 ### 40. Tzatziki with Pita and Vegetables  _(snack)_
+
+![Tzatziki with Pita and Vegetables](https://cdn.omniply.io/newsletter/pool/summer-40-mxtpmxve.jpg)
 
 Thick, cool yogurt with cucumber, garlic and dill, scooped up with warm pita and crisp vegetables. It is stirred together in ten minutes.
 
@@ -828,6 +906,8 @@ Thick, cool yogurt with cucumber, garlic and dill, scooped up with warm pita and
 
 ### 41. Avocado Toast with Tomatoes  _(snack)_
 
+![Avocado Toast with Tomatoes](https://cdn.omniply.io/newsletter/pool/summer-41-mxtpmwqf.jpg)
+
 Creamy avocado with lemon on crisp toast, topped with sweet cherry tomatoes. It takes as long as the toaster does.
 
 *Serves 4. Active time 10 minutes, 10 minutes in all.*
@@ -846,6 +926,8 @@ Creamy avocado with lemon on crisp toast, topped with sweet cherry tomatoes. It 
 3. Spread the avocado on the toast, top with the tomatoes and finish with a little pepper.
 
 ### 42. Mango Chia Pudding  _(snack)_
+
+![Mango Chia Pudding](https://cdn.omniply.io/newsletter/pool/summer-42-mxtpn68d.jpg)
 
 A cool, creamy pudding with a little vanilla, topped with sweet fresh mango. Stir it together and the refrigerator sets it.
 
@@ -866,6 +948,8 @@ A cool, creamy pudding with a little vanilla, topped with sweet fresh mango. Sti
 
 ### 43. Strawberry Yogurt Ice Pops  _(snack)_
 
+![Strawberry Yogurt Ice Pops](https://cdn.omniply.io/newsletter/pool/summer-43-mxtpn6lv.jpg)
+
 Creamy, fruity ice pops with strawberries, yogurt and a little orange. Blend, pour and freeze.
 
 *Makes 6 ice pops. Active time 10 minutes, 4 hours 10 minutes in all.*
@@ -884,6 +968,8 @@ Creamy, fruity ice pops with strawberries, yogurt and a little orange. Blend, po
 
 ### 44. Cucumber Hummus Bites  _(snack)_
 
+![Cucumber Hummus Bites](https://cdn.omniply.io/newsletter/pool/summer-44-mxtpn6yg.jpg)
+
 Crisp cucumber rounds with a spoonful of creamy hummus and a sweet cherry tomato on top. They are assembled in ten minutes with no cooking.
 
 *Makes 16 bites. Active time 10 minutes, 10 minutes in all.*
@@ -900,6 +986,8 @@ Crisp cucumber rounds with a spoonful of creamy hummus and a sweet cherry tomato
 3. Top each one with a tomato half and dust with the paprika.
 
 ### 45. Tropical Fruit Salad with Lime  _(snack)_
+
+![Tropical Fruit Salad with Lime](https://cdn.omniply.io/newsletter/pool/summer-45-mxtpngnm.jpg)
 
 Mango, pineapple, kiwi and strawberries with lime, honey and fresh mint. All it takes is a knife and a bowl.
 

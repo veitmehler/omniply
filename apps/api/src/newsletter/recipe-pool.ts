@@ -16,6 +16,9 @@
  *  - Where the calendar's own idea was a drink, a snack or a dish, a recipe of that kind is taken if one is left.
  *  - Each calendar starts at its own place in the set, so two calendars do not walk through it in step.
  *  - Where the set has nothing left for that calendar and season, the recipe writer writes one as before.
+ *  - The sets serve issues dated from 1 January 2027 on (Veit, 2026-12-18: "by the first 2 months of recipes, I
+ *    mean starting from January 2027 onwards"); December 2026 keeps the recipe writer, so the sets are not used
+ *    up before the two months they were sized for.
  *
  * The recipes are in recipe-pool-data.ts, which is generated from .documentation/recipe-pool/ (the readable lists
  * are there too). Switched off with NEWSLETTER_RECIPE_POOL=off.
@@ -86,6 +89,9 @@ export function pickFromPool(pool: PoolRecipe[], input: PickInput): PoolRecipe |
   return inOrder.find((r) => r.kind === input.kind) ?? inOrder[0] ?? null
 }
 
+/** The first day an issue takes its recipe from the set. */
+export const POOL_STARTS = new Date('2027-01-01T00:00:00Z')
+
 /** The set is in use unless it is switched off. */
 export function recipePoolOn(): boolean {
   return process.env.NEWSLETTER_RECIPE_POOL !== 'off' && RECIPE_POOL.length > 0
@@ -117,7 +123,7 @@ export interface PoolTopic {
  * slot got, and what this call picks is added to it.
  */
 export async function recipeFromPool(topic: PoolTopic, idea: string | null | undefined, taken: Set<string>): Promise<PoolRecipe | null> {
-  if (!recipePoolOn() || !topic.calendarId) return null
+  if (!recipePoolOn() || !topic.calendarId || topic.date < POOL_STARTS) return null
   const hemisphere = topic.calendar?.hemisphere
   if (hemisphere !== 'north' && hemisphere !== 'south') return null
   const used = await usedPoolIds(topic.calendarId, topic.id)

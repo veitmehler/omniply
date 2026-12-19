@@ -85,6 +85,9 @@ describe('the recipe of a topic', () => {
     expect(await recipeFromPool({ ...topic, calendarId: null, calendar: null }, 'Stew', new Set())).toBeNull()
     expect(await recipeFromPool({ ...topic, calendar: { hemisphere: null } }, 'Stew', new Set())).toBeNull()
     expect(await recipeFromPool({ ...topic, date: new Date('2027-04-15T00:00:00Z') }, 'Stew', new Set())).toBeNull()
+    // The sets serve issues from January 2027 on: a December 2026 issue keeps the recipe writer.
+    expect(await recipeFromPool({ ...topic, date: new Date('2026-12-28T00:00:00Z') }, 'Stew', new Set())).toBeNull()
+    expect(await recipeFromPool({ ...topic, date: new Date('2027-01-01T00:00:00Z') }, 'Stew', new Set())).not.toBeNull()
     process.env.NEWSLETTER_RECIPE_POOL = 'off'
     expect(recipePoolOn()).toBe(false)
     expect(await recipeFromPool(topic, 'Stew', new Set())).toBeNull()
