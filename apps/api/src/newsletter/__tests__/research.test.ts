@@ -70,3 +70,20 @@ describe('fillPrompt', () => {
     expect(fillPrompt('x{{a}}y{{b}}z', { a: null, b: undefined })).toBe('xyz')
   })
 })
+
+// The text of a page is its text, never its code (2026-12-18: 27 of 160 teaser pages on production had raw code
+// as their text, because "<link>" was read as a list item and scripts were swallowed with it).
+describe('extractReadable leaves code out', () => {
+  it('does not take <link>, <path> or <picture> for a list item or a paragraph', () => {
+    const html = `<html><head><link rel="stylesheet" href="a.css"><script type="application/ld+json">{"@type":"Article","headline":"X"}</script></head>
+      <body><svg><path d="M0 0"/></svg><picture><source srcset="a.webp"></picture>
+      <p>The real first paragraph.</p><ul><li>A real point</li></ul></body></html>`
+    const out = extractReadable(html)
+    expect(out).toBe('The real first paragraph.\n- A real point')
+  })
+  it('drops script, style and noscript blocks even when they hold tags, and HTML comments', () => {
+    const html = `<body><script>document.write("<p>injected</p>")</script><style>p { color: red }</style><noscript><p>Please enable JS</p></noscript><!-- <p>old</p> --><h1>Title</h1><p>Text.</p></body>`
+    const out = extractReadable(html)
+    expect(out).toBe('# Article Title: Title\nText.')
+  })
+})

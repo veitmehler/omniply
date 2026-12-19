@@ -396,13 +396,21 @@ export function cleanHeadline(s: string | null): string | null {
   return out.trim() || s
 }
 
-/** Pull readable text from h1/h2/h3/p/li into a normalized block (capped). */
+/**
+ * Pull readable text from h1/h2/h3/p/li into a normalized block (capped).
+ *
+ * Script, style and similar blocks are taken out first, and a tag must be exactly one of the five: the pattern
+ * used to read "<link ...>" as a list item and "<path>" as a paragraph, and then swallowed everything up to the
+ * next closing tag, scripts included. About 27 of the 160 teaser pages production held on 2026-12-18 had raw code
+ * as their text, and their teasers were written from it.
+ */
 export function extractReadable(html: string): string {
   if (!html) return ''
   const blocks: string[] = []
-  const re = /<(h1|h2|h3|p|li)[^>]*>([\s\S]*?)<\/\1>/gi
+  const clean = html.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|noscript|svg|template)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+  const re = /<(h1|h2|h3|p|li)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi
   let m: RegExpExecArray | null
-  while ((m = re.exec(html)) !== null) {
+  while ((m = re.exec(clean)) !== null) {
     const tag = m[1].toLowerCase()
     const text = m[2]
       .replace(/<[^>]+>/g, ' ')
