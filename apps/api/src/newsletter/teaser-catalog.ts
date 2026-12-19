@@ -42,7 +42,7 @@ The link sits under a short teaser for the readers of the newsletter. They are t
 
 - The article must be about the main subject of the angle. It does not have to match every detail: for the angle 'foods that calm inflammation after a long drive', an article on anti-inflammatory foods fits, and an article on what causes inflammation does not.
 - An article that only shares a word with the angle and is about something else does not count: for the angle 'lifting a heavy tree safely', an article on 'tea tree oil' is not a match.
-- Leave out what is written for practitioners (running a practice, winning patients, news of the profession), podcast episodes, and pages about a product, a course or an event.
+- Leave out what is written for practitioners (running a practice, winning patients, news of the profession), podcast episodes, and pages that present one single product, a course or an event. A buying guide that compares several products is fine.
 
 If none fits, choose none: an empty list is a good answer.
 
@@ -294,8 +294,11 @@ export async function angleWords(angle: string, industry: string): Promise<strin
   return searchTerms(angle)
 }
 
-/** The catalog's best matches for a set of search words: the rarer words first, less used first. */
-export async function shortlist(words: string[]): Promise<CatalogRow[]> {
+/**
+ * The catalog's best matches for a set of search words: the rarer words first, less used first. Articles of a
+ * source in `notFrom` are left out (the sources this issue links to already).
+ */
+export async function shortlist(words: string[], notFrom: Set<string> = new Set()): Promise<CatalogRow[]> {
   const queries = words.map(termQuery)
   if (!queries.length) return []
   const [counts, inAll] = await Promise.all([
@@ -332,6 +335,7 @@ export async function shortlist(words: string[]): Promise<CatalogRow[]> {
   for (const r of rows) {
     if (!isArticleAddress(r.url)) continue
     const s = sourceOf(r.url)
+    if (notFrom.has(s)) continue
     if (seen.has(`${s} ${r.words}`)) continue
     seen.add(`${s} ${r.words}`)
     const n = perSource.get(s) ?? 0
@@ -373,12 +377,14 @@ export async function catalogOn(): Promise<boolean> {
 }
 
 /**
- * Up to three catalog articles for an angle, in the order to read them: those of a source this issue has not used
- * yet first. Empty where the catalog has nothing about the angle. Never throws.
+ * Up to three catalog articles for an angle, in the order to read them. An issue links to a website once (Veit,
+ * 2026-12-19: all three teasers may come from his sites, "but only one per website"): the articles of a source the
+ * issue has used are not even shortlisted, so the pick is made among the other sites. Empty where the catalog has
+ * nothing about the angle. Never throws.
  */
 export async function catalogCandidates(angle: string, industry: string, usedSources: Set<string>): Promise<string[]> {
   try {
-    const rows = await shortlist(await angleWords(angle, industry))
+    const rows = await shortlist(await angleWords(angle, industry), usedSources)
     if (!rows.length) return []
     const { data } = await runNewsletterJsonPrompt(CATALOG_PICK_KEY, {
       industry: industry || 'health and wellness',
@@ -386,7 +392,7 @@ export async function catalogCandidates(angle: string, industry: string, usedSou
       articles: rows.map((r, i) => `${i + 1}. [${r.host}] ${r.words}`).join('\n'),
     })
     const urls = readPicks(data, rows.length).map((n) => rows[n - 1].url)
-    return [...urls.filter((u) => !usedSources.has(sourceOf(u))), ...urls.filter((u) => usedSources.has(sourceOf(u)))]
+    return urls.filter((u) => !usedSources.has(sourceOf(u)))
   } catch (err) {
     logger.warn({ angle, err }, '[newsletter/teaser-catalog] the catalog could not be asked')
     return []

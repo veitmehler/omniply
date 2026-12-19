@@ -257,15 +257,30 @@ describe('from an angle to an article', () => {
     expect(CATALOG_PICK_PROMPT).toContain('an empty list is a good answer')
     expect(CATALOG_PICK_PROMPT).toContain('It does not have to match every detail')
     expect(CATALOG_PICK_PROMPT).toContain('Leave out what is written for practitioners')
+    // Veit, 2026-12-19: "A buying guide would be fine, but a product page of a single supplement ... would not be."
+    expect(CATALOG_PICK_PROMPT).toContain('pages that present one single product, a course or an event. A buying guide that compares several products is fine.')
     expect(CATALOG_PICK_PROMPT).toContain('{"picks": [3, 17]}')
   })
-  it('gives the picked articles in order, a source the issue has used at the back', async () => {
+  it('gives the picked articles in order', async () => {
     catalogHas([row(1, 'drhyman.com', 'travel pillow and sleep'), row(2, 'draxe.com', 'best pillow for neck pain'), row(3, 'drweil.com', 'tea tree oil uses')])
-    answers([1, 2])
-    expect(await catalogCandidates('ergonomic pillow', 'Chiropractic', new Set(['drhyman.com']))).toEqual(['https://draxe.com/articles/best-pillow-for-neck-pain', 'https://drhyman.com/articles/travel-pillow-and-sleep'])
+    answers([2, 1])
+    expect(await catalogCandidates('ergonomic pillow', 'Chiropractic', new Set())).toEqual(['https://draxe.com/articles/best-pillow-for-neck-pain', 'https://drhyman.com/articles/travel-pillow-and-sleep'])
     const vars = jsonPrompt.mock.calls.find((c) => c[0] === CATALOG_PICK_KEY)![1] as { articles: string; industry: string }
     expect(vars.articles).toBe('1. [drhyman.com] travel pillow and sleep\n2. [draxe.com] best pillow for neck pain\n3. [drweil.com] tea tree oil uses')
     expect(vars.industry).toBe('Chiropractic')
+  })
+  // Veit, 2026-12-19: all three teasers of an issue may come from his sites, "but only one per website".
+  it('leaves a website the issue links to already out of the choice: the pick is made among the other sites', async () => {
+    catalogHas([row(1, 'articles.mercola.com', 'travel pillow and sleep'), row(2, 'draxe.com', 'best pillow for neck pain'), row(3, 'mercola.com', 'pillow height matters')])
+    answers([1])
+    expect(await catalogCandidates('ergonomic pillow', 'Chiropractic', new Set(['mercola.com']))).toEqual(['https://draxe.com/articles/best-pillow-for-neck-pain'])
+    const vars = jsonPrompt.mock.calls.find((c) => c[0] === CATALOG_PICK_KEY)![1] as { articles: string }
+    expect(vars.articles).toBe('1. [draxe.com] best pillow for neck pain')
+    // Nothing but the used website has the article: the catalog gives nothing and the search takes over.
+    jsonPrompt.mockClear()
+    catalogHas([row(1, 'articles.mercola.com', 'travel pillow and sleep')])
+    expect(await catalogCandidates('ergonomic pillow', 'Chiropractic', new Set(['mercola.com']))).toEqual([])
+    expect(jsonPrompt.mock.calls.some((c) => c[0] === CATALOG_PICK_KEY)).toBe(false)
   })
   it('gives nothing, without asking for a pick, where the catalog has no article with the words; and nothing where the model fails', async () => {
     expect(await catalogCandidates('ergonomic pillow', 'Chiropractic', new Set())).toEqual([])
@@ -322,11 +337,13 @@ describe('a teaser from the catalog', () => {
     expect(out[0]).toMatchObject({ url: 'https://www.healthline.com/health/pillow', from: 'list' })
     expect(updateMany).not.toHaveBeenCalled()
   })
-  it('gives each teaser of an issue another source', async () => {
+  it('gives each teaser of an issue another website, and all three may come from the catalog', async () => {
     catalogHas(rows)
-    answers([1, 2, 3])
+    // The model always takes the first article it is shown: the websites already used are no longer among them.
+    answers([1])
     const out = await researchTeaserSources(topic(['ergonomic pillow', 'pillow for travel', 'pillow height']), voice)
     expect(out.map((t) => new URL(t.url).hostname)).toEqual(['drhyman.com', 'draxe.com', 'drjockers.com'])
+    expect(out.every((t) => t.from === 'catalog')).toBe(true)
     expect(CATALOG_TEASERS_PER_ISSUE).toBe(3)
   })
   it('is left out entirely while it is off or empty: the search runs as before', async () => {

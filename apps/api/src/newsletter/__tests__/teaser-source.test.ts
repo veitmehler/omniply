@@ -40,7 +40,7 @@ describe('what the check is asked and how its answer is read', () => {
     expect(TEASER_SOURCE_CHECK_PROMPT).toContain('Such a site is a competitor of the business')
     expect(TEASER_SOURCE_CHECK_PROMPT).toContain('NOT this: large hospital systems, universities, government sites')
     // A company's blog that informs without pushing its product is a valid article; a product page is not.
-    expect(TEASER_SOURCE_CHECK_PROMPT).toContain("An article on a company's blog that informs the reader without pushing the company's own product is NOT this.")
+    expect(TEASER_SOURCE_CHECK_PROMPT).toContain("An article on a company's blog that informs the reader without pushing the company's own product is NOT this, and neither is a buying guide by a publisher that compares the products of several makers.")
     expect(TEASER_SOURCE_CHECK_PROMPT).toContain('an error, access-denied or cookie notice, raw code')
   })
   it('reads a verdict of a known kind and nothing else', () => {

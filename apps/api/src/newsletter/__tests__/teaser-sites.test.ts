@@ -71,7 +71,9 @@ describe("the owner's own choice of sources", () => {
   it('is not turned down by the check for who runs the site or what it sells: the check is told so, and still judges the page', async () => {
     expect(TEASER_SOURCE_CHECK_PROMPT).toContain('URL: {{url}}{{siteNote}}')
     expect(APPROVED_SITE_NOTE).toContain('Do not answer "practice" or "shop" because of who runs the site or what else it sells.')
-    expect(APPROVED_SITE_NOTE).toContain('a product page or a store page is still "shop"')
+    // Veit, 2026-12-19: "A buying guide would be fine, but a product page of a single supplement ... would not be."
+    expect(APPROVED_SITE_NOTE).toContain('a page that presents or sells one single product (one supplement, one device) and a store page are still "shop"')
+    expect(APPROVED_SITE_NOTE).toContain('a buying guide or roundup that compares several products is an article')
     search.mockImplementation(async (q: string) => (q.includes('site:healthline.com') ? ['https://www.healthline.com/sleep'] : q.includes('site:') ? ['https://www.drhyman.com/blog/sleep'] : []))
     await researchTeaserSources({ id: 't1', bullet1: 'better sleep', bullet2: 'neck stretches', bullet3: '' } as never, voice)
     const notes = jsonPrompt.mock.calls.map((c) => [String((c[1] as { url: string }).url), (c[1] as { siteNote: string }).siteNote])
@@ -104,7 +106,7 @@ describe('which sites are searched for an angle', () => {
   it('asks the web search for the angle inside those sites', () => {
     expect(siteQuery('  safe   lifting ', ['healthline.com', 'osha.gov'])).toBe('safe lifting (site:healthline.com OR site:osha.gov)')
   })
-  it("reads the results of the core search and of the owner's sites in turn, keeps only listed pages, and puts a site the issue has used at the back", async () => {
+  it("reads the results of the core search and of the owner's sites in turn, keeps only listed pages, and leaves out a site the issue has used", async () => {
     const web = vi.fn(async (q: string) =>
       q.includes('site:healthline.com')
         ? ['https://www.healthline.com/a', 'https://pmc.ncbi.nlm.nih.gov/x', 'https://www.webmd.com/b', 'https://www.health.harvard.edu/c']
@@ -113,8 +115,8 @@ describe('which sites are searched for an angle', () => {
     const cands = await trustedCandidates('neck', new Set(['healthline.com']), web)
     // Two searches were enough: the third one is only for an angle the first two have too little on.
     expect(web).toHaveBeenCalledTimes(2)
-    expect(cands).toHaveLength(MAX_TRUSTED_TRIES)
-    expect(cands.map(hostOf)).toEqual(['drhyman.com', 'webmd.com', 'draxe.com', 'health.harvard.edu', 'healthline.com'])
+    expect(cands.length).toBeLessThanOrEqual(MAX_TRUSTED_TRIES)
+    expect(cands.map(hostOf)).toEqual(['drhyman.com', 'webmd.com', 'draxe.com', 'health.harvard.edu'])
   })
   it('searches a third group when the first two gave too little, and survives a search that fails', async () => {
     const web = vi.fn(async (q: string) => {
@@ -137,10 +139,18 @@ describe('one source per issue', () => {
     expect(sourceOf('https://www.betterhealth.vic.gov.au/d')).toBe('vic.gov.au')
     expect(sourceOf('https://www.nhs.uk/e')).toBe('nhs.uk')
   })
-  it('puts a second page of a source the issue has used behind every other source', async () => {
-    const web = vi.fn(async (q: string) => (q.includes('site:healthline.com') ? ['https://my.clevelandclinic.org/health/a', 'https://www.webmd.com/b'] : []))
+  // Veit, 2026-12-19: "only one per website".
+  it('does not offer a second page of a source the issue has used', async () => {
+    const web = vi.fn(async (q: string) => (q.includes('site:healthline.com') ? ['https://my.clevelandclinic.org/health/a', 'https://www.webmd.com/b', 'https://health.clevelandclinic.org/c'] : []))
     const cands = await trustedCandidates('neck', new Set(['clevelandclinic.org']), web)
-    expect(cands.map(hostOf).slice(0, 2)).toEqual(['webmd.com', 'my.clevelandclinic.org'])
+    expect(cands.map(hostOf)).toEqual(['webmd.com'])
+  })
+  it('holds in the open search too: a website the issue links to is not offered a second time', async () => {
+    process.env.NEWSLETTER_TEASER_SITES = 'off'
+    search.mockResolvedValue(['https://www.goodhousekeeping.com/one', 'https://www.goodhousekeeping.com/two', 'https://www.realsimple.com/three'])
+    prompt.mockResolvedValue({ content: 'https://www.goodhousekeeping.com/one' })
+    const out = await researchTeaserSources({ id: 't1', bullet1: 'packing a suitcase', bullet2: 'packing a carry-on', bullet3: '' } as never, voice)
+    expect(out.map((s) => hostOf(s.url))).toEqual(['goodhousekeeping.com', 'realsimple.com'])
   })
 })
 

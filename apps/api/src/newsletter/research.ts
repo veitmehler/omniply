@@ -490,7 +490,7 @@ async function teaserFromTrustedSites(bullet: string, voice: TopicVoiceContext, 
 async function researchOneTeaser(
   bullet: string,
   voice: TopicVoiceContext,
-  /** The sources this issue's other teasers link to: a different one is preferred. */
+  /** The sources this issue's other teasers link to: none of them is linked to a second time. */
   usedHosts: Set<string> = new Set(),
   /** false once the issue has as many teasers from the catalog as it may. */
   mayUseCatalog = true,
@@ -528,8 +528,9 @@ async function researchOneTeaser(
   }
   if (valid.length === 0) return null
 
-  // A practice of the client's own kind is a competitor: its pages are not offered to the selector at all.
-  const offered = valid.filter((u) => !addressIsAPractice(u))
+  // A practice of the client's own kind is a competitor: its pages are not offered to the selector at all. Neither
+  // are the pages of a website this issue links to already (Veit, 2026-12-19: "only one per website").
+  const offered = valid.filter((u) => !addressIsAPractice(u) && !usedHosts.has(sourceOf(u)))
   if (offered.length === 0) return null
   valid.length = 0
   valid.push(...offered)

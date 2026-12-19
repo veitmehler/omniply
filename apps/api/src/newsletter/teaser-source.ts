@@ -34,7 +34,7 @@ START OF THE PAGE:
 
 Give ONE verdict:
 - "practice": the page is on the website of a practice, clinic or studio that sells care or treatment to its own patients or clients: a chiropractor, a physical therapist, a massage or acupuncture practice, a med spa, a wellness or recovery center, a private medical or dental practice. Such a site is a competitor of the business, however good the article is. NOT this: large hospital systems, universities, government sites, professional associations, publishers, news sites and health magazines.
-- "shop": the page is there to sell: a product page, a store's home page, an app-store listing, a buying guide on a seller's own site, or any page of a company that sells health products or treatments (supplements, medicines, medical devices). An article on a company's blog that informs the reader without pushing the company's own product is NOT this.
+- "shop": the page is there to sell: a product page, a store's home page, an app-store listing, a buying guide on a seller's own site, or any page of a company that sells health products or treatments (supplements, medicines, medical devices). An article on a company's blog that informs the reader without pushing the company's own product is NOT this, and neither is a buying guide by a publisher that compares the products of several makers.
 - "critical": the page argues that the {{industry}} profession or its usual services do not work, are unsafe or are a scam.
 - "not_article": there is no readable article here: an error, access-denied or cookie notice, raw code, a login or paywall notice, a list of links, a video-only page, a forum thread, a user manual; or the page is about something that has nothing to do with the angle (another meaning of the same words).
 - "ok": none of the above: an informative article by a publisher, an institution or an independent author.
@@ -45,9 +45,11 @@ Output STRICT JSON only (no markdown fences, no commentary), in exactly this sha
 /**
  * Said to the check about a page on a site the owner chose himself (teaser-sites.ts: ALIGNED_SITES): such a site
  * may be run by a practitioner and may sell supplements, and that is known. The page itself is still judged.
+ * Veit, 2026-12-19: "A buying guide would be fine, but a product page of a single supplement, for example, would
+ * not be."
  */
 export const APPROVED_SITE_NOTE = `
-NOTE: this site is on the business's own list of approved sources. Do not answer "practice" or "shop" because of who runs the site or what else it sells. Judge this page alone: a product page or a store page is still "shop", and an article is an article.`
+NOTE: this site is on the business's own list of approved sources. Do not answer "practice" or "shop" because of who runs the site or what else it sells. Judge this page alone: a page that presents or sells one single product (one supplement, one device) and a store page are still "shop"; a buying guide or roundup that compares several products is an article, and an article is an article.`
 
 export type SourceVerdict = 'ok' | 'practice' | 'shop' | 'critical' | 'not_article'
 const VERDICTS: SourceVerdict[] = ['ok', 'practice', 'shop', 'critical', 'not_article']

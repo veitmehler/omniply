@@ -311,7 +311,9 @@ export function siteQuery(angle: string, sites: string[]): string {
  * sites). The core search and the search on the owner's own sites both run; their results are taken in turn (the
  * best of the one, the best of the other, the second of the one, and so on), so a page from the owner's sites is
  * read early and not only when everything else failed. The third search runs only when those two gave too little.
- * Pages of a source this issue has used already go to the back (`usedHosts` holds sources: sourceOf). Never throws: a search that fails gives nothing.
+ * Pages of a source this issue has used already are left out (`usedHosts` holds sources: sourceOf): an issue
+ * links to a website once (Veit, 2026-12-19: "only one per website"). Never throws: a search that fails gives
+ * nothing.
  */
 export async function trustedCandidates(angle: string, usedHosts: Set<string>, search: (query: string) => Promise<string[]>): Promise<string[]> {
   const [core, own, rest] = siteGroupsFor(angle)
@@ -328,7 +330,5 @@ export async function trustedCandidates(angle: string, usedHosts: Set<string>, s
     for (const u of [a[i], b[i]]) if (u && !found.includes(u)) found.push(u)
   }
   if (found.length < WANTED_CANDIDATES) for (const u of await listed(rest)) if (!found.includes(u)) found.push(u)
-  const fresh = found.filter((u) => !usedHosts.has(sourceOf(u)))
-  const again = found.filter((u) => usedHosts.has(sourceOf(u)))
-  return [...fresh, ...again].slice(0, MAX_TRUSTED_TRIES)
+  return found.filter((u) => !usedHosts.has(sourceOf(u))).slice(0, MAX_TRUSTED_TRIES)
 }
