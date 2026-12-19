@@ -145,6 +145,11 @@ describe('one source per issue', () => {
     const cands = await trustedCandidates('neck', new Set(['clevelandclinic.org']), web)
     expect(cands.map(hostOf)).toEqual(['webmd.com'])
   })
+  it('holds when one missing teaser is looked up later: the websites of the pages the issue has are not used again', async () => {
+    search.mockImplementation(async (q: string) => (q.includes('site:healthline.com') ? ['https://www.healthline.com/one', 'https://my.clevelandclinic.org/two', 'https://www.webmd.com/three'] : []))
+    const out = await researchTeaserSources({ id: 't1', bullet1: 'feeding a baby at night', bullet2: '', bullet3: '' } as never, voice, ['https://www.healthline.com/kept', 'https://health.clevelandclinic.org/kept-too'])
+    expect(out.map((s) => hostOf(s.url))).toEqual(['webmd.com'])
+  })
   it('holds in the open search too: a website the issue links to is not offered a second time', async () => {
     process.env.NEWSLETTER_TEASER_SITES = 'off'
     search.mockResolvedValue(['https://www.goodhousekeeping.com/one', 'https://www.goodhousekeeping.com/two', 'https://www.realsimple.com/three'])

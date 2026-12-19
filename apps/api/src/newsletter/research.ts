@@ -585,11 +585,13 @@ async function researchOneTeaser(
 export async function researchTeaserSources(
   topic: NewsletterTopic,
   voice: TopicVoiceContext,
+  /** Pages the issue links to already (when only some of its teasers are looked up): their websites are not used again. */
+  alreadyLinked: string[] = [],
 ): Promise<TeaserSource[]> {
   if (!(await isOxylabsConfigured())) return []
   const bullets = [topic.bullet1, topic.bullet2, topic.bullet3].filter(Boolean)
   const out: TeaserSource[] = []
-  const usedHosts = new Set<string>()
+  const usedHosts = new Set<string>(alreadyLinked.map((u) => sourceOf(u)).filter(Boolean))
   let fromCatalog = 0
   for (const bullet of bullets) {
     try {
