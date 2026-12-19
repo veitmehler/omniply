@@ -28,6 +28,8 @@ const verdict = (v: string) => ({ data: { verdict: v, why: 'because' }, response
 beforeEach(() => {
   for (const f of [jsonPrompt, prompt, resolve, search, status, scrape]) f.mockReset()
   resolve.mockResolvedValue({ isActive: true })
+  // These tests are about the open search and the page check; the list of trusted sites has its own (teaser-sites.test.ts).
+  process.env.NEWSLETTER_TEASER_SITES = 'off'
   status.mockResolvedValue(200)
   scrape.mockImplementation(async (u: string) => page(`Article at ${u}`))
 })

@@ -27,7 +27,7 @@ export const TEASER_SOURCE_CHECK_SYSTEM = 'You decide whether a web page is a fi
 
 export const TEASER_SOURCE_CHECK_PROMPT = `A business in the {{industry}} field wants to link to this page from its email newsletter, for this angle: {{bulletPoint}}
 
-URL: {{url}}
+URL: {{url}}{{siteNote}}
 PAGE TITLE: {{title}}
 START OF THE PAGE:
 {{extract}}
@@ -41,6 +41,13 @@ Give ONE verdict:
 
 Output STRICT JSON only (no markdown fences, no commentary), in exactly this shape:
 {"verdict": "ok" | "practice" | "shop" | "critical" | "not_article", "why": "one short sentence"}`
+
+/**
+ * Said to the check about a page on a site the owner chose himself (teaser-sites.ts: ALIGNED_SITES): such a site
+ * may be run by a practitioner and may sell supplements, and that is known. The page itself is still judged.
+ */
+export const APPROVED_SITE_NOTE = `
+NOTE: this site is on the business's own list of approved sources. Do not answer "practice" or "shop" because of who runs the site or what else it sells. Judge this page alone: a product page or a store page is still "shop", and an article is an article.`
 
 export type SourceVerdict = 'ok' | 'practice' | 'shop' | 'critical' | 'not_article'
 const VERDICTS: SourceVerdict[] = ['ok', 'practice', 'shop', 'critical', 'not_article']
@@ -86,6 +93,8 @@ export interface TeaserCandidate {
   extract: string
   bullet: string
   industry: string
+  /** The page is on a site the owner named as a source himself. */
+  approvedSite?: boolean
 }
 
 /**
@@ -98,6 +107,7 @@ export async function checkTeaserSource(c: TeaserCandidate): Promise<{ ok: boole
       industry: c.industry || 'health and wellness',
       bulletPoint: c.bullet,
       url: c.url,
+      siteNote: c.approvedSite ? APPROVED_SITE_NOTE : '',
       title: c.title ?? '(none)',
       extract: c.extract.slice(0, 3000),
     })

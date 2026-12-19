@@ -36,6 +36,7 @@ import { decodeEntities } from './render'
 import { overlayPlayButton, overlayTitleBanner, vtoken } from './image-overlay'
 import { specializationLabel } from './calendar-routing'
 import { MAX_SOURCE_TRIES, addressIsAPractice, checkTeaserSource, teaserSourceCheckOn } from './teaser-source'
+import { hostOf, onAlignedSite, trustedCandidates, trustedSitesOn } from './teaser-sites'
 import { recipeFromPool } from './recipe-pool'
 import { RECIPE_RESEARCHER_KEY, RECIPE_WRITER_SYSTEM_KEY, RECIPE_WRITER_USER_KEY, checkRecipe, recipeCheckOn, recipeErrorsInWords, recipeNotes, type RecipeError, type RecipeText } from './recipe'
 import { FAL_IMAGE_MODEL } from '../lib/media-costs'
@@ -431,10 +432,52 @@ export function extractReadable(html: string): string {
   return blocks.join('\n').slice(0, 8000)
 }
 
+/**
+ * The article for one angle from the list of trusted sites (teaser-sites.ts): the search runs inside the list, the
+ * candidates are read in order (a site this issue has not used yet first), and the first page the check finds fit
+ * is taken. Null where the list has nothing fit for this angle; the open search then takes over.
+ */
+async function teaserFromTrustedSites(bullet: string, voice: TopicVoiceContext, usedHosts: Set<string>): Promise<TeaserSource | null> {
+  const candidates = await trustedCandidates(bullet, usedHosts, (query) => googleSearch(query))
+  for (const url of candidates) {
+    let html = ''
+    try {
+      html = (await scrapeUrl(url)).html
+    } catch (err) {
+      logger.warn({ bullet, url, err }, '[newsletter/research] trusted page could not be fetched: trying the next one')
+      continue
+    }
+    const extract = extractReadable(html)
+    if (!extract) continue
+    const { headline, image } = extractMeta(html)
+    const title = headline ? decodeEntities(headline) : headline
+    const fit = await checkTeaserSource({ url, title, extract: decodeEntities(extract), bullet, industry: voice.industry, approvedSite: onAlignedSite(url) })
+    if (!fit.ok) {
+      logger.info({ bullet, url, verdict: fit.verdict, why: fit.why }, '[newsletter/research] trusted page turned down: trying the next one')
+      continue
+    }
+    return { bullet, url, extract: decodeEntities(extract), headline: title, image }
+  }
+  return null
+}
+
 async function researchOneTeaser(
   bullet: string,
   voice: TopicVoiceContext,
+  /** The sites this issue's other teasers link to: a different site is preferred. */
+  usedHosts: Set<string> = new Set(),
 ): Promise<TeaserSource | null> {
+  // First inside the list of trusted sites (Veit, 2026-12-19); the open search below is the fallback for the rare
+  // angle the list has nothing on. Needs the page check, so it is on only where the check is.
+  if (trustedSitesOn() && (await teaserSourceCheckOn())) {
+    try {
+      const listed = await teaserFromTrustedSites(bullet, voice, usedHosts)
+      if (listed) return listed
+      logger.info({ bullet }, '[newsletter/research] no fit page on the trusted sites: open search')
+    } catch (err) {
+      logger.warn({ bullet, err }, '[newsletter/research] the search on the trusted sites failed: open search')
+    }
+  }
   let urls = await googleSearch(bullet)
   urls = urls.filter(isUsableUrl)
   if (urls.length === 0) return null
@@ -507,10 +550,14 @@ export async function researchTeaserSources(
   if (!(await isOxylabsConfigured())) return []
   const bullets = [topic.bullet1, topic.bullet2, topic.bullet3].filter(Boolean)
   const out: TeaserSource[] = []
+  const usedHosts = new Set<string>()
   for (const bullet of bullets) {
     try {
-      const ts = await researchOneTeaser(bullet, voice)
-      if (ts) out.push(ts)
+      const ts = await researchOneTeaser(bullet, voice, usedHosts)
+      if (ts) {
+        out.push(ts)
+        usedHosts.add(hostOf(ts.url))
+      }
     } catch (err) {
       logger.warn({ topicId: topic.id, bullet, err }, '[newsletter/research] teaser source failed')
     }
