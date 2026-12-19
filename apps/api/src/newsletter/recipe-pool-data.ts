@@ -200,7 +200,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "kind": "dish",
   "title": "Black Bean and Corn Quesadillas",
   "intro": "<h2>Black Bean and Corn Quesadillas</h2><p>Crisp tortillas around melted cheese, creamy black beans and sweet corn. They are filled from a can and a freezer bag and cooked two at a time in one skillet.</p><p>Serves 4. Active time 20 minutes, 20 minutes in all.</p>",
-  "ingredients": "<ul><li>1 can (15 ounces) black beans, drained and rinsed</li><li>1 cup frozen corn, thawed</li><li>1 teaspoon ground cumin</li><li>1 1/2 cups shredded cheddar or Monterey Jack</li><li>4 large flour tortillas (10 inches)</li><li>1 tablespoon neutral oil</li><li>Salsa, for serving</li></ul>",
+  "ingredients": "<ul><li>1 can (15 ounces) black beans, drained and rinsed</li><li>1 cup frozen corn, thawed</li><li>1 teaspoon ground cumin</li><li>1 1/2 cups shredded Gruyère or Monterey Jack</li><li>4 large flour tortillas (10 inches)</li><li>1 tablespoon neutral oil</li><li>Salsa, for serving</li></ul>",
   "instructions": "<ol><li>In a bowl, roughly mash half of the beans with a fork. Stir in the rest of the beans, the corn and the cumin.</li><li>Spread a quarter of the bean mixture over one half of each tortilla, sprinkle with a quarter of the cheese and fold the tortilla over.</li><li>Heat half of the oil in a large skillet over medium heat. Cook two quesadillas for 2 to 3 minutes per side, until golden and crisp and the cheese has melted.</li><li>Repeat with the remaining oil and quesadillas.</li><li>Cut each one into wedges and serve with salsa.</li></ol>",
   "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-18-mxtoooa1.jpg"
  },
@@ -221,9 +221,9 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "season": "winter",
   "kind": "dish",
   "title": "Baked Sweet Potatoes with Black Beans",
-  "intro": "<h2>Baked Sweet Potatoes with Black Beans</h2><p>Soft, sweet potatoes split open and filled with warm spiced beans, melted cheddar and a cool spoonful of yogurt. The oven does nearly all of it.</p><p>Serves 4. Active time 10 minutes, 1 hour in all.</p>",
-  "ingredients": "<ul><li>4 medium sweet potatoes, scrubbed</li><li>1 can (15 ounces) black beans, drained and rinsed</li><li>1/2 cup salsa</li><li>1/2 teaspoon ground cumin</li><li>1/2 cup shredded cheddar</li><li>1/4 cup plain Greek yogurt</li><li>2 scallions, sliced</li></ul>",
-  "instructions": "<ol><li>Heat the oven to 425°F (220°C). Prick each sweet potato a few times with a fork and set them on a rimmed baking sheet.</li><li>Bake for 45 to 50 minutes, until the potatoes feel soft when squeezed with an oven mitt.</li><li>In a small saucepan, warm the beans, salsa and cumin over medium heat for 5 minutes, stirring now and then.</li><li>Cut each potato open lengthwise and press the ends to open it up.</li><li>Fill with the beans, then top with the cheddar, the yogurt and the scallions.</li></ol>",
+  "intro": "<h2>Baked Sweet Potatoes with Black Beans</h2><p>Soft, sweet potatoes split open and filled with warm spiced beans, melted Gruyère and a cool spoonful of yogurt. The oven does nearly all of it.</p><p>Serves 4. Active time 10 minutes, 1 hour in all.</p>",
+  "ingredients": "<ul><li>4 medium sweet potatoes, scrubbed</li><li>1 can (15 ounces) black beans, drained and rinsed</li><li>1/2 cup salsa</li><li>1/2 teaspoon ground cumin</li><li>1/2 cup shredded Gruyère</li><li>1/4 cup plain Greek yogurt</li><li>2 scallions, sliced</li></ul>",
+  "instructions": "<ol><li>Heat the oven to 425°F (220°C). Prick each sweet potato a few times with a fork and set them on a rimmed baking sheet.</li><li>Bake for 45 to 50 minutes, until the potatoes feel soft when squeezed with an oven mitt.</li><li>In a small saucepan, warm the beans, salsa and cumin over medium heat for 5 minutes, stirring now and then.</li><li>Cut each potato open lengthwise and press the ends to open it up.</li><li>Fill with the beans, then top with the Gruyère, the yogurt and the scallions.</li></ol>",
   "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-20-mxtoowy3.jpg"
  },
  {
@@ -452,9 +452,9 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "season": "winter",
   "kind": "snack",
   "title": "Veggie Egg Muffins",
-  "intro": "<h2>Veggie Egg Muffins</h2><p>Small, fluffy baked eggs with spinach, sweet pepper and melted cheddar, good warm or cold. They bake all at once in a muffin tin and keep for days.</p><p>Makes 12 egg muffins. Active time 10 minutes, 35 minutes in all.</p>",
-  "ingredients": "<ul><li>6 eggs</li><li>1/4 cup milk</li><li>1/4 teaspoon salt</li><li>1 cup chopped baby spinach</li><li>1/2 cup finely diced bell pepper</li><li>1/2 cup shredded cheddar</li><li>Oil or butter, for the tin</li></ul>",
-  "instructions": "<ol><li>Heat the oven to 375°F (190°C) and grease a 12-cup muffin tin well.</li><li>In a large measuring cup or bowl, whisk the eggs, milk and salt.</li><li>Divide the spinach, bell pepper and cheddar among the muffin cups.</li><li>Pour the egg mixture over the vegetables, filling each cup about halfway.</li><li>Bake for 18 to 20 minutes, until the eggs are puffed and firm in the center.</li><li>Cool for 5 minutes, then run a knife around each one to lift it out.</li></ol>",
+  "intro": "<h2>Veggie Egg Muffins</h2><p>Small, fluffy baked eggs with spinach, sweet pepper and melted Gruyère, good warm or cold. They bake all at once in a muffin tin and keep for days.</p><p>Makes 12 egg muffins. Active time 10 minutes, 35 minutes in all.</p>",
+  "ingredients": "<ul><li>6 eggs</li><li>1/4 cup milk</li><li>1/4 teaspoon salt</li><li>1 cup chopped baby spinach</li><li>1/2 cup finely diced bell pepper</li><li>1/2 cup shredded Gruyère</li><li>Oil or butter, for the tin</li></ul>",
+  "instructions": "<ol><li>Heat the oven to 375°F (190°C) and grease a 12-cup muffin tin well.</li><li>In a large measuring cup or bowl, whisk the eggs, milk and salt.</li><li>Divide the spinach, bell pepper and Gruyère among the muffin cups.</li><li>Pour the egg mixture over the vegetables, filling each cup about halfway.</li><li>Bake for 18 to 20 minutes, until the eggs are puffed and firm in the center.</li><li>Cool for 5 minutes, then run a knife around each one to lift it out.</li></ol>",
   "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-41-mxtoql4k.jpg"
  },
  {
@@ -486,8 +486,8 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "kind": "snack",
   "title": "Scrambled Egg Breakfast Tacos",
   "intro": "<h2>Scrambled Egg Breakfast Tacos</h2><p>Soft scrambled eggs in warm tortillas with melted cheese, creamy avocado and a spoonful of salsa. One skillet, fifteen minutes, and everyone fills their own.</p><p>Serves 4. Active time 15 minutes, 15 minutes in all.</p>",
-  "ingredients": "<ul><li>8 small corn or flour tortillas</li><li>6 eggs</li><li>1/4 teaspoon salt</li><li>1 tablespoon butter</li><li>1/2 cup shredded cheddar</li><li>1 avocado, sliced</li><li>Salsa, for serving</li></ul>",
-  "instructions": "<ol><li>Warm the tortillas in a dry skillet over medium heat for about 30 seconds per side. Wrap them in a clean kitchen towel to keep them warm.</li><li>Whisk the eggs and salt in a bowl.</li><li>Melt the butter in the same skillet over medium-low heat. Pour in the eggs and cook for 2 to 3 minutes, stirring gently, until softly set with no liquid egg left.</li><li>Divide the eggs among the tortillas and top with the cheddar, the avocado and a spoonful of salsa.</li></ol>",
+  "ingredients": "<ul><li>8 small corn or flour tortillas</li><li>6 eggs</li><li>1/4 teaspoon salt</li><li>1 tablespoon butter</li><li>1/2 cup shredded Gruyère</li><li>1 avocado, sliced</li><li>Salsa, for serving</li></ul>",
+  "instructions": "<ol><li>Warm the tortillas in a dry skillet over medium heat for about 30 seconds per side. Wrap them in a clean kitchen towel to keep them warm.</li><li>Whisk the eggs and salt in a bowl.</li><li>Melt the butter in the same skillet over medium-low heat. Pour in the eggs and cook for 2 to 3 minutes, stirring gently, until softly set with no liquid egg left.</li><li>Divide the eggs among the tortillas and top with the Gruyère, the avocado and a spoonful of salsa.</li></ol>",
   "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-44-mxtpjlkd.jpg"
  },
  {
@@ -640,8 +640,8 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "kind": "dish",
   "title": "Zucchini and Corn Fritters",
   "intro": "<h2>Zucchini and Corn Fritters</h2><p>Golden, crisp-edged fritters with sweet corn, tender zucchini and a little cheese, served with cool yogurt. The batter is stirred in one bowl.</p><p>Serves 4. Active time 25 minutes, 25 minutes in all.</p>",
-  "ingredients": "<ul><li>2 medium zucchini, grated (about 3 cups)</li><li>1 cup corn kernels</li><li>2 eggs</li><li>1/2 cup all-purpose (plain) flour</li><li>1/2 cup grated cheddar</li><li>2 scallions (spring onions), sliced</li><li>1/2 teaspoon salt</li><li>2 tablespoons neutral oil, for frying</li><li>Plain yogurt, for serving</li></ul>",
-  "instructions": "<ol><li>Wrap the grated zucchini in a clean kitchen towel and squeeze out as much liquid as you can.</li><li>In a large bowl, stir together the zucchini, corn, eggs, flour, cheddar, scallions and salt.</li><li>Heat half of the oil in a large skillet over medium heat. Drop in the batter in mounds of about 1/4 cup and flatten them slightly.</li><li>Cook for 3 to 4 minutes per side, until golden brown and set in the middle. Repeat with the remaining oil and batter.</li><li>Serve warm with a spoonful of yogurt.</li></ol>",
+  "ingredients": "<ul><li>2 medium zucchini, grated (about 3 cups)</li><li>1 cup corn kernels</li><li>2 eggs</li><li>1/2 cup all-purpose (plain) flour</li><li>1/2 cup grated Gruyère</li><li>2 scallions (spring onions), sliced</li><li>1/2 teaspoon salt</li><li>2 tablespoons neutral oil, for frying</li><li>Plain yogurt, for serving</li></ul>",
+  "instructions": "<ol><li>Wrap the grated zucchini in a clean kitchen towel and squeeze out as much liquid as you can.</li><li>In a large bowl, stir together the zucchini, corn, eggs, flour, Gruyère, scallions and salt.</li><li>Heat half of the oil in a large skillet over medium heat. Drop in the batter in mounds of about 1/4 cup and flatten them slightly.</li><li>Cook for 3 to 4 minutes per side, until golden brown and set in the middle. Repeat with the remaining oil and batter.</li><li>Serve warm with a spoonful of yogurt.</li></ol>",
   "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-10-mxtpkjxy.jpg"
  },
  {
@@ -761,7 +761,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "kind": "dish",
   "title": "Summer Vegetable Frittata",
   "intro": "<h2>Summer Vegetable Frittata</h2><p>A thick, tender baked omelet with zucchini, sweet pepper, spinach and pockets of cheese, good warm or cold. It starts on the stove and finishes in the oven, in one pan.</p><p>Serves 4. Active time 15 minutes, 30 minutes in all.</p>",
-  "ingredients": "<ul><li>8 eggs</li><li>1/2 teaspoon salt</li><li>1 tablespoon olive oil</li><li>1 zucchini, diced</li><li>1 red bell pepper (capsicum), diced</li><li>2 cups baby spinach</li><li>1/2 cup crumbled feta or grated cheddar</li></ul>",
+  "ingredients": "<ul><li>8 eggs</li><li>1/2 teaspoon salt</li><li>1 tablespoon olive oil</li><li>1 zucchini, diced</li><li>1 red bell pepper (capsicum), diced</li><li>2 cups baby spinach</li><li>1/2 cup crumbled feta or grated Gruyère</li></ul>",
   "instructions": "<ol><li>Heat the oven to 190°C (375°F). Whisk the eggs with the salt.</li><li>Heat the olive oil in an oven-safe skillet (about 25 cm / 10 inches) over medium heat. Cook the zucchini and bell pepper for 5 minutes, until soft.</li><li>Stir in the spinach for 1 minute, until wilted.</li><li>Pour in the eggs, scatter the cheese over the top and cook for 3 to 4 minutes, until the edges begin to set.</li><li>Move the skillet to the oven and bake for 10 to 12 minutes, until the middle is firm.</li><li>Cut into wedges.</li></ol>",
   "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-21-mxtplg0x.jpg"
  },

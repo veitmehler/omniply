@@ -457,7 +457,7 @@ Crisp tortillas around melted cheese, creamy black beans and sweet corn. They ar
 - 1 can (15 ounces) black beans, drained and rinsed
 - 1 cup frozen corn, thawed
 - 1 teaspoon ground cumin
-- 1 1/2 cups shredded cheddar or Monterey Jack
+- 1 1/2 cups shredded Gruyère or Monterey Jack
 - 4 large flour tortillas (10 inches)
 - 1 tablespoon neutral oil
 - Salsa, for serving
@@ -497,7 +497,7 @@ Crunchy on the outside, juicy inside, with a Parmesan and paprika coating that b
 
 ![Baked Sweet Potatoes with Black Beans](https://cdn.omniply.io/newsletter/pool/winter-20-mxtoowy3.jpg)
 
-Soft, sweet potatoes split open and filled with warm spiced beans, melted cheddar and a cool spoonful of yogurt. The oven does nearly all of it.
+Soft, sweet potatoes split open and filled with warm spiced beans, melted Gruyère and a cool spoonful of yogurt. The oven does nearly all of it.
 
 *Serves 4. Active time 10 minutes, 1 hour in all.*
 
@@ -506,7 +506,7 @@ Soft, sweet potatoes split open and filled with warm spiced beans, melted chedda
 - 1 can (15 ounces) black beans, drained and rinsed
 - 1/2 cup salsa
 - 1/2 teaspoon ground cumin
-- 1/2 cup shredded cheddar
+- 1/2 cup shredded Gruyère
 - 1/4 cup plain Greek yogurt
 - 2 scallions, sliced
 
@@ -515,7 +515,7 @@ Soft, sweet potatoes split open and filled with warm spiced beans, melted chedda
 2. Bake for 45 to 50 minutes, until the potatoes feel soft when squeezed with an oven mitt.
 3. In a small saucepan, warm the beans, salsa and cumin over medium heat for 5 minutes, stirring now and then.
 4. Cut each potato open lengthwise and press the ends to open it up.
-5. Fill with the beans, then top with the cheddar, the yogurt and the scallions.
+5. Fill with the beans, then top with the Gruyère, the yogurt and the scallions.
 
 ### 21. Winter Citrus Salad  _(dish)_
 
@@ -963,7 +963,7 @@ Crunchy, salty and smoky, a snack to eat by the handful or scatter over a salad.
 
 ![Veggie Egg Muffins](https://cdn.omniply.io/newsletter/pool/winter-41-mxtoql4k.jpg)
 
-Small, fluffy baked eggs with spinach, sweet pepper and melted cheddar, good warm or cold. They bake all at once in a muffin tin and keep for days.
+Small, fluffy baked eggs with spinach, sweet pepper and melted Gruyère, good warm or cold. They bake all at once in a muffin tin and keep for days.
 
 *Makes 12 egg muffins. Active time 10 minutes, 35 minutes in all.*
 
@@ -973,13 +973,13 @@ Small, fluffy baked eggs with spinach, sweet pepper and melted cheddar, good war
 - 1/4 teaspoon salt
 - 1 cup chopped baby spinach
 - 1/2 cup finely diced bell pepper
-- 1/2 cup shredded cheddar
+- 1/2 cup shredded Gruyère
 - Oil or butter, for the tin
 
 **Steps**
 1. Heat the oven to 375°F (190°C) and grease a 12-cup muffin tin well.
 2. In a large measuring cup or bowl, whisk the eggs, milk and salt.
-3. Divide the spinach, bell pepper and cheddar among the muffin cups.
+3. Divide the spinach, bell pepper and Gruyère among the muffin cups.
 4. Pour the egg mixture over the vegetables, filling each cup about halfway.
 5. Bake for 18 to 20 minutes, until the eggs are puffed and firm in the center.
 6. Cool for 5 minutes, then run a knife around each one to lift it out.
@@ -1047,7 +1047,7 @@ Soft scrambled eggs in warm tortillas with melted cheese, creamy avocado and a s
 - 6 eggs
 - 1/4 teaspoon salt
 - 1 tablespoon butter
-- 1/2 cup shredded cheddar
+- 1/2 cup shredded Gruyère
 - 1 avocado, sliced
 - Salsa, for serving
 
@@ -1055,7 +1055,7 @@ Soft scrambled eggs in warm tortillas with melted cheese, creamy avocado and a s
 1. Warm the tortillas in a dry skillet over medium heat for about 30 seconds per side. Wrap them in a clean kitchen towel to keep them warm.
 2. Whisk the eggs and salt in a bowl.
 3. Melt the butter in the same skillet over medium-low heat. Pour in the eggs and cook for 2 to 3 minutes, stirring gently, until softly set with no liquid egg left.
-4. Divide the eggs among the tortillas and top with the cheddar, the avocado and a spoonful of salsa.
+4. Divide the eggs among the tortillas and top with the Gruyère, the avocado and a spoonful of salsa.
 
 ### 45. Sausage and Sauerkraut Skillet  _(dish)_
 

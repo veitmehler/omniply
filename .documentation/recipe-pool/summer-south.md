@@ -241,7 +241,7 @@ Golden, crisp-edged fritters with sweet corn, tender zucchini and a little chees
 - 1 cup corn kernels
 - 2 eggs
 - 1/2 cup all-purpose (plain) flour
-- 1/2 cup grated cheddar
+- 1/2 cup grated Gruyère
 - 2 scallions (spring onions), sliced
 - 1/2 teaspoon salt
 - 2 tablespoons neutral oil, for frying
@@ -249,7 +249,7 @@ Golden, crisp-edged fritters with sweet corn, tender zucchini and a little chees
 
 **Steps**
 1. Wrap the grated zucchini in a clean kitchen towel and squeeze out as much liquid as you can.
-2. In a large bowl, stir together the zucchini, corn, eggs, flour, cheddar, scallions and salt.
+2. In a large bowl, stir together the zucchini, corn, eggs, flour, Gruyère, scallions and salt.
 3. Heat half of the oil in a large skillet over medium heat. Drop in the batter in mounds of about 1/4 cup and flatten them slightly.
 4. Cook for 3 to 4 minutes per side, until golden brown and set in the middle. Repeat with the remaining oil and batter.
 5. Serve warm with a spoonful of yogurt.
@@ -503,7 +503,7 @@ A thick, tender baked omelet with zucchini, sweet pepper, spinach and pockets of
 - 1 zucchini, diced
 - 1 red bell pepper (capsicum), diced
 - 2 cups baby spinach
-- 1/2 cup crumbled feta or grated cheddar
+- 1/2 cup crumbled feta or grated Gruyère
 
 **Steps**
 1. Heat the oven to 190°C (375°F). Whisk the eggs with the salt.
