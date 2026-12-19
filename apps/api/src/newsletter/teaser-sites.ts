@@ -12,9 +12,9 @@
  *    for 19 of them. So the search itself is restricted, not its results filtered.
  *  - Addresses are EXACT. "nih.gov" and "harvard.edu" let in a research-paper archive and an astrophysics
  *    database; here it is health.harvard.edu, nia.nih.gov and so on, and nothing else under those names.
- *  - Five sites supplied nearly every article. So each search mixes three of the broad sites, which have something
- *    on almost any angle, with one of the owner's own choices and four of the others, in an order that differs from angle to angle, and a site an
- *    issue has used already goes to the back: the teasers of an issue do not all come from one place.
+ *  - Five sites supplied nearly every article. So the first search always covers the core sites, a second search
+ *    covers the owner's own choices, their results are read in turn, and a site an issue has used already goes to
+ *    the back: the teasers of an issue do not all come from one place.
  *
  * The readable list, with what was left out on purpose and why, is .documentation/teaser-sources/trusted-sites.md.
  * Switched off with NEWSLETTER_TEASER_SITES=off.
@@ -197,13 +197,19 @@ export const SPECIALIST_SITES = [
 
 export const TRUSTED_SITES = [...BROAD_SITES, ...ALIGNED_SITES, ...SPECIALIST_SITES]
 
+/**
+ * The six sites that supplied nearly every fit article in the test on 45 real angles. They are in the first search
+ * for every angle: a first version that spread each search over three broad sites, one of the owner's choices and
+ * four others found an article for only 18 of 24 angles (staging, 2026-12-19), against 43 of 45 with these six in
+ * front, and never reached one of the owner's sites.
+ */
+export const CORE_SITES = ['healthline.com', 'health.harvard.edu', 'health.clevelandclinic.org', 'my.clevelandclinic.org', 'webmd.com', 'mayoclinic.org']
+
 /** How many searches one angle may cost inside the list, and how many pages are read. */
 export const MAX_SITE_SEARCHES = 3
-export const MAX_TRUSTED_TRIES = 4
+export const MAX_TRUSTED_TRIES = 5
 const WANTED_CANDIDATES = 4
-const BROAD_PER_SEARCH = 3
-const ALIGNED_PER_SEARCH = 1
-const SPECIALIST_PER_SEARCH = 4
+const SITES_PER_SEARCH = 8
 
 /** The host of a web address without "www."; '' where it is none. Pure. */
 export function hostOf(url: string): string {
@@ -248,22 +254,21 @@ export function shuffled<T>(list: T[], seed: string): T[] {
 }
 
 /**
- * The sites to search for one angle, search by search: each time three of the broad sites, one of the owner's own
- * choices and four of the others, in an order that belongs to this angle. Pure.
+ * The sites to search for one angle, search by search. Pure.
+ *  1. the six core sites and two more of the broad ones;
+ *  2. eight of the owner's own choices;
+ *  3. four more broad sites and four of the specialist ones (only searched when the first two gave too little).
+ * Which of the others are taken, and in what order, belongs to the angle: the same angle, the same sites.
  */
-export function siteGroupsFor(angle: string, searches = MAX_SITE_SEARCHES): string[][] {
-  const broad = shuffled(BROAD_SITES, angle)
+export function siteGroupsFor(angle: string): string[][] {
+  const otherBroad = shuffled(BROAD_SITES.filter((x) => !CORE_SITES.includes(x)), angle)
   const aligned = shuffled(ALIGNED_SITES, `${angle}+`)
   const special = shuffled(SPECIALIST_SITES, `${angle}#`)
-  const groups: string[][] = []
-  for (let k = 0; k < searches; k++) {
-    groups.push([
-      ...broad.slice(k * BROAD_PER_SEARCH, (k + 1) * BROAD_PER_SEARCH),
-      ...aligned.slice(k * ALIGNED_PER_SEARCH, (k + 1) * ALIGNED_PER_SEARCH),
-      ...special.slice(k * SPECIALIST_PER_SEARCH, (k + 1) * SPECIALIST_PER_SEARCH),
-    ])
-  }
-  return groups.filter((g) => g.length > 0)
+  return [
+    [...CORE_SITES, ...otherBroad.slice(0, SITES_PER_SEARCH - CORE_SITES.length)],
+    aligned.slice(0, SITES_PER_SEARCH),
+    [...otherBroad.slice(2, 6), ...special.slice(0, 4)],
+  ]
 }
 
 /** The search for an angle inside a group of sites. Pure. */
@@ -272,22 +277,27 @@ export function siteQuery(angle: string, sites: string[]): string {
 }
 
 /**
- * The candidate pages for an angle, in the order to read them: pages on listed sites only, those of a site this
- * issue has not used yet first. `search` is the web search (one call per group of sites); it stops once there are
- * enough candidates. Never throws: a search that fails is skipped.
+ * The candidate pages for an angle, in the order to read them. `search` is the web search (one call per group of
+ * sites). The core search and the search on the owner's own sites both run; their results are taken in turn (the
+ * best of the one, the best of the other, the second of the one, and so on), so a page from the owner's sites is
+ * read early and not only when everything else failed. The third search runs only when those two gave too little.
+ * Pages of a site this issue has used already go to the back. Never throws: a search that fails gives nothing.
  */
 export async function trustedCandidates(angle: string, usedHosts: Set<string>, search: (query: string) => Promise<string[]>): Promise<string[]> {
-  const found: string[] = []
-  for (const group of siteGroupsFor(angle)) {
-    if (found.length >= WANTED_CANDIDATES) break
-    let urls: string[] = []
+  const [core, own, rest] = siteGroupsFor(angle)
+  const listed = async (sites: string[]): Promise<string[]> => {
     try {
-      urls = await search(siteQuery(angle, group))
+      return [...new Set((await search(siteQuery(angle, sites))).filter(onTrustedSite))]
     } catch {
-      continue
+      return []
     }
-    for (const u of urls) if (onTrustedSite(u) && !found.includes(u)) found.push(u)
   }
+  const [a, b] = await Promise.all([listed(core), listed(own)])
+  const found: string[] = []
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    for (const u of [a[i], b[i]]) if (u && !found.includes(u)) found.push(u)
+  }
+  if (found.length < WANTED_CANDIDATES) for (const u of await listed(rest)) if (!found.includes(u)) found.push(u)
   const fresh = found.filter((u) => !usedHosts.has(hostOf(u)))
   const again = found.filter((u) => usedHosts.has(hostOf(u)))
   return [...fresh, ...again].slice(0, MAX_TRUSTED_TRIES)

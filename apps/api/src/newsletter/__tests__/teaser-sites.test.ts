@@ -17,7 +17,7 @@ vi.mock('../oxylabs', () => ({ isOxylabsConfigured: vi.fn(async () => true), goo
 vi.mock('../image-overlay', () => ({ overlayPlayButton: vi.fn(), overlayTitleBanner: vi.fn(), vtoken: vi.fn() }))
 vi.mock('../calendar-routing', () => ({ specializationLabel: vi.fn(async () => 'Family Care') }))
 
-import { ALIGNED_SITES, BROAD_SITES, MAX_SITE_SEARCHES, MAX_TRUSTED_TRIES, SPECIALIST_SITES, TRUSTED_SITES, hostOf, onAlignedSite, onTrustedSite, shuffled, siteGroupsFor, siteQuery, trustedCandidates } from '../teaser-sites'
+import { ALIGNED_SITES, BROAD_SITES, CORE_SITES, MAX_SITE_SEARCHES, MAX_TRUSTED_TRIES, SPECIALIST_SITES, TRUSTED_SITES, hostOf, onAlignedSite, onTrustedSite, shuffled, siteGroupsFor, siteQuery, trustedCandidates } from '../teaser-sites'
 import { APPROVED_SITE_NOTE, TEASER_SOURCE_CHECK_PROMPT } from '../teaser-source'
 import { researchTeaserSources } from '../research'
 
@@ -72,7 +72,7 @@ describe("the owner's own choice of sources", () => {
     expect(TEASER_SOURCE_CHECK_PROMPT).toContain('URL: {{url}}{{siteNote}}')
     expect(APPROVED_SITE_NOTE).toContain('Do not answer "practice" or "shop" because of who runs the site or what else it sells.')
     expect(APPROVED_SITE_NOTE).toContain('a product page or a store page is still "shop"')
-    search.mockResolvedValue(['https://www.drhyman.com/blog/sleep', 'https://www.healthline.com/sleep'])
+    search.mockImplementation(async (q: string) => (q.includes('site:healthline.com') ? ['https://www.healthline.com/sleep'] : q.includes('site:') ? ['https://www.drhyman.com/blog/sleep'] : []))
     await researchTeaserSources({ id: 't1', bullet1: 'better sleep', bullet2: 'neck stretches', bullet3: '' } as never, voice)
     const notes = jsonPrompt.mock.calls.map((c) => [String((c[1] as { url: string }).url), (c[1] as { siteNote: string }).siteNote])
     expect(notes.find((n) => n[0].includes('drhyman.com'))?.[1]).toBe(APPROVED_SITE_NOTE)
@@ -81,44 +81,57 @@ describe("the owner's own choice of sources", () => {
 })
 
 describe('which sites are searched for an angle', () => {
-  it("mixes three broad sites, one of the owner's own choices and four of the others in each search, the same way every time for the same angle", () => {
-    const groups = siteGroupsFor('stretches for a stiff neck')
-    expect(groups).toHaveLength(MAX_SITE_SEARCHES)
-    for (const g of groups) {
-      expect(g.filter((s) => BROAD_SITES.includes(s))).toHaveLength(3)
-      expect(g.filter((s) => ALIGNED_SITES.includes(s))).toHaveLength(1)
-      expect(g.filter((s) => SPECIALIST_SITES.includes(s))).toHaveLength(4)
-    }
-    expect(new Set(groups.flat()).size).toBe(groups.flat().length)
-    expect(siteGroupsFor('stretches for a stiff neck')).toEqual(groups)
+  it("searches the six core sites first, the owner's own choices second, and more broad and specialist sites third", () => {
+    const [core, own, rest] = siteGroupsFor('stretches for a stiff neck')
+    expect(core.slice(0, 6)).toEqual(CORE_SITES)
+    expect(core).toHaveLength(8)
+    expect(core.slice(6).every((s) => BROAD_SITES.includes(s) && !CORE_SITES.includes(s))).toBe(true)
+    expect(own).toHaveLength(8)
+    expect(own.every((s) => ALIGNED_SITES.includes(s))).toBe(true)
+    expect(rest.filter((s) => BROAD_SITES.includes(s))).toHaveLength(4)
+    expect(rest.filter((s) => SPECIALIST_SITES.includes(s))).toHaveLength(4)
+    expect(new Set([...core, ...own, ...rest]).size).toBe(24)
+    // The same angle, the same sites.
+    expect(siteGroupsFor('stretches for a stiff neck')).toEqual([core, own, rest])
+    expect(MAX_SITE_SEARCHES).toBe(3)
   })
-  it('starts another angle with other sites, so the teasers do not all come from one place', () => {
-    const firsts = new Set(['neck stretches', 'safe lifting', 'better sleep', 'desk posture', 'walking on ice', 'travel stiffness'].map((a) => siteGroupsFor(a)[0].join(',')))
-    expect(firsts.size).toBeGreaterThan(4)
+  it('takes other sites beside the core for another angle', () => {
+    const seconds = new Set(['neck stretches', 'safe lifting', 'better sleep', 'desk posture', 'walking on ice', 'travel stiffness'].map((a) => siteGroupsFor(a)[1].join(',')))
+    expect(seconds.size).toBeGreaterThan(4)
     expect(shuffled([1, 2, 3, 4, 5, 6, 7, 8], 'a')).not.toEqual(shuffled([1, 2, 3, 4, 5, 6, 7, 8], 'b'))
     expect([...shuffled([1, 2, 3, 4, 5], 'x')].sort()).toEqual([1, 2, 3, 4, 5])
   })
   it('asks the web search for the angle inside those sites', () => {
     expect(siteQuery('  safe   lifting ', ['healthline.com', 'osha.gov'])).toBe('safe lifting (site:healthline.com OR site:osha.gov)')
   })
-  it('keeps only pages on listed sites, stops searching once it has enough, and puts a site the issue has used at the back', async () => {
-    const web = vi.fn(async () => ['https://www.healthline.com/a', 'https://pmc.ncbi.nlm.nih.gov/x', 'https://www.webmd.com/b', 'https://www.health.harvard.edu/c', 'https://www.nhs.uk/d', 'https://www.mayoclinic.org/e'])
+  it("reads the results of the core search and of the owner's sites in turn, keeps only listed pages, and puts a site the issue has used at the back", async () => {
+    const web = vi.fn(async (q: string) =>
+      q.includes('site:healthline.com')
+        ? ['https://www.healthline.com/a', 'https://pmc.ncbi.nlm.nih.gov/x', 'https://www.webmd.com/b', 'https://www.health.harvard.edu/c']
+        : ['https://www.drhyman.com/blog/d', 'https://draxe.com/e'],
+    )
     const cands = await trustedCandidates('neck', new Set(['healthline.com']), web)
-    expect(web).toHaveBeenCalledTimes(1)
+    // Two searches were enough: the third one is only for an angle the first two have too little on.
+    expect(web).toHaveBeenCalledTimes(2)
     expect(cands).toHaveLength(MAX_TRUSTED_TRIES)
-    expect(cands.map(hostOf)).toEqual(['webmd.com', 'health.harvard.edu', 'nhs.uk', 'mayoclinic.org'])
+    expect(cands.map(hostOf)).toEqual(['drhyman.com', 'webmd.com', 'draxe.com', 'health.harvard.edu', 'healthline.com'])
   })
-  it('searches again while it has too few, and survives a search that fails', async () => {
-    const web = vi.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValueOnce(['https://www.webmd.com/b']).mockResolvedValueOnce([])
-    expect(await trustedCandidates('neck', new Set(), web)).toEqual(['https://www.webmd.com/b'])
+  it('searches a third group when the first two gave too little, and survives a search that fails', async () => {
+    const web = vi.fn(async (q: string) => {
+      if (q.includes('site:healthline.com')) throw new Error('down')
+      if (q.includes('site:drhyman.com') || q.includes('site:mercola.com') || q.includes('site:draxe.com') || q.includes('site:osteopathic.org')) return []
+      return ['https://www.nhs.uk/b']
+    })
+    const cands = await trustedCandidates('neck', new Set(), web)
     expect(web).toHaveBeenCalledTimes(MAX_SITE_SEARCHES)
+    expect(cands.every((u) => onTrustedSite(u))).toBe(true)
   })
 })
 
 describe('picking the article for a teaser', () => {
   const topic = { id: 't1', bullet1: 'stretches for a stiff neck', bullet2: 'safe lifting at home', bullet3: '' } as never
   it('takes it from a trusted site, without the open search, and gives the two teasers of an issue different sites', async () => {
-    search.mockResolvedValue(['https://www.healthline.com/one', 'https://www.webmd.com/two', 'https://www.health.harvard.edu/three', 'https://www.nhs.uk/four'])
+    search.mockImplementation(async (q: string) => (q.includes('site:healthline.com') ? ['https://www.healthline.com/one', 'https://www.webmd.com/two', 'https://www.health.harvard.edu/three', 'https://www.nhs.uk/four'] : []))
     const out = await researchTeaserSources(topic, voice)
     expect(out.map((s) => hostOf(s.url))).toEqual(['healthline.com', 'webmd.com'])
     // Every search was a search inside the list, and nobody had to pick among open results.
@@ -126,7 +139,7 @@ describe('picking the article for a teaser', () => {
     expect(prompt).not.toHaveBeenCalled()
   })
   it('reads the next trusted page when the check turns the first one down', async () => {
-    search.mockResolvedValue(['https://www.healthline.com/one', 'https://www.webmd.com/two', 'https://www.nhs.uk/three', 'https://www.mayoclinic.org/four'])
+    search.mockImplementation(async (q: string) => (q.includes('site:healthline.com') ? ['https://www.healthline.com/one', 'https://www.webmd.com/two', 'https://www.nhs.uk/three', 'https://www.mayoclinic.org/four'] : []))
     jsonPrompt.mockResolvedValueOnce(verdict('not_article')).mockResolvedValue(verdict('ok'))
     const out = await researchTeaserSources({ id: 't1', bullet1: 'stretches for a stiff neck', bullet2: '', bullet3: '' } as never, voice)
     expect(out.map((s) => s.url)).toEqual(['https://www.webmd.com/two'])
