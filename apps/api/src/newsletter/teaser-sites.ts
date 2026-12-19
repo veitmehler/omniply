@@ -68,8 +68,7 @@ export const ALIGNED_SITES = [
   'dynamicchiropractic.com',
   // Added on his word of 2026-12-19 ("all of those sites should be on the list"; a site's stance on vaccines is
   // "not a deal breaker because it doesn't have anything to do with the angle itself"). Each address was checked
-  // on 2026-12-19: it answers and lists its pages. drjohnbergman.com and naturalheartdoctor.com did not answer
-  // that day and are not in yet; pathwaystofamilywellness.org did not answer either and was taken out.
+  // on 2026-12-19: it answers and lists its pages. pathwaystofamilywellness.org did not answer and was taken out.
   'drberg.com',
   'drwillcole.com',
   'drmindypelz.com',
@@ -86,6 +85,10 @@ export const ALIGNED_SITES = [
   'zachbushmd.com',
   'spinalresearch.com.au',
   'drtenpenny.com',
+  // These two refuse a plain request and answer the fetching service (checked 2026-12-19; Veit: "if you can find
+  // drjohnbergman.com and naturalheartdoctor.com somehow and get them into there, that would be good").
+  'drjohnbergman.com',
+  'naturalheartdoctor.com',
 ]
 
 /** Sites that are strong on their own subject. */
