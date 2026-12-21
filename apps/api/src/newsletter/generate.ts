@@ -26,7 +26,10 @@ import { loadLetterInputs, type LetterInputs } from './letter-inputs'
 import { generateShortPiece, shortPieceOn, shortPieceSources } from './short-piece'
 import { advertisingRules, errorsInWords, isPriceError, repairChecked, repairOn, repairable, stillOpen, type CheckError, type CheckablePiece, type PieceCheck } from './piece-check'
 import { sendFailureAlert } from '../lib/alerts'
-import { loadPlainLanguageConfig, formatExemplars } from '../article-pipeline/enrichment/plain-language'
+import { loadPlainLanguageConfig } from '../article-pipeline/enrichment/plain-language'
+import { hookFor, makeIssuePlan, planFor, recentPlans, storedPlan, type IssuePlan, type PlanSection } from './issue-plan'
+import { pickFittingMaterial } from './letter-material'
+import { TEASER_SYSTEM_KEY, TEASER_USER_KEY } from './teaser-prompts'
 import { sanitizeDashesText } from '../lib/text/dash-sanitizer'
 import { mapWithConcurrency } from '../lib/concurrency'
 import type { TopicResearch, TeaserSource } from './research'
@@ -81,28 +84,28 @@ async function voiceTeasers(
   sources: TeaserSource[],
   voice: VoiceVars,
   usage: Usage,
+  /** The issue's plan (issue-plan.ts): each teaser's own moment or comparison. Null = the hooks rotate as before. */
+  plan: IssuePlan | null = null,
 ): Promise<Teaser[]> {
   const out: Teaser[] = []
 
-  // Per-industry metaphor exemplars + advertising restrictions (empty for
-  // industries without a PlainLanguageConfig — the hook craft still applies).
-  let exemplars = ''
+  // The industry's advertising restrictions (empty for industries without a PlainLanguageConfig). Its stored
+  // example metaphors are no longer shown to the teaser writer (Veit, 2026-12-21: "drop them now"): every teaser
+  // of every issue saw the same handful and echoed them.
   let restrictions = ''
   try {
     const config = await loadPlainLanguageConfig(voice.industry)
-    if (config) {
-      exemplars = formatExemplars(config)
-      restrictions = config.restrictions
-    }
+    if (config) restrictions = config.restrictions
   } catch (err) {
-    logger.warn({ err }, '[newsletter/generate] plain-language config load failed — teasers proceed without exemplars')
+    logger.warn({ err }, '[newsletter/generate] plain-language config load failed — teasers proceed without restrictions')
   }
 
   // The 3 teasers are independent — voiced in parallel; hookType stays
   // index-based so the scene→metaphor→question rotation is deterministic, and
   // results keep source order (mapWithConcurrency preserves index order).
   const voiced = await mapWithConcurrency(sources, 3, async (s, i) => {
-    const hookType = TEASER_HOOK_TYPES[i % TEASER_HOOK_TYPES.length]
+    const section = `teaser${i + 1}` as PlanSection
+    const hookType = hookFor(section, plan, TEASER_HOOK_TYPES[i % TEASER_HOOK_TYPES.length])
     try {
       const vars = {
         bulletPoint: s.bullet,
@@ -112,14 +115,15 @@ async function voiceTeasers(
         industry: voice.industry,
         hookType,
         sourceTitle: s.headline ?? '',
-        exemplars,
+        exemplars: '',
+        imagePlan: planFor(section, plan),
         restrictions,
       }
       let { data, response } = await runNewsletterWriterJson<{
         title?: string
         body?: string
         cta?: string
-      }>('nl_teaser_summarizer_system', 'nl_teaser_summarizer_user', vars)
+      }>(TEASER_SYSTEM_KEY, TEASER_USER_KEY, vars)
       await usage.record(response)
 
       // Compliance check against the source extract. Unlike plain-language
@@ -228,6 +232,8 @@ async function generateFun(
   dropped?: DroppedSection[],
   /** false where the trivia is written from the issue's research instead (known-facts.ts). */
   withTrivia = true,
+  /** The issue's plan: the joke's own moment, and what the other sections use. */
+  plan: IssuePlan | null = null,
 ): Promise<Fun> {
   const vars = { ...topicVars, ...voiceToVars(voice) }
   const fun: Fun = { triviaQuestion: null, triviaAnswer: null, joke: null }
@@ -247,7 +253,7 @@ async function generateFun(
 
   try {
     const writeJoke = async (again: string): Promise<string | null> => {
-      const { data, response } = await runNewsletterWriterJson<{ joke?: string }>(JOKE_SYSTEM_KEY, JOKE_USER_KEY, { ...vars, again })
+      const { data, response } = await runNewsletterWriterJson<{ joke?: string }>(JOKE_SYSTEM_KEY, JOKE_USER_KEY, { ...vars, again, imagePlan: planFor('joke', plan) })
       await usage.record(response)
       return data.joke ? await sanitizeDashesText(data.joke, { surface: 'nl_joke' }) : null
     }
@@ -396,6 +402,8 @@ interface GenContext {
   knownTips: boolean
   /** The subject line and the preview text are written from the letter (letter.ts). */
   subjectFromLetter: boolean
+  /** The plan the issue holds (issue-plan.ts), or null: an issue written before plans, or not yet planned. */
+  plan: IssuePlan | null
 }
 
 async function loadGenContext(newsletterId: string): Promise<GenContext> {
@@ -434,6 +442,14 @@ async function loadGenContext(newsletterId: string): Promise<GenContext> {
     // The other sections keep the style note, without its catchphrase examples: they were repeated in every section.
     voice.writingStyle = letter.styleForOtherSections
   }
+  // An issue that has a plan keeps it: a section written again gets the same moment and comparison, and the letter
+  // the same material (or none), as when the issue was first written.
+  const plan = storedPlan(newsletter.plan)
+  if (letter && plan && plan.material !== undefined) {
+    const kept = plan.material ? letter.candidates?.find((c) => c.key === plan.material?.key) : null
+    letter.material = kept ? { kind: kept.kind, text: kept.text } : { kind: 'none', text: '' }
+  }
+  if (letter) letter.imagePlan = planFor('letter', plan)
   return {
     newsletterId,
     userId: newsletter.userId,
@@ -454,7 +470,50 @@ async function loadGenContext(newsletterId: string): Promise<GenContext> {
     knownFacts: !!letter && (await knownFactsOn(newsletter.userId)),
     knownTips: !!letter && (await knownTipsOn(newsletter.userId)),
     subjectFromLetter: !!letter && (await subjectFromLetterOn(newsletter.userId)),
+    plan,
   }
+}
+
+/**
+ * Plan a whole issue before anything is written: which material the letter is built around (letter-material.ts)
+ * and each section's moment and comparison (issue-plan.ts). Sets both on the context and returns the plan to
+ * store, or null where neither step is on. Never throws: an issue without a plan is written as before.
+ */
+async function planWholeIssue(ctx: GenContext): Promise<IssuePlan | null> {
+  const { topic, voice, usage, research } = ctx
+  const record = async (response: unknown): Promise<void> => {
+    await usage.record(response as Parameters<Usage['record']>[0])
+  }
+  let material: IssuePlan['material'] | undefined
+  if (ctx.letter) {
+    const pick = await pickFittingMaterial({
+      userId: ctx.userId,
+      newsletterId: ctx.newsletterId,
+      topicDate: topic.date,
+      topic: topic.topic,
+      angles: ctx.bullets,
+      industry: voice.industry,
+      candidates: ctx.letter.candidates ?? [],
+      record,
+    })
+    if (pick) {
+      ctx.letter.material = pick.material
+      material = pick.used
+    }
+  }
+  const sections: Partial<Record<PlanSection, string>> = {
+    letter: ctx.letter ? `a personal letter from the owner about the topic. Angles it may draw on: ${ctx.bullets.filter(Boolean).join('; ')}` : `the main article about the topic`,
+    joke: 'a short joke on the topic, told by an ordinary person about their own everyday life (plan its moment only; its comparison is always none)',
+  }
+  if (topic.secondaryTopic) sections.second = `a short practical piece on: ${topic.secondaryTopic}`
+  ;(research.teaserSources ?? []).slice(0, 3).forEach((s, i) => {
+    sections[`teaser${i + 1}` as PlanSection] = `a short teaser that sends the reader to an outside article${s.headline ? ` ('${s.headline}')` : ''}, on the angle: ${s.bullet}`
+  })
+  const planned = await makeIssuePlan({ topic: topic.topic, industry: voice.industry, who: voice.targetAudience, sections }, await recentPlans(ctx.userId, ctx.newsletterId), record)
+  const plan: IssuePlan | null = planned || material !== undefined ? { sections: planned?.sections ?? {}, ...(material !== undefined ? { material } : {}) } : null
+  ctx.plan = plan
+  if (ctx.letter) ctx.letter.imagePlan = planFor('letter', plan)
+  return plan
 }
 
 /** A piece of the issue that failed its check and that the client has not dealt with yet. */
@@ -591,7 +650,7 @@ async function secondArticle(ctx: GenContext, imageKey: string, keptResearch?: s
   const { topic, voice, usage, bullets } = ctx
   if (!topic.secondaryTopic) return null
   if (!ctx.shortPiece || !ctx.letter) return generateArticle(topic.secondaryTopic, bullets, voice, imageKey, usage)
-  return generateShortPiece(topic.secondaryTopic, voice, imageKey, usage, { practice: ctx.letter.practice, spelling: ctx.letter.spelling }, keptResearch)
+  return generateShortPiece(topic.secondaryTopic, voice, imageKey, usage, { practice: ctx.letter.practice, spelling: ctx.letter.spelling, imagePlan: planFor('second', ctx.plan) }, keptResearch)
 }
 
 /**
@@ -981,6 +1040,8 @@ export async function generateNewsletterForCustomer(
   const { topic, voice, research, usage, bullets, topicVars } = ctx
   // Every optional section that fails is noted here with its reason and recorded at the end (see dropped.ts).
   const dropped: DroppedSection[] = []
+  // Before anything is written: the letter's material and each section's own moment and comparison.
+  const plan = await planWholeIssue(ctx)
 
   // Feature + secondary articles run in PARALLEL — fully independent (distinct
   // imageKeys; plain-language imagery dedup is per-article). Feature stays
@@ -1002,13 +1063,13 @@ export async function generateNewsletterForCustomer(
 
   // Teasers, quick-hits, fun (all fault-tolerant) — also independent of each other.
   const [teasers, quickHits, fun] = await Promise.all([
-    voiceTeasers(research.teaserSources ?? [], voice, usage).catch((err): Teaser[] | null => {
+    voiceTeasers(research.teaserSources ?? [], voice, usage, plan).catch((err): Teaser[] | null => {
       logger.warn({ topicId, err }, '[newsletter/generate] teasers failed')
       noteDropped(dropped, 'teasers', err)
       return null
     }),
     generateQuickHits(topicVars, voice, usage, dropped, !ctx.knownFacts, !ctx.knownTips),
-    generateFun(topicVars, voice, usage, dropped, !ctx.knownFacts),
+    generateFun(topicVars, voice, usage, dropped, !ctx.knownFacts, plan),
   ])
   if (ctx.knownFacts) {
     const known = await knownFactsFor(ctx, featureArticle, secondaryArticle, dropped)
@@ -1064,6 +1125,7 @@ export async function generateNewsletterForCustomer(
   if (Object.keys(modules).length > 0) data.modules = J(modules)
   if (subjectLine) data.subjectLine = subjectLine
   if (previewText) data.previewText = previewText
+  if (plan) data.plan = J(plan)
 
   await prisma.newsletter.update({ where: { id: row.id }, data })
   if (dropped.length) {
@@ -1138,6 +1200,14 @@ export async function regenerateNewsletterSection(
       // A new letter that fails its check is saved like any other, with its errors: the client sees exactly what
       // the check objected to and regenerates again or edits it.
       const old = before?.featureArticle as CheckedArticle | null | undefined
+      // A letter of an issue from before the plans has no note of its material: it is chosen by fit now, and noted.
+      if (ctx.letter && (!ctx.plan || ctx.plan.material === undefined)) {
+        const pick = await pickFittingMaterial({ userId, newsletterId, topicDate: topic.date, topic: topic.topic, angles: bullets, industry: voice.industry, candidates: ctx.letter.candidates ?? [], record: async (r) => { await usage.record(r as Parameters<Usage['record']>[0]) } })
+        if (pick) {
+          ctx.letter.material = pick.material
+          data.plan = J({ sections: ctx.plan?.sections ?? {}, material: pick.used })
+        }
+      }
       const written: CheckedArticle = ctx.letter
         ? await generateLetter(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage, ctx.letter, { research: old?.research })
         : await generateArticle(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage)
@@ -1159,7 +1229,7 @@ export async function regenerateNewsletterSection(
       break
     }
     case 'teasers':
-      data.teasers = J(await voiceTeasers(research.teaserSources ?? [], voice, usage))
+      data.teasers = J(await voiceTeasers(research.teaserSources ?? [], voice, usage, ctx.plan))
       break
     case 'quickHits': {
       const quick = await generateQuickHits(topicVars, voice, usage, undefined, !ctx.knownFacts, !ctx.knownTips)
@@ -1181,7 +1251,7 @@ export async function regenerateNewsletterSection(
       break
     }
     case 'fun': {
-      const fun = await generateFun(topicVars, voice, usage, undefined, !ctx.knownFacts)
+      const fun = await generateFun(topicVars, voice, usage, undefined, !ctx.knownFacts, ctx.plan)
       if (ctx.knownFacts) {
         const stored = await prisma.newsletter.findUnique({ where: { id: newsletterId }, select: { featureArticle: true, secondaryArticle: true, fun: true } })
         const known = await knownFactsFor(ctx, stored?.featureArticle, stored?.secondaryArticle, undefined, false)

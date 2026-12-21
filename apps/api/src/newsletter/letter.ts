@@ -44,7 +44,7 @@ HOW {{author}} SOUNDS
 
 SHAPE
 - One idea, clear to the reader by the third sentence.
-- Build the letter around the PERSONAL MATERIAL in the brief where it fits this week's topic, told or argued the way {{author}} would say it across the front desk. Use what is there and add no events, people or details to it. Where it does not fit the topic, take only the part that truly connects, in a few sentences, and let the topic carry the rest.
+- Where the brief gives PERSONAL MATERIAL, it was chosen because it belongs to this week's topic: build the letter around it, told or argued the way {{author}} would say it across the front desk. Use what is there and add no events, people or details to it. Where the brief gives none, the letter is about the topic alone, in {{author}}'s voice: bring in no story of {{author}}'s, no opinion about other practitioners or what they sell, and nothing about how {{author}} works.
 - One thing the reader can do this week, small and specific. Picture the reader doing it exactly where and how you describe it: the place, the posture and what they have at hand must allow every step.
 - The last sentence belongs to this letter alone: it lands the idea or turns to the reader, and it grows out of what the letter has already said. It brings in nothing new: no place, object, plan or person the letter has not mentioned. Leave out stock sign-offs. Invite the reader in only if the letter leads there by itself, and then in one plain sentence.
 - The body runs between 500 and 650 words: long enough for the story or the argument to breathe, short enough for one sitting.
@@ -54,7 +54,7 @@ SHAPE
 TONE
 - First person singular, talking to one reader as 'you'.
 - Have an opinion and say it. Humor is welcome, and so is saying what annoys you.
-- Write with color: a comparison from everyday life, a dry aside, a detail the reader can see. Once or twice in the letter, in {{author}}'s spirit.
+- Write with color, in {{author}}'s spirit: a dry aside, a detail the reader can see. For the moment the letter opens on and for any comparison, follow SCENE AND COMPARISON in the brief where it is given. Where the brief gives none, one comparison from everyday life in the whole letter is enough.
 - Say things straight, in everyday words a twelve-year-old would follow. Leave out hedges and phrases such as 'it's important to', 'studies show', 'research suggests' or 'experts say'.
 - The turn that sets up a wrong idea in order to correct it (a 'not this, but that' sentence, or a short negative fragment before the real point) may appear once in the whole letter. Everywhere else, say directly what is true.
 - Vary how sentences and paragraphs begin and how long they run. A run of short punchy lines, a group of three, or a closing aphorism each works once; repeated, they read as a formula.
@@ -66,7 +66,8 @@ FACTS
 - Name no studies, journals, institutions, sample sizes or statistics terms.
 
 ABOUT THE PRACTICE
-- Everything you say about the practice, its services, how a visit or a session goes and what {{author}} does there comes from PRACTICE FACTS, WHAT THE PRACTICE OFFERS or the PERSONAL MATERIAL. What they leave unsaid, you leave unsaid: no session lengths, steps, equipment, house rules, staff or opening hours from your own knowledge.
+- The letter is about this week's topic. It never describes how a visit, a session or an appointment at the practice goes: not how long it takes, not what happens first, not what {{author}} does in it, and not how that differs from other practices. It does not recommend the practice's services.
+- Whatever else you say about the practice comes from PRACTICE FACTS or the PERSONAL MATERIAL, in passing and where the letter needs it. What they leave unsaid, you leave unsaid: no equipment, house rules, staff or opening hours from your own knowledge.
 - RESEARCH describes the world in general. It never tells you how this practice's own service works: what its equipment delivers, at which setting or dose, or what happens to the body during a session there. Where RESEARCH gives such a detail, leave it out.
 - The only people in the letter are {{author}}, the reader and whoever the PERSONAL MATERIAL names. No invented patients, clients, visitors or scenes at the practice, unnamed ones included.
 - No prices and no costs of any kind.
@@ -92,12 +93,9 @@ PERSONAL MATERIAL ({{materialKind}}):
 {{material}}
 
 A LINE OF THEIR OWN (once, built into a sentence of your own, or left out): {{signatureLine}}
-
-PRACTICE FACTS:
+{{imagePlan}}
+PRACTICE FACTS (who {{author}} is and where the practice is; mention in passing at most):
 {{practiceFacts}}
-
-WHAT THE PRACTICE OFFERS (its own notes, and the only source for how a visit or a session goes):
-{{practiceOffers}}
 
 RESEARCH (the only source for facts and numbers about health; at most two, in plain words):
 {{research}}
@@ -232,7 +230,10 @@ export function letterVars(topicText: string, bullets: string[], voice: VoiceVar
     material: inputs.material.text || '(none)',
     signatureLine: inputs.signatureLine || '(none this week)',
     practiceFacts: inputs.practiceFacts || '(none given: say nothing specific about the practice)',
-    practiceOffers: inputs.practiceOffers || '(no notes on record: describe no visit, session or service)',
+    imagePlan: inputs.imagePlan ?? '',
+    // For a prompt row that still carries the block the letter used to get (between a deploy and the row update):
+    // it reads as "no notes", which is what the letter is given now.
+    practiceOffers: '(no notes on record: describe no visit, session or service)',
     research: research || NO_RESEARCH,
     checkNotes: notes,
   }
@@ -245,7 +246,9 @@ export function letterSources(inputs: LetterInputs, research: string, restrictio
     author: inputs.author,
     practice: inputs.practice,
     practiceFacts: inputs.practiceFacts,
-    practiceOffers: inputs.practiceOffers,
+    // The letter is not given the practice's notes on how a visit goes (Veit, 2026-12-21: "never"), so the check
+    // has no source for such a sentence either and turns it down.
+    practiceOffers: '',
     material: inputs.material.text,
     voiceCard: inputs.voiceCard,
     signatureLine: inputs.signatureLine,

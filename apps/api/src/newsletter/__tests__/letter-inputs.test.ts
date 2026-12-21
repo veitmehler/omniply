@@ -5,7 +5,7 @@ vi.mock('../../lib/prompt-resolver', () => ({ resolvePromptByKey: vi.fn() }))
 vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }))
 vi.mock('../../article-pipeline/enrichment/plain-language', () => ({ loadPlainLanguageConfig: vi.fn(async () => null) }))
 
-import { buildLetterInputs, buildVoiceCard, excerpt, fitScore, pickInTurn, pickMaterial, practiceNotes, rotate, spellingFor, splitStories, splitWritingStyle, withoutPrices, withoutPricesOrFree, type LetterSource } from '../letter-inputs'
+import { buildLetterInputs, buildVoiceCard, excerpt, fitScore, materialCandidates, materialKey, pickInTurn, pickMaterial, practiceNotes, rotate, saysHowAVisitGoes, spellingFor, splitStories, splitWritingStyle, talksAboutTheTrade, withoutPrices, withoutPricesOrFree, withoutVisitProcess, type LetterSource } from '../letter-inputs'
 import { LETTER_SYSTEM_PROMPT, LETTER_USER_PROMPT, NO_RESEARCH, RESEARCH_SYSTEM_PROMPT, RESEARCH_USER_PROMPT, SUBJECT_SYSTEM_PROMPT, SUBJECT_USER_PROMPT, factsOnly, firstSentence, letterSources, letterVars, storedResearch, subjectFallback } from '../letter'
 import { KNOWN_FACTS_SYSTEM_PROMPT, KNOWN_FACTS_USER_PROMPT, pooledFacts, withoutObjected } from '../known-facts'
 import { OLD_QUOTES_RULE, QUOTES_RULE } from '../llm'
@@ -201,22 +201,84 @@ PUBLISHED GUIDANCE:
     expect(notes).not.toMatch(/park|insur|website|Veterans/i)
   })
 
-  it('is empty where the practice wrote nothing down, and the brief then forbids describing a visit', () => {
+  it('is empty where the practice wrote nothing down', () => {
     expect(practiceNotes(null, null, 'anything')).toBe('')
     expect(practiceNotes('', 'not a list', 'anything')).toBe('')
     const inputs = buildLetterInputs(chiro, ['tech neck'])
     expect(inputs.practiceOffers).toBe('')
     const usr = fillPrompt(LETTER_USER_PROMPT, letterVars('Tech neck', [], { writingStyle: '', targetAudience: 'x', industry: 'y', specialization: 'z' }, inputs, ''))
-    expect(usr).toContain('(no notes on record: describe no visit, session or service)')
     expect(usr).toContain(NO_RESEARCH)
   })
 
-  it('reaches the letter through its inputs, with the owner\'s training among the practice facts', () => {
-    const src: LetterSource = { ...chiro, brand: { ...chiro.brand, ourExperience: 'Over a decade of experience and a 45-minute first evaluation.', agentExtraKnowledge: SHEET, clinicFaqs: FAQS } }
+  it('still reaches the tips through the inputs', () => {
+    const src: LetterSource = { ...chiro, brand: { ...chiro.brand, agentExtraKnowledge: SHEET, clinicFaqs: FAQS } }
     const inputs = buildLetterInputs(src, ['an earlier issue', 'What a hyperbaric session is like'])
-    expect(inputs.practiceFacts).toContain('45-minute first evaluation')
     expect(inputs.practiceOffers).toContain('about 80 minutes')
     expect(inputs.practiceOffers).not.toMatch(/\$/)
+  })
+})
+
+// Veit, 2026-12-21, on a letter about a cold neck that spent a hundred words on "a 30-visit plan sold on day one"
+// and "my first visit is about 45 minutes": "The article should be about the content, not a pitch about the
+// practice." Whether the letter may describe the practice's process where the topic is about a visit: "never".
+describe('nothing about how a visit goes reaches the letter', () => {
+  const src: LetterSource = {
+    ...chiro,
+    brand: {
+      ...chiro.brand,
+      businessDescription: 'A family chiropractic clinic in Miami. Care begins with a consultation and a thorough examination, including a health history and x-rays where appropriate.',
+      ourExperience: 'Dr. Vargas is a Palmer College graduate with over 15 years of clinical experience. Her process begins with a 45-minute consultation focused on listening and measurement.',
+      agentExtraKnowledge: 'Hyperbaric Oxygen (HBOT): a session lasts about 80 minutes in a soft chamber.',
+      clinicFaqs: [{ q: 'What happens at a first visit?', a: 'A first visit takes about 45 minutes.' }],
+    },
+  }
+  const voice = { writingStyle: '', targetAudience: 'x', industry: 'y', specialization: 'z' }
+
+  it('tells a sentence about a visit from one about who the owner is', () => {
+    for (const t of ['A first visit takes about 45 minutes.', 'Her process begins with a consultation.', 'The first visit is about 45 minutes and consists mostly of listening and measuring.', 'I measure before I touch, every visit.', 'Sessions last about an hour.', 'We take a full history and x-rays where appropriate.']) expect(saysHowAVisitGoes(t)).toBe(true)
+    for (const t of ['A family chiropractic clinic in Miami.', 'Dr. Vargas is a Palmer College graduate with over 15 years of clinical experience.', 'I cut my schedule by a third the next week.']) expect(saysHowAVisitGoes(t)).toBe(false)
+    expect(withoutVisitProcess('A family clinic in Miami. A first visit takes about 45 minutes. We like kids.')).toBe('A family clinic in Miami. We like kids.')
+  })
+  it('tells talk about the trade from a line that only shows how the owner talks', () => {
+    for (const t of ['People walk in here having already been sold a 30-visit plan on day one.', 'The crack and bill model.', 'The lifetime care plan racket: a 60-visit plan.', 'A conference salesman was better at his job than I was at mine.', 'Some gadget for the month.']) expect(talksAboutTheTrade(t)).toBe(true)
+    for (const t of ['I want them to say she actually listened to me, and she told me the truth.', 'Small habits do the quiet work.']) expect(talksAboutTheTrade(t)).toBe(false)
+  })
+  it('keeps who the owner is and where the practice is among the facts, and drops how a visit goes', () => {
+    const inputs = buildLetterInputs(src, ['an earlier issue', 'What a hyperbaric session is like'])
+    expect(inputs.practiceFacts).toContain('A family chiropractic clinic in Miami.')
+    expect(inputs.practiceFacts).toContain('Palmer College graduate with over 15 years')
+    expect(inputs.practiceFacts).not.toMatch(/45|consultation|examination|x-ray|process/i)
+  })
+  it('gives the writer no notes on visits and the check no source for a sentence about one', () => {
+    const inputs = buildLetterInputs(src, ['an earlier issue', 'What a hyperbaric session is like'])
+    const usr = fillPrompt(LETTER_USER_PROMPT, letterVars('What a hyperbaric session is like', [], voice, inputs, ''))
+    expect(usr).not.toContain('WHAT THE PRACTICE OFFERS')
+    expect(usr).not.toContain('about 80 minutes')
+    expect(usr).not.toContain('{{')
+    expect(letterSources(inputs, '').practiceOffers).toBe('')
+    expect(LETTER_SYSTEM_PROMPT).toContain('It never describes how a visit, a session or an appointment at the practice goes')
+    expect(LETTER_SYSTEM_PROMPT).toContain('It does not recommend the practice\'s services.')
+  })
+  it('shows the writer how the owner talks without the lines about a visit or about the trade', () => {
+    // The chiropractor's pools hold four such lines: the first-visit one and the care-plan one are left out.
+    const cards = [0, 1, 2, 3].map((i) => buildVoiceCard(chiro, 'Dr. Elena Vargas', i)).join('\n')
+    expect(cards).toContain('she actually listened to me')
+    expect(cards).toContain('A second answer about what I stand for.')
+    expect(cards).not.toContain('First visit, about 45 minutes')
+    expect(cards).not.toContain('60-visit plan')
+  })
+  it('tells the writer what to do with material that was chosen for the topic, and what to do without any', () => {
+    expect(LETTER_SYSTEM_PROMPT).toContain('it was chosen because it belongs to this week\'s topic')
+    expect(LETTER_SYSTEM_PROMPT).toContain('Where the brief gives none, the letter is about the topic alone')
+    expect(LETTER_SYSTEM_PROMPT).toContain('no opinion about other practitioners or what they sell')
+    expect(LETTER_SYSTEM_PROMPT).not.toContain('take only the part that truly connects')
+  })
+  it('lists everything the account holds as candidates, each once, with a key that stays the same', () => {
+    const c = materialCandidates(chiro)
+    expect(c.map((x) => x.kind)).toEqual(['story', 'opinion', 'myth', 'myth'])
+    expect(new Set(c.map((x) => x.key)).size).toBe(4)
+    expect(materialKey('The lifetime care plan racket.')).toBe(materialKey('  the LIFETIME care-plan racket '))
+    expect(buildLetterInputs(chiro, ['tech neck']).candidates).toEqual(c)
   })
 })
 

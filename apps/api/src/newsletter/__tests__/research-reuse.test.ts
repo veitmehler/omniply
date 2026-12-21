@@ -57,3 +57,23 @@ describe('the second article written again', () => {
     expect(searches()).toBe(1)
   })
 })
+
+// Veit, 2026-12-21: each section gets its own moment and comparison from the issue's plan (issue-plan.ts).
+describe("the writers get their line of the issue's plan", () => {
+  const LINE = '\nSCENE AND COMPARISON (planned for the whole issue, so that its sections differ from each other):\n- Open straight on the point, without an everyday scene.\n'
+  it('hands it to the letter writer, and nothing where the issue has no plan', async () => {
+    await generateLetter('Holiday lights', ['a'], voice, 'k', usage, { ...inputs, imagePlan: LINE }, { research: STORED })
+    expect((writer.mock.calls[0][2] as Record<string, string>).imagePlan).toBe(LINE)
+    await generateLetter('Holiday lights', ['a'], voice, 'k', usage, inputs, { research: STORED })
+    expect((writer.mock.calls[1][2] as Record<string, string>).imagePlan).toBe('')
+  })
+  it('hands it to the writer of the second article', async () => {
+    await generateShortPiece('Better sleep', voice, 'k2', usage, { practice: 'Simon Chiropractic Center', spelling: 'American', imagePlan: LINE }, STORED)
+    expect((writer.mock.calls[0][2] as Record<string, string>).imagePlan).toBe(LINE)
+  })
+  it('gives the letter writer no notes on how a visit goes, whatever the account holds', async () => {
+    await generateLetter('Holiday lights', ['a'], voice, 'k', usage, { ...inputs, practiceOffers: 'A first visit takes about 45 minutes.' }, { research: STORED })
+    const vars = writer.mock.calls[0][2] as Record<string, string>
+    expect(JSON.stringify(vars)).not.toContain('45 minutes')
+  })
+})

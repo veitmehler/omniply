@@ -17,11 +17,20 @@ export interface LetterMaterial {
   text: string
 }
 
+/** One story or view the account holds, as the letter could be given it. `key` names it across issues. */
+export interface MaterialCandidate extends LetterMaterial {
+  key: string
+}
+
 export interface LetterInputs {
   author: string
   practice: string
   voiceCard: string
   material: LetterMaterial
+  /** Everything the account holds that a letter could be built around, in the order of their turns (letter-material.ts picks among them). */
+  candidates?: MaterialCandidate[]
+  /** This letter's line of the issue's plan (issue-plan.ts), or nothing. */
+  imagePlan?: string
   /** One line of the owner's for this issue, or ''. */
   signatureLine: string
   /** The owner's own "never" rules, taken from their style note, or ''. */
@@ -207,8 +216,19 @@ export function splitStories(entry: string): string[] {
  * material: it is written about the owner in a patient's voice, and the writer turned it round into "I want you
  * to walk in believing...". It still shows how the owner talks (buildVoiceCard).
  */
-export function pickMaterial(src: LetterSource, topics: string[]): LetterMaterial {
-  type Item = Tagged & { kind: LetterMaterial['kind'] }
+type MaterialItem = Tagged & { kind: LetterMaterial['kind'] }
+
+/** A short, stable name for a piece of material, so that an issue can note which one it used. Pure. */
+export function materialKey(text: string): string {
+  let h = 5381
+  const t = text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 400)
+  for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0
+  return h.toString(36)
+}
+
+/** Everything the account holds that a letter could be built around: stories and views, taking turns. Pure. */
+function materialItems(src: LetterSource): MaterialItem[] {
+  type Item = MaterialItem
   const fromOnboarding = poolOf(src.pools, 'proof').length ? poolOf(src.pools, 'proof') : src.storyBeats ? [src.storyBeats] : []
   const stories: Item[] = (
     src.stories.length
@@ -229,9 +249,63 @@ export function pickMaterial(src: LetterSource, topics: string[]): LetterMateria
     if (stories[i]) all.push(stories[i])
     if (views[i]) all.push(views[i])
   }
-  const chosen = pickInTurn(all, topics)
+  return all
+}
+
+/** The same, as the letter would be given each one (prices out, cut to length), with its key. Pure. */
+export function materialCandidates(src: LetterSource): MaterialCandidate[] {
+  const seen = new Set<string>()
+  const out: MaterialCandidate[] = []
+  for (const item of materialItems(src)) {
+    const text = excerpt(withoutPrices(item.text), 900)
+    const key = materialKey(text)
+    if (!text.trim() || seen.has(key)) continue
+    seen.add(key)
+    out.push({ kind: item.kind, text, key })
+  }
+  return out
+}
+
+export function pickMaterial(src: LetterSource, topics: string[]): LetterMaterial {
+  const chosen = pickInTurn(materialItems(src), topics)
   if (!chosen) return { kind: 'none', text: '' }
   return { kind: chosen.kind, text: excerpt(withoutPrices(chosen.text), 900) }
+}
+
+// ── Nothing about how a visit goes, and no sales talk about the trade, reaches the letter ─────────────────────
+// Veit, 2026-12-21, on a letter about a cold neck that spent a hundred words on "a 30-visit plan sold on day one"
+// and "my first visit is about 45 minutes": "The article should be about the content, not a pitch about the
+// practice." Asked whether the letter may describe the practice's process where the topic is about a visit:
+// "never".
+
+const VISIT_PROCESS_RE =
+  /\b(?:first|initial|new[- ]patient|every|each)\s+(?:visit|appointment|consult\w*|session|exam\w*|assessment)\b|\b\d+[- ]?(?:minutes?|mins?|hours?)\b|\b(?:forty[- ]five|thirty|sixty|ninety|twenty)[- ]minutes?\b|\b(?:visits?|sessions?|appointments?|consultations?|treatments?|adjustments?|exams?|examinations?)\s+(?:takes?|lasts?|runs?|begins?|starts?|includes?|consists?|is about|are about)\b|\b(?:his|her|our|my|the|their)\s+process\b|\bbefore\s+(?:any|we|I)\s+(?:treat\w*|adjust\w*|touch\w*)\b|\bmeasur\w+ before\b|\bx-?rays?\b|\bhealth history\b|\bfull history\b|\bcourse of care\b/i
+
+const TRADE_TALK_RE =
+  /\b(?:sold|sells?|selling|upsell\w*|oversold)\b|\b\d+[- ]visit\b|\bvisit plans?\b|\btreatment plans?\b|\bpackages?\b|\bgadgets?\b|\bcrack and bill\b|\bother (?:clinics?|practices?|chiropractors?|providers?|studios?|places)\b|\bthe industry\b|\bspent a fortune\b|\bquick[- ]fix promise\b|\bsalesm[ae]n\b/i
+
+/** Does the sentence say how a visit, a session or an appointment at the practice goes? Pure. */
+export function saysHowAVisitGoes(text: string): boolean {
+  return VISIT_PROCESS_RE.test(String(text ?? ''))
+}
+
+/** Is the sentence talk about the trade: what others sell, how they bill, what is wrong with the industry? Pure. */
+export function talksAboutTheTrade(text: string): boolean {
+  return TRADE_TALK_RE.test(String(text ?? ''))
+}
+
+/** The text without the sentences that say how a visit goes. Pure. */
+export function withoutVisitProcess(text: string): string {
+  return String(text ?? '')
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => !saysHowAVisitGoes(sentence))
+    .join(' ')
+    .trim()
+}
+
+/** A line of the owner's that shows how they talk without describing the practice or the trade. Pure. */
+function showsOnlyTheVoice(text: string): boolean {
+  return !saysHowAVisitGoes(text) && !talksAboutTheTrade(text)
 }
 
 /** A phone number (nine digits or more in one run of digits, spaces, dots, dashes and brackets), a web address or an e-mail address. */
@@ -309,14 +383,16 @@ export function buildVoiceCard(src: LetterSource, author: string, index: number)
     if (p.manner.reader) lines.push(`How they talk to people: ${p.manner.reader}`)
     const habits = p.manner.habits.slice(0, 4).map((h) => `- ${h.habit}${h.example ? ` (for example: '${excerpt(h.example, 160)}')` : ''}`)
     if (habits.length) lines.push(`Habits of speech:\n${habits.join('\n')}`)
-    const said = [0, 1, 2].map((i) => rotate(p.manner.ownWords, index * 3 + i)).filter((w): w is NonNullable<typeof w> => !!w)
+    // Lines that describe a visit or the trade showed up in the letters word for word, "do not reuse" or not.
+    const own = p.manner.ownWords.filter((w) => showsOnlyTheVoice(w?.text ?? ''))
+    const said = [0, 1, 2].map((i) => rotate(own, index * 3 + i)).filter((w): w is NonNullable<typeof w> => !!w)
     const unique = [...new Map(said.map((w) => [w.text, w])).values()].map((w) => `- '${excerpt(w.text, 280)}'`)
     if (unique.length) lines.push(`Things ${author} really said. Match the rhythm and the nerve; do not reuse the sentences:\n${unique.join('\n')}`)
     return lines.join('\n\n')
   }
   const { manner } = splitWritingStyle(src.writingStyle)
   if (manner) lines.push(`A note on their style. Ignore anything in it about structure, headings, lists, length or how to end; those are set in this brief:\n${manner}`)
-  const said = [...poolOf(src.pools, 'leadership'), ...poolOf(src.pools, 'framework'), ...poolOf(src.pools, 'opinion')]
+  const said = [...poolOf(src.pools, 'leadership'), ...poolOf(src.pools, 'framework'), ...poolOf(src.pools, 'opinion')].filter(showsOnlyTheVoice)
   const picks = [0, 1].map((i) => rotate(said, index * 2 + i)).filter((s): s is string => !!s)
   const unique = [...new Set(picks)].map((s) => `- '${excerpt(s, 280)}'`)
   if (unique.length) lines.push(`Things ${author} really said. Match the rhythm and the nerve; do not reuse the sentences:\n${unique.join('\n')}`)
@@ -334,12 +410,16 @@ export function buildLetterInputs(src: LetterSource, topics: string[]): LetterIn
   const practice = src.profile?.author.practice?.trim() || src.brand.organizationName?.trim() || 'the practice'
   const split = splitWritingStyle(src.writingStyle)
   const pool = src.profile?.manner.phrases.filter((x) => x?.trim()).length ? src.profile.manner.phrases.filter((x) => x?.trim()) : split.signatures
-  const facts = [src.brand.businessDescription, src.brand.ourExperience, src.profile?.identity.stated].filter((x): x is string => !!x?.trim()).map((x) => excerpt(withoutPricesOrFree(x), 700))
+  const facts = [src.brand.businessDescription, src.brand.ourExperience, src.profile?.identity.stated]
+    .filter((x): x is string => !!x?.trim())
+    .map((x) => excerpt(withoutVisitProcess(withoutPricesOrFree(x)), 700))
+    .filter((x) => x.trim())
   return {
     author,
     practice,
     voiceCard: buildVoiceCard(src, author, index),
     material: pickMaterial(src, topics),
+    candidates: materialCandidates(src),
     signatureLine: rotate(pool, index) ?? '',
     ownRules: split.never,
     practiceFacts: facts.join('\n'),

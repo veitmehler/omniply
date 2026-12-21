@@ -268,9 +268,6 @@ Hard rules:
 - Never use em-dashes; use commas, colons, or separate sentences.
 - Never promise health outcomes or violate these restrictions: {{restrictions}}
 
-Metaphor exemplars showing the imagery quality bar (match the craft, never copy the images; may be empty):
-{{exemplars}}
-
 Output STRICT JSON only (no markdown fences, no commentary) in EXACTLY this shape:
 {"title": "<one short curiosity line, NOT the article title>", "body": "HTML <p> only — two to three short paragraphs, 35-45 words each", "cta": "HTML <p> only — one line that names what the reader will get without giving it"}`,
     isActive: true,
@@ -289,7 +286,7 @@ HOOK TYPE for this teaser: {{hookType}}
 - scene: drop the reader into a one-to-two sentence relatable moment from their daily life
 - metaphor: open with one striking image matched to the audience's everyday world
 - question: open with the specific, surprising question the article answers
-
+{{imagePlan}}
 SOURCE ARTICLE TITLE (shown above your teaser; tease beyond it, never restate it): {{sourceTitle}}
 
 ANGLE: {{bulletPoint}}
@@ -442,7 +439,7 @@ Output STRICT JSON only (no fences, no commentary), starting with { and ending w
     maxTokens: 1000,
     systemPrompt: null,
     userPrompt: `Write a very funny joke with setup and payoff in 2 short paragraphs that relate to today's topic: {{topic}}. MUST BE: Actually funny, not corny!!
-{{again}}
+{{again}}{{imagePlan}}
 Output STRICT JSON only in the shape defined by the system instructions.`,
     isActive: true,
   },

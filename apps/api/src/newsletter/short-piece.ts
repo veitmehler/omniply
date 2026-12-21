@@ -28,7 +28,7 @@ The newsletter opens with a personal letter from the owner. This piece is the us
 
 SHAPE
 - The body runs between 400 and 500 words, and never past 500.
-- Open on the point, in an everyday moment the reader knows from their own life.
+- Open on the point, in an everyday moment the reader knows from their own life. Where the brief gives SCENE AND COMPARISON, the moment and any comparison follow it.
 - Two or three short subheadings that say in plain words what the part is about.
 - A paragraph has one to four sentences and stays under 50 words. At most one short list.
 - End on something the reader can use today. Leave out sales talk, invitations to book and stock closing lines.
@@ -59,7 +59,7 @@ Output STRICT JSON only (no markdown fences, no commentary), in EXACTLY this sha
 {"article_title": "<=6 words, plain text", "article_teaser": "~35 words plain text: the everyday moment or the question that makes someone read on, left unresolved. It holds to every rule above.", "article_tldr": "~12 words plain text", "article_body": "HTML using ONLY <h2>, <p>, <ul>, <ol>, <li>: no title"}`
 
 export const SHORT_USER_PROMPT = `TOPIC: {{topic}}
-
+{{imagePlan}}
 RESEARCH (the only source for facts and numbers about health; at most three, in plain words):
 {{research}}
 {{checkNotes}}
@@ -77,6 +77,8 @@ export async function shortPieceOn(userId?: string | null): Promise<boolean> {
 export interface ShortPieceContext {
   practice: string
   spelling: string
+  /** This piece's line of the issue's plan (issue-plan.ts), or nothing. */
+  imagePlan?: string
 }
 
 /** What the check of the short piece compares it against: the research, and nothing about the practice. Pure. */
@@ -120,6 +122,7 @@ export async function generateShortPiece(topicText: string, voice: VoiceVars, im
       writingStyle: voice.writingStyle || '(no note on record: write plainly and warmly)',
       spelling: ctx.spelling,
       topic: topicText,
+      imagePlan: ctx.imagePlan ?? '',
       research: research.facts || NO_RESEARCH,
       checkNotes: notes,
     }, { thinking: 'adaptive', maxTokens: 8000 })

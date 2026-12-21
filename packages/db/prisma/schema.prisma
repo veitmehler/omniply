@@ -1973,6 +1973,7 @@ model Newsletter {
   sectionsDisabled Json? // per-edition section-key overrides (review UI)
   editRequests     ArticleEditRequest[]
   validation       Json? // completion score + issues
+  plan             Json? // the issue's plan: each section's scene and comparison, and the letter's material (newsletter/issue-plan.ts)
   // delivery
   ghlCampaignId    String?
   scheduledFor     DateTime?

@@ -28,7 +28,7 @@ Output STRICT JSON only (no fences, no commentary), starting with { and ending w
 {"joke": "HTML — exactly two <p> paragraphs"}`
 
 export const JOKE_USER_PROMPT = `Write a very funny joke with setup and payoff in 2 short paragraphs that relate to today's topic: {{topic}}. MUST BE: Actually funny, not corny!!
-{{again}}
+{{again}}{{imagePlan}}
 Output STRICT JSON only in the shape defined by the system instructions.`
 
 export const JOKE_AGAIN = `\nA first version was told by a practitioner or put a patient, a client or a practitioner in the joke. Write a different joke, told by an ordinary person about their own everyday life.\n`
