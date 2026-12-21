@@ -39,9 +39,9 @@ SECTIONS
 
 Decide two things for each section.
 
-SCENE: the everyday moment the section may open on: a place, a time of day, what the reader is doing there. One short line. Every section gets a different one: no two sections share a place or an activity. Keep to what readers of this kind really do, and to a moment in which the section's own subject comes up. For a section that is better off opening straight on its point, write "none".
+SCENE: the everyday moment the section may open on: where the reader is and what they are doing, in a few plain words, for example: "waiting in line outside a haunted house with friends". Name no day of the week, no clock time, and no town, district, street or venue. Keep to what readers of this kind really do in their own lives, away from the business itself, and to a moment in which the section's own subject comes up. The joke always gets a scene. Of the other sections at most {{maxScenes}} get one, each a different one: no two share a place or an activity. For all the rest write "none": they open straight on their point or on a question.
 
-COMPARISON: the one everyday comparison the section may use to make its point. Name what is compared and, in brackets, the area of life the image comes from, in one short line, for example: "tight neck muscles as a clenched fist (the body)". Every comparison comes from a different area of life: the kitchen, the garden, the weather, traffic, sport, music, tools, travel, money, animals and so on. At most {{maxComparisons}} sections get a comparison; for all the others write "none". A plain section is a good section.
+COMPARISON: the one everyday comparison the section may use to make its point. Name what is compared and, in brackets, the area of life the image comes from, in one short line, for example: "tight neck muscles as a clenched fist (the body)". Keep it simple and familiar, an image anyone has seen, without details stacked onto it. Every comparison comes from a different area of life: the kitchen, the garden, the weather, traffic, sport, music, tools, travel, money, animals and so on. At most {{maxComparisons}} sections get a comparison; for all the others write "none". A plain section is a good section.
 
 Stay away from everything under ALREADY USED. These moments and comparisons stood in this newsletter's recent issues: do not use them again, in the same or in a similar form.
 
@@ -53,6 +53,11 @@ Output STRICT JSON only (no markdown fences, no commentary), in exactly this sha
 
 /** How many sections of an issue may carry a comparison (Veit, 2026-12-21: "cap of four"). */
 export const MAX_COMPARISONS = 4
+/**
+ * How many sections besides the joke may open on a planned scene. In the first proof every section got one, and
+ * every section then opened the same way ("It's Tuesday, 2:30 in the afternoon. You're at your standing desk...").
+ */
+export const MAX_SCENES = 3
 /** How many earlier issues the plan stays away from (Veit: "the previous 3 or 5 editions"). */
 export const PLAN_MEMORY = 5
 
@@ -73,6 +78,22 @@ export interface IssuePlan {
 }
 
 const isNone = (s: string): boolean => /^(?:none|no|n\/a|-|—)?\.?$/i.test(s.trim())
+
+const DAY = '(?:mon|tues|wednes|thurs|fri|satur|sun)day'
+const CLOCK = '\\d{1,2}(?::\\d{2})?\\s*(?:a\\.?m\\.?|p\\.?m\\.?)'
+/**
+ * A planned scene without the day and the clock time the planner likes to put in front of it ("Friday 8:00 PM
+ * outside a haunted house" → "outside a haunted house"): the writers copied them, and three sections of an issue
+ * opened with a timestamp. Pure.
+ */
+export function withoutTimestamp(scene: string): string {
+  const cleaned = scene
+    .replace(new RegExp(`^(?:every\\s+|on\\s+(?:a\\s+)?)?(?:${DAY}s?(?:\\s+(?:morning|afternoon|evening|night))?)?,?\\s*(?:(?:at\\s+)?${CLOCK})?[,:]?\\s*`, 'i'), '')
+    .replace(new RegExp(`\\s*(?:on\\s+(?:a\\s+)?${DAY}|at\\s+${CLOCK}|${CLOCK})\\b`, 'gi'), '')
+    .replace(/\s+/g, ' ')
+    .replace(/^[,.\s]+|[,\s]+$/g, '')
+  return cleaned.length >= 8 ? cleaned : scene
+}
 const line = (x: unknown): string => {
   const s = typeof x === 'string' ? x.replace(/\s+/g, ' ').trim() : ''
   return isNone(s) ? '' : s.slice(0, 200)
@@ -80,7 +101,8 @@ const line = (x: unknown): string => {
 
 /**
  * What the planner answered, for the sections that were asked for. A comparison beyond the cap is dropped (the
- * later sections lose theirs first), and so is the second use of one scene or comparison. Pure.
+ * later sections lose theirs first), a scene beyond its cap likewise, and so is the second use of one scene or
+ * comparison. Pure.
  */
 export function readPlan(data: unknown, asked: PlanSection[]): IssuePlan['sections'] {
   const got = (data as { sections?: Record<string, { scene?: unknown; comparison?: unknown }> } | null)?.sections
@@ -94,10 +116,16 @@ export function readPlan(data: unknown, asked: PlanSection[]): IssuePlan['sectio
     return s
   }
   let comparisons = 0
+  let scenes = 0
   for (const name of asked) {
     const entry = got[name]
     if (!entry || typeof entry !== 'object') continue
-    const scene = once(line(entry.scene))
+    let scene = once(withoutTimestamp(line(entry.scene)))
+    // The joke keeps its scene; of the others only so many open on one, so that the issue's openings differ.
+    if (scene && name !== 'joke') {
+      if (scenes >= MAX_SCENES) scene = ''
+      else scenes++
+    }
     let comparison = name === 'joke' ? '' : once(line(entry.comparison))
     if (comparison && comparisons >= MAX_COMPARISONS) comparison = ''
     if (comparison) comparisons++
@@ -149,15 +177,14 @@ export function planFor(section: PlanSection, plan: IssuePlan | null): string {
     if (s?.scene) others.push(s.scene)
     if (s?.comparison) others.push(s.comparison)
   }
-  const lines = [
-    'SCENE AND COMPARISON (planned for the whole issue, so that its sections differ from each other):',
-    mine.scene ? `- If you open on an everyday moment, it is this one: ${mine.scene}.` : '- Open straight on the point, without an everyday scene.',
-  ]
+  const lines = ['SCENE AND COMPARISON (planned for the whole issue, so that its sections differ from each other):']
+  if (mine.scene) lines.push(`- If you open on an everyday moment, it is this one: ${mine.scene}. Tell it in your own words, and name no day of the week, no clock time and no town, district or street.`)
+  else if (section !== 'joke') lines.push('- Open straight on the point or on a question, without an everyday scene.')
   // A joke lives on its own comic images: it gets its moment and the list of what to stay away from, and no more.
   if (section !== 'joke') {
     lines.push(
       mine.comparison
-        ? `- The one comparison you may use: ${mine.comparison}. Put it in your own words, once. Use no other comparison, simile or metaphor.`
+        ? `- The one comparison you may use: ${mine.comparison}. Work it into a sentence of your own, once, without announcing it: no 'Picture', 'Imagine', 'Think of' or 'It is like' in front of it. Use no other comparison, simile or metaphor.`
         : '- Use no comparison, simile or metaphor in this section. Say it plainly.',
     )
   }
@@ -218,6 +245,7 @@ export async function makeIssuePlan(input: PlanInput, earlier: IssuePlan[], reco
       topic: input.topic,
       sections: asked.map((s) => `- ${s}: ${input.sections[s]}`).join('\n'),
       maxComparisons: String(MAX_COMPARISONS),
+      maxScenes: String(MAX_SCENES),
       alreadyUsed: alreadyUsedText(earlier),
     })
     if (record) await record(response).catch(() => {})

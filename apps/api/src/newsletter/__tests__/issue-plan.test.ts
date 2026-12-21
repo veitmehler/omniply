@@ -14,7 +14,7 @@ vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), err
 vi.mock('../../lib/prompt-resolver', () => ({ resolvePromptByKey: (...a: unknown[]) => resolve(...a) }))
 vi.mock('../llm', () => ({ runNewsletterJsonPrompt: (...a: unknown[]) => jsonPrompt(...a) }))
 
-import { ISSUE_PLAN_KEY, ISSUE_PLAN_PROMPT, MAX_COMPARISONS, PLAN_MEMORY, alreadyUsedText, hookFor, issuePlanOn, makeIssuePlan, planFor, readPlan, recentPlans, storedPlan, type IssuePlan } from '../issue-plan'
+import { ISSUE_PLAN_KEY, ISSUE_PLAN_PROMPT, MAX_COMPARISONS, MAX_SCENES, PLAN_MEMORY, alreadyUsedText, hookFor, issuePlanOn, makeIssuePlan, planFor, readPlan, recentPlans, storedPlan, withoutTimestamp, type IssuePlan } from '../issue-plan'
 import { MATERIAL_PICK_KEY, MATERIAL_PICK_PROMPT, MATERIAL_REST, TRADE_DAYS, chooseAmong, materialPickOn, pickFittingMaterial, readJudgements } from '../letter-material'
 import { TEASER_SYSTEM_PROMPT, TEASER_USER_PROMPT } from '../teaser-prompts'
 import { LETTER_SYSTEM_PROMPT, LETTER_USER_PROMPT } from '../letter'
@@ -43,8 +43,11 @@ beforeEach(() => {
 
 describe('the plan of an issue', () => {
   it('asks for a moment and a comparison of its own for every section, at most four comparisons, away from the recent issues', () => {
-    for (const v of ['{{industry}}', '{{who}}', '{{topic}}', '{{sections}}', '{{maxComparisons}}', '{{alreadyUsed}}']) expect(ISSUE_PLAN_PROMPT).toContain(v)
-    expect(ISSUE_PLAN_PROMPT).toContain('no two sections share a place or an activity')
+    for (const v of ['{{industry}}', '{{who}}', '{{topic}}', '{{sections}}', '{{maxComparisons}}', '{{maxScenes}}', '{{alreadyUsed}}']) expect(ISSUE_PLAN_PROMPT).toContain(v)
+    expect(ISSUE_PLAN_PROMPT).toContain('no two share a place or an activity')
+    expect(ISSUE_PLAN_PROMPT).toContain('Name no day of the week, no clock time, and no town, district, street or venue.')
+    expect(ISSUE_PLAN_PROMPT).toContain('away from the business itself')
+    expect(MAX_SCENES).toBe(3)
     expect(ISSUE_PLAN_PROMPT).toContain('Every comparison comes from a different area of life')
     expect(ISSUE_PLAN_PROMPT).toContain('A plain section is a good section.')
     expect(ISSUE_PLAN_PROMPT).toContain('Stay away from everything under ALREADY USED')
@@ -58,7 +61,7 @@ describe('the plan of an issue', () => {
     expect(readPlan({ sections: 'x' }, ['letter'])).toEqual({})
   })
   it('lets at most four sections keep a comparison, never the joke, and drops a moment or comparison given twice', () => {
-    const all = Object.fromEntries(['letter', 'second', 'teaser1', 'teaser2', 'teaser3', 'joke'].map((n, i) => [n, { scene: i === 1 ? 'in the car' : i === 2 ? 'In the car.' : `moment ${i}`, comparison: `image ${i}` }]))
+    const all = Object.fromEntries(['letter', 'second', 'teaser1', 'teaser2', 'teaser3', 'joke'].map((n, i) => [n, { scene: i === 1 ? 'in the car' : i === 2 ? 'In the car.' : `the moment number ${i}`, comparison: `image ${i}` }]))
     const got = readPlan({ sections: all }, ['letter', 'second', 'teaser1', 'teaser2', 'teaser3', 'joke'])
     expect(Object.values(got).filter((s) => s!.comparison)).toHaveLength(4)
     expect(got.teaser3!.comparison).toBe('')
@@ -66,20 +69,34 @@ describe('the plan of an issue', () => {
     expect(got.second!.scene).toBe('in the car')
     expect(got.teaser1!.scene).toBe('')
   })
+  // The first proof on staging: every section got a scene written as "Friday 8:00 PM outside a Wynwood haunted
+  // house", and every section then opened with a day, a clock time and a district.
+  it('lets at most three sections besides the joke open on a scene, and takes the day and the clock time off a scene', () => {
+    const all = Object.fromEntries(['letter', 'second', 'teaser1', 'teaser2', 'teaser3', 'joke'].map((n, i) => [n, { scene: `Friday 8:00 PM at the place number ${i}`, comparison: 'none' }]))
+    const got = readPlan({ sections: all }, ['letter', 'second', 'teaser1', 'teaser2', 'teaser3', 'joke'])
+    expect(['letter', 'second', 'teaser1', 'teaser2', 'teaser3'].filter((n) => got[n as 'letter']!.scene)).toEqual(['letter', 'second', 'teaser1'])
+    expect(got.joke!.scene).toBe('at the place number 5')
+    expect(withoutTimestamp('Friday 8:00 PM outside a haunted house, standing in line with friends.')).toBe('outside a haunted house, standing in line with friends.')
+    expect(withoutTimestamp('Every Monday at 8:00 AM in the kitchen when the toaster pops')).toBe('in the kitchen when the toaster pops')
+    expect(withoutTimestamp('waiting at the school gate on a Thursday at 3 PM')).toBe('waiting at the school gate')
+    expect(withoutTimestamp('Sitting in a noisy airport lounge before a ten-hour flight.')).toBe('Sitting in a noisy airport lounge before a ten-hour flight.')
+  })
   it('tells each writer its own moment and comparison and what the other sections have', () => {
     const letter = planFor('letter', PLAN)
-    expect(letter).toContain('If you open on an everyday moment, it is this one: stepping out of the front door at seven.')
-    expect(letter).toContain('The one comparison you may use: the neck as a coat collar that is too thin (clothing). Put it in your own words, once. Use no other comparison, simile or metaphor.')
+    expect(letter).toContain('If you open on an everyday moment, it is this one: stepping out of the front door at seven. Tell it in your own words, and name no day of the week, no clock time and no town, district or street.')
+    expect(letter).toContain("The one comparison you may use: the neck as a coat collar that is too thin (clothing). Work it into a sentence of your own, once, without announcing it: no 'Picture', 'Imagine', 'Think of' or 'It is like' in front of it. Use no other comparison, simile or metaphor.")
     expect(letter).toContain('· muscle tension as a kettle left on low heat (the kitchen)')
     expect(letter).toContain('· waiting at the school gate')
     expect(letter).not.toContain('· stepping out of the front door at seven')
     const plain = planFor('teaser3', PLAN)
-    expect(plain).toContain('Open straight on the point, without an everyday scene.')
+    expect(plain).toContain('Open straight on the point or on a question, without an everyday scene.')
     expect(plain).toContain('Use no comparison, simile or metaphor in this section. Say it plainly.')
   })
   it('leaves the joke its own comic images: it gets its moment and what to stay away from', () => {
     const joke = planFor('joke', PLAN)
     expect(joke).toContain('it is this one: the office car park at lunch.')
+    // A joke the plan gave no scene is not told to do without one.
+    expect(planFor('joke', { sections: { ...PLAN.sections, joke: { scene: '', comparison: '' } } })).not.toContain('Open straight on the point')
     expect(joke).not.toContain('Use no comparison')
     expect(joke).toContain('· the neck as a coat collar that is too thin (clothing)')
   })
@@ -116,6 +133,7 @@ describe('the plan of an issue', () => {
     expect(key).toBe(ISSUE_PLAN_KEY)
     expect(vars.sections).toBe('- letter: a personal letter\n- joke: a short joke')
     expect(vars.maxComparisons).toBe('4')
+    expect(vars.maxScenes).toBe('3')
     expect(vars.alreadyUsed).toContain('waiting at the school gate')
     expect(record).toHaveBeenCalledTimes(1)
   })
