@@ -70,7 +70,7 @@ ABOUT THE PRACTICE
 - Whatever else you say about the practice comes from PRACTICE FACTS or the PERSONAL MATERIAL, in passing and where the letter needs it. What they leave unsaid, you leave unsaid: no equipment, house rules, staff or opening hours from your own knowledge.
 - RESEARCH describes the world in general. It never tells you how this practice's own service works: what its equipment delivers, at which setting or dose, or what happens to the body during a session there. Where RESEARCH gives such a detail, leave it out.
 - The only people in the letter are {{author}}, the reader and whoever the PERSONAL MATERIAL names. No invented patients, clients, visitors or scenes at the practice, unnamed ones included.
-- No prices and no costs of any kind.
+- No price and no cost of the practice, of its services or of any product, and none of them is called free. A remark that an everyday habit costs nothing is fine.
 - No promise of a cure or a result, and no claim that this practice's care is safer or better than medical care.
 {{ownRules}}
 

@@ -173,3 +173,17 @@ describe('telling the writer and the Errors page', () => {
     expect(errorsInWords([])).toBe('')
   })
 })
+
+// Veit, 2026-12-21, on a second article flagged for "a brisk walk ... costs you nothing but the time": the rule
+// against prices is about the practice and about products ("yes, narrow it to the practice and products").
+describe('what counts as a price', () => {
+  it('is a price or cost of the practice, of a service or of a product, not a remark that a habit costs nothing', () => {
+    expect(CHECK_SYSTEM_PROMPT).toContain('A price or a cost of the practice, of one of its services or of a product is always an error, and so is calling any of them free.')
+    expect(CHECK_SYSTEM_PROMPT).toContain("A remark that an everyday habit costs nothing or little ('a walk costs you nothing but the time') is no error.")
+    expect(CHECK_SYSTEM_PROMPT).not.toContain('A price or a cost is always an error.')
+  })
+  it('still finds a money amount in code, wherever it stands', () => {
+    expect(priceErrors({ title: 't', teaser: '', body: '<p>A foam roller for $25 does the same.</p>' })).toHaveLength(1)
+    expect(priceErrors({ title: 't', teaser: '', body: '<p>A brisk walk costs you nothing but the time.</p>' })).toHaveLength(0)
+  })
+})

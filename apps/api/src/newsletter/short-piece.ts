@@ -47,7 +47,7 @@ FACTS
 
 ABOUT THE PRACTICE
 - Say nothing specific about the practice, its services, its staff, its visits or its patients, and bring in no invented people or scenes.
-- No prices and no costs of any kind. No promise of a cure or a result, and no claim that this kind of care is safer or better than medical care.
+- No price and no cost of the practice, of its services or of any product, and none of them is called free. A remark that an everyday habit costs nothing is fine. No promise of a cure or a result, and no claim that this kind of care is safer or better than medical care.
 
 MECHANICS
 - {{spelling}} English spelling.

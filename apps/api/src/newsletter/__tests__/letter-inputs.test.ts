@@ -336,7 +336,7 @@ describe('the letter prompts', () => {
     expect(sys).toContain('letter from Dr. Elena Vargas of The Chiropractic Clinic')
     expect(sys).toContain('American English spelling')
     expect(sys).toContain('A letter without any fact is fine.')
-    expect(sys).toContain('No prices and no costs of any kind.')
+    expect(sys).toContain('No price and no cost of the practice, of its services or of any product, and none of them is called free. A remark that an everyday habit costs nothing is fine.')
     expect(usr).toContain('something they hold and have said; argue it')
     expect(usr).toContain('A LINE OF THEIR OWN (once, built into a sentence of your own, or left out): body sending invoices')
     expect(usr).toContain('- FACT ONE')
@@ -378,7 +378,7 @@ describe('the letter prompts', () => {
     expect(sys + usr).not.toMatch(/\{\{/)
     expect(sys).toContain('between 400 and 500 words, and never past 500')
     expect(sys).toContain('ignore whatever it says about structure, headers, lists, length, calls to action or how to end')
-    expect(sys).toContain('No prices and no costs of any kind.')
+    expect(sys).toContain('No price and no cost of the practice, of its services or of any product, and none of them is called free. A remark that an everyday habit costs nothing is fine.')
   })
 })
 
