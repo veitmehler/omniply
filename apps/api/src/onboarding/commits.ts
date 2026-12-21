@@ -24,7 +24,7 @@ import {
 } from './synthesis'
 import { effectiveHemisphere } from '../newsletter/calendar-routing'
 import type { SemanticPalette } from './site-analysis'
-import { nlLabelColorFor } from './palette-compose'
+import { accentFromHeader, nlLabelColorFor } from './palette-compose'
 import type { StepContext } from './flow'
 
 async function brandUpsert(userId: string, data: Record<string, unknown>): Promise<void> {
@@ -363,7 +363,8 @@ export async function commitTemplateReveal(ctx: StepContext, answer: unknown): P
   // primary and a darkened accent becomes secondary.
   const isHex = (v: string | null | undefined): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v.trim())
   const headerHex = isHex(palette.headerBackground) ? palette.headerBackground.trim() : '#0b2545'
-  const accentHex = isHex(palette.accent) ? palette.accent.trim() : '#2a6f97'
+  // No accent in the approved palette: a shade of the brand's own header before our blue (palette-compose.ts).
+  const accentHex = isHex(palette.accent) ? palette.accent.trim() : (accentFromHeader(palette.headerBackground) ?? '#2a6f97')
   const diagramPrimary = relativeLuminance(headerHex) > 0.8 ? accentHex : headerHex
   const diagramSecondary =
     diagramPrimary.toLowerCase() === accentHex.toLowerCase() ? darkenHex(accentHex, 20) : accentHex
@@ -371,7 +372,7 @@ export async function commitTemplateReveal(ctx: StepContext, answer: unknown): P
   await brandUpsert(ctx.userId, {
     nlHeaderBgColor: palette.headerBackground ?? '#0b2545',
     nlFooterBgColor: palette.headerBackground ?? '#0b2545',
-    nlLinkColor: palette.accent ?? '#2a6f97',
+    nlLinkColor: palette.accent ?? accentHex,
     nlButtonColor: palette.button ?? null,
     // The user's "Button text" swatch pick wins; the white-preferring rule
     // (design 2026-09-14) is only the default when they never touched it.

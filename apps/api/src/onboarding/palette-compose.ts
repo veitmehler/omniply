@@ -219,6 +219,23 @@ function toTint(hex: string): string {
   return hslToHex(h, Math.min(s, 0.55), 0.95)
 }
 
+/**
+ * The accent for a brand whose site has none: a mid shade of its own dark header color, same hue and saturation,
+ * lighter than the header (the newsletter's heading bands must differ from the header band) and still readable
+ * as a link on the body background and under white band text. null where the header is light or no color at all.
+ */
+export function accentFromHeader(headerBackground: string | null | undefined, ground = '#ffffff'): string | null {
+  const hex = normalizeHex(headerBackground ?? '')
+  if (!hex || relLuminance(hex) >= HEADER_MAX_LUMINANCE) return null
+  const { h, s, l } = hexToHsl(hex)
+  for (let target = Math.min(0.42, Math.max(0.32, l + 0.16)); target > l; target -= 0.02) {
+    const shade = hslToHex(h, s, target)
+    if (contrastRatio(shade, ground) >= CONTRAST_TEXT && contrastRatio('#ffffff', shade) >= CONTRAST_TEXT) return shade
+  }
+  // A header that is already as light as a readable shade can be: the header itself, if it reads.
+  return contrastRatio(hex, ground) >= CONTRAST_TEXT ? hex : null
+}
+
 export function composePalette(inventory: BrandInventory): ComposedPalette {
   const colors: Candidate[] = inventory.colors
     .map((c) => ({ ...c, hex: normalizeHex(c.hex) ?? '' }))
@@ -435,8 +452,12 @@ export function composePalette(inventory: BrandInventory): ComposedPalette {
     accent = adjustForContrast(button, ground, CONTRAST_TEXT)!.hex
     provenance.accent = `derived from ${button} (button fallback)`
   } else {
-    accent = relLuminance(ground) >= 0.5 ? '#2a6f97' : '#9fd3ee'
-    provenance.accent = 'fallback'
+    // No accent on the site at all (an earth-toned brand: every color it has is in the hue band links may not
+    // take). Our blue next to a brown brand was the first thing the owner saw (Whealth, 2026-12-21): the accent
+    // is a shade of the brand's own header color instead; the blue is left for a brand with no dark color either.
+    const own = headerBackground !== ground ? accentFromHeader(headerBackground, ground) : null
+    accent = own ?? (relLuminance(ground) >= 0.5 ? '#2a6f97' : '#9fd3ee')
+    provenance.accent = own ? `derived from ${headerBackground} (a shade of the header: the site has no accent)` : 'fallback'
   }
   alternates.accent = [...eligible, ...relaxed]
     .map((x) => x.adj.hex)

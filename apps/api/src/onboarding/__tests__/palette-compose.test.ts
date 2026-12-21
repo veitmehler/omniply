@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  accentFromHeader,
   composePalette,
   contrastRatio,
   relLuminance,
@@ -298,5 +299,41 @@ describe('composePalette — edge cases', () => {
     expect(p.bodyBackground).toBe('#ffffff')
     expect(contrastRatio(p.accent!, p.bodyBackground!)).toBeGreaterThanOrEqual(4.5)
     expect(p.sectionTints).toHaveLength(2)
+  })
+})
+
+// Whealth Recovery Center (2026-12-21): an earth-toned site. Every color it has sits in the hue band a link may
+// not take, so no accent was found and our own blue filled the newsletter's links and three of its four heading
+// bands. Veit: "That should all be shades of the same brown that she uses on her site."
+describe('a brand with no accent color — Whealth fixture', () => {
+  const WHEALTH: BrandInventory = {
+    colors: [
+      { hex: '#f2ebdd', name: 'linen', prominence: 'ground', observedRoles: ['nav_background'], coverage: 0.5 },
+      { hex: '#332d27', name: 'earth', prominence: 'main', observedRoles: ['hero_background', 'footer_background'], coverage: 0.2 },
+      { hex: '#737653', name: 'olive', prominence: 'main', observedRoles: ['band'], coverage: 0.08 },
+      { hex: '#eeb85f', name: 'gold', prominence: 'supporting', observedRoles: ['button_fill'], coverage: 0.03 },
+      { hex: '#d2bfa2', name: 'oat', prominence: 'supporting', observedRoles: ['band'], coverage: 0.05 },
+    ],
+  }
+  it('takes a shade of its own header for the accent, not our blue', () => {
+    const p = composePalette(WHEALTH)
+    expect(p.headerBackground).toBe('#332d27')
+    expect(p.accent).not.toBe('#2a6f97')
+    expect(p.provenance?.accent).toContain('a shade of the header')
+    // The same brown, lighter: same hue, and it differs from the header band.
+    expect(Math.abs(hexToHsl(p.accent!).h - hexToHsl('#332d27').h)).toBeLessThan(3)
+    expect(relLuminance(p.accent!)).toBeGreaterThan(relLuminance('#332d27'))
+    // It reads as a link on the body, and white heading text reads on it as a band.
+    expect(contrastRatio(p.accent!, p.bodyBackground!)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio('#ffffff', p.accent!)).toBeGreaterThanOrEqual(4.5)
+  })
+  it('derives nothing from a light header or from no color at all: the blue stays the last resort', () => {
+    expect(accentFromHeader('#e0e0e0')).toBeNull()
+    expect(accentFromHeader(null)).toBeNull()
+    expect(accentFromHeader('not a color')).toBeNull()
+    expect(accentFromHeader('#332e28')).toMatch(/^#[0-9a-f]{6}$/)
+    // A black-and-white brand gets a gray of its own, not a color it never had.
+    const gray = accentFromHeader('#1a1a1a')!
+    expect(hexToHsl(gray).s).toBe(0)
   })
 })
