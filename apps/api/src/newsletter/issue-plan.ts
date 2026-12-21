@@ -184,7 +184,7 @@ export function planFor(section: PlanSection, plan: IssuePlan | null): string {
   if (section !== 'joke') {
     lines.push(
       mine.comparison
-        ? `- The one comparison you may use: ${mine.comparison}. Work it into a sentence of your own, once, without announcing it: no 'Picture', 'Imagine', 'Think of' or 'It is like' in front of it. Use no other comparison, simile or metaphor.`
+        ? `- The one comparison you may use: ${mine.comparison}. Work it into a sentence of your own, once, in a way that shows plainly it is a comparison ('like', 'the way', 'as ... as'), so that no reader takes it for something that is really there. Do not lead into it with 'Picture', 'Imagine' or 'Think of'. Use no other comparison, simile or metaphor.`
         : '- Use no comparison, simile or metaphor in this section. Say it plainly.',
     )
   }

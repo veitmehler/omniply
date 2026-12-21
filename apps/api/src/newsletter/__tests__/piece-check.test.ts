@@ -187,3 +187,13 @@ describe('what counts as a price', () => {
     expect(priceErrors({ title: 't', teaser: '', body: '<p>A brisk walk costs you nothing but the time.</p>' })).toHaveLength(0)
   })
 })
+
+// The second proof of the issue plan: a planned comparison ("a calm flight ritual as an anchor holding a boat
+// steady") was flagged as a boat that appears from nowhere.
+describe('a comparison is no loose thread', () => {
+  it('tells the check that an image brought in as a comparison is there on purpose', () => {
+    expect(CHECK_SYSTEM_PROMPT).toContain('A comparison is not this error')
+    expect(CHECK_SYSTEM_PROMPT).toContain('only when the image is spoken of as if it were really there and nothing marked it as a comparison')
+  })
+})
+

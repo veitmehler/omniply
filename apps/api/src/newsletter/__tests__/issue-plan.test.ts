@@ -84,7 +84,10 @@ describe('the plan of an issue', () => {
   it('tells each writer its own moment and comparison and what the other sections have', () => {
     const letter = planFor('letter', PLAN)
     expect(letter).toContain('If you open on an everyday moment, it is this one: stepping out of the front door at seven. Tell it in your own words, and name no day of the week, no clock time and no town, district or street.')
-    expect(letter).toContain("The one comparison you may use: the neck as a coat collar that is too thin (clothing). Work it into a sentence of your own, once, without announcing it: no 'Picture', 'Imagine', 'Think of' or 'It is like' in front of it. Use no other comparison, simile or metaphor.")
+    // In the second proof a writer told "without announcing it" wrote "the boat stays steady while the terminal
+    // churns around you", and the check took the boat for something that appears from nowhere.
+    expect(letter).toContain("The one comparison you may use: the neck as a coat collar that is too thin (clothing). Work it into a sentence of your own, once, in a way that shows plainly it is a comparison ('like', 'the way', 'as ... as')")
+    expect(letter).toContain("Do not lead into it with 'Picture', 'Imagine' or 'Think of'. Use no other comparison, simile or metaphor.")
     expect(letter).toContain('· muscle tension as a kettle left on low heat (the kitchen)')
     expect(letter).toContain('· waiting at the school gate')
     expect(letter).not.toContain('· stepping out of the front door at seven')
