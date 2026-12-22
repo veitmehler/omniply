@@ -283,14 +283,15 @@ Reviews compound like interest: invisible week to week, undeniable year to
 year.
 
 And fresh reviews are one of the strongest signals that decide who ranks
-first and gets the top spot in Google's Map Pack... which is where your next
-hundred clients will make their choice. The same board now gets read twice:
-when a client asks an AI assistant instead, it weighs the same reviews to
-decide which center to name. One signal, two juries.
+first and gets the top spot in Google's Map Pack... <br /><br />...which is
+where your next hundred clients will make their choice. The same board now
+gets read twice:<br /><br />When a client asks an AI assistant instead, it
+weighs the same reviews to decide which center to name. One signal, two
+juries.
 
-Here's the uncomfortable part: the studio above you isn't better than you.
-It's louder. Every week you ask for reviews "when you remember," their engine
-asks every single happy client... automatically.
+Here's the uncomfortable part: the studio above you isn't better than
+you.<br /><br />It's louder. Every week you ask for reviews "when you
+remember," their engine asks every single happy client... automatically.
 
 That gap doesn't close by itself. It compounds, in one direction or the
 other.
