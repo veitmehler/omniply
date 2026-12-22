@@ -172,13 +172,13 @@ wins every single day.
 
 ## EMAIL 5 · Day 7 · type: direct ask #1 (one-client math)
 
-**Subject:** the arithmetic ($397 vs. one client)
+**Subject:** the arithmetic ($597 vs. one client)
 **Preview:** No projections. Your numbers.
 
 Take your average session fee. A typical client's first year is worth roughly
 twelve sessions of it.
 
-The whole system costs $397 a month.
+The whole system costs $597 a month.
 
 **Recovering one client a month pays for the entire system. The second one
 is profit.**
@@ -367,7 +367,7 @@ The marketing system runs on your public presence and your booking link. It
 doesn't touch health records or intake forms.
 
 That's the fine print. The big print is still your X-Ray:
-${{contact.xray_total_leak}} a month, and a $397 fix.
+${{contact.xray_total_leak}} a month, and a $597 fix.
 
 **[Watch the walkthrough →]** (https://omniply.io/walkthrough?v=wellness)
 

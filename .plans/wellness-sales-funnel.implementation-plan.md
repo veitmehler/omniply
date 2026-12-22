@@ -1,5 +1,11 @@
 # Wellness Sales Funnel — Implementation Plan
 
+> **Price update, 2026-12-22:** wellness and longevity centers are **$597 a month**
+> (given on 2026-12-22 as set on 2026-12-15); chiropractic stays $397. Every "$397"
+> below is the price as planned on 2026-10-29 and is kept as the record of that day.
+> Where the price is shown and what was switched: see the commits of 2026-12-22
+> (walkthrough page, X-Ray report, quiz math, wellness email sources).
+
 2026-10-29, locked with Veit. Goal: a self-serve sales funnel for the
 **wellness vertical** plus a warm-pipeline one-pager, reusing the proven
 chiro machinery. Decisions already made:
