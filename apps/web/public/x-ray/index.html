@@ -868,7 +868,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XRAY
 
   // ── Results ───────────────────────────────────────────────────────────────
   function axisLabel (axis) {
-    return axis === 'retention' ? retAxis() : AXES[axis].label
+    return axis === 'retention' ? retAxis() : XRAY.AXES[axis].label
   }
   var AXIS_LABEL = {
     get content () { return axisLabel('content') },
