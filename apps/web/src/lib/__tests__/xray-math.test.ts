@@ -30,6 +30,7 @@ function loadXray() {
     driftLeak: (a: Record<string, number>) => number
     responseLeak: (a: Record<string, number>) => number
     aiLeak: (a: Record<string, number>, o?: Record<string, number>) => number
+    priceFor: (vertical?: string) => number
   }
 }
 
@@ -147,6 +148,16 @@ describe('compute output', () => {
     expect(strict.driftLeak).toBeLessThan(def.driftLeak)
     expect(strict.responseLeak).toBeLessThan(def.responseLeak)
     expect(strict.totalLeak).toBeGreaterThan(0)
+  })
+
+  it('compares the leak against the wellness price when the page passes it', () => {
+    // 5640/597 ≈ 9 (chiropractic: 5640/397 ≈ 14)
+    const r = XRAY.compute(planExample, { PRICE_MONTHLY: XRAY.priceFor('wellness') })
+    expect(XRAY.priceFor('wellness')).toBe(597)
+    expect(XRAY.priceFor('chiro')).toBe(397)
+    expect(XRAY.priceFor()).toBe(397)
+    expect(r.totalLeak).toBe(5650)
+    expect(r.priceMultiple).toBe(9)
   })
 
   it('keeps priceMultiple at a minimum of 1', () => {

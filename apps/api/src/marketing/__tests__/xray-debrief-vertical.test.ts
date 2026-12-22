@@ -39,6 +39,19 @@ describe('debrief vertical parameterization', () => {
     expect(html).toContain("one client's first year, at your fee")
   })
 
+  it('names the price of its own market: wellness $597, chiropractic $397', () => {
+    const data = { ...FIXTURE_DATA, barsHtml: buildBarsHtml(FIXTURE_SCORES, FIXTURE_WEAKEST) }
+    const wellness = buildDebriefHtml(data, 'wellness')
+    expect(wellness).toContain('The whole system costs $597 a month.')
+    expect(wellness).toContain('<div class="v lime">$597</div>')
+    expect(wellness).toContain('$597 a month. Everything in the loop.')
+    expect(wellness).not.toContain('$397')
+    const chiro = buildDebriefHtml(data, 'chiro')
+    expect(chiro).toContain('The whole system costs $397 a month.')
+    expect(chiro).toContain('<div class="v lime">$397</div>')
+    expect(chiro).not.toContain('$597')
+  })
+
   it('verdict + score copy localize per vertical and stay stable for chiro', () => {
     const r = compute(SAMPLE_ANSWERS)
     for (const v of ['chiro', 'wellness'] as const) {

@@ -437,6 +437,8 @@ var XRAY = (function () {
     PUBLISH_URL: API_BASE + '/api/xray/publish', // S3-published short link (falls back to REPORT_BASE)
     VIDEO_URL: '/walkthrough',
     PRICE_MONTHLY: 397,
+    // Wellness & longevity centers (price by market since 2026-12-22); chiropractic stays PRICE_MONTHLY.
+    PRICE_MONTHLY_WELLNESS: 597,
     // Drift-leak assumptions (all surfaced + adjustable in "Check our math")
     TARGET_MAINT_RATE: 0.35,         // share of active patients a systematic-recall practice keeps on schedule
     REALIZATION: 0.5,                // we only credit half the gap — conservatism multiplier
@@ -533,6 +535,11 @@ var XRAY = (function () {
     return Math.round(x / CONFIG.ROUND_TO) * CONFIG.ROUND_TO
   }
 
+  // The monthly price the leak is compared against, by market (server port: priceFor in xray-math.ts).
+  function priceFor (vertical) {
+    return vertical === 'wellness' ? CONFIG.PRICE_MONTHLY_WELLNESS : CONFIG.PRICE_MONTHLY
+  }
+
   function compute (a, overrides) {
     var o = overrides ? Object.assign({}, CONFIG, overrides) : CONFIG
     var scores = axisScores(a)
@@ -557,7 +564,7 @@ var XRAY = (function () {
     }
   }
 
-  return { CONFIG: CONFIG, AXES: AXES, compute: compute, axisScores: axisScores, weakestAxis: weakestAxis, missedShare: missedShare, driftLeak: driftLeak, responseLeak: responseLeak, aiInvisibleShare: aiInvisibleShare, aiLeak: aiLeak, roundDollars: roundDollars }
+  return { CONFIG: CONFIG, AXES: AXES, compute: compute, priceFor: priceFor, axisScores: axisScores, weakestAxis: weakestAxis, missedShare: missedShare, driftLeak: driftLeak, responseLeak: responseLeak, aiInvisibleShare: aiInvisibleShare, aiLeak: aiLeak, roundDollars: roundDollars }
 })()
 if (typeof module !== 'undefined' && module.exports) module.exports = XRAY
 /*__XRAY_MATH_END__*/
@@ -606,6 +613,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XRAY
     if (vertical) localStorage.setItem('omniply-vertical', vertical)
   } catch (e) { /* chooser will ask */ }
   function W (chiro, wellness) { return vertical === 'wellness' ? wellness : chiro }
+  // The math's assumptions for this visitor: the chosen market's price, plus any "check our math" changes.
+  function mathFor (extra) { return Object.assign({}, extra || {}, { PRICE_MONTHLY: XRAY.priceFor(vertical) }) }
   function rememberVertical () {
     try { if (vertical === 'chiro' || vertical === 'wellness') localStorage.setItem('omniply-vertical', vertical) } catch (e) { /* noop */ }
   }
@@ -775,7 +784,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XRAY
     if (!$('f-name').value.trim()) { $('f-name').focus(); return }
     if (!ok) { $('f-email').focus(); return }
 
-    var result = XRAY.compute(answers)
+    var result = XRAY.compute(answers, mathFor())
     var lead = {
       name: $('f-name').value.trim(),
       email: email,
@@ -1051,7 +1060,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XRAY
   }
 
   function recompute () {
-    var r = XRAY.compute(answers, overrides)
+    var r = XRAY.compute(answers, mathFor(overrides))
     paintLeakCard(r)
     paintFormula()
   }
@@ -1071,7 +1080,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XRAY
       $('f-name').value = saved.lead.name || ''
       $('f-email').value = saved.lead.email || ''
       $('f-practice').value = saved.lead.practiceName || ''
-      renderResults(XRAY.compute(answers))
+      renderResults(XRAY.compute(answers, mathFor()))
       show('s-results')
     }
   } catch (e) { /* fresh start */ }

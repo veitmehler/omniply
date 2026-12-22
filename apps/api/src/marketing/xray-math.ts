@@ -10,6 +10,8 @@
 
 export const XRAY_CONFIG = {
   PRICE_MONTHLY: 397,
+  // Wellness & longevity centers (price by market since 2026-12-22); chiropractic stays PRICE_MONTHLY.
+  PRICE_MONTHLY_WELLNESS: 597,
   TARGET_MAINT_RATE: 0.35,
   REALIZATION: 0.5,
   MAINT_VISITS_PER_YEAR: 8,
@@ -127,7 +129,12 @@ function roundDollars(x: number): number {
   return Math.round(x / XRAY_CONFIG.ROUND_TO) * XRAY_CONFIG.ROUND_TO
 }
 
-export function compute(a: XrayAnswers): XrayResult {
+/** The monthly price the leak is compared against, by market. Mirrors priceFor in the quiz page's math block. */
+export function priceFor(vertical: XrayVertical = 'chiro'): number {
+  return vertical === 'wellness' ? XRAY_CONFIG.PRICE_MONTHLY_WELLNESS : XRAY_CONFIG.PRICE_MONTHLY
+}
+
+export function compute(a: XrayAnswers, vertical: XrayVertical = 'chiro'): XrayResult {
   const scores = axisScores(a)
   let weakest: XrayResult['weakest'] = TIEBREAK[0]
   for (const axis of TIEBREAK) {
@@ -143,7 +150,7 @@ export function compute(a: XrayAnswers): XrayResult {
     driftLeak: roundDollars(drift),
     responseLeak: roundDollars(resp),
     totalLeak: roundDollars(total),
-    priceMultiple: Math.max(1, Math.round(total / XRAY_CONFIG.PRICE_MONTHLY)),
+    priceMultiple: Math.max(1, Math.round(total / priceFor(vertical))),
     missedShare: missedShare(a.b1, a.b2),
     missedCallsWeekly: a.inquiriesWeekly * missedShare(a.b1, a.b2),
     aiResearchedWeekly: a.inquiriesWeekly * XRAY_CONFIG.AI_RESEARCH_SHARE,

@@ -461,11 +461,11 @@ ${d.barsHtml}
   <div class="head"><span><b>X-Ray Debrief</b></span><span>06 &middot; The Economics</span></div>
   <h2 class="sect">${V('The one-patient math.', 'The one-client math.')}</h2>
   <p class="body">Now the part your X-Ray already did for you.</p>
-  <p class="body">${V("Take your average visit fee. A typical patient's first year is worth roughly twelve visits of it. The whole system costs $397 a month.", "Take your average session fee. A typical client's first year is worth roughly twelve sessions of it. The whole system costs $397 a month.")}</p>
+  <p class="body">${V("Take your average visit fee. A typical patient's first year is worth roughly twelve visits of it. The whole system costs $397 a month.", "Take your average session fee. A typical client's first year is worth roughly twelve sessions of it. The whole system costs $597 a month.")}</p>
   <div class="mathrow">
     <div class="mathcard"><div class="v" style="color: var(--dim);">${d.fee} &times; 12 = ${d.feeYear}</div><div class="k">${V("one patient's first year, at your fee", "one client's first year, at your fee")}</div></div>
     <div class="vs">VS</div>
-    <div class="mathcard"><div class="v lime">$397</div><div class="k">the whole system / month</div></div>
+    <div class="mathcard"><div class="v lime">${V('$397', '$597')}</div><div class="k">the whole system / month</div></div>
   </div>
   <div class="quoteblock" style="border-color: var(--lime);">
     <div class="big" style="font-size: 26pt;">${V('Recovering one patient a month pays for the entire system. The second one is profit.', 'Recovering one client a month pays for the entire system. The second one is profit.')}</div>
@@ -482,7 +482,7 @@ ${d.barsHtml}
   <p class="body">${V("Omniply is not marketing software with a chiropractic template. It's built for chiropractic only. The content engine knows the difference between a subluxation and a slogan.", "Omniply is not marketing software with a wellness template. It's built for wellness &amp; longevity centers. The content engine knows the difference between a protocol and a platitude.")}</p>
   <p class="body">The onboarding reads your website, your brand, your specialties, and the system starts producing in hours, not weeks.</p>
   <p class="body"><b>We're not asking you to become a marketer. We're asking you to stop having to be one.</b></p>
-  <p class="body">$397 a month. Everything in the loop. Cancel anytime. No setup fees, no lock-in, no salesperson.</p>
+  <p class="body">${V('$397', '$597')} a month. Everything in the loop. Cancel anytime. No setup fees, no lock-in, no salesperson.</p>
   <p class="body">${V("Which is why the next step isn't a call. It's the actual system, on screen: what it posts, how it answers, what the recall messages look like. Watch it the way you'd read a scan. Then decide like a doctor decides: <b>on the evidence.</b>", "Which is why the next step isn't a call. It's the actual system, on screen: what it posts, how it answers, what the recall messages look like. Watch it the way you'd read a lab panel. Then decide the way you run your center: <b>on the evidence.</b>")}</p>
   <div class="ctabox">
     <div>

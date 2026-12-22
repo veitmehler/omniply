@@ -121,7 +121,7 @@ async function renderDebriefPdf(dParam: string, parsed: NonNullable<ReturnType<t
   const { answers, preparedFor, currency, vertical } = parsed
   const sym = SYMBOLS[currency]
   const money = (n: number) => sym + Math.round(n).toLocaleString('en-US')
-  const r = compute(answers)
+  const r = compute(answers, vertical)
   const V = (chiro: string, wellness: string) => (vertical === 'wellness' ? wellness : chiro)
 
   const now = new Date()
@@ -193,7 +193,8 @@ const S3_PREFIX = 'xray-reports/'
 // (missed-call sweep Part 1, 2026-10-03)
 // v5: AI-first technology force + AI-era projection card + Adyen/Visa sources
 // (angle sweep, 2026-10-09)
-const TEMPLATE_VERSION = '5'
+// v6: price by market: wellness & longevity $597, chiropractic $397 (2026-12-22)
+const TEMPLATE_VERSION = '6'
 
 function publicApiBase(): string {
   return (process.env.XRAY_PUBLIC_API_BASE ?? 'https://svc.omniply.io').replace(/\/$/, '')

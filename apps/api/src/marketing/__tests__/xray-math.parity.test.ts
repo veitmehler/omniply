@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { compute, missedCallsPhrase, type XrayAnswers } from '../xray-math'
+import { compute, missedCallsPhrase, priceFor, type XrayAnswers } from '../xray-math'
 import { parseReportPayload } from '../../routes/xray-report'
 
 /**
@@ -18,7 +18,10 @@ function loadWebXray() {
   if (!match) throw new Error('XRAY math block markers not found in web x-ray page')
   const mod = { exports: {} as Record<string, unknown> }
   new Function('module', match[1])(mod)
-  return mod.exports as { compute: (a: XrayAnswers) => ReturnType<typeof compute> }
+  return mod.exports as {
+    compute: (a: XrayAnswers, overrides?: Record<string, number>) => ReturnType<typeof compute>
+    priceFor: (vertical?: string) => number
+  }
 }
 
 const web = loadWebXray()
@@ -48,6 +51,32 @@ describe('server math parity with web quiz', () => {
       expect(server.aiLeak).toBe(client.aiLeak)
     })
   }
+})
+
+describe('price by market', () => {
+  it('compares the leak against $597 for wellness and $397 for chiropractic, on both sides', () => {
+    expect(priceFor('chiro')).toBe(397)
+    expect(priceFor('wellness')).toBe(597)
+    expect(web.priceFor('chiro')).toBe(397)
+    expect(web.priceFor('wellness')).toBe(597)
+    expect(web.priceFor()).toBe(397) // no market chosen, or "something else": the page's default
+    expect(web.priceFor('other')).toBe(397)
+  })
+
+  for (const [name, answers] of FIXTURES) {
+    it(`wellness multiple matches the quiz page on: ${name}`, () => {
+      const server = compute(answers, 'wellness')
+      const client = web.compute(answers, { PRICE_MONTHLY: web.priceFor('wellness') })
+      expect(server.priceMultiple).toBe(client.priceMultiple)
+      // Only the multiple follows the price; the leak itself is the same for every market.
+      expect(server.totalLeak).toBe(compute(answers).totalLeak)
+    })
+  }
+
+  it('the plan example: about 14 times the chiropractic price, about 9 times the wellness price', () => {
+    expect(compute(FIXTURES[0][1]).priceMultiple).toBe(14)
+    expect(compute(FIXTURES[0][1], 'wellness').priceMultiple).toBe(9)
+  })
 })
 
 describe('AI-era projection bounds', () => {
