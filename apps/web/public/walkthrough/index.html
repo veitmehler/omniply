@@ -117,7 +117,7 @@
 
   <div class="om-measure">
     <div class="om-card buy">
-      <div class="price">$397<small> / month</small></div>
+      <div class="price"><span id="wt-price">$397</span><small> / month</small></div>
       <p id="wt-buycopy">Everything in the walkthrough... content engine, AI chat &amp; voice, review engine, recall &amp; reactivation... set up for your practice. Cancel anytime.</p>
       <div class="om-ctas">
         <a class="om-btn primary" id="checkout" href="#">Put my practice on autopilot</a>
@@ -168,6 +168,9 @@
     if (sub) sub.textContent = 'No sales call, no pressure... watch the system that makes you the center AI assistants can find, understand, talk to, and book... and plugs each leak your X-Ray found. Then decide.'
     var ch1 = document.querySelector('.chapter[data-axis="retention"]')
     if (ch1) ch1.innerHTML = '<span class="n">Chapter 1</span>Client Retention &amp; Recall: the drift leak'
+    // Wellness & longevity centers are $597 a month; chiropractic (the page's default) stays $397.
+    var pr = document.getElementById('wt-price')
+    if (pr) pr.textContent = '$597'
     var bc = document.getElementById('wt-buycopy')
     if (bc) bc.textContent = 'Everything in the walkthrough... content engine, AI chat & voice, review engine, recall & reactivation... set up for your center. Cancel anytime.'
     var xl = document.getElementById('wt-xraylink')
