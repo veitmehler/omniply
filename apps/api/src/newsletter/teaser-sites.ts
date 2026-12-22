@@ -61,7 +61,6 @@ export const ALIGNED_SITES = [
   'mindbodygreen.com',
   'wellnessmama.com',
   'westonaprice.org',
-  'ifm.org',
   'osteopathic.org',
   'icpa4kids.com',
   'palmer.edu',
@@ -72,12 +71,10 @@ export const ALIGNED_SITES = [
   'drberg.com',
   'drwillcole.com',
   'drmindypelz.com',
-  'drruscio.com',
   'thedr.com',
   'drknews.com',
   'drpeterosborne.com',
   'drrobertsilverman.com',
-  'academyofosteopathy.org',
   'thedo.osteopathic.org',
   'amymyersmd.com',
   'terrywahls.com',
@@ -85,6 +82,8 @@ export const ALIGNED_SITES = [
   'zachbushmd.com',
   'spinalresearch.com.au',
   'drtenpenny.com',
+  // Taken off on his word of 2026-12-22 ("drop those 3 sites if we can't catalogue them"): ifm.org and drruscio.com
+  // refuse every automated request, academyofosteopathy.org lists no pages, so none of them ever reached the catalog.
   // Refuses a plain request and answers the fetching service (checked 2026-12-19; Veit: "if you can find
   // drjohnbergman.com and naturalheartdoctor.com somehow and get them into there, that would be good. If not, we
   // just drop them"). drjohnbergman.com answers too but has no articles (20 pages, his content is video): dropped.

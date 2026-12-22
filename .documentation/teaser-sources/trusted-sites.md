@@ -1,6 +1,6 @@
 # Trusted sites for teaser links
 
-Approved by Veit on 2026-12-19 ("Yes to both, and if you can, maybe expand the list of valid sites") and expanded from the first draft of 63 to 168 sites, including the sites he named himself. **The list the product uses is `apps/api/src/newsletter/teaser-sites.ts`; this page is its readable copy.** To add or remove a site, change it there.
+Approved by Veit on 2026-12-19 ("Yes to both, and if you can, maybe expand the list of valid sites") and expanded from the first draft of 63 to 168 sites, including the sites he named himself. On 2026-12-22 three sites that cannot be read into the article catalog (ifm.org, drruscio.com, academyofosteopathy.org) were taken off on his word. **The list the product uses is `apps/api/src/newsletter/teaser-sites.ts`; this page is its readable copy.** To add or remove a site, change it there.
 
 How it is used: for each of an issue's three angles, the search runs inside this list. A first search covers the six core sites (Healthline, Harvard Health, the two Cleveland Clinic health sites, WebMD, Mayo Clinic) and two more broad ones; a second search covers eight of the owner's own choices; a third, with more broad and specialist sites, runs only when the first two gave too little. The results of the first two are read in turn, a site the issue has not used yet first, and the first page the check finds fit is taken. Only where the list has nothing fit does the open web search take over, behind the same check.
 
@@ -46,7 +46,6 @@ naturalheartdoctor.com was added later on 2026-12-19: it refuses a plain request
 - mindbodygreen.com
 - wellnessmama.com
 - westonaprice.org
-- ifm.org
 - osteopathic.org
 - icpa4kids.com
 - palmer.edu
@@ -54,12 +53,10 @@ naturalheartdoctor.com was added later on 2026-12-19: it refuses a plain request
 - drberg.com
 - drwillcole.com
 - drmindypelz.com
-- drruscio.com
 - thedr.com
 - drknews.com
 - drpeterosborne.com
 - drrobertsilverman.com
-- academyofosteopathy.org
 - thedo.osteopathic.org
 - amymyersmd.com
 - terrywahls.com
