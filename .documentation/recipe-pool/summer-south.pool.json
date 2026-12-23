@@ -448,5 +448,165 @@
   "ingredients": "<ul><li>1 ripe mango, diced</li><li>2 cups pineapple chunks</li><li>2 kiwis, peeled and sliced</li><li>1 cup strawberries, halved</li><li>1 tablespoon lime juice</li><li>1 tablespoon honey</li><li>6 fresh mint leaves, torn</li></ul>",
   "instructions": "<ol><li>Put the mango, pineapple, kiwis and strawberries in a large bowl.</li><li>Stir the lime juice and honey together and pour it over the fruit.</li><li>Toss gently, scatter the mint over the top and serve.</li></ol>",
   "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-45-mxtpngnm.jpg"
+ },
+ {
+  "id": "summer-46",
+  "season": "summer",
+  "kind": "dish",
+  "title": "Grilled Chicken Caesar Salad",
+  "intro": "<h2>Grilled Chicken Caesar Salad</h2><p>Crisp romaine, warm grilled chicken and crunchy croutons in a creamy, lemony dressing with plenty of Parmesan. The dressing is whisked from yogurt in one bowl.</p><p>Serves 4. Active time 20 minutes, 25 minutes in all.</p>",
+  "ingredients": "<ul><li>450 g (1 pound) boneless, skinless chicken breasts</li><li>1 tablespoon olive oil</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1/3 cup plain Greek yogurt</li><li>2 tablespoons lemon juice</li><li>1 teaspoon Dijon mustard</li><li>1 clove garlic, minced</li><li>1/3 cup grated Parmesan, divided</li><li>1 large head romaine lettuce, chopped</li><li>1 cup croutons</li></ul>",
+  "instructions": "<ol><li>If the chicken breasts are thick, slice them in half horizontally. Rub them with the olive oil, salt and pepper.</li><li>Heat a grill or a grill pan over medium-high heat. Cook the chicken for 5 to 6 minutes per side, until it reaches 74°C (165°F) in the thickest part.</li><li>Let the chicken rest for 5 minutes, then slice it.</li><li>In a large bowl, whisk the yogurt, lemon juice, mustard, garlic and half of the Parmesan.</li><li>Add the romaine and toss until every leaf is coated.</li><li>Top with the chicken, the croutons and the rest of the Parmesan.</li></ol>",
+  "imageUrl": null
+ },
+ {
+  "id": "summer-47",
+  "season": "summer",
+  "kind": "dish",
+  "title": "Chicken Souvlaki Bowls",
+  "intro": "<h2>Chicken Souvlaki Bowls</h2><p>Lemony, garlicky chicken over rice with cool cucumber, tomato and a spoonful of yogurt. The chicken cooks in one skillet while the rice simmers.</p><p>Serves 4. Active time 20 minutes, 35 minutes in all.</p>",
+  "ingredients": "<ul><li>570 g (1 1/4 pounds) boneless, skinless chicken thighs, cut into 2.5 cm (1-inch) pieces</li><li>2 tablespoons olive oil</li><li>2 tablespoons lemon juice</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried oregano</li><li>1/2 teaspoon salt</li><li>1 cup long-grain white rice</li><li>2 cups water</li><li>1 cucumber, diced</li><li>2 tomatoes, diced</li><li>1/2 cup plain Greek yogurt</li></ul>",
+  "instructions": "<ol><li>In a bowl, toss the chicken with the olive oil, lemon juice, garlic, oregano and salt. Let it rest for 15 minutes.</li><li>Meanwhile, bring the rice and the water to a boil in a saucepan. Turn the heat to low, cover and cook for 18 minutes, until the water is absorbed.</li><li>Heat a large skillet over medium-high heat. Cook the chicken for 8 to 10 minutes, turning the pieces now and then, until browned and cooked through (74°C (165°F)).</li><li>Divide the rice among 4 bowls. Top with the chicken, cucumber and tomatoes and add a spoonful of yogurt to each.</li></ol>",
+  "imageUrl": null
+ },
+ {
+  "id": "summer-48",
+  "season": "summer",
+  "kind": "dish",
+  "title": "Zucchini Noodles with Pesto",
+  "intro": "<h2>Zucchini Noodles with Pesto</h2><p>Tender ribbons of zucchini with fragrant basil pesto, sweet cherry tomatoes and toasted pine nuts. It cooks in one skillet in under five minutes.</p><p>Serves 4. Active time 20 minutes, 20 minutes in all.</p>",
+  "ingredients": "<ul><li>4 medium zucchini</li><li>2 tablespoons pine nuts</li><li>1 tablespoon olive oil</li><li>2 cloves garlic, minced</li><li>1 cup cherry tomatoes, halved</li><li>1/4 teaspoon salt</li><li>1/3 cup basil pesto</li><li>1/4 cup grated Parmesan</li></ul>",
+  "instructions": "<ol><li>Cut the zucchini into long, thin strips with a spiralizer or a vegetable peeler.</li><li>Toast the pine nuts in a large dry skillet over medium heat for 2 to 3 minutes, shaking the pan, until golden. Tip them onto a plate.</li><li>Heat the olive oil in the same skillet over medium heat. Stir in the garlic for 30 seconds, then add the tomatoes and cook for 2 minutes, until they begin to soften.</li><li>Add the zucchini and salt and toss for 2 to 3 minutes, until just tender but still with a little bite.</li><li>Take the skillet off the heat and toss the zucchini with the pesto.</li><li>Top with the Parmesan and the pine nuts.</li></ol>",
+  "imageUrl": null
+ },
+ {
+  "id": "summer-49",
+  "season": "summer",
+  "kind": "dish",
+  "title": "Black Bean Burgers",
+  "intro": "<h2>Black Bean Burgers</h2><p>Hearty patties of black beans with cumin and smoked paprika, crisp on the outside and soft in the middle. They are mashed and shaped in one bowl.</p><p>Serves 4. Active time 20 minutes, 35 minutes in all.</p>",
+  "ingredients": "<ul><li>2 cans (400 g / 15 ounces each) black beans, drained, rinsed and patted dry</li><li>1/2 cup breadcrumbs</li><li>1 egg</li><li>1/2 small red onion, finely diced</li><li>1 teaspoon ground cumin</li><li>1 teaspoon smoked paprika</li><li>1/2 teaspoon salt</li><li>1 tablespoon olive oil</li><li>4 burger buns</li><li>4 lettuce leaves</li><li>1 tomato, sliced</li></ul>",
+  "instructions": "<ol><li>In a large bowl, mash the black beans with a fork until mostly smooth, with some pieces left.</li><li>Stir in the breadcrumbs, egg, onion, cumin, smoked paprika and salt.</li><li>Shape the mixture into 4 patties, about 2 cm (3/4 inch) thick. Chill them for 15 minutes so they hold together.</li><li>Heat the olive oil in a large skillet over medium heat. Cook the patties for 5 minutes per side, until brown and crisp outside and hot all the way through.</li><li>Serve in the buns with the lettuce and tomato.</li></ol>",
+  "imageUrl": null
+ },
+ {
+  "id": "summer-50",
+  "season": "summer",
+  "kind": "dish",
+  "title": "Grilled Steak with Chimichurri",
+  "intro": "<h2>Grilled Steak with Chimichurri</h2><p>Thin slices of grilled steak under a bright green sauce of parsley, garlic and lemon. The sauce is stirred together while the grill heats.</p><p>Serves 4. Active time 20 minutes, 25 minutes in all.</p>",
+  "ingredients": "<ul><li>570 g (1 1/4 pounds) flank or sirloin steak</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 cup packed fresh parsley, finely chopped</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried oregano</li><li>2 tablespoons lemon juice</li><li>1/4 cup olive oil</li><li>1 pinch red pepper flakes</li></ul>",
+  "instructions": "<ol><li>Pat the steak dry and season both sides with the salt and pepper.</li><li>In a bowl, stir together the parsley, garlic, oregano, lemon juice, olive oil and red pepper flakes.</li><li>Heat a grill or a grill pan over medium-high heat.</li><li>Cook the steak for 4 to 5 minutes per side, until well browned and 63°C (145°F) in the middle.</li><li>Let the steak rest for 5 minutes.</li><li>Slice it thinly across the grain and spoon the parsley sauce over the top.</li></ol>",
+  "imageUrl": null
+ },
+ {
+  "id": "summer-51",
+  "season": "summer",
+  "kind": "dish",
+  "title": "Vegetable Rice Paper Rolls",
+  "intro": "<h2>Vegetable Rice Paper Rolls</h2><p>Cool, crunchy rolls of lettuce, carrot, cucumber and mint with a creamy peanut dipping sauce. Nothing is cooked: the wrappers only need a dip in warm water.</p><p>Serves 4. Active time 25 minutes, 25 minutes in all.</p>",
+  "ingredients": "<ul><li>2 tablespoons peanut butter</li><li>1 tablespoon soy sauce</li><li>1 tablespoon lime juice</li><li>1 teaspoon honey</li><li>Warm water</li><li>8 rice paper wrappers</li><li>2 cups shredded lettuce</li><li>1 carrot, cut into thin matchsticks</li><li>1 cucumber, cut into thin sticks</li><li>1 red bell pepper (capsicum), cut into thin strips</li><li>1/2 cup fresh mint leaves</li></ul>",
+  "instructions": "<ol><li>In a small bowl, whisk the peanut butter, soy sauce, lime juice and honey with 2 tablespoons of warm water until smooth.</li><li>Fill a wide, shallow dish with warm water. Dip one rice paper wrapper for 10 to 15 seconds, until soft, and lay it on a damp board.</li><li>Lay some lettuce, carrot, cucumber, bell pepper and mint along the lower third of the wrapper.</li><li>Fold the bottom over the filling, fold in the sides and roll up tightly.</li><li>Repeat with the rest of the wrappers and serve the rolls with the peanut sauce.</li></ol>",
+  "imageUrl": null
+ },
+ {
+  "id": "summer-52",
+  "season": "summer",
+  "kind": "dish",
+  "title": "Stuffed Zucchini Boats",
+  "intro": "<h2>Stuffed Zucchini Boats</h2><p>Tender zucchini halves filled with ground turkey in tomato sauce and baked under bubbling mozzarella. The scooped-out zucchini goes into the filling, so nothing is wasted.</p><p>Serves 4. Active time 25 minutes, 50 minutes in all.</p>",
+  "ingredients": "<ul><li>4 medium zucchini, halved lengthwise</li><li>1 tablespoon olive oil</li><li>1 small onion, diced</li><li>450 g (1 pound) ground turkey</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried Italian seasoning</li><li>1/2 teaspoon salt</li><li>1 cup marinara sauce</li><li>3/4 cup shredded mozzarella</li></ul>",
+  "instructions": "<ol><li>Heat the oven to 200°C (400°F). Scoop out the centers of the zucchini with a spoon, leaving a shell about 5 mm (1/4 inch) thick. Chop the scooped flesh.</li><li>Set the zucchini shells cut side up in a 23x33 cm (9x13-inch) baking dish.</li><li>Heat the olive oil in a large skillet over medium-high heat. Cook the onion for 3 minutes, then add the turkey and cook for 6 to 8 minutes, breaking it up, until no pink is left.</li><li>Stir in the garlic, the chopped zucchini, the Italian seasoning and the salt and cook for 2 minutes. Stir in the marinara sauce.</li><li>Spoon the filling into the shells and sprinkle with the mozzarella.</li><li>Bake for 20 to 25 minutes, until the zucchini is tender when pierced with a knife and the cheese is golden.</li></ol>",
+  "imageUrl": null
+ },
+ {
+  "id": "summer-53",
+  "season": "summer",
+  "kind": "dish",
+  "title": "Mediterranean Chickpea Salad",
+  "intro": "<h2>Mediterranean Chickpea Salad</h2><p>Creamy chickpeas with crunchy cucumber, sweet tomatoes, briny olives and feta in a lemon and oregano dressing. It is all chopping and one bowl.</p><p>Serves 4. Active time 15 minutes, 25 minutes in all.</p>",
+  "ingredients": "<ul><li>3 tablespoons olive oil</li><li>2 tablespoons lemon juice</li><li>1 teaspoon dried oregano</li><li>1/4 teaspoon salt</li><li>2 cans (400 g / 15 ounces each) chickpeas, drained and rinsed</li><li>1 cucumber, diced</li><li>1 cup cherry tomatoes, halved</li><li>1/2 red onion, finely diced</li><li>1/2 cup pitted Kalamata olives, halved</li><li>1/4 cup chopped fresh parsley</li><li>115 g (4 ounces) feta, crumbled</li></ul>",
+  "instructions": "<ol><li>In a large bowl, whisk the olive oil, lemon juice, oregano and salt.</li><li>Add the chickpeas, cucumber, tomatoes, onion, olives and parsley and toss well.</li><li>Fold in the feta.</li><li>Let the salad stand for 10 minutes before serving, so the chickpeas take up the dressing.</li></ol>",
+  "imageUrl": null
+ },
+ {
+  "id": "summer-54",
+  "season": "summer",
+  "kind": "dish",
+  "title": "Garlic Shrimp Skewers",
+  "intro": "<h2>Garlic Shrimp Skewers</h2><p>Juicy grilled shrimp with garlic, lemon and a little paprika, charred at the edges. They cook in about five minutes once the grill is hot.</p><p>Serves 4. Active time 20 minutes, 35 minutes in all.</p>",
+  "ingredients": "<ul><li>450 g (1 pound) large raw shrimp (prawns), peeled and deveined</li><li>2 tablespoons olive oil</li><li>3 cloves garlic, minced</li><li>1 tablespoon lemon juice</li><li>1/2 teaspoon paprika</li><li>1/4 teaspoon salt</li><li>1 tablespoon chopped fresh parsley</li><li>1 lemon, cut into wedges</li></ul>",
+  "instructions": "<ol><li>In a bowl, toss the shrimp with the olive oil, garlic, lemon juice, paprika and salt. Let them rest for 15 minutes.</li><li>Thread the shrimp onto 8 skewers. Wooden skewers should soak in water for 20 minutes first so they do not burn.</li><li>Heat a grill or a grill pan over medium-high heat.</li><li>Cook the skewers for 2 to 3 minutes per side, until the shrimp are pink and opaque all the way through.</li><li>Sprinkle with the parsley and serve with the lemon wedges.</li></ol>",
+  "imageUrl": null
+ },
+ {
+  "id": "summer-55",
+  "season": "summer",
+  "kind": "drink",
+  "title": "Blueberry Lime Slush",
+  "intro": "<h2>Blueberry Lime Slush</h2><p>An icy, deep purple drink that tastes of sweet blueberries with a sharp edge of lime. Frozen berries go straight from the freezer into the blender.</p><p>Serves 4. Active time 5 minutes, 5 minutes in all.</p>",
+  "ingredients": "<ul><li>2 cups frozen blueberries</li><li>1 1/2 cups cold water</li><li>2 tablespoons lime juice</li><li>1 tablespoon honey</li><li>1 cup ice cubes</li></ul>",
+  "instructions": "<ol><li>Put the blueberries, cold water, lime juice, honey and ice cubes in a blender.</li><li>Blend for about 1 minute, until smooth and slushy.</li><li>Pour into 4 glasses and serve at once.</li></ol>",
+  "imageUrl": null
+ },
+ {
+  "id": "summer-56",
+  "season": "summer",
+  "kind": "drink",
+  "title": "Cantaloupe Lime Agua Fresca",
+  "intro": "<h2>Cantaloupe Lime Agua Fresca</h2><p>A light, cold melon drink with a squeeze of lime, sweet and very refreshing on a hot afternoon. A ripe melon and a blender are all it takes.</p><p>Serves 4. Active time 10 minutes, 10 minutes in all.</p>",
+  "ingredients": "<ul><li>4 cups cubed cantaloupe (rockmelon) (about half a melon)</li><li>2 cups cold water</li><li>2 tablespoons lime juice</li><li>1 tablespoon honey</li><li>Ice cubes</li></ul>",
+  "instructions": "<ol><li>Put the cantaloupe, cold water, lime juice and honey in a blender.</li><li>Blend for about 1 minute, until completely smooth.</li><li>For a thinner drink, pour it through a strainer.</li><li>Serve over ice cubes.</li></ol>",
+  "imageUrl": null
+ },
+ {
+  "id": "summer-57",
+  "season": "summer",
+  "kind": "drink",
+  "title": "Ginger Lime Iced Tea",
+  "intro": "<h2>Ginger Lime Iced Tea</h2><p>Cold black tea with the warmth of fresh ginger and a bright squeeze of lime. It is brewed in one pan and waits in the refrigerator until needed.</p><p>Serves 4. Active time 10 minutes, 1 hour 35 minutes in all.</p>",
+  "ingredients": "<ul><li>4 cups water</li><li>1 piece fresh ginger (5 cm / 2 inches), thinly sliced</li><li>4 black tea bags</li><li>2 tablespoons honey</li><li>2 tablespoons lime juice</li><li>1 lime, sliced</li><li>Ice cubes</li></ul>",
+  "instructions": "<ol><li>Bring the water and the ginger to a boil in a saucepan, then lower the heat and simmer for 5 minutes.</li><li>Take the pan off the heat, add the tea bags and let them steep for 4 minutes.</li><li>Lift out the tea bags and the ginger. Stir in the honey and the lime juice.</li><li>Let the tea cool for 20 minutes, then chill it for 1 hour.</li><li>Serve over ice cubes with the lime slices.</li></ol>",
+  "imageUrl": null
+ },
+ {
+  "id": "summer-58",
+  "season": "summer",
+  "kind": "snack",
+  "title": "Edamame with Sea Salt and Lime",
+  "intro": "<h2>Edamame with Sea Salt and Lime</h2><p>Warm, bright green soybeans in their pods with coarse salt, lime and a drop of sesame oil. They come frozen and cook in five minutes.</p><p>Serves 4. Active time 5 minutes, 10 minutes in all.</p>",
+  "ingredients": "<ul><li>340 g (12 ounces) frozen edamame in their pods</li><li>1 tablespoon lime juice</li><li>1/2 teaspoon toasted sesame oil</li><li>1/2 teaspoon coarse sea salt</li></ul>",
+  "instructions": "<ol><li>Bring a large pot of water to a boil.</li><li>Cook the edamame for 4 to 5 minutes, until the pods are bright green and the beans inside are tender. Drain well.</li><li>Toss the warm pods with the lime juice, sesame oil and sea salt.</li><li>To eat, squeeze the beans out of the pods.</li></ol>",
+  "imageUrl": null
+ },
+ {
+  "id": "summer-59",
+  "season": "summer",
+  "kind": "snack",
+  "title": "Fresh Corn and Tomato Salsa",
+  "intro": "<h2>Fresh Corn and Tomato Salsa</h2><p>Sweet corn and juicy tomatoes with lime and cilantro, scooped up with crisp tortilla chips. It is chopped and stirred in ten minutes.</p><p>Serves 4. Active time 10 minutes, 20 minutes in all.</p>",
+  "ingredients": "<ul><li>2 cups corn kernels (cut from 3 cooked cobs, or frozen and thawed)</li><li>2 tomatoes, diced</li><li>1/4 red onion, finely diced</li><li>2 tablespoons chopped fresh cilantro (coriander)</li><li>2 tablespoons lime juice</li><li>1/4 teaspoon salt</li><li>Tortilla chips, for serving</li></ul>",
+  "instructions": "<ol><li>In a bowl, mix the corn, tomatoes, onion and cilantro.</li><li>Stir in the lime juice and salt.</li><li>Let the salsa stand for 10 minutes so the flavors come together.</li><li>Serve with the tortilla chips.</li></ol>",
+  "imageUrl": null
+ },
+ {
+  "id": "summer-60",
+  "season": "summer",
+  "kind": "snack",
+  "title": "Tomato Basil Bruschetta",
+  "intro": "<h2>Tomato Basil Bruschetta</h2><p>Crisp toast rubbed with garlic and piled with ripe tomatoes and fresh basil. It is at its best when tomatoes are in season and takes minutes to make.</p><p>Makes 8. Active time 15 minutes, 25 minutes in all.</p>",
+  "ingredients": "<ul><li>4 ripe tomatoes, diced</li><li>1/4 cup chopped fresh basil</li><li>1 tablespoon olive oil</li><li>1 teaspoon balsamic vinegar</li><li>1/4 teaspoon salt</li><li>8 slices baguette or crusty bread</li><li>1 clove garlic, halved</li></ul>",
+  "instructions": "<ol><li>In a bowl, mix the tomatoes, basil, olive oil, balsamic vinegar and salt. Let it stand for 10 minutes.</li><li>Toast the bread in a toaster, or in a dry skillet over medium heat for 1 to 2 minutes per side, until golden.</li><li>Rub the cut side of the garlic over one side of each slice.</li><li>Spoon the tomatoes onto the toast and serve at once.</li></ol>",
+  "imageUrl": null
+ },
+ {
+  "id": "summer-61",
+  "season": "summer",
+  "kind": "snack",
+  "title": "Peanut Butter Banana Roll-Ups",
+  "intro": "<h2>Peanut Butter Banana Roll-Ups</h2><p>Soft tortilla wheels with creamy peanut butter, sweet banana and a dusting of cinnamon. They take five minutes and need no cooking.</p><p>Makes 12 pieces. Active time 5 minutes, 5 minutes in all.</p>",
+  "ingredients": "<ul><li>2 whole wheat tortillas</li><li>3 tablespoons peanut butter</li><li>1 teaspoon honey</li><li>1/4 teaspoon ground cinnamon</li><li>2 bananas</li></ul>",
+  "instructions": "<ol><li>Spread each tortilla with half of the peanut butter, all the way to the edges.</li><li>Drizzle with the honey and sprinkle with the cinnamon.</li><li>Lay a peeled banana along one edge of each tortilla and roll it up tightly.</li><li>Cut each roll into 6 rounds.</li></ol>",
+  "imageUrl": null
  }
 ]
