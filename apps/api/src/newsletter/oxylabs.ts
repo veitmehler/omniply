@@ -67,7 +67,7 @@ async function oxyQuery(payload: Record<string, unknown>): Promise<OxyResponse> 
         lastStatus = res.status
       } else {
         recordCallOutcome('oxylabs', 'success')
-        recordOxylabsResult(String(payload.source ?? ''))
+        recordOxylabsResult(String(payload.source ?? ''), !!payload.render)
         return (await res.json()) as OxyResponse
       }
     } catch (err) {

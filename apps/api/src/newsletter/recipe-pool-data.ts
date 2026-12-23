@@ -544,7 +544,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Beef and Barley Soup</h2><p>Tender beef and chewy barley in a rich broth with carrots, celery and tomatoes. After twenty minutes at the stove the pot simmers by itself until everything is soft.</p><p>Serves 4. Active time 20 minutes, 1 hour 15 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>1 pound beef stew meat, cut into 1/2-inch pieces</li><li>1 medium onion, diced</li><li>2 carrots, diced</li><li>2 celery stalks, diced</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried thyme</li><li>6 cups low-sodium beef broth</li><li>1 can (14.5 ounces) diced tomatoes</li><li>2/3 cup pearl barley</li><li>Salt and pepper</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large pot over medium-high heat. Pat the beef dry, season it with salt and pepper and brown it for 5 to 6 minutes, stirring now and then.</li><li>Lower the heat to medium. Add the onion, carrots and celery and cook for 5 minutes, until soft. Stir in the garlic and thyme for 30 seconds.</li><li>Add the broth, the tomatoes with their juice and the barley. Bring to a boil.</li><li>Lower the heat, cover and simmer for 45 to 50 minutes, until the barley is soft and the beef is tender when pierced with a fork.</li><li>Season with salt and pepper and serve.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-49-my0bf5vq.jpg"
  },
  {
   "id": "winter-50",
@@ -555,7 +555,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Split Pea Soup</h2><p>A thick, smooth soup of green split peas with sweet carrots and a hint of smoked paprika. The peas fall apart as they simmer, so there is nothing to blend.</p><p>Serves 6. Active time 15 minutes, 1 hour 15 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>1 medium onion, diced</li><li>2 carrots, diced</li><li>2 celery stalks, diced</li><li>2 cloves garlic, minced</li><li>1 teaspoon smoked paprika</li><li>1 pound dried green split peas, rinsed</li><li>6 cups vegetable broth</li><li>2 cups water</li><li>1 bay leaf</li><li>1 tablespoon lemon juice</li><li>Salt and pepper</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large pot over medium heat. Cook the onion, carrots and celery for 6 to 8 minutes, until soft.</li><li>Stir in the garlic and smoked paprika for 30 seconds.</li><li>Add the split peas, the broth, the water and the bay leaf. Bring to a boil.</li><li>Lower the heat and simmer, partly covered, for 50 to 60 minutes, stirring now and then, until the peas have fallen apart and the soup is thick.</li><li>Take out the bay leaf. Stir in the lemon juice and season with salt and pepper.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-50-my0bk8be.jpg"
  },
  {
   "id": "winter-51",
@@ -566,7 +566,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Creamy Tomato Soup</h2><p>A smooth, slightly sweet tomato soup made from canned tomatoes and finished with a little milk. It goes from pot to bowl in about half an hour.</p><p>Serves 4. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons butter</li><li>1 medium onion, diced</li><li>2 cloves garlic, minced</li><li>1 can (28 ounces) whole peeled tomatoes</li><li>2 cups vegetable broth</li><li>1 teaspoon sugar</li><li>1/2 teaspoon dried basil</li><li>1/2 cup whole milk</li><li>Salt and pepper</li></ul>",
   "instructions": "<ol><li>Melt the butter in a large pot over medium heat. Cook the onion for 6 to 8 minutes, until soft. Stir in the garlic for 30 seconds.</li><li>Add the tomatoes with their juice, the broth, the sugar and the basil. Bring to a boil, then lower the heat and simmer for 15 minutes, breaking up the tomatoes with a spoon.</li><li>Blend the soup until smooth with an immersion blender, or in batches in a blender with the lid slightly open so steam can escape.</li><li>Stir in the milk and warm the soup over low heat for 2 minutes without letting it boil.</li><li>Season with salt and pepper.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-51-my0bk81f.jpg"
  },
  {
   "id": "winter-52",
@@ -577,7 +577,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Tuna Noodle Casserole</h2><p>Soft egg noodles, tuna, peas and mushrooms in a creamy sauce under a golden, crunchy top. The sauce is made in the same skillet as the vegetables.</p><p>Serves 4. Active time 25 minutes, 45 minutes in all.</p>",
   "ingredients": "<ul><li>8 ounces egg noodles</li><li>2 tablespoons butter</li><li>1 small onion, diced</li><li>8 ounces mushrooms, sliced</li><li>2 tablespoons all-purpose flour</li><li>2 cups milk</li><li>1 cup frozen peas</li><li>2 cans (5 ounces each) tuna, drained</li><li>1/2 cup grated Parmesan</li><li>1/2 cup breadcrumbs</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li></ul>",
   "instructions": "<ol><li>Heat the oven to 400°F (200°C). Cook the noodles in a large pot of boiling salted water for 2 minutes less than the package says, then drain.</li><li>Melt the butter in a large skillet over medium heat. Cook the onion and mushrooms for 6 to 8 minutes, until the mushrooms are browned.</li><li>Stir in the flour for 1 minute. Pour in the milk slowly, stirring all the time, and simmer for 3 to 4 minutes, until the sauce coats the back of a spoon.</li><li>Stir in the peas, the tuna, the noodles, half of the Parmesan, the salt and the pepper.</li><li>Spread the mixture in a 9x13-inch baking dish. Sprinkle with the breadcrumbs and the rest of the Parmesan.</li><li>Bake for 15 to 20 minutes, until the edges bubble and the top is golden.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-52-my0bk8aw.jpg"
  },
  {
   "id": "winter-53",
@@ -588,7 +588,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Mustard Herb Pork Tenderloin</h2><p>Juicy slices of pork with a tangy crust of mustard, garlic and herbs, roasted next to sweet carrots. It all cooks on one baking sheet.</p><p>Serves 4. Active time 10 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>1 pork tenderloin (about 1 1/4 pounds)</li><li>2 tablespoons Dijon mustard</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried thyme</li><li>1 teaspoon dried rosemary</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 pound carrots, cut into sticks</li><li>1 tablespoon olive oil</li></ul>",
   "instructions": "<ol><li>Heat the oven to 425°F (220°C) and line a rimmed baking sheet with parchment paper.</li><li>Stir together the mustard, garlic, thyme, rosemary, salt and pepper. Rub the mixture all over the pork.</li><li>Toss the carrots with the olive oil on the sheet, push them to the sides and set the pork in the middle.</li><li>Roast for 20 to 25 minutes, until the pork reaches 145°F (63°C) in the thickest part and the carrots are tender.</li><li>Let the pork rest for 5 minutes, then slice it and serve it with the carrots.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-53-my0bkgzl.jpg"
  },
  {
   "id": "winter-54",
@@ -599,7 +599,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Mushroom Rice Pilaf</h2><p>Fluffy rice with browned mushrooms, onion and thyme, cooked in broth so every grain is savory. It works as a side or as a light meal with a salad.</p><p>Serves 4. Active time 15 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons butter</li><li>1 medium onion, finely diced</li><li>8 ounces mushrooms, sliced</li><li>2 cloves garlic, minced</li><li>1/2 teaspoon dried thyme</li><li>1 1/2 cups long-grain white rice</li><li>3 cups low-sodium chicken broth</li><li>1/2 teaspoon salt</li><li>2 tablespoons chopped fresh parsley</li></ul>",
   "instructions": "<ol><li>Melt the butter in a large saucepan over medium heat. Cook the onion and mushrooms for 8 minutes, until the mushrooms are browned.</li><li>Stir in the garlic and thyme for 30 seconds.</li><li>Add the rice and stir for 1 minute, until the grains are coated.</li><li>Pour in the broth, add the salt and bring to a boil.</li><li>Turn the heat to low, cover and cook for 18 minutes, until the liquid is absorbed and the rice is tender.</li><li>Take the pan off the heat and let it stand, covered, for 5 minutes. Fluff the rice with a fork and stir in the parsley.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-54-my0bkhbo.jpg"
  },
  {
   "id": "winter-55",
@@ -610,7 +610,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chicken Enchilada Bake</h2><p>Layers of soft corn tortillas, chicken, black beans and corn in a mild red sauce under melted cheese. It uses cooked chicken, so the work is mostly stacking.</p><p>Serves 4. Active time 15 minutes, 50 minutes in all.</p>",
   "ingredients": "<ul><li>1 teaspoon olive oil</li><li>2 cups shredded cooked chicken</li><li>1 can (15 ounces) black beans, drained and rinsed</li><li>1 cup corn kernels (frozen and thawed)</li><li>1/2 teaspoon ground cumin</li><li>1 1/2 cups mild red enchilada sauce</li><li>6 small corn tortillas, cut into quarters</li><li>1 cup shredded mozzarella</li><li>2 scallions, sliced</li></ul>",
   "instructions": "<ol><li>Heat the oven to 375°F (190°C). Brush an 8x8-inch baking dish with the olive oil.</li><li>In a bowl, mix the chicken, black beans, corn and cumin with 1 cup of the enchilada sauce.</li><li>Cover the bottom of the dish with half of the tortillas. Spread half of the chicken mixture over them and sprinkle with a third of the mozzarella. Repeat with the rest of the tortillas and the chicken mixture.</li><li>Pour the remaining 1/2 cup of sauce over the top and sprinkle with the rest of the mozzarella.</li><li>Cover with foil and bake for 20 minutes. Uncover and bake for 10 minutes more, until the sauce bubbles and the cheese is melted.</li><li>Let it rest for 5 minutes, then top with the scallions.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-55-my0bkfz2.jpg"
  },
  {
   "id": "winter-56",
@@ -621,7 +621,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Golden Turmeric Milk</h2><p>Warm milk with the earthy taste of turmeric, a little cinnamon and ginger, and honey to round it off. It is whisked together in one small pan.</p><p>Serves 2. Active time 5 minutes, 8 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups milk (dairy or unsweetened almond milk)</li><li>1 teaspoon ground turmeric</li><li>1/2 teaspoon ground cinnamon</li><li>1/4 teaspoon ground ginger</li><li>1 pinch black pepper</li><li>1 tablespoon honey</li><li>1/2 teaspoon vanilla extract</li></ul>",
   "instructions": "<ol><li>In a small saucepan, whisk the milk with the turmeric, cinnamon, ginger and pepper.</li><li>Warm over medium-low heat for 4 to 5 minutes, whisking often, until the milk steams but does not boil.</li><li>Take the pan off the heat and stir in the honey and vanilla.</li><li>Pour into 2 mugs.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-56-my0bkp2j.jpg"
  },
  {
   "id": "winter-57",
@@ -632,7 +632,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Rooibos Orange Tea</h2><p>A smooth, naturally sweet red tea with fresh orange and a little cinnamon. Rooibos has no caffeine, so it suits an evening cup.</p><p>Serves 4. Active time 5 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>4 cups water</li><li>1 cinnamon stick</li><li>4 rooibos tea bags</li><li>1 orange</li><li>1 tablespoon honey</li></ul>",
   "instructions": "<ol><li>Cut the orange in half. Slice one half thinly and squeeze the juice from the other.</li><li>Bring the water and the cinnamon stick to a boil in a saucepan, then take the pan off the heat.</li><li>Add the tea bags and the orange slices and let them steep for 5 minutes.</li><li>Lift out the tea bags. Stir in the orange juice and the honey and pour into mugs.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-57-my0bkpq4.jpg"
  },
  {
   "id": "winter-58",
@@ -643,7 +643,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Warm Spiced Pineapple Punch</h2><p>Sweet pineapple and apple juice warmed with cinnamon, cloves and fresh ginger. Everything goes into one pan and simmers for ten minutes.</p><p>Serves 4. Active time 5 minutes, 15 minutes in all.</p>",
   "ingredients": "<ul><li>3 cups pineapple juice</li><li>1 cup apple juice</li><li>1 cinnamon stick</li><li>3 whole cloves</li><li>1 piece fresh ginger (1 inch), sliced</li><li>1 tablespoon lemon juice</li></ul>",
   "instructions": "<ol><li>Put the pineapple juice, apple juice, cinnamon stick, cloves and ginger in a saucepan.</li><li>Bring to a gentle simmer over medium heat, then turn the heat to low and simmer for 10 minutes.</li><li>Pour through a strainer into a pitcher and stir in the lemon juice.</li><li>Serve warm in mugs.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-58-my0bkoh3.jpg"
  },
  {
   "id": "winter-59",
@@ -654,7 +654,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Baked Oatmeal Cups</h2><p>Soft, lightly sweet oat cups with banana, cinnamon and juicy blueberries. They are stirred together in two bowls and keep well for the week's breakfasts.</p><p>Makes 8. Active time 10 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>1 teaspoon vegetable oil</li><li>2 cups rolled oats</li><li>1 teaspoon baking powder</li><li>1 teaspoon ground cinnamon</li><li>1/4 teaspoon salt</li><li>1 cup milk</li><li>1 egg</li><li>1/4 cup maple syrup</li><li>1 ripe banana, mashed</li><li>1/2 cup blueberries (fresh or frozen)</li></ul>",
   "instructions": "<ol><li>Heat the oven to 350°F (175°C) and brush 8 cups of a muffin tin with the oil.</li><li>In a large bowl, mix the oats, baking powder, cinnamon and salt.</li><li>In a second bowl, whisk the milk, egg, maple syrup and banana. Stir this into the oats, then fold in the blueberries.</li><li>Divide the mixture among the 8 cups.</li><li>Bake for 20 to 25 minutes, until the cups are set in the middle and golden at the edges.</li><li>Let them cool in the tin for 5 minutes before lifting them out.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-59-my0bkyax.jpg"
  },
  {
   "id": "winter-60",
@@ -665,7 +665,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Rosemary Roasted Nuts</h2><p>Crunchy mixed nuts with fresh rosemary, a touch of maple and a little salt. They roast on one sheet and crisp up as they cool.</p><p>Makes about 2 cups. Active time 5 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups mixed unsalted nuts (almonds, walnuts and cashews)</li><li>1 tablespoon olive oil</li><li>1 tablespoon maple syrup</li><li>1 tablespoon finely chopped fresh rosemary</li><li>1/2 teaspoon salt</li></ul>",
   "instructions": "<ol><li>Heat the oven to 325°F (165°C) and line a rimmed baking sheet with parchment paper.</li><li>In a bowl, toss the nuts with the olive oil, maple syrup, rosemary and salt.</li><li>Spread the nuts on the sheet in a single layer.</li><li>Roast for 15 to 18 minutes, stirring once, until golden and fragrant.</li><li>Let the nuts cool completely on the sheet, about 15 minutes. They turn crisp as they cool.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-60-my0bkz14.jpg"
  },
  {
   "id": "winter-61",
@@ -676,7 +676,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Parmesan Herb Popcorn</h2><p>Freshly popped corn tossed with Parmesan, dried herbs and a little garlic. It is popped in an ordinary pot in a few minutes.</p><p>Makes about 8 cups. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons olive oil, divided</li><li>1/3 cup popcorn kernels</li><li>1/4 cup finely grated Parmesan</li><li>1/2 teaspoon dried Italian seasoning</li><li>1/4 teaspoon garlic powder</li><li>1/4 teaspoon salt</li></ul>",
   "instructions": "<ol><li>Heat 1 tablespoon of the olive oil with 3 popcorn kernels in a large pot with a lid over medium-high heat.</li><li>When the 3 kernels pop, add the rest of the kernels, cover and shake the pot.</li><li>Cook for 2 to 3 minutes, shaking often, until about 2 seconds pass between pops. Tip the popcorn into a large bowl.</li><li>Drizzle with the remaining tablespoon of olive oil. Sprinkle with the Parmesan, Italian seasoning, garlic powder and salt and toss well.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-61-my0bkyod.jpg"
  },
  {
   "id": "winter-62",
@@ -687,7 +687,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Date and Walnut Bites</h2><p>Soft, chewy bites that taste of caramel-sweet dates, walnuts and a little cocoa. Nothing is baked: a food processor does the work.</p><p>Makes 14. Active time 15 minutes, 45 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup walnuts</li><li>1/2 cup rolled oats</li><li>1 cup pitted dates (about 12 large)</li><li>1 tablespoon cocoa powder</li><li>1 teaspoon vanilla extract</li><li>1 pinch salt</li><li>1 to 2 tablespoons water</li></ul>",
   "instructions": "<ol><li>Pulse the walnuts and oats in a food processor until they look like coarse crumbs.</li><li>Add the dates, cocoa powder, vanilla and salt. Process for about 1 minute, until the mixture sticks together when pressed between two fingers.</li><li>If it is too dry to hold, add the water a tablespoon at a time and pulse again.</li><li>Roll the mixture into 14 balls.</li><li>Chill for 30 minutes, until firm.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-62-my0bl7im.jpg"
  },
  {
   "id": "winter-01-metric",
@@ -1226,7 +1226,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Beef and Barley Soup</h2><p>Tender beef and chewy barley in a rich broth with carrots, celery and tomatoes. After twenty minutes at the stove the pot simmers by itself until everything is soft.</p><p>Serves 4. Active time 20 minutes, 1 hour 15 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>450 g (1 pound) beef stew meat, cut into 1 cm (1/2-inch) pieces</li><li>1 medium onion, diced</li><li>2 carrots, diced</li><li>2 celery stalks, diced</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried thyme</li><li>6 cups low-sodium beef broth</li><li>1 can (400 g / 14.5 ounces) diced tomatoes</li><li>2/3 cup pearl barley</li><li>Salt and pepper</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large pot over medium-high heat. Pat the beef dry, season it with salt and pepper and brown it for 5 to 6 minutes, stirring now and then.</li><li>Lower the heat to medium. Add the onion, carrots and celery and cook for 5 minutes, until soft. Stir in the garlic and thyme for 30 seconds.</li><li>Add the broth, the tomatoes with their juice and the barley. Bring to a boil.</li><li>Lower the heat, cover and simmer for 45 to 50 minutes, until the barley is soft and the beef is tender when pierced with a fork.</li><li>Season with salt and pepper and serve.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-49-my0bf5vq.jpg"
  },
  {
   "id": "winter-50-metric",
@@ -1237,7 +1237,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Split Pea Soup</h2><p>A thick, smooth soup of green split peas with sweet carrots and a hint of smoked paprika. The peas fall apart as they simmer, so there is nothing to blend.</p><p>Serves 6. Active time 15 minutes, 1 hour 15 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>1 medium onion, diced</li><li>2 carrots, diced</li><li>2 celery stalks, diced</li><li>2 cloves garlic, minced</li><li>1 teaspoon smoked paprika</li><li>450 g (1 pound) dried green split peas, rinsed</li><li>6 cups vegetable broth</li><li>2 cups water</li><li>1 bay leaf</li><li>1 tablespoon lemon juice</li><li>Salt and pepper</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large pot over medium heat. Cook the onion, carrots and celery for 6 to 8 minutes, until soft.</li><li>Stir in the garlic and smoked paprika for 30 seconds.</li><li>Add the split peas, the broth, the water and the bay leaf. Bring to a boil.</li><li>Lower the heat and simmer, partly covered, for 50 to 60 minutes, stirring now and then, until the peas have fallen apart and the soup is thick.</li><li>Take out the bay leaf. Stir in the lemon juice and season with salt and pepper.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-50-my0bk8be.jpg"
  },
  {
   "id": "winter-51-metric",
@@ -1248,7 +1248,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Creamy Tomato Soup</h2><p>A smooth, slightly sweet tomato soup made from canned tomatoes and finished with a little milk. It goes from pot to bowl in about half an hour.</p><p>Serves 4. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons butter</li><li>1 medium onion, diced</li><li>2 cloves garlic, minced</li><li>1 can (800 g / 28 ounces) whole peeled tomatoes</li><li>2 cups vegetable broth</li><li>1 teaspoon sugar</li><li>1/2 teaspoon dried basil</li><li>1/2 cup whole milk</li><li>Salt and pepper</li></ul>",
   "instructions": "<ol><li>Melt the butter in a large pot over medium heat. Cook the onion for 6 to 8 minutes, until soft. Stir in the garlic for 30 seconds.</li><li>Add the tomatoes with their juice, the broth, the sugar and the basil. Bring to a boil, then lower the heat and simmer for 15 minutes, breaking up the tomatoes with a spoon.</li><li>Blend the soup until smooth with an immersion blender, or in batches in a blender with the lid slightly open so steam can escape.</li><li>Stir in the milk and warm the soup over low heat for 2 minutes without letting it boil.</li><li>Season with salt and pepper.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-51-my0bk81f.jpg"
  },
  {
   "id": "winter-52-metric",
@@ -1259,7 +1259,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Tuna Noodle Casserole</h2><p>Soft egg noodles, tuna, peas and mushrooms in a creamy sauce under a golden, crunchy top. The sauce is made in the same skillet as the vegetables.</p><p>Serves 4. Active time 25 minutes, 45 minutes in all.</p>",
   "ingredients": "<ul><li>225 g (8 ounces) egg noodles</li><li>2 tablespoons butter</li><li>1 small onion, diced</li><li>225 g (8 ounces) mushrooms, sliced</li><li>2 tablespoons all-purpose (plain) flour</li><li>2 cups milk</li><li>1 cup frozen peas</li><li>2 cans (150 g / 5 ounces each) tuna, drained</li><li>1/2 cup grated Parmesan</li><li>1/2 cup breadcrumbs</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li></ul>",
   "instructions": "<ol><li>Heat the oven to 200°C (400°F). Cook the noodles in a large pot of boiling salted water for 2 minutes less than the package says, then drain.</li><li>Melt the butter in a large skillet over medium heat. Cook the onion and mushrooms for 6 to 8 minutes, until the mushrooms are browned.</li><li>Stir in the flour for 1 minute. Pour in the milk slowly, stirring all the time, and simmer for 3 to 4 minutes, until the sauce coats the back of a spoon.</li><li>Stir in the peas, the tuna, the noodles, half of the Parmesan, the salt and the pepper.</li><li>Spread the mixture in a 23x33 cm (9x13-inch) baking dish. Sprinkle with the breadcrumbs and the rest of the Parmesan.</li><li>Bake for 15 to 20 minutes, until the edges bubble and the top is golden.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-52-my0bk8aw.jpg"
  },
  {
   "id": "winter-53-metric",
@@ -1270,7 +1270,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Mustard Herb Pork Tenderloin</h2><p>Juicy slices of pork with a tangy crust of mustard, garlic and herbs, roasted next to sweet carrots. It all cooks on one baking sheet.</p><p>Serves 4. Active time 10 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>1 pork tenderloin (about 570 g (1 1/4 pounds))</li><li>2 tablespoons Dijon mustard</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried thyme</li><li>1 teaspoon dried rosemary</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>450 g (1 pound) carrots, cut into sticks</li><li>1 tablespoon olive oil</li></ul>",
   "instructions": "<ol><li>Heat the oven to 220°C (425°F) and line a rimmed baking sheet with parchment paper.</li><li>Stir together the mustard, garlic, thyme, rosemary, salt and pepper. Rub the mixture all over the pork.</li><li>Toss the carrots with the olive oil on the sheet, push them to the sides and set the pork in the middle.</li><li>Roast for 20 to 25 minutes, until the pork reaches 63°C (145°F) in the thickest part and the carrots are tender.</li><li>Let the pork rest for 5 minutes, then slice it and serve it with the carrots.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-53-my0bkgzl.jpg"
  },
  {
   "id": "winter-54-metric",
@@ -1281,7 +1281,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Mushroom Rice Pilaf</h2><p>Fluffy rice with browned mushrooms, onion and thyme, cooked in broth so every grain is savory. It works as a side or as a light meal with a salad.</p><p>Serves 4. Active time 15 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons butter</li><li>1 medium onion, finely diced</li><li>225 g (8 ounces) mushrooms, sliced</li><li>2 cloves garlic, minced</li><li>1/2 teaspoon dried thyme</li><li>1 1/2 cups long-grain white rice</li><li>3 cups low-sodium chicken broth</li><li>1/2 teaspoon salt</li><li>2 tablespoons chopped fresh parsley</li></ul>",
   "instructions": "<ol><li>Melt the butter in a large saucepan over medium heat. Cook the onion and mushrooms for 8 minutes, until the mushrooms are browned.</li><li>Stir in the garlic and thyme for 30 seconds.</li><li>Add the rice and stir for 1 minute, until the grains are coated.</li><li>Pour in the broth, add the salt and bring to a boil.</li><li>Turn the heat to low, cover and cook for 18 minutes, until the liquid is absorbed and the rice is tender.</li><li>Take the pan off the heat and let it stand, covered, for 5 minutes. Fluff the rice with a fork and stir in the parsley.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-54-my0bkhbo.jpg"
  },
  {
   "id": "winter-55-metric",
@@ -1292,7 +1292,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chicken Enchilada Bake</h2><p>Layers of soft corn tortillas, chicken, black beans and corn in a mild red sauce under melted cheese. It uses cooked chicken, so the work is mostly stacking.</p><p>Serves 4. Active time 15 minutes, 50 minutes in all.</p>",
   "ingredients": "<ul><li>1 teaspoon olive oil</li><li>2 cups shredded cooked chicken</li><li>1 can (400 g / 15 ounces) black beans, drained and rinsed</li><li>1 cup corn kernels (frozen and thawed)</li><li>1/2 teaspoon ground cumin</li><li>1 1/2 cups mild red enchilada sauce</li><li>6 small corn tortillas, cut into quarters</li><li>1 cup shredded mozzarella</li><li>2 scallions (spring onions), sliced</li></ul>",
   "instructions": "<ol><li>Heat the oven to 190°C (375°F). Brush a 20x20 cm (8x8-inch) baking dish with the olive oil.</li><li>In a bowl, mix the chicken, black beans, corn and cumin with 1 cup of the enchilada sauce.</li><li>Cover the bottom of the dish with half of the tortillas. Spread half of the chicken mixture over them and sprinkle with a third of the mozzarella. Repeat with the rest of the tortillas and the chicken mixture.</li><li>Pour the remaining 1/2 cup of sauce over the top and sprinkle with the rest of the mozzarella.</li><li>Cover with foil and bake for 20 minutes. Uncover and bake for 10 minutes more, until the sauce bubbles and the cheese is melted.</li><li>Let it rest for 5 minutes, then top with the scallions.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-55-my0bkfz2.jpg"
  },
  {
   "id": "winter-56-metric",
@@ -1303,7 +1303,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Golden Turmeric Milk</h2><p>Warm milk with the earthy taste of turmeric, a little cinnamon and ginger, and honey to round it off. It is whisked together in one small pan.</p><p>Serves 2. Active time 5 minutes, 8 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups milk (dairy or unsweetened almond milk)</li><li>1 teaspoon ground turmeric</li><li>1/2 teaspoon ground cinnamon</li><li>1/4 teaspoon ground ginger</li><li>1 pinch black pepper</li><li>1 tablespoon honey</li><li>1/2 teaspoon vanilla extract</li></ul>",
   "instructions": "<ol><li>In a small saucepan, whisk the milk with the turmeric, cinnamon, ginger and pepper.</li><li>Warm over medium-low heat for 4 to 5 minutes, whisking often, until the milk steams but does not boil.</li><li>Take the pan off the heat and stir in the honey and vanilla.</li><li>Pour into 2 mugs.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-56-my0bkp2j.jpg"
  },
  {
   "id": "winter-57-metric",
@@ -1314,7 +1314,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Rooibos Orange Tea</h2><p>A smooth, naturally sweet red tea with fresh orange and a little cinnamon. Rooibos has no caffeine, so it suits an evening cup.</p><p>Serves 4. Active time 5 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>4 cups water</li><li>1 cinnamon stick</li><li>4 rooibos tea bags</li><li>1 orange</li><li>1 tablespoon honey</li></ul>",
   "instructions": "<ol><li>Cut the orange in half. Slice one half thinly and squeeze the juice from the other.</li><li>Bring the water and the cinnamon stick to a boil in a saucepan, then take the pan off the heat.</li><li>Add the tea bags and the orange slices and let them steep for 5 minutes.</li><li>Lift out the tea bags. Stir in the orange juice and the honey and pour into mugs.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-57-my0bkpq4.jpg"
  },
  {
   "id": "winter-58-metric",
@@ -1325,7 +1325,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Warm Spiced Pineapple Punch</h2><p>Sweet pineapple and apple juice warmed with cinnamon, cloves and fresh ginger. Everything goes into one pan and simmers for ten minutes.</p><p>Serves 4. Active time 5 minutes, 15 minutes in all.</p>",
   "ingredients": "<ul><li>3 cups pineapple juice</li><li>1 cup apple juice</li><li>1 cinnamon stick</li><li>3 whole cloves</li><li>1 piece fresh ginger (2.5 cm / 1 inch), sliced</li><li>1 tablespoon lemon juice</li></ul>",
   "instructions": "<ol><li>Put the pineapple juice, apple juice, cinnamon stick, cloves and ginger in a saucepan.</li><li>Bring to a gentle simmer over medium heat, then turn the heat to low and simmer for 10 minutes.</li><li>Pour through a strainer into a pitcher and stir in the lemon juice.</li><li>Serve warm in mugs.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-58-my0bkoh3.jpg"
  },
  {
   "id": "winter-59-metric",
@@ -1336,7 +1336,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Baked Oatmeal Cups</h2><p>Soft, lightly sweet oat cups with banana, cinnamon and juicy blueberries. They are stirred together in two bowls and keep well for the week's breakfasts.</p><p>Makes 8. Active time 10 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>1 teaspoon vegetable oil</li><li>2 cups rolled oats</li><li>1 teaspoon baking powder</li><li>1 teaspoon ground cinnamon</li><li>1/4 teaspoon salt</li><li>1 cup milk</li><li>1 egg</li><li>1/4 cup maple syrup</li><li>1 ripe banana, mashed</li><li>1/2 cup blueberries (fresh or frozen)</li></ul>",
   "instructions": "<ol><li>Heat the oven to 175°C (350°F) and brush 8 cups of a muffin tin with the oil.</li><li>In a large bowl, mix the oats, baking powder, cinnamon and salt.</li><li>In a second bowl, whisk the milk, egg, maple syrup and banana. Stir this into the oats, then fold in the blueberries.</li><li>Divide the mixture among the 8 cups.</li><li>Bake for 20 to 25 minutes, until the cups are set in the middle and golden at the edges.</li><li>Let them cool in the tin for 5 minutes before lifting them out.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-59-my0bkyax.jpg"
  },
  {
   "id": "winter-60-metric",
@@ -1347,7 +1347,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Rosemary Roasted Nuts</h2><p>Crunchy mixed nuts with fresh rosemary, a touch of maple and a little salt. They roast on one sheet and crisp up as they cool.</p><p>Makes about 2 cups. Active time 5 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups mixed unsalted nuts (almonds, walnuts and cashews)</li><li>1 tablespoon olive oil</li><li>1 tablespoon maple syrup</li><li>1 tablespoon finely chopped fresh rosemary</li><li>1/2 teaspoon salt</li></ul>",
   "instructions": "<ol><li>Heat the oven to 165°C (325°F) and line a rimmed baking sheet with parchment paper.</li><li>In a bowl, toss the nuts with the olive oil, maple syrup, rosemary and salt.</li><li>Spread the nuts on the sheet in a single layer.</li><li>Roast for 15 to 18 minutes, stirring once, until golden and fragrant.</li><li>Let the nuts cool completely on the sheet, about 15 minutes. They turn crisp as they cool.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-60-my0bkz14.jpg"
  },
  {
   "id": "winter-61-metric",
@@ -1358,7 +1358,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Parmesan Herb Popcorn</h2><p>Freshly popped corn tossed with Parmesan, dried herbs and a little garlic. It is popped in an ordinary pot in a few minutes.</p><p>Makes about 8 cups. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons olive oil, divided</li><li>1/3 cup popcorn kernels</li><li>1/4 cup finely grated Parmesan</li><li>1/2 teaspoon dried Italian seasoning</li><li>1/4 teaspoon garlic powder</li><li>1/4 teaspoon salt</li></ul>",
   "instructions": "<ol><li>Heat 1 tablespoon of the olive oil with 3 popcorn kernels in a large pot with a lid over medium-high heat.</li><li>When the 3 kernels pop, add the rest of the kernels, cover and shake the pot.</li><li>Cook for 2 to 3 minutes, shaking often, until about 2 seconds pass between pops. Tip the popcorn into a large bowl.</li><li>Drizzle with the remaining tablespoon of olive oil. Sprinkle with the Parmesan, Italian seasoning, garlic powder and salt and toss well.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-61-my0bkyod.jpg"
  },
  {
   "id": "winter-62-metric",
@@ -1369,7 +1369,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Date and Walnut Bites</h2><p>Soft, chewy bites that taste of caramel-sweet dates, walnuts and a little cocoa. Nothing is baked: a food processor does the work.</p><p>Makes 14. Active time 15 minutes, 45 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup walnuts</li><li>1/2 cup rolled oats</li><li>1 cup pitted dates (about 12 large)</li><li>1 tablespoon cocoa powder</li><li>1 teaspoon vanilla extract</li><li>1 pinch salt</li><li>1 to 2 tablespoons water</li></ul>",
   "instructions": "<ol><li>Pulse the walnuts and oats in a food processor until they look like coarse crumbs.</li><li>Add the dates, cocoa powder, vanilla and salt. Process for about 1 minute, until the mixture sticks together when pressed between two fingers.</li><li>If it is too dry to hold, add the water a tablespoon at a time and pulse again.</li><li>Roll the mixture into 14 balls.</li><li>Chill for 30 minutes, until firm.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/winter-62-my0bl7im.jpg"
  },
  {
   "id": "summer-01",
@@ -1875,7 +1875,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Grilled Chicken Caesar Salad</h2><p>Crisp romaine, warm grilled chicken and crunchy croutons in a creamy, lemony dressing with plenty of Parmesan. The dressing is whisked from yogurt in one bowl.</p><p>Serves 4. Active time 20 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>450 g (1 pound) boneless, skinless chicken breasts</li><li>1 tablespoon olive oil</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1/3 cup plain Greek yogurt</li><li>2 tablespoons lemon juice</li><li>1 teaspoon Dijon mustard</li><li>1 clove garlic, minced</li><li>1/3 cup grated Parmesan, divided</li><li>1 large head romaine lettuce, chopped</li><li>1 cup croutons</li></ul>",
   "instructions": "<ol><li>If the chicken breasts are thick, slice them in half horizontally. Rub them with the olive oil, salt and pepper.</li><li>Heat a grill or a grill pan over medium-high heat. Cook the chicken for 5 to 6 minutes per side, until it reaches 74°C (165°F) in the thickest part.</li><li>Let the chicken rest for 5 minutes, then slice it.</li><li>In a large bowl, whisk the yogurt, lemon juice, mustard, garlic and half of the Parmesan.</li><li>Add the romaine and toss until every leaf is coated.</li><li>Top with the chicken, the croutons and the rest of the Parmesan.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-46-my0bl717.jpg"
  },
  {
   "id": "summer-47",
@@ -1886,7 +1886,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chicken Souvlaki Bowls</h2><p>Lemony, garlicky chicken over rice with cool cucumber, tomato and a spoonful of yogurt. The chicken cooks in one skillet while the rice simmers.</p><p>Serves 4. Active time 20 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>570 g (1 1/4 pounds) boneless, skinless chicken thighs, cut into 2.5 cm (1-inch) pieces</li><li>2 tablespoons olive oil</li><li>2 tablespoons lemon juice</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried oregano</li><li>1/2 teaspoon salt</li><li>1 cup long-grain white rice</li><li>2 cups water</li><li>1 cucumber, diced</li><li>2 tomatoes, diced</li><li>1/2 cup plain Greek yogurt</li></ul>",
   "instructions": "<ol><li>In a bowl, toss the chicken with the olive oil, lemon juice, garlic, oregano and salt. Let it rest for 15 minutes.</li><li>Meanwhile, bring the rice and the water to a boil in a saucepan. Turn the heat to low, cover and cook for 18 minutes, until the water is absorbed.</li><li>Heat a large skillet over medium-high heat. Cook the chicken for 8 to 10 minutes, turning the pieces now and then, until browned and cooked through (74°C (165°F)).</li><li>Divide the rice among 4 bowls. Top with the chicken, cucumber and tomatoes and add a spoonful of yogurt to each.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-47-my0bl7up.jpg"
  },
  {
   "id": "summer-48",
@@ -1897,7 +1897,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Zucchini Noodles with Pesto</h2><p>Tender ribbons of zucchini with fragrant basil pesto, sweet cherry tomatoes and toasted pine nuts. It cooks in one skillet in under five minutes.</p><p>Serves 4. Active time 20 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>4 medium zucchini</li><li>2 tablespoons pine nuts</li><li>1 tablespoon olive oil</li><li>2 cloves garlic, minced</li><li>1 cup cherry tomatoes, halved</li><li>1/4 teaspoon salt</li><li>1/3 cup basil pesto</li><li>1/4 cup grated Parmesan</li></ul>",
   "instructions": "<ol><li>Cut the zucchini into long, thin strips with a spiralizer or a vegetable peeler.</li><li>Toast the pine nuts in a large dry skillet over medium heat for 2 to 3 minutes, shaking the pan, until golden. Tip them onto a plate.</li><li>Heat the olive oil in the same skillet over medium heat. Stir in the garlic for 30 seconds, then add the tomatoes and cook for 2 minutes, until they begin to soften.</li><li>Add the zucchini and salt and toss for 2 to 3 minutes, until just tender but still with a little bite.</li><li>Take the skillet off the heat and toss the zucchini with the pesto.</li><li>Top with the Parmesan and the pine nuts.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-48-my0blhm9.jpg"
  },
  {
   "id": "summer-49",
@@ -1908,7 +1908,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Black Bean Burgers</h2><p>Hearty patties of black beans with cumin and smoked paprika, crisp on the outside and soft in the middle. They are mashed and shaped in one bowl.</p><p>Serves 4. Active time 20 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>2 cans (400 g / 15 ounces each) black beans, drained, rinsed and patted dry</li><li>1/2 cup breadcrumbs</li><li>1 egg</li><li>1/2 small red onion, finely diced</li><li>1 teaspoon ground cumin</li><li>1 teaspoon smoked paprika</li><li>1/2 teaspoon salt</li><li>1 tablespoon olive oil</li><li>4 burger buns</li><li>4 lettuce leaves</li><li>1 tomato, sliced</li></ul>",
   "instructions": "<ol><li>In a large bowl, mash the black beans with a fork until mostly smooth, with some pieces left.</li><li>Stir in the breadcrumbs, egg, onion, cumin, smoked paprika and salt.</li><li>Shape the mixture into 4 patties, about 2 cm (3/4 inch) thick. Chill them for 15 minutes so they hold together.</li><li>Heat the olive oil in a large skillet over medium heat. Cook the patties for 5 minutes per side, until brown and crisp outside and hot all the way through.</li><li>Serve in the buns with the lettuce and tomato.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-49-my0blh89.jpg"
  },
  {
   "id": "summer-50",
@@ -1919,7 +1919,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Grilled Steak with Chimichurri</h2><p>Thin slices of grilled steak under a bright green sauce of parsley, garlic and lemon. The sauce is stirred together while the grill heats.</p><p>Serves 4. Active time 20 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>570 g (1 1/4 pounds) flank or sirloin steak</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 cup packed fresh parsley, finely chopped</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried oregano</li><li>2 tablespoons lemon juice</li><li>1/4 cup olive oil</li><li>1 pinch red pepper flakes</li></ul>",
   "instructions": "<ol><li>Pat the steak dry and season both sides with the salt and pepper.</li><li>In a bowl, stir together the parsley, garlic, oregano, lemon juice, olive oil and red pepper flakes.</li><li>Heat a grill or a grill pan over medium-high heat.</li><li>Cook the steak for 4 to 5 minutes per side, until well browned and 63°C (145°F) in the middle.</li><li>Let the steak rest for 5 minutes.</li><li>Slice it thinly across the grain and spoon the parsley sauce over the top.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-50-my0blghe.jpg"
  },
  {
   "id": "summer-51",
@@ -1930,7 +1930,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Vegetable Rice Paper Rolls</h2><p>Cool, crunchy rolls of lettuce, carrot, cucumber and mint with a creamy peanut dipping sauce. Nothing is cooked: the wrappers only need a dip in warm water.</p><p>Serves 4. Active time 25 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons peanut butter</li><li>1 tablespoon soy sauce</li><li>1 tablespoon lime juice</li><li>1 teaspoon honey</li><li>Warm water</li><li>8 rice paper wrappers</li><li>2 cups shredded lettuce</li><li>1 carrot, cut into thin matchsticks</li><li>1 cucumber, cut into thin sticks</li><li>1 red bell pepper (capsicum), cut into thin strips</li><li>1/2 cup fresh mint leaves</li></ul>",
   "instructions": "<ol><li>In a small bowl, whisk the peanut butter, soy sauce, lime juice and honey with 2 tablespoons of warm water until smooth.</li><li>Fill a wide, shallow dish with warm water. Dip one rice paper wrapper for 10 to 15 seconds, until soft, and lay it on a damp board.</li><li>Lay some lettuce, carrot, cucumber, bell pepper and mint along the lower third of the wrapper.</li><li>Fold the bottom over the filling, fold in the sides and roll up tightly.</li><li>Repeat with the rest of the wrappers and serve the rolls with the peanut sauce.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-51-my0blrep.jpg"
  },
  {
   "id": "summer-52",
@@ -1941,7 +1941,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Stuffed Zucchini Boats</h2><p>Tender zucchini halves filled with ground turkey in tomato sauce and baked under bubbling mozzarella. The scooped-out zucchini goes into the filling, so nothing is wasted.</p><p>Serves 4. Active time 25 minutes, 50 minutes in all.</p>",
   "ingredients": "<ul><li>4 medium zucchini, halved lengthwise</li><li>1 tablespoon olive oil</li><li>1 small onion, diced</li><li>450 g (1 pound) ground turkey</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried Italian seasoning</li><li>1/2 teaspoon salt</li><li>1 cup marinara sauce</li><li>3/4 cup shredded mozzarella</li></ul>",
   "instructions": "<ol><li>Heat the oven to 200°C (400°F). Scoop out the centers of the zucchini with a spoon, leaving a shell about 5 mm (1/4 inch) thick. Chop the scooped flesh.</li><li>Set the zucchini shells cut side up in a 23x33 cm (9x13-inch) baking dish.</li><li>Heat the olive oil in a large skillet over medium-high heat. Cook the onion for 3 minutes, then add the turkey and cook for 6 to 8 minutes, breaking it up, until no pink is left.</li><li>Stir in the garlic, the chopped zucchini, the Italian seasoning and the salt and cook for 2 minutes. Stir in the marinara sauce.</li><li>Spoon the filling into the shells and sprinkle with the mozzarella.</li><li>Bake for 20 to 25 minutes, until the zucchini is tender when pierced with a knife and the cheese is golden.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-52-my0blqj1.jpg"
  },
  {
   "id": "summer-53",
@@ -1952,7 +1952,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Mediterranean Chickpea Salad</h2><p>Creamy chickpeas with crunchy cucumber, sweet tomatoes, briny olives and feta in a lemon and oregano dressing. It is all chopping and one bowl.</p><p>Serves 4. Active time 15 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>3 tablespoons olive oil</li><li>2 tablespoons lemon juice</li><li>1 teaspoon dried oregano</li><li>1/4 teaspoon salt</li><li>2 cans (400 g / 15 ounces each) chickpeas, drained and rinsed</li><li>1 cucumber, diced</li><li>1 cup cherry tomatoes, halved</li><li>1/2 red onion, finely diced</li><li>1/2 cup pitted Kalamata olives, halved</li><li>1/4 cup chopped fresh parsley</li><li>115 g (4 ounces) feta, crumbled</li></ul>",
   "instructions": "<ol><li>In a large bowl, whisk the olive oil, lemon juice, oregano and salt.</li><li>Add the chickpeas, cucumber, tomatoes, onion, olives and parsley and toss well.</li><li>Fold in the feta.</li><li>Let the salad stand for 10 minutes before serving, so the chickpeas take up the dressing.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-53-my0blqyw.jpg"
  },
  {
   "id": "summer-54",
@@ -1963,7 +1963,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Garlic Shrimp Skewers</h2><p>Juicy grilled shrimp with garlic, lemon and a little paprika, charred at the edges. They cook in about five minutes once the grill is hot.</p><p>Serves 4. Active time 20 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>450 g (1 pound) large raw shrimp (prawns), peeled and deveined</li><li>2 tablespoons olive oil</li><li>3 cloves garlic, minced</li><li>1 tablespoon lemon juice</li><li>1/2 teaspoon paprika</li><li>1/4 teaspoon salt</li><li>1 tablespoon chopped fresh parsley</li><li>1 lemon, cut into wedges</li></ul>",
   "instructions": "<ol><li>In a bowl, toss the shrimp with the olive oil, garlic, lemon juice, paprika and salt. Let them rest for 15 minutes.</li><li>Thread the shrimp onto 8 skewers. Wooden skewers should soak in water for 20 minutes first so they do not burn.</li><li>Heat a grill or a grill pan over medium-high heat.</li><li>Cook the skewers for 2 to 3 minutes per side, until the shrimp are pink and opaque all the way through.</li><li>Sprinkle with the parsley and serve with the lemon wedges.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-54-my0bm0ak.jpg"
  },
  {
   "id": "summer-55",
@@ -1974,7 +1974,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Blueberry Lime Slush</h2><p>An icy, deep purple drink that tastes of sweet blueberries with a sharp edge of lime. Frozen berries go straight from the freezer into the blender.</p><p>Serves 4. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups frozen blueberries</li><li>1 1/2 cups cold water</li><li>2 tablespoons lime juice</li><li>1 tablespoon honey</li><li>1 cup ice cubes</li></ul>",
   "instructions": "<ol><li>Put the blueberries, cold water, lime juice, honey and ice cubes in a blender.</li><li>Blend for about 1 minute, until smooth and slushy.</li><li>Pour into 4 glasses and serve at once.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-55-my0blzxh.jpg"
  },
  {
   "id": "summer-56",
@@ -1985,7 +1985,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Cantaloupe Lime Agua Fresca</h2><p>A light, cold melon drink with a squeeze of lime, sweet and very refreshing on a hot afternoon. A ripe melon and a blender are all it takes.</p><p>Serves 4. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>4 cups cubed cantaloupe (rockmelon) (about half a melon)</li><li>2 cups cold water</li><li>2 tablespoons lime juice</li><li>1 tablespoon honey</li><li>Ice cubes</li></ul>",
   "instructions": "<ol><li>Put the cantaloupe, cold water, lime juice and honey in a blender.</li><li>Blend for about 1 minute, until completely smooth.</li><li>For a thinner drink, pour it through a strainer.</li><li>Serve over ice cubes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-56-my0blzd9.jpg"
  },
  {
   "id": "summer-57",
@@ -1996,7 +1996,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Ginger Lime Iced Tea</h2><p>Cold black tea with the warmth of fresh ginger and a bright squeeze of lime. It is brewed in one pan and waits in the refrigerator until needed.</p><p>Serves 4. Active time 10 minutes, 1 hour 35 minutes in all.</p>",
   "ingredients": "<ul><li>4 cups water</li><li>1 piece fresh ginger (5 cm / 2 inches), thinly sliced</li><li>4 black tea bags</li><li>2 tablespoons honey</li><li>2 tablespoons lime juice</li><li>1 lime, sliced</li><li>Ice cubes</li></ul>",
   "instructions": "<ol><li>Bring the water and the ginger to a boil in a saucepan, then lower the heat and simmer for 5 minutes.</li><li>Take the pan off the heat, add the tea bags and let them steep for 4 minutes.</li><li>Lift out the tea bags and the ginger. Stir in the honey and the lime juice.</li><li>Let the tea cool for 20 minutes, then chill it for 1 hour.</li><li>Serve over ice cubes with the lime slices.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-57-my0bm96b.jpg"
  },
  {
   "id": "summer-58",
@@ -2007,7 +2007,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Edamame with Sea Salt and Lime</h2><p>Warm, bright green soybeans in their pods with coarse salt, lime and a drop of sesame oil. They come frozen and cook in five minutes.</p><p>Serves 4. Active time 5 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>340 g (12 ounces) frozen edamame in their pods</li><li>1 tablespoon lime juice</li><li>1/2 teaspoon toasted sesame oil</li><li>1/2 teaspoon coarse sea salt</li></ul>",
   "instructions": "<ol><li>Bring a large pot of water to a boil.</li><li>Cook the edamame for 4 to 5 minutes, until the pods are bright green and the beans inside are tender. Drain well.</li><li>Toss the warm pods with the lime juice, sesame oil and sea salt.</li><li>To eat, squeeze the beans out of the pods.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-58-my0bma3i.jpg"
  },
  {
   "id": "summer-59",
@@ -2018,7 +2018,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Fresh Corn and Tomato Salsa</h2><p>Sweet corn and juicy tomatoes with lime and cilantro, scooped up with crisp tortilla chips. It is chopped and stirred in ten minutes.</p><p>Serves 4. Active time 10 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups corn kernels (cut from 3 cooked cobs, or frozen and thawed)</li><li>2 tomatoes, diced</li><li>1/4 red onion, finely diced</li><li>2 tablespoons chopped fresh cilantro (coriander)</li><li>2 tablespoons lime juice</li><li>1/4 teaspoon salt</li><li>Tortilla chips, for serving</li></ul>",
   "instructions": "<ol><li>In a bowl, mix the corn, tomatoes, onion and cilantro.</li><li>Stir in the lime juice and salt.</li><li>Let the salsa stand for 10 minutes so the flavors come together.</li><li>Serve with the tortilla chips.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-59-my0bm9mf.jpg"
  },
  {
   "id": "summer-60",
@@ -2029,7 +2029,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Tomato Basil Bruschetta</h2><p>Crisp toast rubbed with garlic and piled with ripe tomatoes and fresh basil. It is at its best when tomatoes are in season and takes minutes to make.</p><p>Makes 8. Active time 15 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>4 ripe tomatoes, diced</li><li>1/4 cup chopped fresh basil</li><li>1 tablespoon olive oil</li><li>1 teaspoon balsamic vinegar</li><li>1/4 teaspoon salt</li><li>8 slices baguette or crusty bread</li><li>1 clove garlic, halved</li></ul>",
   "instructions": "<ol><li>In a bowl, mix the tomatoes, basil, olive oil, balsamic vinegar and salt. Let it stand for 10 minutes.</li><li>Toast the bread in a toaster, or in a dry skillet over medium heat for 1 to 2 minutes per side, until golden.</li><li>Rub the cut side of the garlic over one side of each slice.</li><li>Spoon the tomatoes onto the toast and serve at once.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-60-my0bmg4q.jpg"
  },
  {
   "id": "summer-61",
@@ -2040,7 +2040,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Peanut Butter Banana Roll-Ups</h2><p>Soft tortilla wheels with creamy peanut butter, sweet banana and a dusting of cinnamon. They take five minutes and need no cooking.</p><p>Makes 12 pieces. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 whole wheat tortillas</li><li>3 tablespoons peanut butter</li><li>1 teaspoon honey</li><li>1/4 teaspoon ground cinnamon</li><li>2 bananas</li></ul>",
   "instructions": "<ol><li>Spread each tortilla with half of the peanut butter, all the way to the edges.</li><li>Drizzle with the honey and sprinkle with the cinnamon.</li><li>Lay a peeled banana along one edge of each tortilla and roll it up tightly.</li><li>Cut each roll into 6 rounds.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-61-my0bmi5g.jpg"
  },
  {
   "id": "summer-01-us",
@@ -2546,7 +2546,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Grilled Chicken Caesar Salad</h2><p>Crisp romaine, warm grilled chicken and crunchy croutons in a creamy, lemony dressing with plenty of Parmesan. The dressing is whisked from yogurt in one bowl.</p><p>Serves 4. Active time 20 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>1 pound boneless, skinless chicken breasts</li><li>1 tablespoon olive oil</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1/3 cup plain Greek yogurt</li><li>2 tablespoons lemon juice</li><li>1 teaspoon Dijon mustard</li><li>1 clove garlic, minced</li><li>1/3 cup grated Parmesan, divided</li><li>1 large head romaine lettuce, chopped</li><li>1 cup croutons</li></ul>",
   "instructions": "<ol><li>If the chicken breasts are thick, slice them in half horizontally. Rub them with the olive oil, salt and pepper.</li><li>Heat a grill or a grill pan over medium-high heat. Cook the chicken for 5 to 6 minutes per side, until it reaches 165°F (74°C) in the thickest part.</li><li>Let the chicken rest for 5 minutes, then slice it.</li><li>In a large bowl, whisk the yogurt, lemon juice, mustard, garlic and half of the Parmesan.</li><li>Add the romaine and toss until every leaf is coated.</li><li>Top with the chicken, the croutons and the rest of the Parmesan.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-46-my0bl717.jpg"
  },
  {
   "id": "summer-47-us",
@@ -2557,7 +2557,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chicken Souvlaki Bowls</h2><p>Lemony, garlicky chicken over rice with cool cucumber, tomato and a spoonful of yogurt. The chicken cooks in one skillet while the rice simmers.</p><p>Serves 4. Active time 20 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>1 1/4 pounds boneless, skinless chicken thighs, cut into 1-inch pieces</li><li>2 tablespoons olive oil</li><li>2 tablespoons lemon juice</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried oregano</li><li>1/2 teaspoon salt</li><li>1 cup long-grain white rice</li><li>2 cups water</li><li>1 cucumber, diced</li><li>2 tomatoes, diced</li><li>1/2 cup plain Greek yogurt</li></ul>",
   "instructions": "<ol><li>In a bowl, toss the chicken with the olive oil, lemon juice, garlic, oregano and salt. Let it rest for 15 minutes.</li><li>Meanwhile, bring the rice and the water to a boil in a saucepan. Turn the heat to low, cover and cook for 18 minutes, until the water is absorbed.</li><li>Heat a large skillet over medium-high heat. Cook the chicken for 8 to 10 minutes, turning the pieces now and then, until browned and cooked through (165°F (74°C)).</li><li>Divide the rice among 4 bowls. Top with the chicken, cucumber and tomatoes and add a spoonful of yogurt to each.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-47-my0bl7up.jpg"
  },
  {
   "id": "summer-48-us",
@@ -2568,7 +2568,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Zucchini Noodles with Pesto</h2><p>Tender ribbons of zucchini with fragrant basil pesto, sweet cherry tomatoes and toasted pine nuts. It cooks in one skillet in under five minutes.</p><p>Serves 4. Active time 20 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>4 medium zucchini</li><li>2 tablespoons pine nuts</li><li>1 tablespoon olive oil</li><li>2 cloves garlic, minced</li><li>1 cup cherry tomatoes, halved</li><li>1/4 teaspoon salt</li><li>1/3 cup basil pesto</li><li>1/4 cup grated Parmesan</li></ul>",
   "instructions": "<ol><li>Cut the zucchini into long, thin strips with a spiralizer or a vegetable peeler.</li><li>Toast the pine nuts in a large dry skillet over medium heat for 2 to 3 minutes, shaking the pan, until golden. Tip them onto a plate.</li><li>Heat the olive oil in the same skillet over medium heat. Stir in the garlic for 30 seconds, then add the tomatoes and cook for 2 minutes, until they begin to soften.</li><li>Add the zucchini and salt and toss for 2 to 3 minutes, until just tender but still with a little bite.</li><li>Take the skillet off the heat and toss the zucchini with the pesto.</li><li>Top with the Parmesan and the pine nuts.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-48-my0blhm9.jpg"
  },
  {
   "id": "summer-49-us",
@@ -2579,7 +2579,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Black Bean Burgers</h2><p>Hearty patties of black beans with cumin and smoked paprika, crisp on the outside and soft in the middle. They are mashed and shaped in one bowl.</p><p>Serves 4. Active time 20 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>2 cans (15 ounces each) black beans, drained, rinsed and patted dry</li><li>1/2 cup breadcrumbs</li><li>1 egg</li><li>1/2 small red onion, finely diced</li><li>1 teaspoon ground cumin</li><li>1 teaspoon smoked paprika</li><li>1/2 teaspoon salt</li><li>1 tablespoon olive oil</li><li>4 burger buns</li><li>4 lettuce leaves</li><li>1 tomato, sliced</li></ul>",
   "instructions": "<ol><li>In a large bowl, mash the black beans with a fork until mostly smooth, with some pieces left.</li><li>Stir in the breadcrumbs, egg, onion, cumin, smoked paprika and salt.</li><li>Shape the mixture into 4 patties, about 3/4 inch thick. Chill them for 15 minutes so they hold together.</li><li>Heat the olive oil in a large skillet over medium heat. Cook the patties for 5 minutes per side, until brown and crisp outside and hot all the way through.</li><li>Serve in the buns with the lettuce and tomato.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-49-my0blh89.jpg"
  },
  {
   "id": "summer-50-us",
@@ -2590,7 +2590,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Grilled Steak with Chimichurri</h2><p>Thin slices of grilled steak under a bright green sauce of parsley, garlic and lemon. The sauce is stirred together while the grill heats.</p><p>Serves 4. Active time 20 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>1 1/4 pounds flank or sirloin steak</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 cup packed fresh parsley, finely chopped</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried oregano</li><li>2 tablespoons lemon juice</li><li>1/4 cup olive oil</li><li>1 pinch red pepper flakes</li></ul>",
   "instructions": "<ol><li>Pat the steak dry and season both sides with the salt and pepper.</li><li>In a bowl, stir together the parsley, garlic, oregano, lemon juice, olive oil and red pepper flakes.</li><li>Heat a grill or a grill pan over medium-high heat.</li><li>Cook the steak for 4 to 5 minutes per side, until well browned and 145°F (63°C) in the middle.</li><li>Let the steak rest for 5 minutes.</li><li>Slice it thinly across the grain and spoon the parsley sauce over the top.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-50-my0blghe.jpg"
  },
  {
   "id": "summer-51-us",
@@ -2601,7 +2601,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Vegetable Rice Paper Rolls</h2><p>Cool, crunchy rolls of lettuce, carrot, cucumber and mint with a creamy peanut dipping sauce. Nothing is cooked: the wrappers only need a dip in warm water.</p><p>Serves 4. Active time 25 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons peanut butter</li><li>1 tablespoon soy sauce</li><li>1 tablespoon lime juice</li><li>1 teaspoon honey</li><li>Warm water</li><li>8 rice paper wrappers</li><li>2 cups shredded lettuce</li><li>1 carrot, cut into thin matchsticks</li><li>1 cucumber, cut into thin sticks</li><li>1 red bell pepper, cut into thin strips</li><li>1/2 cup fresh mint leaves</li></ul>",
   "instructions": "<ol><li>In a small bowl, whisk the peanut butter, soy sauce, lime juice and honey with 2 tablespoons of warm water until smooth.</li><li>Fill a wide, shallow dish with warm water. Dip one rice paper wrapper for 10 to 15 seconds, until soft, and lay it on a damp board.</li><li>Lay some lettuce, carrot, cucumber, bell pepper and mint along the lower third of the wrapper.</li><li>Fold the bottom over the filling, fold in the sides and roll up tightly.</li><li>Repeat with the rest of the wrappers and serve the rolls with the peanut sauce.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-51-my0blrep.jpg"
  },
  {
   "id": "summer-52-us",
@@ -2612,7 +2612,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Stuffed Zucchini Boats</h2><p>Tender zucchini halves filled with ground turkey in tomato sauce and baked under bubbling mozzarella. The scooped-out zucchini goes into the filling, so nothing is wasted.</p><p>Serves 4. Active time 25 minutes, 50 minutes in all.</p>",
   "ingredients": "<ul><li>4 medium zucchini, halved lengthwise</li><li>1 tablespoon olive oil</li><li>1 small onion, diced</li><li>1 pound ground turkey</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried Italian seasoning</li><li>1/2 teaspoon salt</li><li>1 cup marinara sauce</li><li>3/4 cup shredded mozzarella</li></ul>",
   "instructions": "<ol><li>Heat the oven to 400°F (200°C). Scoop out the centers of the zucchini with a spoon, leaving a shell about 1/4 inch thick. Chop the scooped flesh.</li><li>Set the zucchini shells cut side up in a 9x13-inch baking dish.</li><li>Heat the olive oil in a large skillet over medium-high heat. Cook the onion for 3 minutes, then add the turkey and cook for 6 to 8 minutes, breaking it up, until no pink is left.</li><li>Stir in the garlic, the chopped zucchini, the Italian seasoning and the salt and cook for 2 minutes. Stir in the marinara sauce.</li><li>Spoon the filling into the shells and sprinkle with the mozzarella.</li><li>Bake for 20 to 25 minutes, until the zucchini is tender when pierced with a knife and the cheese is golden.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-52-my0blqj1.jpg"
  },
  {
   "id": "summer-53-us",
@@ -2623,7 +2623,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Mediterranean Chickpea Salad</h2><p>Creamy chickpeas with crunchy cucumber, sweet tomatoes, briny olives and feta in a lemon and oregano dressing. It is all chopping and one bowl.</p><p>Serves 4. Active time 15 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>3 tablespoons olive oil</li><li>2 tablespoons lemon juice</li><li>1 teaspoon dried oregano</li><li>1/4 teaspoon salt</li><li>2 cans (15 ounces each) chickpeas, drained and rinsed</li><li>1 cucumber, diced</li><li>1 cup cherry tomatoes, halved</li><li>1/2 red onion, finely diced</li><li>1/2 cup pitted Kalamata olives, halved</li><li>1/4 cup chopped fresh parsley</li><li>4 ounces feta, crumbled</li></ul>",
   "instructions": "<ol><li>In a large bowl, whisk the olive oil, lemon juice, oregano and salt.</li><li>Add the chickpeas, cucumber, tomatoes, onion, olives and parsley and toss well.</li><li>Fold in the feta.</li><li>Let the salad stand for 10 minutes before serving, so the chickpeas take up the dressing.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-53-my0blqyw.jpg"
  },
  {
   "id": "summer-54-us",
@@ -2634,7 +2634,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Garlic Shrimp Skewers</h2><p>Juicy grilled shrimp with garlic, lemon and a little paprika, charred at the edges. They cook in about five minutes once the grill is hot.</p><p>Serves 4. Active time 20 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>1 pound large raw shrimp, peeled and deveined</li><li>2 tablespoons olive oil</li><li>3 cloves garlic, minced</li><li>1 tablespoon lemon juice</li><li>1/2 teaspoon paprika</li><li>1/4 teaspoon salt</li><li>1 tablespoon chopped fresh parsley</li><li>1 lemon, cut into wedges</li></ul>",
   "instructions": "<ol><li>In a bowl, toss the shrimp with the olive oil, garlic, lemon juice, paprika and salt. Let them rest for 15 minutes.</li><li>Thread the shrimp onto 8 skewers. Wooden skewers should soak in water for 20 minutes first so they do not burn.</li><li>Heat a grill or a grill pan over medium-high heat.</li><li>Cook the skewers for 2 to 3 minutes per side, until the shrimp are pink and opaque all the way through.</li><li>Sprinkle with the parsley and serve with the lemon wedges.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-54-my0bm0ak.jpg"
  },
  {
   "id": "summer-55-us",
@@ -2645,7 +2645,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Blueberry Lime Slush</h2><p>An icy, deep purple drink that tastes of sweet blueberries with a sharp edge of lime. Frozen berries go straight from the freezer into the blender.</p><p>Serves 4. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups frozen blueberries</li><li>1 1/2 cups cold water</li><li>2 tablespoons lime juice</li><li>1 tablespoon honey</li><li>1 cup ice cubes</li></ul>",
   "instructions": "<ol><li>Put the blueberries, cold water, lime juice, honey and ice cubes in a blender.</li><li>Blend for about 1 minute, until smooth and slushy.</li><li>Pour into 4 glasses and serve at once.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-55-my0blzxh.jpg"
  },
  {
   "id": "summer-56-us",
@@ -2656,7 +2656,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Cantaloupe Lime Agua Fresca</h2><p>A light, cold melon drink with a squeeze of lime, sweet and very refreshing on a hot afternoon. A ripe melon and a blender are all it takes.</p><p>Serves 4. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>4 cups cubed cantaloupe (about half a melon)</li><li>2 cups cold water</li><li>2 tablespoons lime juice</li><li>1 tablespoon honey</li><li>Ice cubes</li></ul>",
   "instructions": "<ol><li>Put the cantaloupe, cold water, lime juice and honey in a blender.</li><li>Blend for about 1 minute, until completely smooth.</li><li>For a thinner drink, pour it through a strainer.</li><li>Serve over ice cubes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-56-my0blzd9.jpg"
  },
  {
   "id": "summer-57-us",
@@ -2667,7 +2667,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Ginger Lime Iced Tea</h2><p>Cold black tea with the warmth of fresh ginger and a bright squeeze of lime. It is brewed in one pan and waits in the refrigerator until needed.</p><p>Serves 4. Active time 10 minutes, 1 hour 35 minutes in all.</p>",
   "ingredients": "<ul><li>4 cups water</li><li>1 piece fresh ginger (2 inches), thinly sliced</li><li>4 black tea bags</li><li>2 tablespoons honey</li><li>2 tablespoons lime juice</li><li>1 lime, sliced</li><li>Ice cubes</li></ul>",
   "instructions": "<ol><li>Bring the water and the ginger to a boil in a saucepan, then lower the heat and simmer for 5 minutes.</li><li>Take the pan off the heat, add the tea bags and let them steep for 4 minutes.</li><li>Lift out the tea bags and the ginger. Stir in the honey and the lime juice.</li><li>Let the tea cool for 20 minutes, then chill it for 1 hour.</li><li>Serve over ice cubes with the lime slices.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-57-my0bm96b.jpg"
  },
  {
   "id": "summer-58-us",
@@ -2678,7 +2678,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Edamame with Sea Salt and Lime</h2><p>Warm, bright green soybeans in their pods with coarse salt, lime and a drop of sesame oil. They come frozen and cook in five minutes.</p><p>Serves 4. Active time 5 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>12 ounces frozen edamame in their pods</li><li>1 tablespoon lime juice</li><li>1/2 teaspoon toasted sesame oil</li><li>1/2 teaspoon coarse sea salt</li></ul>",
   "instructions": "<ol><li>Bring a large pot of water to a boil.</li><li>Cook the edamame for 4 to 5 minutes, until the pods are bright green and the beans inside are tender. Drain well.</li><li>Toss the warm pods with the lime juice, sesame oil and sea salt.</li><li>To eat, squeeze the beans out of the pods.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-58-my0bma3i.jpg"
  },
  {
   "id": "summer-59-us",
@@ -2689,7 +2689,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Fresh Corn and Tomato Salsa</h2><p>Sweet corn and juicy tomatoes with lime and cilantro, scooped up with crisp tortilla chips. It is chopped and stirred in ten minutes.</p><p>Serves 4. Active time 10 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups corn kernels (cut from 3 cooked cobs, or frozen and thawed)</li><li>2 tomatoes, diced</li><li>1/4 red onion, finely diced</li><li>2 tablespoons chopped fresh cilantro</li><li>2 tablespoons lime juice</li><li>1/4 teaspoon salt</li><li>Tortilla chips, for serving</li></ul>",
   "instructions": "<ol><li>In a bowl, mix the corn, tomatoes, onion and cilantro.</li><li>Stir in the lime juice and salt.</li><li>Let the salsa stand for 10 minutes so the flavors come together.</li><li>Serve with the tortilla chips.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-59-my0bm9mf.jpg"
  },
  {
   "id": "summer-60-us",
@@ -2700,7 +2700,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Tomato Basil Bruschetta</h2><p>Crisp toast rubbed with garlic and piled with ripe tomatoes and fresh basil. It is at its best when tomatoes are in season and takes minutes to make.</p><p>Makes 8. Active time 15 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>4 ripe tomatoes, diced</li><li>1/4 cup chopped fresh basil</li><li>1 tablespoon olive oil</li><li>1 teaspoon balsamic vinegar</li><li>1/4 teaspoon salt</li><li>8 slices baguette or crusty bread</li><li>1 clove garlic, halved</li></ul>",
   "instructions": "<ol><li>In a bowl, mix the tomatoes, basil, olive oil, balsamic vinegar and salt. Let it stand for 10 minutes.</li><li>Toast the bread in a toaster, or in a dry skillet over medium heat for 1 to 2 minutes per side, until golden.</li><li>Rub the cut side of the garlic over one side of each slice.</li><li>Spoon the tomatoes onto the toast and serve at once.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-60-my0bmg4q.jpg"
  },
  {
   "id": "summer-61-us",
@@ -2711,7 +2711,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Peanut Butter Banana Roll-Ups</h2><p>Soft tortilla wheels with creamy peanut butter, sweet banana and a dusting of cinnamon. They take five minutes and need no cooking.</p><p>Makes 12 pieces. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 whole wheat tortillas</li><li>3 tablespoons peanut butter</li><li>1 teaspoon honey</li><li>1/4 teaspoon ground cinnamon</li><li>2 bananas</li></ul>",
   "instructions": "<ol><li>Spread each tortilla with half of the peanut butter, all the way to the edges.</li><li>Drizzle with the honey and sprinkle with the cinnamon.</li><li>Lay a peeled banana along one edge of each tortilla and roll it up tightly.</li><li>Cut each roll into 6 rounds.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-61-my0bmi5g.jpg"
  },
  {
   "id": "spring-01",
@@ -2722,7 +2722,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Lemon Asparagus Pasta</h2><p>Long pasta and tender asparagus in a bright sauce of lemon, garlic and Parmesan. The asparagus cooks in the pasta water, so there is only one pot.</p><p>Serves 4. Active time 20 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>12 ounces spaghetti or linguine</li><li>1 pound asparagus, trimmed and cut into 1-inch pieces</li><li>2 tablespoons olive oil</li><li>3 cloves garlic, minced</li><li>1 lemon, zest grated and juice squeezed</li><li>1/2 cup grated Parmesan</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li></ul>",
   "instructions": "<ol><li>Cook the spaghetti in a large pot of boiling salted water for as long as the package says. Add the asparagus for the last 3 minutes.</li><li>Scoop out 1/2 cup of the cooking water, then drain the pasta and asparagus.</li><li>Heat the olive oil in the same pot over medium heat and stir the garlic for 30 seconds.</li><li>Return the pasta and asparagus to the pot. Add the lemon zest and juice, the Parmesan, the salt, the pepper and 1/4 cup of the cooking water.</li><li>Toss for 1 minute, until the sauce coats the pasta. Add a little more cooking water if it looks dry.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-01-my0bmihj.jpg"
  },
  {
   "id": "spring-02",
@@ -2733,7 +2733,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Spring Vegetable Soup with Pesto</h2><p>A clear vegetable soup with leek, carrots, zucchini, peas, white beans and small pasta. A spoonful of basil pesto stirred into each bowl gives it a fresh, green finish.</p><p>Serves 6. Active time 20 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>1 leek, white and light green parts, sliced and rinsed</li><li>2 carrots, diced</li><li>2 celery stalks, diced</li><li>6 cups vegetable broth</li><li>1 can (15 ounces) cannellini beans, drained and rinsed</li><li>1 cup small pasta (ditalini or small shells)</li><li>1 medium zucchini, diced</li><li>1 cup frozen peas</li><li>1/4 cup basil pesto</li><li>Salt and pepper</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large pot over medium heat. Cook the leek, carrots and celery for 6 to 8 minutes, until soft.</li><li>Pour in the broth and bring to a boil.</li><li>Add the beans and the pasta and simmer for 6 minutes.</li><li>Add the zucchini and peas and simmer for 4 to 5 minutes more, until the pasta and zucchini are tender.</li><li>Season with salt and pepper. Ladle into bowls and stir a spoonful of pesto into each.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-02-my0bmpw6.jpg"
  },
  {
   "id": "spring-03",
@@ -2744,7 +2744,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Honey Lime Chicken Drumsticks</h2><p>Sticky, golden drumsticks with a sweet and tangy glaze of honey, lime and garlic. They are tossed in one bowl and the oven does the rest.</p><p>Serves 4. Active time 10 minutes, 50 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons honey</li><li>2 tablespoons lime juice</li><li>1 tablespoon soy sauce</li><li>1 tablespoon olive oil</li><li>2 cloves garlic, minced</li><li>1 teaspoon paprika</li><li>1/2 teaspoon salt</li><li>8 chicken drumsticks (about 2 pounds)</li><li>1 lime, cut into wedges</li></ul>",
   "instructions": "<ol><li>Heat the oven to 425°F (220°C) and line a rimmed baking sheet with parchment paper.</li><li>In a large bowl, whisk the honey, lime juice, soy sauce, olive oil, garlic, paprika and salt.</li><li>Add the drumsticks and turn them until coated. Set them on the sheet and spoon over what is left in the bowl.</li><li>Bake for 35 to 40 minutes, turning once halfway through, until deep golden and 165°F (74°C) next to the bone.</li><li>Let the drumsticks rest for 5 minutes and serve with the lime wedges.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-03-my0bmr84.jpg"
  },
  {
   "id": "spring-04",
@@ -2755,7 +2755,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Pea and Mint Risotto</h2><p>Creamy rice with sweet peas, Parmesan and a little fresh mint and lemon. It asks for some stirring, and nothing more difficult than that.</p><p>Serves 4. Active time 30 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>4 cups low-sodium vegetable broth</li><li>2 tablespoons butter, divided</li><li>1 small onion, finely diced</li><li>1 1/2 cups arborio rice</li><li>1 1/2 cups frozen peas</li><li>1/2 cup grated Parmesan</li><li>2 tablespoons chopped fresh mint</li><li>1 tablespoon lemon juice</li><li>1/2 teaspoon salt</li></ul>",
   "instructions": "<ol><li>Warm the broth in a saucepan over low heat.</li><li>Melt 1 tablespoon of the butter in a large, deep skillet over medium heat. Cook the onion for 5 minutes, until soft.</li><li>Add the rice and stir for 1 minute.</li><li>Add the warm broth one ladle at a time, stirring often and waiting each time until it is almost absorbed. This takes 18 to 20 minutes, until the rice is creamy and tender with a slight bite.</li><li>Stir in the peas for the last 3 minutes.</li><li>Take the skillet off the heat and stir in the rest of the butter, the Parmesan, the mint, the lemon juice and the salt.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-04-my0bmqj8.jpg"
  },
  {
   "id": "spring-05",
@@ -2766,7 +2766,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Maple Soy Salmon with Asparagus</h2><p>Tender salmon with a glossy, salty-sweet glaze of maple and soy, roasted next to crisp asparagus. Fish and vegetable share one baking sheet.</p><p>Serves 4. Active time 10 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons soy sauce</li><li>1 tablespoon maple syrup</li><li>1 teaspoon grated fresh ginger</li><li>1 clove garlic, minced</li><li>1 pound asparagus, trimmed</li><li>1 tablespoon olive oil</li><li>1/4 teaspoon salt</li><li>4 salmon fillets (about 6 ounces each)</li><li>1 teaspoon sesame seeds</li></ul>",
   "instructions": "<ol><li>Heat the oven to 400°F (200°C) and line a rimmed baking sheet with parchment paper.</li><li>In a small bowl, stir together the soy sauce, maple syrup, ginger and garlic.</li><li>Toss the asparagus with the olive oil and salt on the sheet and push it to the sides.</li><li>Set the salmon skin side down in the middle and brush it with the soy mixture.</li><li>Roast for 12 to 15 minutes, until the salmon flakes easily with a fork and reaches 145°F (63°C) and the asparagus is tender.</li><li>Sprinkle with the sesame seeds.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-05-my0bmzbt.jpg"
  },
  {
   "id": "spring-06",
@@ -2777,7 +2777,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Crustless Spinach Quiche</h2><p>A soft, savory egg bake with spinach, sweet onion and nutty Gruyère. Without a crust there is no dough to make: it is whisked and poured.</p><p>Serves 4. Active time 15 minutes, 1 hour in all.</p>",
   "ingredients": "<ul><li>1 tablespoon butter, divided</li><li>1 small onion, diced</li><li>5 ounces baby spinach</li><li>5 eggs</li><li>1 cup milk</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 pinch ground nutmeg</li><li>1 cup shredded Gruyère</li></ul>",
   "instructions": "<ol><li>Heat the oven to 375°F (190°C). Rub a 9-inch pie dish with a little of the butter.</li><li>Melt the rest of the butter in a skillet over medium heat. Cook the onion for 5 minutes, until soft.</li><li>Add the spinach and stir for 2 minutes, until wilted. Press out the liquid with the back of a spoon and pour it off.</li><li>In a large bowl, whisk the eggs, milk, salt, pepper and nutmeg. Stir in the Gruyère, the onion and the spinach.</li><li>Pour the mixture into the dish.</li><li>Bake for 30 to 35 minutes, until set in the middle and golden on top. Let it rest for 10 minutes before cutting.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-06-my0bmyog.jpg"
  },
  {
   "id": "spring-07",
@@ -2788,7 +2788,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chicken Stir-Fry with Snap Peas</h2><p>Tender chicken with crisp sugar snap peas and sweet bell pepper in a glossy sauce of soy, ginger and honey. Once everything is sliced, it cooks in ten minutes.</p><p>Serves 4. Active time 25 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons soy sauce</li><li>1 tablespoon honey</li><li>1 teaspoon cornstarch</li><li>2 tablespoons water</li><li>1 tablespoon vegetable oil</li><li>1 pound boneless, skinless chicken breast, thinly sliced</li><li>8 ounces sugar snap peas, trimmed</li><li>1 red bell pepper, sliced</li><li>2 cloves garlic, minced</li><li>1 tablespoon grated fresh ginger</li><li>2 scallions, sliced</li><li>2 cups cooked rice, for serving</li></ul>",
   "instructions": "<ol><li>In a small bowl, stir together the soy sauce, honey, cornstarch and water.</li><li>Heat the oil in a large skillet or wok over high heat. Cook the chicken for 4 to 5 minutes, until browned and cooked through. Move it to a plate.</li><li>Add the snap peas and bell pepper and cook for 3 minutes, until crisp-tender. Stir in the garlic and ginger for 30 seconds.</li><li>Return the chicken to the skillet, pour in the sauce and stir for 1 minute, until thick and glossy.</li><li>Top with the scallions and serve over the rice.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-07-my0bmzne.jpg"
  },
  {
   "id": "spring-08",
@@ -2799,7 +2799,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Baked Cod with Herb Crumbs</h2><p>Mild, flaky cod under a crisp, buttery topping of breadcrumbs, parsley and lemon zest. It is ready in the time the oven takes to brown the crumbs.</p><p>Serves 4. Active time 10 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>1/2 cup breadcrumbs</li><li>2 tablespoons chopped fresh parsley</li><li>1 clove garlic, minced</li><li>1 lemon, zest grated, then cut into wedges</li><li>2 tablespoons butter, melted</li><li>4 cod fillets (about 6 ounces each)</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li></ul>",
   "instructions": "<ol><li>Heat the oven to 400°F (200°C) and line a rimmed baking sheet with parchment paper.</li><li>In a bowl, mix the breadcrumbs, parsley, garlic and lemon zest with the melted butter.</li><li>Pat the cod dry, season it with the salt and pepper and set it on the sheet.</li><li>Press the crumbs onto the top of each fillet.</li><li>Bake for 12 to 15 minutes, until the crumbs are golden and the fish flakes easily and reaches 145°F (63°C).</li><li>Serve with the lemon wedges.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-08-my0bn7og.jpg"
  },
  {
   "id": "spring-09",
@@ -2810,7 +2810,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Strawberry Spinach Salad with Chicken</h2><p>Tender spinach, sweet strawberries and warm chicken with crunchy almonds and a little salty feta. A quick balsamic dressing pulls it together.</p><p>Serves 4. Active time 20 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>2 boneless, skinless chicken breasts (about 1 pound)</li><li>1/2 teaspoon salt</li><li>3 tablespoons olive oil, divided</li><li>2 tablespoons balsamic vinegar</li><li>1 teaspoon honey</li><li>6 ounces baby spinach</li><li>2 cups strawberries, hulled and sliced</li><li>1/3 cup sliced almonds</li><li>2 ounces feta, crumbled</li></ul>",
   "instructions": "<ol><li>Season the chicken with the salt. Heat 1 tablespoon of the olive oil in a skillet over medium heat.</li><li>Cook the chicken for 6 to 7 minutes per side, until golden and 165°F (74°C) in the thickest part. Let it rest for 5 minutes, then slice it.</li><li>In a large bowl, whisk the remaining 2 tablespoons of olive oil with the balsamic vinegar and honey.</li><li>Add the spinach and strawberries and toss.</li><li>Top with the chicken, the almonds and the feta.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-09-my0bn7za.jpg"
  },
  {
   "id": "spring-10",
@@ -2821,7 +2821,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Hummus Veggie Wraps</h2><p>Soft tortillas filled with creamy hummus, fresh spinach and warm roasted zucchini, pepper and onion. The vegetables roast on one sheet while you set out the rest.</p><p>Serves 4. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>1 medium zucchini, cut into half-moons</li><li>1 red bell pepper, cut into strips</li><li>1 small red onion, cut into wedges</li><li>1 tablespoon olive oil</li><li>1/2 teaspoon ground cumin</li><li>1/4 teaspoon salt</li><li>4 large whole wheat tortillas</li><li>3/4 cup hummus</li><li>2 cups baby spinach</li></ul>",
   "instructions": "<ol><li>Heat the oven to 425°F (220°C).</li><li>On a rimmed baking sheet, toss the zucchini, bell pepper and onion with the olive oil, cumin and salt.</li><li>Roast for 18 to 20 minutes, turning once, until tender and browned at the edges.</li><li>Spread the hummus over the tortillas. Add the spinach and the roasted vegetables.</li><li>Fold in the sides, roll up tightly and cut each wrap in half.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-10-my0bnm3s.jpg"
  },
  {
   "id": "spring-11",
@@ -2832,7 +2832,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Egg Salad Sandwiches with Chives</h2><p>Creamy egg salad with a little mustard, crunchy celery and fresh chives on whole grain bread. Yogurt stands in for most of the mayonnaise, so it tastes fresh.</p><p>Serves 4. Active time 15 minutes, 30 minutes in all.</p>",
   "ingredients": "<ul><li>6 eggs</li><li>3 tablespoons plain Greek yogurt</li><li>1 tablespoon Dijon mustard</li><li>1 celery stalk, finely diced</li><li>1 tablespoon chopped fresh chives</li><li>1/4 teaspoon salt</li><li>1 pinch black pepper</li><li>8 slices whole grain bread</li><li>4 lettuce leaves</li></ul>",
   "instructions": "<ol><li>Put the eggs in a saucepan and cover them with cold water by about 1 inch. Bring to a boil, then take the pan off the heat, cover and let it stand for 11 minutes.</li><li>Cool the eggs under cold running water for 5 minutes, then peel and chop them.</li><li>In a bowl, mix the eggs with the yogurt, mustard, celery, chives, salt and pepper.</li><li>Spread the egg salad over 4 slices of the bread. Top each with a lettuce leaf and a second slice of bread.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-11-my0bnlo7.jpg"
  },
  {
   "id": "spring-12",
@@ -2843,7 +2843,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Garlic Shrimp with Peas and Orzo</h2><p>Buttery, garlicky shrimp tossed with small rice-shaped pasta, sweet peas and lemon. The peas cook with the pasta and the shrimp need only four minutes.</p><p>Serves 4. Active time 20 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>10 ounces orzo</li><li>1 cup frozen peas</li><li>1 tablespoon olive oil</li><li>1 tablespoon butter</li><li>1 pound large raw shrimp, peeled and deveined</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>3 cloves garlic, minced</li><li>2 tablespoons lemon juice</li><li>2 tablespoons chopped fresh parsley</li></ul>",
   "instructions": "<ol><li>Cook the orzo in a pot of boiling salted water for as long as the package says, about 9 minutes. Add the peas for the last 2 minutes, then drain.</li><li>Heat the olive oil and butter in a large skillet over medium-high heat.</li><li>Season the shrimp with the salt and pepper and cook them for 2 minutes per side, until pink and opaque all the way through. Stir in the garlic for 30 seconds.</li><li>Add the orzo and peas, the lemon juice and the parsley and toss for 1 minute.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-12-my0bnlld.jpg"
  },
  {
   "id": "spring-13",
@@ -2854,7 +2854,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Lamb Meatballs with Mint Yogurt</h2><p>Juicy lamb meatballs spiced with cumin and garlic, served with warm pita and a cool yogurt sauce with fresh mint. They bake on one sheet with no turning.</p><p>Serves 4. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>1 pound ground lamb</li><li>1/4 cup breadcrumbs</li><li>1 egg</li><li>2 cloves garlic, minced</li><li>1 teaspoon ground cumin</li><li>1/2 teaspoon salt</li><li>3/4 cup plain Greek yogurt</li><li>2 tablespoons chopped fresh mint</li><li>1 tablespoon lemon juice</li><li>4 pita breads</li></ul>",
   "instructions": "<ol><li>Heat the oven to 400°F (200°C) and line a rimmed baking sheet with parchment paper.</li><li>In a bowl, mix the lamb, breadcrumbs, egg, garlic, cumin and salt. Roll the mixture into 16 meatballs and set them on the sheet.</li><li>Bake for 15 to 18 minutes, until browned and cooked through (160°F (71°C)).</li><li>Meanwhile, stir together the yogurt, mint and lemon juice.</li><li>Warm the pita breads in the oven for the last 3 minutes.</li><li>Serve the meatballs with the pita and the mint yogurt.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-13-my0bnsfz.jpg"
  },
  {
   "id": "spring-14",
@@ -2865,7 +2865,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Roasted Carrot and Lentil Salad</h2><p>Sweet roasted carrots and earthy lentils in a lemon and mustard dressing, with peppery arugula and a little feta. It is good warm and just as good the next day.</p><p>Serves 4. Active time 15 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>1 pound carrots, cut into sticks</li><li>3 tablespoons olive oil, divided</li><li>1 teaspoon ground cumin</li><li>1/2 teaspoon salt, divided</li><li>1 cup green or brown lentils, rinsed</li><li>3 cups water</li><li>2 tablespoons lemon juice</li><li>1 teaspoon Dijon mustard</li><li>2 cups arugula</li><li>2 ounces feta, crumbled</li></ul>",
   "instructions": "<ol><li>Heat the oven to 425°F (220°C). On a rimmed baking sheet, toss the carrots with 1 tablespoon of the olive oil, the cumin and half of the salt.</li><li>Roast for 20 to 25 minutes, until tender and browned at the edges.</li><li>Meanwhile, simmer the lentils in the water for 20 to 25 minutes, until tender but still whole. Drain.</li><li>In a large bowl, whisk the remaining 2 tablespoons of olive oil with the lemon juice, the mustard and the rest of the salt. Add the warm lentils and toss.</li><li>Add the carrots and arugula and toss gently. Top with the feta.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-14-my0bntcu.jpg"
  },
  {
   "id": "spring-15",
@@ -2876,7 +2876,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chicken Piccata</h2><p>Thin, golden chicken cutlets in a sharp, buttery pan sauce of lemon and capers. The sauce is made in the same skillet in under five minutes.</p><p>Serves 4. Active time 25 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>2 large boneless, skinless chicken breasts (about 1 pound)</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1/4 cup all-purpose flour</li><li>1 tablespoon olive oil</li><li>2 tablespoons butter, divided</li><li>3/4 cup low-sodium chicken broth</li><li>3 tablespoons lemon juice</li><li>2 tablespoons capers, drained</li><li>2 tablespoons chopped fresh parsley</li></ul>",
   "instructions": "<ol><li>Slice each chicken breast in half horizontally to make 4 thin cutlets. Season them with the salt and pepper, coat them in the flour and shake off the extra.</li><li>Heat the olive oil and 1 tablespoon of the butter in a large skillet over medium-high heat.</li><li>Cook the cutlets for 3 to 4 minutes per side, until golden and 165°F (74°C) in the middle. Move them to a plate.</li><li>Add the broth, lemon juice and capers to the skillet. Simmer for 3 to 4 minutes, scraping up the browned bits, until the liquid has reduced by about half.</li><li>Take the skillet off the heat and swirl in the rest of the butter.</li><li>Return the chicken to the skillet, spoon the sauce over it and sprinkle with the parsley.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-15-my0bnu53.jpg"
  },
  {
   "id": "spring-16",
@@ -2887,7 +2887,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Pasta Primavera</h2><p>Penne tossed with a colorful mix of crisp-tender vegetables, garlic and Parmesan. The vegetables cook in one skillet while the pasta boils.</p><p>Serves 4. Active time 25 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>12 ounces penne</li><li>2 tablespoons olive oil</li><li>1 carrot, thinly sliced</li><li>1 cup small broccoli florets</li><li>1 small zucchini, cut into half-moons</li><li>1 red bell pepper, cut into strips</li><li>2 cloves garlic, minced</li><li>1 cup cherry tomatoes, halved</li><li>1/2 cup grated Parmesan</li><li>1/2 teaspoon salt</li><li>2 tablespoons chopped fresh basil</li></ul>",
   "instructions": "<ol><li>Cook the penne in a large pot of boiling salted water for as long as the package says. Scoop out 1/2 cup of the cooking water, then drain.</li><li>Meanwhile, heat the olive oil in a large skillet over medium-high heat. Cook the carrot and broccoli for 3 minutes.</li><li>Add the zucchini and bell pepper and cook for 4 minutes, until crisp-tender.</li><li>Stir in the garlic and tomatoes for 1 minute.</li><li>Add the penne, the Parmesan, the salt and 1/4 cup of the cooking water. Toss for 1 minute, adding more water if it looks dry.</li><li>Sprinkle with the basil.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-16-my0bo2k9.jpg"
  },
  {
   "id": "spring-17",
@@ -2898,7 +2898,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Pork Stir-Fry with Bok Choy</h2><p>Thin slices of tender pork with crisp bok choy in a savory sauce of soy, garlic and ginger. It is on the table twenty minutes after the first cut.</p><p>Serves 4. Active time 20 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>1 pound pork tenderloin, thinly sliced</li><li>2 tablespoons soy sauce, divided</li><li>1 teaspoon cornstarch</li><li>1 tablespoon vegetable oil</li><li>4 heads baby bok choy, quartered lengthwise</li><li>2 tablespoons water</li><li>2 cloves garlic, minced</li><li>1 tablespoon grated fresh ginger</li><li>1 teaspoon toasted sesame oil</li><li>2 cups cooked rice, for serving</li></ul>",
   "instructions": "<ol><li>Toss the pork with 1 tablespoon of the soy sauce and the cornstarch.</li><li>Heat the vegetable oil in a large skillet or wok over high heat. Cook the pork for 3 to 4 minutes, until browned and no longer pink. Move it to a plate.</li><li>Add the bok choy and the water and cook for 2 to 3 minutes, until the leaves are wilted and the stems are crisp-tender.</li><li>Stir in the garlic and ginger for 30 seconds.</li><li>Return the pork to the skillet, add the rest of the soy sauce and the sesame oil and toss for 1 minute.</li><li>Serve over the rice.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-17-my0bo39l.jpg"
  },
  {
   "id": "spring-18",
@@ -2909,7 +2909,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Artichoke and White Bean Salad</h2><p>Creamy white beans and tender artichoke hearts with tomatoes and parsley in a lemon and garlic dressing. It comes mostly from the pantry and needs no cooking.</p><p>Serves 4. Active time 10 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons olive oil</li><li>1 tablespoon lemon juice</li><li>1 clove garlic, minced</li><li>1/4 teaspoon salt</li><li>1 can (15 ounces) cannellini beans, drained and rinsed</li><li>1 can (14.5 ounces) artichoke hearts, drained and quartered</li><li>1 cup cherry tomatoes, halved</li><li>1/4 red onion, thinly sliced</li><li>2 tablespoons chopped fresh parsley</li><li>2 cups arugula</li></ul>",
   "instructions": "<ol><li>In a large bowl, whisk the olive oil, lemon juice, garlic and salt.</li><li>Add the beans, artichoke hearts, tomatoes, onion and parsley and toss.</li><li>Let the salad stand for 10 minutes so the beans take up the dressing.</li><li>Serve over the arugula.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-18-my0bo2wd.jpg"
  },
  {
   "id": "spring-19",
@@ -2920,7 +2920,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Baked Falafel with Cucumber Sauce</h2><p>Small chickpea patties with parsley, cumin and garlic, golden at the edges and soft inside, with a cool cucumber and yogurt sauce. They are baked, so there is no pot of oil.</p><p>Serves 4. Active time 20 minutes, 45 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons olive oil, divided</li><li>2 cans (15 ounces each) chickpeas, drained, rinsed and patted dry</li><li>1/2 small onion, chopped</li><li>2 cloves garlic</li><li>1/2 cup packed fresh parsley</li><li>1 teaspoon ground cumin</li><li>1 teaspoon ground coriander</li><li>3 tablespoons all-purpose flour</li><li>1/2 teaspoon salt</li><li>1/2 cup plain yogurt</li><li>1/2 cucumber, grated</li><li>1 tablespoon lemon juice</li></ul>",
   "instructions": "<ol><li>Heat the oven to 400°F (200°C) and brush a rimmed baking sheet with 1 tablespoon of the olive oil.</li><li>Pulse the chickpeas, onion, garlic, parsley, cumin, coriander, flour and salt in a food processor until the mixture is a coarse paste that holds together when pressed.</li><li>Shape it into 16 small patties and set them on the sheet. Brush the tops with the rest of the olive oil.</li><li>Bake for 25 minutes, turning once halfway through, until golden and crisp at the edges.</li><li>Stir together the yogurt, cucumber and lemon juice and serve it with the falafel.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-19-my0boby9.jpg"
  },
  {
   "id": "spring-20",
@@ -2931,7 +2931,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Radish and Cucumber Salad</h2><p>Peppery radishes and cool cucumber in a creamy dressing of yogurt, lemon and dill. It is sliced and stirred in ten minutes and goes with almost any main dish.</p><p>Serves 4. Active time 10 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>1/3 cup plain yogurt</li><li>1 tablespoon lemon juice</li><li>2 tablespoons chopped fresh dill</li><li>1/4 teaspoon salt</li><li>1 pinch black pepper</li><li>1 bunch radishes (about 10), thinly sliced</li><li>1 large cucumber, thinly sliced</li><li>2 scallions, sliced</li></ul>",
   "instructions": "<ol><li>In a bowl, stir together the yogurt, lemon juice, dill, salt and pepper.</li><li>Add the radishes, cucumber and scallions and toss.</li><li>Chill for 10 minutes before serving.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-20-my0bobmh.jpg"
  },
  {
   "id": "spring-21",
@@ -2942,7 +2942,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Teriyaki Chicken Bowls</h2><p>Bite-size chicken in a thick, glossy sauce of soy, honey and ginger over rice, with edamame and fresh grated carrot. The sauce is whisked from pantry staples.</p><p>Serves 4. Active time 20 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>1/4 cup soy sauce</li><li>2 tablespoons honey</li><li>1 tablespoon rice vinegar</li><li>1 clove garlic, minced</li><li>1 teaspoon grated fresh ginger</li><li>1 teaspoon cornstarch</li><li>1 tablespoon vegetable oil</li><li>1 1/4 pounds boneless, skinless chicken thighs, cut into bite-size pieces</li><li>1 cup shelled edamame (frozen and thawed)</li><li>2 cups cooked rice</li><li>1 carrot, grated</li><li>1 teaspoon sesame seeds</li></ul>",
   "instructions": "<ol><li>In a small bowl, whisk the soy sauce, honey, rice vinegar, garlic, ginger and cornstarch.</li><li>Heat the oil in a large skillet over medium-high heat. Cook the chicken for 6 to 8 minutes, until browned and cooked through (165°F (74°C)).</li><li>Pour in the sauce, add the edamame and simmer for 1 to 2 minutes, until the sauce is thick and glossy.</li><li>Divide the rice among 4 bowls. Top with the chicken and edamame, the carrot and the sesame seeds.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-21-my0bocad.jpg"
  },
  {
   "id": "spring-22",
@@ -2953,7 +2953,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Leek and Potato Soup</h2><p>A smooth, mild soup of sweet leeks and soft potatoes with a little thyme and a splash of milk. It is blended in the pot it was cooked in.</p><p>Serves 4. Active time 15 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons butter</li><li>3 leeks, white and light green parts, sliced and rinsed well</li><li>2 cloves garlic, minced</li><li>1/2 teaspoon dried thyme</li><li>1 1/2 pounds potatoes, peeled and cubed</li><li>5 cups vegetable broth</li><li>1/2 cup milk</li><li>Salt and pepper</li><li>1 tablespoon chopped fresh chives</li></ul>",
   "instructions": "<ol><li>Melt the butter in a large pot over medium heat. Cook the leeks for 8 minutes, until soft but not browned.</li><li>Stir in the garlic and thyme for 30 seconds.</li><li>Add the potatoes and the broth. Bring to a boil, then lower the heat and simmer for 15 to 18 minutes, until the potatoes fall apart when pressed with a spoon.</li><li>Blend the soup until smooth with an immersion blender, or in batches in a blender with the lid slightly open.</li><li>Stir in the milk and warm the soup for 2 minutes over low heat.</li><li>Season with salt and pepper and sprinkle with the chives.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-22-my0bon6z.jpg"
  },
  {
   "id": "spring-23",
@@ -2964,7 +2964,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chickpea and Spinach Curry</h2><p>Chickpeas and spinach in a mild, creamy sauce of coconut milk, tomatoes and curry spices. It simmers in one pot and is ready by the time the rice is done.</p><p>Serves 4. Active time 15 minutes, 30 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon vegetable oil</li><li>1 medium onion, diced</li><li>2 cloves garlic, minced</li><li>1 tablespoon grated fresh ginger</li><li>2 tablespoons mild curry powder</li><li>1 can (14.5 ounces) diced tomatoes</li><li>1 can (13.5 ounces) coconut milk</li><li>2 cans (15 ounces each) chickpeas, drained and rinsed</li><li>1/2 teaspoon salt</li><li>5 ounces baby spinach</li><li>2 cups cooked rice, for serving</li></ul>",
   "instructions": "<ol><li>Heat the oil in a large pot over medium heat. Cook the onion for 5 minutes, until soft.</li><li>Stir in the garlic, ginger and curry powder for 1 minute.</li><li>Add the tomatoes with their juice, the coconut milk, the chickpeas and the salt. Bring to a boil, then lower the heat and simmer for 15 minutes, until slightly thickened.</li><li>Stir in the spinach for 2 minutes, until wilted.</li><li>Serve over the rice.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-23-my0bomcr.jpg"
  },
  {
   "id": "spring-24",
@@ -2975,7 +2975,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Tuna Melts with Gruyère</h2><p>Open sandwiches of creamy tuna salad and a slice of tomato under melted, bubbling Gruyère. They go from can to plate in twenty minutes.</p><p>Serves 4. Active time 10 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>2 cans (5 ounces each) tuna, drained</li><li>3 tablespoons plain Greek yogurt</li><li>1 celery stalk, finely diced</li><li>1 tablespoon lemon juice</li><li>1/4 teaspoon black pepper</li><li>4 slices whole grain bread</li><li>1 tomato, cut into 4 slices</li><li>1 cup shredded Gruyère</li></ul>",
   "instructions": "<ol><li>Heat the oven to 425°F (220°C).</li><li>In a bowl, mix the tuna, yogurt, celery, lemon juice and pepper.</li><li>Toast the bread lightly and set the slices on a baking sheet.</li><li>Spread the tuna over the bread. Top each with a slice of tomato and a quarter of the Gruyère.</li><li>Bake for 6 to 8 minutes, until the cheese is melted and bubbling.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-24-my0bf5t5.jpg"
  },
  {
   "id": "spring-25",
@@ -2986,7 +2986,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Stuffed Portobello Mushrooms</h2><p>Meaty mushroom caps filled with garlicky spinach and breadcrumbs under a golden layer of Parmesan. They make a full plate with a salad or a side of rice.</p><p>Serves 4. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>4 large portobello mushrooms, stems removed</li><li>2 tablespoons olive oil, divided</li><li>1 small onion, finely diced</li><li>2 cloves garlic, minced</li><li>5 ounces baby spinach</li><li>1/2 cup breadcrumbs</li><li>1/2 cup grated Parmesan, divided</li><li>1/4 teaspoon salt</li><li>1/4 teaspoon black pepper</li></ul>",
   "instructions": "<ol><li>Heat the oven to 400°F (200°C). Brush the mushrooms with 1 tablespoon of the olive oil and set them gill side up on a rimmed baking sheet.</li><li>Heat the rest of the olive oil in a skillet over medium heat. Cook the onion for 4 minutes, then stir in the garlic for 30 seconds.</li><li>Add the spinach and stir for 2 minutes, until wilted.</li><li>Take the skillet off the heat and stir in the breadcrumbs, half of the Parmesan, the salt and the pepper.</li><li>Fill the mushrooms with the mixture and sprinkle with the rest of the Parmesan.</li><li>Bake for 18 to 20 minutes, until the mushrooms are tender and the tops are golden.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-25-my0bomrt.jpg"
  },
  {
   "id": "spring-26",
@@ -2997,7 +2997,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Egg Drop Soup with Spinach</h2><p>A clear, gingery broth with silky ribbons of egg and tender spinach. It takes fifteen minutes from start to finish and uses one pot.</p><p>Serves 4. Active time 15 minutes, 15 minutes in all.</p>",
   "ingredients": "<ul><li>6 cups low-sodium chicken broth</li><li>1 tablespoon soy sauce</li><li>1 teaspoon grated fresh ginger</li><li>1 tablespoon cornstarch</li><li>2 tablespoons cold water</li><li>2 cups baby spinach</li><li>3 eggs, beaten</li><li>1 teaspoon toasted sesame oil</li><li>2 scallions, sliced</li></ul>",
   "instructions": "<ol><li>Bring the broth, soy sauce and ginger to a boil in a pot.</li><li>Stir the cornstarch into the cold water, then stir it into the broth. Simmer for 1 minute, until the soup thickens slightly.</li><li>Stir in the spinach for 1 minute, until wilted.</li><li>Lower the heat to a gentle simmer. Stirring the soup slowly in one direction, pour in the eggs in a thin stream. They set into ribbons within about 30 seconds.</li><li>Simmer for 1 minute more so the egg is fully set.</li><li>Take the pot off the heat and stir in the sesame oil and scallions.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-26-my0box0i.jpg"
  },
  {
   "id": "spring-27",
@@ -3008,7 +3008,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Beef Tacos with Tomato Salsa</h2><p>Warm tortillas with seasoned ground beef, crisp lettuce and a fresh salsa of tomato, onion and lime. The salsa is stirred together while the beef browns.</p><p>Serves 4. Active time 20 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>2 tomatoes, diced</li><li>1/4 red onion, finely diced</li><li>2 tablespoons chopped fresh cilantro</li><li>1 tablespoon lime juice</li><li>1/2 teaspoon salt, divided</li><li>1 pound lean ground beef</li><li>1 tablespoon chili powder</li><li>1 teaspoon ground cumin</li><li>1/4 cup water</li><li>8 small corn or flour tortillas</li><li>1 cup shredded lettuce</li></ul>",
   "instructions": "<ol><li>In a bowl, mix the tomatoes, onion, cilantro and lime juice with a pinch of the salt.</li><li>Cook the beef in a large skillet over medium-high heat for 6 to 8 minutes, breaking it up, until no pink is left. Pour off the fat.</li><li>Stir in the chili powder, the cumin, the rest of the salt and the water. Simmer for 2 to 3 minutes, until most of the liquid is gone.</li><li>Warm the tortillas in a dry pan for 30 seconds per side.</li><li>Fill the tortillas with the beef, the lettuce and the salsa.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-27-my0bovlc.jpg"
  },
  {
   "id": "spring-28",
@@ -3019,7 +3019,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Honey Thyme Glazed Carrots</h2><p>Tender carrots in a shiny, lightly sweet glaze of butter, honey and thyme. They cook in one skillet and make a side dish for almost anything.</p><p>Serves 4. Active time 10 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>1 1/2 pounds carrots, peeled and sliced on the diagonal, about 1/2 inch thick</li><li>1/2 cup water</li><li>2 tablespoons butter</li><li>1 tablespoon honey</li><li>1/2 teaspoon dried thyme</li><li>1/4 teaspoon salt</li><li>1 tablespoon chopped fresh parsley</li></ul>",
   "instructions": "<ol><li>Put the carrots, water, butter, honey, thyme and salt in a large skillet and bring to a boil over medium-high heat.</li><li>Cover, lower the heat to medium and cook for 6 minutes.</li><li>Uncover and cook for 5 to 7 minutes more, stirring now and then, until the water is gone and the carrots are tender and coated in a shiny glaze.</li><li>Sprinkle with the parsley.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-28-my0bow9p.jpg"
  },
  {
   "id": "spring-29",
@@ -3030,7 +3030,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Baked Chicken Parmesan</h2><p>Crisp breaded chicken cutlets under tomato sauce and melted mozzarella. They are baked on a sheet and not fried, so there is very little to clean up.</p><p>Serves 4. Active time 15 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>2 large boneless, skinless chicken breasts (about 1 pound)</li><li>1 egg</li><li>3/4 cup breadcrumbs</li><li>1/2 cup grated Parmesan</li><li>1 teaspoon dried Italian seasoning</li><li>1/2 teaspoon salt</li><li>1 cup marinara sauce</li><li>3/4 cup shredded mozzarella</li></ul>",
   "instructions": "<ol><li>Heat the oven to 425°F (220°C) and brush a rimmed baking sheet with the olive oil.</li><li>Slice each chicken breast in half horizontally to make 4 thin cutlets.</li><li>Beat the egg in a shallow dish. In a second dish, mix the breadcrumbs, Parmesan, Italian seasoning and salt.</li><li>Dip each cutlet in the egg, then press it into the crumbs on both sides. Set the cutlets on the sheet.</li><li>Bake for 15 minutes, turning once, until golden.</li><li>Spoon the marinara sauce over the cutlets and sprinkle with the mozzarella. Bake for 5 to 7 minutes more, until the cheese is melted and the chicken reaches 165°F (74°C).</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-29-my0bp5xl.jpg"
  },
  {
   "id": "spring-30",
@@ -3041,7 +3041,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Sheet Pan Chicken Fajitas</h2><p>Strips of spiced chicken with soft, sweet peppers and onion, wrapped in warm tortillas with avocado and lime. Everything roasts together on one sheet.</p><p>Serves 4. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>1 1/4 pounds boneless, skinless chicken breasts, cut into strips</li><li>2 bell peppers, sliced</li><li>1 medium onion, sliced</li><li>2 tablespoons olive oil</li><li>1 tablespoon chili powder</li><li>1 teaspoon ground cumin</li><li>1 teaspoon paprika</li><li>1/2 teaspoon salt</li><li>8 small flour tortillas</li><li>1 lime, cut into wedges</li><li>1 avocado, sliced</li></ul>",
   "instructions": "<ol><li>Heat the oven to 425°F (220°C).</li><li>On a rimmed baking sheet, toss the chicken, bell peppers and onion with the olive oil, chili powder, cumin, paprika and salt. Spread everything in a single layer.</li><li>Roast for 18 to 20 minutes, stirring once, until the chicken is cooked through (165°F (74°C)) and the peppers are browned at the edges.</li><li>Wrap the tortillas in foil and warm them in the oven for the last 5 minutes.</li><li>Squeeze the lime wedges over the chicken and serve it in the tortillas with the avocado.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-30-my0bp6cb.jpg"
  },
  {
   "id": "spring-31",
@@ -3052,7 +3052,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Herbed Potato Salad</h2><p>Small potatoes in a creamy, tangy dressing of yogurt and mustard with plenty of fresh parsley and scallions. It is good warm and good cold.</p><p>Serves 4. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>1 1/2 pounds small waxy potatoes, halved</li><li>1/3 cup plain Greek yogurt</li><li>1 tablespoon olive oil</li><li>1 tablespoon Dijon mustard</li><li>1 tablespoon lemon juice</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>2 scallions, sliced</li><li>1/4 cup chopped fresh parsley</li></ul>",
   "instructions": "<ol><li>Put the potatoes in a pot, cover them with cold salted water and bring to a boil. Simmer for 12 to 15 minutes, until tender when pierced with a knife.</li><li>Drain the potatoes and let them cool for 10 minutes.</li><li>In a large bowl, whisk the yogurt, olive oil, mustard, lemon juice, salt and pepper.</li><li>Add the warm potatoes, the scallions and the parsley and toss gently.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-31-my0bp6ry.jpg"
  },
  {
   "id": "spring-32",
@@ -3063,7 +3063,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Broccoli and Gruyère Soup</h2><p>A thick, creamy soup of tender broccoli and carrot with melted Gruyère stirred in at the end. It is partly mashed in the pot, so it keeps some texture.</p><p>Serves 4. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons butter</li><li>1 medium onion, diced</li><li>2 cloves garlic, minced</li><li>2 tablespoons all-purpose flour</li><li>4 cups vegetable broth</li><li>1 pound broccoli, florets and tender stems chopped small</li><li>1 carrot, grated</li><li>1 cup milk</li><li>1 cup shredded Gruyère</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li></ul>",
   "instructions": "<ol><li>Melt the butter in a large pot over medium heat. Cook the onion for 5 minutes, until soft. Stir in the garlic for 30 seconds.</li><li>Stir in the flour for 1 minute, then pour in the broth slowly, whisking.</li><li>Add the broccoli and carrot. Bring to a boil, then lower the heat and simmer for 12 to 15 minutes, until the broccoli is very tender.</li><li>Mash the soup in the pot with a potato masher until thick, with some small pieces left.</li><li>Stir in the milk and warm the soup for 2 minutes without letting it boil.</li><li>Take the pot off the heat and stir in the Gruyère a handful at a time, until melted. Season with the salt and pepper.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-32-my0bpfc0.jpg"
  },
  {
   "id": "spring-33",
@@ -3074,7 +3074,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Orange Chicken with Broccoli</h2><p>Golden pieces of chicken and bright green broccoli in a sweet, tangy orange sauce with garlic and ginger. It is cooked in a skillet with very little oil.</p><p>Serves 4. Active time 25 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>1 1/4 pounds boneless, skinless chicken thighs, cut into bite-size pieces</li><li>4 teaspoons cornstarch, divided</li><li>1/2 cup orange juice</li><li>2 tablespoons soy sauce</li><li>1 tablespoon honey</li><li>2 cloves garlic, minced</li><li>1 teaspoon grated fresh ginger</li><li>1 tablespoon vegetable oil</li><li>3 cups broccoli florets</li><li>2 tablespoons water</li><li>2 cups cooked rice, for serving</li></ul>",
   "instructions": "<ol><li>Toss the chicken with 3 teaspoons of the cornstarch.</li><li>In a small bowl, whisk the orange juice, soy sauce, honey, garlic and ginger with the remaining teaspoon of cornstarch.</li><li>Heat the oil in a large skillet over medium-high heat. Cook the chicken for 6 to 8 minutes, turning the pieces, until golden and cooked through.</li><li>Add the broccoli and the water, cover and cook for 3 minutes, until the broccoli is bright green and crisp-tender.</li><li>Pour in the sauce and stir for 1 to 2 minutes, until thick and glossy.</li><li>Serve over the rice.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-33-my0bpg38.jpg"
  },
  {
   "id": "spring-34",
@@ -3085,7 +3085,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Lentil Sloppy Joes</h2><p>Soft lentils in a thick, sweet and smoky tomato sauce, piled onto buns. It simmers in one pot and tastes even better reheated.</p><p>Serves 4. Active time 15 minutes, 45 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>1 medium onion, diced</li><li>1 green bell pepper, diced</li><li>2 cloves garlic, minced</li><li>1 tablespoon chili powder</li><li>1 cup brown or green lentils, rinsed</li><li>2 1/2 cups vegetable broth</li><li>1 can (15 ounces) tomato sauce</li><li>2 tablespoons tomato paste</li><li>1 tablespoon maple syrup</li><li>1/2 teaspoon salt</li><li>4 whole wheat burger buns</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large pot over medium heat. Cook the onion and bell pepper for 5 minutes, until soft.</li><li>Stir in the garlic and chili powder for 30 seconds.</li><li>Add the lentils and the broth. Bring to a boil, then cover, lower the heat and simmer for 20 to 25 minutes, until the lentils are tender.</li><li>Stir in the tomato sauce, tomato paste, maple syrup and salt.</li><li>Simmer uncovered for 8 to 10 minutes, until the mixture is thick enough to mound on a spoon.</li><li>Spoon it onto the buns.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-34-my0bpfq1.jpg"
  },
  {
   "id": "spring-35",
@@ -3096,7 +3096,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Carrot Orange Ginger Smoothie</h2><p>A bright orange drink that tastes of sweet carrot and citrus with a small kick of fresh ginger. Grating the carrots first lets an ordinary blender make it smooth.</p><p>Serves 2. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>2 medium carrots, peeled and grated</li><li>1 1/2 cups orange juice</li><li>1 banana</li><li>1 teaspoon grated fresh ginger</li><li>1 cup ice cubes</li></ul>",
   "instructions": "<ol><li>Blend the carrots with the orange juice for about 1 minute, until smooth.</li><li>Add the banana, ginger and ice cubes and blend for 30 seconds more.</li><li>Pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-35-my0bpo26.jpg"
  },
  {
   "id": "spring-36",
@@ -3107,7 +3107,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Green Apple Spinach Smoothie</h2><p>A fresh, pale green smoothie with the tart taste of apple and lemon and the creaminess of banana and yogurt. The spinach gives the color and hardly any taste.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups baby spinach</li><li>1 cup cold water</li><li>1 green apple, cored and chopped</li><li>1 banana</li><li>1/2 cup plain yogurt</li><li>1 tablespoon lemon juice</li></ul>",
   "instructions": "<ol><li>Blend the spinach with the cold water for 30 seconds, until no leaf pieces are left.</li><li>Add the apple, banana, yogurt and lemon juice.</li><li>Blend for about 1 minute, until smooth, and pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-36-my0bpof9.jpg"
  },
  {
   "id": "spring-37",
@@ -3118,7 +3118,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Rhubarb Ginger Cooler</h2><p>A pink, sweet and sour drink made from stewed rhubarb with honey, ginger and lemon. It is a good use for the first rhubarb of the year and keeps for days in the refrigerator.</p><p>Serves 4. Active time 10 minutes, 1 hour 45 minutes in all.</p>",
   "ingredients": "<ul><li>3 cups chopped rhubarb (about 12 ounces)</li><li>4 cups water</li><li>1 piece fresh ginger (1 inch), sliced</li><li>1/3 cup honey</li><li>2 tablespoons lemon juice</li><li>Ice cubes</li></ul>",
   "instructions": "<ol><li>Put the rhubarb, water and ginger in a saucepan. Bring to a boil, then lower the heat and simmer for 15 minutes, until the rhubarb has fallen apart.</li><li>Pour through a strainer into a pitcher, pressing on the rhubarb with a spoon to get all the juice.</li><li>Stir in the honey and lemon juice until the honey has dissolved.</li><li>Let it cool for 20 minutes, then chill for 1 hour.</li><li>Serve over ice cubes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-37-my0bporp.jpg"
  },
  {
   "id": "spring-38",
@@ -3129,7 +3129,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Avocado Lime Smoothie</h2><p>A thick, velvety smoothie where avocado and banana make it creamy and lime keeps it fresh. It tastes mild and lightly sweet, more like a milkshake than a vegetable drink.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>1 ripe avocado, pitted and peeled</li><li>1 banana</li><li>1 1/2 cups milk</li><li>2 tablespoons lime juice</li><li>1 tablespoon honey</li><li>1 cup ice cubes</li></ul>",
   "instructions": "<ol><li>Put the avocado, banana, milk, lime juice, honey and ice cubes in a blender.</li><li>Blend for about 1 minute, until completely smooth.</li><li>Pour into 2 glasses and serve at once.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-38-my0bpx0d.jpg"
  },
  {
   "id": "spring-39",
@@ -3140,7 +3140,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chamomile Honey Iced Tea</h2><p>A mild, floral iced tea sweetened with honey and brightened with slices of lemon. Chamomile has no caffeine, so the pitcher suits any time of day.</p><p>Serves 4. Active time 5 minutes, 1 hour 30 minutes in all.</p>",
   "ingredients": "<ul><li>4 cups water</li><li>4 chamomile tea bags</li><li>2 tablespoons honey</li><li>1 lemon, sliced</li><li>Ice cubes</li></ul>",
   "instructions": "<ol><li>Bring the water to a boil in a saucepan, then take the pan off the heat.</li><li>Add the tea bags and let them steep for 5 minutes. Lift them out.</li><li>Stir in the honey until it has dissolved, then add the lemon slices.</li><li>Let the tea cool for 20 minutes, then chill for 1 hour.</li><li>Serve over ice cubes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-39-my0bpwp5.jpg"
  },
  {
   "id": "spring-40",
@@ -3151,7 +3151,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Strawberry Oat Smoothie</h2><p>A creamy pink smoothie with ripe strawberries, a little vanilla and oats that make it thick and filling. It works as a quick breakfast in a glass.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>1/3 cup rolled oats</li><li>2 cups strawberries, hulled</li><li>1 cup milk</li><li>1/2 cup plain yogurt</li><li>1 tablespoon honey</li><li>1/2 teaspoon vanilla extract</li></ul>",
   "instructions": "<ol><li>Blend the oats alone for 20 seconds, until they are a fine powder.</li><li>Add the strawberries, milk, yogurt, honey and vanilla.</li><li>Blend for about 1 minute, until smooth, and pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-40-my0bpwd2.jpg"
  },
  {
   "id": "spring-41",
@@ -3162,7 +3162,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Strawberry Basil Spritzer</h2><p>Sparkling water with crushed strawberries, fresh basil and a little honey and lime. It looks festive and takes five minutes.</p><p>Serves 4. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup strawberries, hulled and sliced</li><li>8 fresh basil leaves</li><li>1 tablespoon honey</li><li>2 tablespoons lime juice</li><li>Ice cubes</li><li>4 cups sparkling water</li></ul>",
   "instructions": "<ol><li>In a pitcher, crush the strawberries and basil with the honey and lime juice, using a wooden spoon, until the berries are juicy.</li><li>Fill 4 glasses with ice cubes and divide the strawberry mixture among them.</li><li>Top up with the sparkling water and stir gently.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-41-my0bq6oq.jpg"
  },
  {
   "id": "spring-42",
@@ -3173,7 +3173,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Cherry Vanilla Smoothie</h2><p>A deep red, creamy smoothie that tastes like cherry ice cream with a hint of vanilla. Frozen cherries come already pitted, so there is no work at all.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups frozen pitted cherries</li><li>1 cup milk</li><li>1/2 cup plain yogurt</li><li>1 tablespoon honey</li><li>1 teaspoon vanilla extract</li></ul>",
   "instructions": "<ol><li>Put the cherries, milk, yogurt, honey and vanilla in a blender.</li><li>Blend for about 1 minute, until smooth and thick.</li><li>Pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-42-my0bq7c9.jpg"
  },
  {
   "id": "spring-43",
@@ -3184,7 +3184,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Apricot Orange Smoothie</h2><p>A golden, sweet and tangy smoothie of apricots and orange juice, made creamy with yogurt. Canned apricots work as well as fresh ones.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>6 apricot halves (fresh and pitted, or canned in juice and drained)</li><li>1 cup orange juice</li><li>1/2 cup plain yogurt</li><li>1 teaspoon honey</li><li>1 cup ice cubes</li></ul>",
   "instructions": "<ol><li>Put the apricot halves, orange juice, yogurt, honey and ice cubes in a blender.</li><li>Blend for about 1 minute, until smooth.</li><li>Pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-43-my0bq61p.jpg"
  },
  {
   "id": "spring-44",
@@ -3195,7 +3195,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Kiwi Banana Smoothie</h2><p>A pale green smoothie with the tang of kiwi softened by banana and apple juice. It is sweet enough without any added sugar.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>3 kiwis, peeled</li><li>1 banana</li><li>1 cup apple juice</li><li>1 cup ice cubes</li></ul>",
   "instructions": "<ol><li>Put the kiwis, banana, apple juice and ice cubes in a blender.</li><li>Blend for 30 to 40 seconds, until just smooth. Blending longer crushes the kiwi seeds and makes the drink bitter.</li><li>Pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-44-my0bqgjt.jpg"
  },
  {
   "id": "spring-45",
@@ -3206,7 +3206,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Fresh Mint Tea with Lime</h2><p>A clear, fragrant tea made from a big handful of fresh mint with honey and a squeeze of lime. It is good hot after a meal and just as good cooled.</p><p>Serves 4. Active time 5 minutes, 12 minutes in all.</p>",
   "ingredients": "<ul><li>4 cups water</li><li>1 cup packed fresh mint leaves</li><li>1 tablespoon honey</li><li>1 tablespoon lime juice</li><li>1 lime, sliced</li></ul>",
   "instructions": "<ol><li>Bring the water to a boil in a saucepan, then take the pan off the heat.</li><li>Add the mint leaves and let them steep for 6 minutes.</li><li>Pour the tea through a strainer into a teapot or pitcher.</li><li>Stir in the honey and lime juice and serve with the lime slices.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-45-my0bqg4c.jpg"
  },
  {
   "id": "spring-46",
@@ -3217,7 +3217,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Raspberry Peach Smoothie</h2><p>A smooth, rose-colored drink where sweet peach meets tart raspberry. Frozen fruit makes it cold and thick without any ice.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup frozen raspberries</li><li>1 cup frozen peach slices</li><li>1 cup milk</li><li>1/2 cup plain yogurt</li><li>1 tablespoon honey</li></ul>",
   "instructions": "<ol><li>Put the raspberries, peach slices, milk, yogurt and honey in a blender.</li><li>Blend for about 1 minute, until smooth. Add a splash more milk if it is too thick to pour.</li><li>Pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-46-my0bqh0j.jpg"
  },
  {
   "id": "spring-47",
@@ -3228,7 +3228,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Almond Date Shake</h2><p>A thick, caramel-sweet shake of dates, banana and almond butter with a pinch of cinnamon. It tastes like dessert and is sweetened only by the fruit.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>4 pitted dates</li><li>1 1/2 cups unsweetened almond milk</li><li>1 banana</li><li>1 tablespoon almond butter</li><li>1/4 teaspoon ground cinnamon</li><li>1/2 cup ice cubes</li></ul>",
   "instructions": "<ol><li>Blend the dates with the almond milk for 1 minute, until no pieces are left.</li><li>Add the banana, almond butter, cinnamon and ice cubes.</li><li>Blend for 30 seconds more, until smooth and thick, and pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-47-my0bqpbp.jpg"
  },
  {
   "id": "spring-48",
@@ -3239,7 +3239,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Sparkling Apple Lime Punch</h2><p>A crisp, bubbly punch of apple juice and lime with thin slices of fresh apple floating in it. It fills a pitcher in five minutes.</p><p>Serves 4. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups apple juice, chilled</li><li>2 tablespoons lime juice</li><li>1 apple, cored and thinly sliced</li><li>1 lime, sliced</li><li>Ice cubes</li><li>2 cups sparkling water, chilled</li></ul>",
   "instructions": "<ol><li>In a pitcher, stir together the apple juice and lime juice.</li><li>Add the apple slices, the lime slices and a handful of ice cubes.</li><li>Pour in the sparkling water just before serving and stir once.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-48-my0bqowc.jpg"
  },
  {
   "id": "spring-49",
@@ -3250,7 +3250,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Lemon Blueberry Muffins</h2><p>Soft, golden muffins with juicy blueberries and the fresh scent of lemon zest. The batter is stirred by hand in two bowls, lumps and all.</p><p>Makes 12. Active time 15 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups all-purpose flour</li><li>1/2 cup sugar</li><li>2 teaspoons baking powder</li><li>1/4 teaspoon salt</li><li>1 egg</li><li>3/4 cup milk</li><li>1/3 cup vegetable oil</li><li>1 lemon, zest grated and juice squeezed</li><li>1 1/2 cups blueberries (fresh or frozen)</li></ul>",
   "instructions": "<ol><li>Heat the oven to 375°F (190°C) and line a 12-cup muffin tin with paper cases.</li><li>In a large bowl, whisk the flour, sugar, baking powder and salt.</li><li>In a second bowl, whisk the egg, milk, oil, lemon zest and 2 tablespoons of the lemon juice.</li><li>Pour the wet mixture into the flour and stir until just combined. A few lumps are fine. Fold in the blueberries.</li><li>Divide the batter among the 12 cups.</li><li>Bake for 20 to 22 minutes, until golden and a toothpick pushed into the middle comes out clean. Cool in the tin for 5 minutes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-49-my0br3op.jpg"
  },
  {
   "id": "spring-50",
@@ -3261,7 +3261,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Deviled Eggs with Dill</h2><p>Hard-cooked egg halves with a creamy, tangy filling of yolk, yogurt, mustard and fresh dill. They can be made in the morning and kept cold until needed.</p><p>Makes 12. Active time 15 minutes, 30 minutes in all.</p>",
   "ingredients": "<ul><li>6 eggs</li><li>3 tablespoons plain Greek yogurt</li><li>1 teaspoon Dijon mustard</li><li>1 tablespoon chopped fresh dill</li><li>1/4 teaspoon salt</li><li>1 pinch paprika</li></ul>",
   "instructions": "<ol><li>Put the eggs in a saucepan and cover them with cold water by about 1 inch. Bring to a boil, then take the pan off the heat, cover and let it stand for 11 minutes.</li><li>Cool the eggs under cold running water for 5 minutes, then peel them and cut them in half lengthwise.</li><li>Scoop the yolks into a bowl and mash them with the yogurt, mustard, dill and salt until smooth.</li><li>Spoon the filling back into the egg whites and dust with the paprika.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-50-my0br3oi.jpg"
  },
  {
   "id": "spring-51",
@@ -3272,7 +3272,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Quick Strawberry Chia Jam</h2><p>A soft, fresh-tasting strawberry jam that sets with chia seeds in place of long boiling. It is ready to spread on toast in half an hour.</p><p>Makes about 1 cup. Active time 10 minutes, 30 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups strawberries, hulled and chopped</li><li>2 tablespoons honey</li><li>2 tablespoons chia seeds</li><li>1 tablespoon lemon juice</li><li>4 slices whole grain toast, for serving</li></ul>",
   "instructions": "<ol><li>Put the strawberries and honey in a saucepan over medium heat. Cook for 5 to 8 minutes, mashing with a fork, until the berries have broken down and the mixture bubbles.</li><li>Take the pan off the heat and stir in the chia seeds and lemon juice.</li><li>Let the jam stand for 20 minutes, until thick. It thickens further as it cools.</li><li>Spread it on the toast. The rest keeps in a jar in the refrigerator for a week.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-51-my0br3l1.jpg"
  },
  {
   "id": "spring-52",
@@ -3283,7 +3283,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Carrot Raisin Breakfast Cookies</h2><p>Soft, chewy oat cookies with grated carrot, raisins and cinnamon, sweetened with banana and a little maple syrup. One bowl, one spoon, one baking sheet.</p><p>Makes 12. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup rolled oats</li><li>1/2 cup all-purpose flour</li><li>1 teaspoon ground cinnamon</li><li>1/2 teaspoon baking powder</li><li>1/4 teaspoon salt</li><li>1 ripe banana, mashed</li><li>1/4 cup maple syrup</li><li>2 tablespoons butter, melted</li><li>1 cup grated carrot</li><li>1/3 cup raisins</li></ul>",
   "instructions": "<ol><li>Heat the oven to 350°F (175°C) and line a baking sheet with parchment paper.</li><li>In a large bowl, mix the oats, flour, cinnamon, baking powder and salt.</li><li>Stir in the banana, maple syrup and melted butter, then the carrot and raisins.</li><li>Drop 12 mounds onto the sheet and flatten each one a little. The cookies do not spread.</li><li>Bake for 14 to 16 minutes, until set and golden at the edges.</li><li>Let them cool on the sheet for 5 minutes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-52-my0brc28.jpg"
  },
  {
   "id": "spring-53",
@@ -3294,7 +3294,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Ricotta Toast with Peas and Mint</h2><p>Crisp toast with creamy ricotta and a bright green topping of crushed peas, mint and lemon. It tastes of spring and takes ten minutes.</p><p>Makes 4. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup frozen peas</li><li>1 tablespoon chopped fresh mint</li><li>1 tablespoon lemon juice</li><li>1 tablespoon olive oil</li><li>1/4 teaspoon salt</li><li>4 slices whole grain bread</li><li>3/4 cup ricotta</li><li>1 pinch black pepper</li></ul>",
   "instructions": "<ol><li>Put the peas in a bowl, cover them with boiling water and let them stand for 2 minutes. Drain well.</li><li>Crush the peas roughly with a fork and stir in the mint, lemon juice, olive oil and salt.</li><li>Toast the bread.</li><li>Spread the ricotta on the toast, spoon the peas on top and finish with the pepper.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-53-my0brcj3.jpg"
  },
  {
   "id": "spring-54",
@@ -3305,7 +3305,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Cottage Cheese Bowls with Berries</h2><p>Cool, creamy cottage cheese with sweet berries, crunchy walnuts and a drizzle of honey. It is a breakfast that is put together, not cooked.</p><p>Serves 4. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups cottage cheese</li><li>1 cup blueberries</li><li>1 cup raspberries</li><li>1/4 cup chopped walnuts</li><li>2 tablespoons honey</li><li>1/4 teaspoon ground cinnamon</li></ul>",
   "instructions": "<ol><li>Divide the cottage cheese among 4 bowls.</li><li>Top with the blueberries, raspberries and walnuts.</li><li>Drizzle with the honey and dust with the cinnamon.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-54-my0brd2u.jpg"
  },
  {
   "id": "spring-55",
@@ -3316,7 +3316,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>White Bean Dip with Carrot Sticks</h2><p>A smooth, creamy dip of white beans with garlic, lemon and a little rosemary, scooped up with crisp carrot sticks. It is blended in one minute.</p><p>Serves 4. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>1 can (15 ounces) cannellini beans, drained and rinsed</li><li>2 tablespoons olive oil</li><li>1 tablespoon lemon juice</li><li>1 small clove garlic</li><li>1/2 teaspoon dried rosemary</li><li>1/4 teaspoon salt</li><li>1 to 2 tablespoons water</li><li>4 carrots, cut into sticks</li></ul>",
   "instructions": "<ol><li>Put the beans, olive oil, lemon juice, garlic, rosemary and salt in a food processor.</li><li>Blend for about 1 minute, adding the water a tablespoon at a time, until the dip is smooth and creamy.</li><li>Spoon it into a bowl and serve with the carrot sticks.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-55-my0brlkz.jpg"
  },
  {
   "id": "spring-56",
@@ -3327,7 +3327,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Lemon Ricotta Pancakes</h2><p>Tender, fluffy pancakes with creamy ricotta in the batter and the fresh taste of lemon. They brown beautifully and need only a little maple syrup.</p><p>Makes about 10. Active time 25 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup all-purpose flour</li><li>1 tablespoon sugar</li><li>1 teaspoon baking powder</li><li>1/4 teaspoon salt</li><li>3/4 cup ricotta</li><li>2 eggs</li><li>2/3 cup milk</li><li>1 lemon, zest grated and juice squeezed</li><li>1 tablespoon butter</li><li>Maple syrup, for serving</li></ul>",
   "instructions": "<ol><li>In a large bowl, whisk the flour, sugar, baking powder and salt.</li><li>In a second bowl, whisk the ricotta, eggs, milk, lemon zest and 1 tablespoon of the lemon juice.</li><li>Stir the wet mixture into the flour until just combined.</li><li>Melt a little of the butter in a non-stick skillet over medium heat. Pour in 1/4 cup of batter for each pancake.</li><li>Cook for 2 to 3 minutes, until bubbles show on top and the edges look set. Turn and cook for 1 to 2 minutes more, until golden and cooked through.</li><li>Repeat with the rest of the butter and batter. Serve with maple syrup.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-56-my0brmef.jpg"
  },
  {
   "id": "spring-57",
@@ -3338,7 +3338,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Cucumber Cream Cheese Sandwiches</h2><p>Small, soft sandwiches with cool cucumber and cream cheese flavored with chives and lemon. They are a classic for an afternoon snack and take ten minutes.</p><p>Makes 16 pieces. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>1/2 cup cream cheese, softened</li><li>1 tablespoon chopped fresh chives</li><li>1 teaspoon lemon juice</li><li>1 pinch salt</li><li>8 slices soft whole wheat bread</li><li>1/2 cucumber, thinly sliced</li></ul>",
   "instructions": "<ol><li>In a bowl, mix the cream cheese, chives, lemon juice and salt.</li><li>Spread the mixture on all 8 slices of bread.</li><li>Lay the cucumber slices on 4 of them and close with the other 4.</li><li>Cut each sandwich into 4 triangles.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-57-my0brlyi.jpg"
  },
  {
   "id": "spring-58",
@@ -3349,7 +3349,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Apricot Oat Bars</h2><p>Buttery oat bars with a sweet, tangy layer of apricot jam in the middle and a crumbly top. The same mixture makes the base and the topping.</p><p>Makes 12. Active time 15 minutes, 1 hour 45 minutes in all.</p>",
   "ingredients": "<ul><li>1 1/2 cups rolled oats</li><li>1 cup all-purpose flour</li><li>1/3 cup brown sugar</li><li>1/2 teaspoon baking powder</li><li>1/4 teaspoon salt</li><li>1/2 cup butter, melted</li><li>3/4 cup apricot jam</li></ul>",
   "instructions": "<ol><li>Heat the oven to 350°F (175°C) and line an 8x8-inch baking pan with parchment paper.</li><li>In a bowl, mix the oats, flour, brown sugar, baking powder and salt. Stir in the melted butter until the mixture is crumbly.</li><li>Press two thirds of the mixture firmly into the pan.</li><li>Spread the apricot jam over it and crumble the rest of the mixture on top.</li><li>Bake for 28 to 30 minutes, until golden.</li><li>Let it cool completely in the pan, about 1 hour, then cut it into 12 bars.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-58-my0brupx.jpg"
  },
  {
   "id": "spring-59",
@@ -3360,7 +3360,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Rice Cakes with Almond Butter and Banana</h2><p>Crisp rice cakes with creamy almond butter, slices of banana and a drizzle of honey. It is a two-minute snack with a good crunch.</p><p>Makes 4. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>4 rice cakes</li><li>4 tablespoons almond butter</li><li>1 banana, sliced</li><li>1 teaspoon honey</li><li>1 teaspoon sesame seeds</li><li>1 pinch ground cinnamon</li></ul>",
   "instructions": "<ol><li>Spread each rice cake with 1 tablespoon of the almond butter.</li><li>Lay the banana slices on top.</li><li>Drizzle with the honey and sprinkle with the sesame seeds and cinnamon.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-59-my0brvl5.jpg"
  },
  {
   "id": "spring-60",
@@ -3371,7 +3371,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Guacamole with Bell Pepper Strips</h2><p>Creamy mashed avocado with lime, tomato, onion and cilantro, scooped up with sweet, crunchy strips of bell pepper. It is mashed with a fork in one bowl.</p><p>Serves 4. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>2 ripe avocados, pitted and peeled</li><li>2 tablespoons lime juice</li><li>1/4 teaspoon salt</li><li>1 small tomato, finely diced</li><li>2 tablespoons finely diced red onion</li><li>2 tablespoons chopped fresh cilantro</li><li>2 bell peppers, cut into wide strips</li></ul>",
   "instructions": "<ol><li>In a bowl, mash the avocados with the lime juice and salt, leaving some small pieces.</li><li>Stir in the tomato, onion and cilantro.</li><li>Serve at once with the bell pepper strips.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-60-my0brv6r.jpg"
  },
  {
   "id": "spring-61",
@@ -3382,7 +3382,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Celery Sticks with Peanut Butter and Raisins</h2><p>Crunchy celery filled with creamy peanut butter and dotted with sweet raisins. Children can make this one themselves.</p><p>Serves 4. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>4 celery stalks, trimmed</li><li>1/4 cup peanut butter</li><li>2 tablespoons raisins</li></ul>",
   "instructions": "<ol><li>Cut each celery stalk into 3 pieces.</li><li>Fill the hollow of each piece with peanut butter.</li><li>Press the raisins into the peanut butter.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-61-my0bs4om.jpg"
  },
  {
   "id": "spring-62",
@@ -3393,7 +3393,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chocolate Dipped Strawberries</h2><p>Ripe strawberries with a thin, crisp shell of dark chocolate and a sprinkle of chopped almonds. The chocolate melts in a bowl over warm water in a few minutes.</p><p>Makes about 20. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>4 ounces dark chocolate, chopped</li><li>1 teaspoon coconut oil</li><li>1 pound strawberries, washed and dried well</li><li>2 tablespoons finely chopped almonds</li></ul>",
   "instructions": "<ol><li>Line a tray with parchment paper.</li><li>Put the chocolate and coconut oil in a heatproof bowl set over a pan of barely simmering water. Stir for 3 to 4 minutes, until melted and smooth.</li><li>Hold each strawberry by its stem, dip it two thirds of the way into the chocolate and let the extra drip off.</li><li>Lay the strawberries on the tray and sprinkle with the almonds.</li><li>Chill for 20 minutes, until the chocolate is firm.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-62-my0bs3xp.jpg"
  },
  {
   "id": "spring-01-metric",
@@ -3404,7 +3404,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Lemon Asparagus Pasta</h2><p>Long pasta and tender asparagus in a bright sauce of lemon, garlic and Parmesan. The asparagus cooks in the pasta water, so there is only one pot.</p><p>Serves 4. Active time 20 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>340 g (12 ounces) spaghetti or linguine</li><li>450 g (1 pound) asparagus, trimmed and cut into 2.5 cm (1-inch) pieces</li><li>2 tablespoons olive oil</li><li>3 cloves garlic, minced</li><li>1 lemon, zest grated and juice squeezed</li><li>1/2 cup grated Parmesan</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li></ul>",
   "instructions": "<ol><li>Cook the spaghetti in a large pot of boiling salted water for as long as the package says. Add the asparagus for the last 3 minutes.</li><li>Scoop out 1/2 cup of the cooking water, then drain the pasta and asparagus.</li><li>Heat the olive oil in the same pot over medium heat and stir the garlic for 30 seconds.</li><li>Return the pasta and asparagus to the pot. Add the lemon zest and juice, the Parmesan, the salt, the pepper and 1/4 cup of the cooking water.</li><li>Toss for 1 minute, until the sauce coats the pasta. Add a little more cooking water if it looks dry.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-01-my0bmihj.jpg"
  },
  {
   "id": "spring-02-metric",
@@ -3415,7 +3415,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Spring Vegetable Soup with Pesto</h2><p>A clear vegetable soup with leek, carrots, zucchini, peas, white beans and small pasta. A spoonful of basil pesto stirred into each bowl gives it a fresh, green finish.</p><p>Serves 6. Active time 20 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>1 leek, white and light green parts, sliced and rinsed</li><li>2 carrots, diced</li><li>2 celery stalks, diced</li><li>6 cups vegetable broth</li><li>1 can (400 g / 15 ounces) cannellini beans, drained and rinsed</li><li>1 cup small pasta (ditalini or small shells)</li><li>1 medium zucchini, diced</li><li>1 cup frozen peas</li><li>1/4 cup basil pesto</li><li>Salt and pepper</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large pot over medium heat. Cook the leek, carrots and celery for 6 to 8 minutes, until soft.</li><li>Pour in the broth and bring to a boil.</li><li>Add the beans and the pasta and simmer for 6 minutes.</li><li>Add the zucchini and peas and simmer for 4 to 5 minutes more, until the pasta and zucchini are tender.</li><li>Season with salt and pepper. Ladle into bowls and stir a spoonful of pesto into each.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-02-my0bmpw6.jpg"
  },
  {
   "id": "spring-03-metric",
@@ -3426,7 +3426,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Honey Lime Chicken Drumsticks</h2><p>Sticky, golden drumsticks with a sweet and tangy glaze of honey, lime and garlic. They are tossed in one bowl and the oven does the rest.</p><p>Serves 4. Active time 10 minutes, 50 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons honey</li><li>2 tablespoons lime juice</li><li>1 tablespoon soy sauce</li><li>1 tablespoon olive oil</li><li>2 cloves garlic, minced</li><li>1 teaspoon paprika</li><li>1/2 teaspoon salt</li><li>8 chicken drumsticks (about 900 g (2 pounds))</li><li>1 lime, cut into wedges</li></ul>",
   "instructions": "<ol><li>Heat the oven to 220°C (425°F) and line a rimmed baking sheet with parchment paper.</li><li>In a large bowl, whisk the honey, lime juice, soy sauce, olive oil, garlic, paprika and salt.</li><li>Add the drumsticks and turn them until coated. Set them on the sheet and spoon over what is left in the bowl.</li><li>Bake for 35 to 40 minutes, turning once halfway through, until deep golden and 74°C (165°F) next to the bone.</li><li>Let the drumsticks rest for 5 minutes and serve with the lime wedges.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-03-my0bmr84.jpg"
  },
  {
   "id": "spring-04-metric",
@@ -3437,7 +3437,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Pea and Mint Risotto</h2><p>Creamy rice with sweet peas, Parmesan and a little fresh mint and lemon. It asks for some stirring, and nothing more difficult than that.</p><p>Serves 4. Active time 30 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>4 cups low-sodium vegetable broth</li><li>2 tablespoons butter, divided</li><li>1 small onion, finely diced</li><li>1 1/2 cups arborio rice</li><li>1 1/2 cups frozen peas</li><li>1/2 cup grated Parmesan</li><li>2 tablespoons chopped fresh mint</li><li>1 tablespoon lemon juice</li><li>1/2 teaspoon salt</li></ul>",
   "instructions": "<ol><li>Warm the broth in a saucepan over low heat.</li><li>Melt 1 tablespoon of the butter in a large, deep skillet over medium heat. Cook the onion for 5 minutes, until soft.</li><li>Add the rice and stir for 1 minute.</li><li>Add the warm broth one ladle at a time, stirring often and waiting each time until it is almost absorbed. This takes 18 to 20 minutes, until the rice is creamy and tender with a slight bite.</li><li>Stir in the peas for the last 3 minutes.</li><li>Take the skillet off the heat and stir in the rest of the butter, the Parmesan, the mint, the lemon juice and the salt.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-04-my0bmqj8.jpg"
  },
  {
   "id": "spring-05-metric",
@@ -3448,7 +3448,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Maple Soy Salmon with Asparagus</h2><p>Tender salmon with a glossy, salty-sweet glaze of maple and soy, roasted next to crisp asparagus. Fish and vegetable share one baking sheet.</p><p>Serves 4. Active time 10 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons soy sauce</li><li>1 tablespoon maple syrup</li><li>1 teaspoon grated fresh ginger</li><li>1 clove garlic, minced</li><li>450 g (1 pound) asparagus, trimmed</li><li>1 tablespoon olive oil</li><li>1/4 teaspoon salt</li><li>4 salmon fillets (about 170 g / 6 ounces each)</li><li>1 teaspoon sesame seeds</li></ul>",
   "instructions": "<ol><li>Heat the oven to 200°C (400°F) and line a rimmed baking sheet with parchment paper.</li><li>In a small bowl, stir together the soy sauce, maple syrup, ginger and garlic.</li><li>Toss the asparagus with the olive oil and salt on the sheet and push it to the sides.</li><li>Set the salmon skin side down in the middle and brush it with the soy mixture.</li><li>Roast for 12 to 15 minutes, until the salmon flakes easily with a fork and reaches 63°C (145°F) and the asparagus is tender.</li><li>Sprinkle with the sesame seeds.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-05-my0bmzbt.jpg"
  },
  {
   "id": "spring-06-metric",
@@ -3459,7 +3459,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Crustless Spinach Quiche</h2><p>A soft, savory egg bake with spinach, sweet onion and nutty Gruyère. Without a crust there is no dough to make: it is whisked and poured.</p><p>Serves 4. Active time 15 minutes, 1 hour in all.</p>",
   "ingredients": "<ul><li>1 tablespoon butter, divided</li><li>1 small onion, diced</li><li>140 g (5 ounces) baby spinach</li><li>5 eggs</li><li>1 cup milk</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 pinch ground nutmeg</li><li>1 cup shredded Gruyère</li></ul>",
   "instructions": "<ol><li>Heat the oven to 190°C (375°F). Rub a 23 cm (9-inch) pie dish with a little of the butter.</li><li>Melt the rest of the butter in a skillet over medium heat. Cook the onion for 5 minutes, until soft.</li><li>Add the spinach and stir for 2 minutes, until wilted. Press out the liquid with the back of a spoon and pour it off.</li><li>In a large bowl, whisk the eggs, milk, salt, pepper and nutmeg. Stir in the Gruyère, the onion and the spinach.</li><li>Pour the mixture into the dish.</li><li>Bake for 30 to 35 minutes, until set in the middle and golden on top. Let it rest for 10 minutes before cutting.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-06-my0bmyog.jpg"
  },
  {
   "id": "spring-07-metric",
@@ -3470,7 +3470,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chicken Stir-Fry with Snap Peas</h2><p>Tender chicken with crisp sugar snap peas and sweet bell pepper in a glossy sauce of soy, ginger and honey. Once everything is sliced, it cooks in ten minutes.</p><p>Serves 4. Active time 25 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons soy sauce</li><li>1 tablespoon honey</li><li>1 teaspoon cornstarch (cornflour)</li><li>2 tablespoons water</li><li>1 tablespoon vegetable oil</li><li>450 g (1 pound) boneless, skinless chicken breast, thinly sliced</li><li>225 g (8 ounces) sugar snap peas, trimmed</li><li>1 red bell pepper (capsicum), sliced</li><li>2 cloves garlic, minced</li><li>1 tablespoon grated fresh ginger</li><li>2 scallions (spring onions), sliced</li><li>2 cups cooked rice, for serving</li></ul>",
   "instructions": "<ol><li>In a small bowl, stir together the soy sauce, honey, cornstarch and water.</li><li>Heat the oil in a large skillet or wok over high heat. Cook the chicken for 4 to 5 minutes, until browned and cooked through. Move it to a plate.</li><li>Add the snap peas and bell pepper and cook for 3 minutes, until crisp-tender. Stir in the garlic and ginger for 30 seconds.</li><li>Return the chicken to the skillet, pour in the sauce and stir for 1 minute, until thick and glossy.</li><li>Top with the scallions and serve over the rice.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-07-my0bmzne.jpg"
  },
  {
   "id": "spring-08-metric",
@@ -3481,7 +3481,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Baked Cod with Herb Crumbs</h2><p>Mild, flaky cod under a crisp, buttery topping of breadcrumbs, parsley and lemon zest. It is ready in the time the oven takes to brown the crumbs.</p><p>Serves 4. Active time 10 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>1/2 cup breadcrumbs</li><li>2 tablespoons chopped fresh parsley</li><li>1 clove garlic, minced</li><li>1 lemon, zest grated, then cut into wedges</li><li>2 tablespoons butter, melted</li><li>4 cod fillets (about 170 g / 6 ounces each)</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li></ul>",
   "instructions": "<ol><li>Heat the oven to 200°C (400°F) and line a rimmed baking sheet with parchment paper.</li><li>In a bowl, mix the breadcrumbs, parsley, garlic and lemon zest with the melted butter.</li><li>Pat the cod dry, season it with the salt and pepper and set it on the sheet.</li><li>Press the crumbs onto the top of each fillet.</li><li>Bake for 12 to 15 minutes, until the crumbs are golden and the fish flakes easily and reaches 63°C (145°F).</li><li>Serve with the lemon wedges.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-08-my0bn7og.jpg"
  },
  {
   "id": "spring-09-metric",
@@ -3492,7 +3492,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Strawberry Spinach Salad with Chicken</h2><p>Tender spinach, sweet strawberries and warm chicken with crunchy almonds and a little salty feta. A quick balsamic dressing pulls it together.</p><p>Serves 4. Active time 20 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>2 boneless, skinless chicken breasts (about 450 g (1 pound))</li><li>1/2 teaspoon salt</li><li>3 tablespoons olive oil, divided</li><li>2 tablespoons balsamic vinegar</li><li>1 teaspoon honey</li><li>170 g (6 ounces) baby spinach</li><li>2 cups strawberries, hulled and sliced</li><li>1/3 cup sliced almonds</li><li>60 g (2 ounces) feta, crumbled</li></ul>",
   "instructions": "<ol><li>Season the chicken with the salt. Heat 1 tablespoon of the olive oil in a skillet over medium heat.</li><li>Cook the chicken for 6 to 7 minutes per side, until golden and 74°C (165°F) in the thickest part. Let it rest for 5 minutes, then slice it.</li><li>In a large bowl, whisk the remaining 2 tablespoons of olive oil with the balsamic vinegar and honey.</li><li>Add the spinach and strawberries and toss.</li><li>Top with the chicken, the almonds and the feta.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-09-my0bn7za.jpg"
  },
  {
   "id": "spring-10-metric",
@@ -3503,7 +3503,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Hummus Veggie Wraps</h2><p>Soft tortillas filled with creamy hummus, fresh spinach and warm roasted zucchini, pepper and onion. The vegetables roast on one sheet while you set out the rest.</p><p>Serves 4. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>1 medium zucchini, cut into half-moons</li><li>1 red bell pepper (capsicum), cut into strips</li><li>1 small red onion, cut into wedges</li><li>1 tablespoon olive oil</li><li>1/2 teaspoon ground cumin</li><li>1/4 teaspoon salt</li><li>4 large whole wheat tortillas</li><li>3/4 cup hummus</li><li>2 cups baby spinach</li></ul>",
   "instructions": "<ol><li>Heat the oven to 220°C (425°F).</li><li>On a rimmed baking sheet, toss the zucchini, bell pepper and onion with the olive oil, cumin and salt.</li><li>Roast for 18 to 20 minutes, turning once, until tender and browned at the edges.</li><li>Spread the hummus over the tortillas. Add the spinach and the roasted vegetables.</li><li>Fold in the sides, roll up tightly and cut each wrap in half.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-10-my0bnm3s.jpg"
  },
  {
   "id": "spring-11-metric",
@@ -3514,7 +3514,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Egg Salad Sandwiches with Chives</h2><p>Creamy egg salad with a little mustard, crunchy celery and fresh chives on whole grain bread. Yogurt stands in for most of the mayonnaise, so it tastes fresh.</p><p>Serves 4. Active time 15 minutes, 30 minutes in all.</p>",
   "ingredients": "<ul><li>6 eggs</li><li>3 tablespoons plain Greek yogurt</li><li>1 tablespoon Dijon mustard</li><li>1 celery stalk, finely diced</li><li>1 tablespoon chopped fresh chives</li><li>1/4 teaspoon salt</li><li>1 pinch black pepper</li><li>8 slices whole grain bread</li><li>4 lettuce leaves</li></ul>",
   "instructions": "<ol><li>Put the eggs in a saucepan and cover them with cold water by about 2.5 cm (1 inch). Bring to a boil, then take the pan off the heat, cover and let it stand for 11 minutes.</li><li>Cool the eggs under cold running water for 5 minutes, then peel and chop them.</li><li>In a bowl, mix the eggs with the yogurt, mustard, celery, chives, salt and pepper.</li><li>Spread the egg salad over 4 slices of the bread. Top each with a lettuce leaf and a second slice of bread.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-11-my0bnlo7.jpg"
  },
  {
   "id": "spring-12-metric",
@@ -3525,7 +3525,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Garlic Shrimp with Peas and Orzo</h2><p>Buttery, garlicky shrimp tossed with small rice-shaped pasta, sweet peas and lemon. The peas cook with the pasta and the shrimp need only four minutes.</p><p>Serves 4. Active time 20 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>280 g (10 ounces) orzo</li><li>1 cup frozen peas</li><li>1 tablespoon olive oil</li><li>1 tablespoon butter</li><li>450 g (1 pound) large raw shrimp (prawns), peeled and deveined</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>3 cloves garlic, minced</li><li>2 tablespoons lemon juice</li><li>2 tablespoons chopped fresh parsley</li></ul>",
   "instructions": "<ol><li>Cook the orzo in a pot of boiling salted water for as long as the package says, about 9 minutes. Add the peas for the last 2 minutes, then drain.</li><li>Heat the olive oil and butter in a large skillet over medium-high heat.</li><li>Season the shrimp with the salt and pepper and cook them for 2 minutes per side, until pink and opaque all the way through. Stir in the garlic for 30 seconds.</li><li>Add the orzo and peas, the lemon juice and the parsley and toss for 1 minute.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-12-my0bnlld.jpg"
  },
  {
   "id": "spring-13-metric",
@@ -3536,7 +3536,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Lamb Meatballs with Mint Yogurt</h2><p>Juicy lamb meatballs spiced with cumin and garlic, served with warm pita and a cool yogurt sauce with fresh mint. They bake on one sheet with no turning.</p><p>Serves 4. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>450 g (1 pound) ground lamb</li><li>1/4 cup breadcrumbs</li><li>1 egg</li><li>2 cloves garlic, minced</li><li>1 teaspoon ground cumin</li><li>1/2 teaspoon salt</li><li>3/4 cup plain Greek yogurt</li><li>2 tablespoons chopped fresh mint</li><li>1 tablespoon lemon juice</li><li>4 pita breads</li></ul>",
   "instructions": "<ol><li>Heat the oven to 200°C (400°F) and line a rimmed baking sheet with parchment paper.</li><li>In a bowl, mix the lamb, breadcrumbs, egg, garlic, cumin and salt. Roll the mixture into 16 meatballs and set them on the sheet.</li><li>Bake for 15 to 18 minutes, until browned and cooked through (71°C (160°F)).</li><li>Meanwhile, stir together the yogurt, mint and lemon juice.</li><li>Warm the pita breads in the oven for the last 3 minutes.</li><li>Serve the meatballs with the pita and the mint yogurt.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-13-my0bnsfz.jpg"
  },
  {
   "id": "spring-14-metric",
@@ -3547,7 +3547,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Roasted Carrot and Lentil Salad</h2><p>Sweet roasted carrots and earthy lentils in a lemon and mustard dressing, with peppery arugula and a little feta. It is good warm and just as good the next day.</p><p>Serves 4. Active time 15 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>450 g (1 pound) carrots, cut into sticks</li><li>3 tablespoons olive oil, divided</li><li>1 teaspoon ground cumin</li><li>1/2 teaspoon salt, divided</li><li>1 cup green or brown lentils, rinsed</li><li>3 cups water</li><li>2 tablespoons lemon juice</li><li>1 teaspoon Dijon mustard</li><li>2 cups arugula (rocket)</li><li>60 g (2 ounces) feta, crumbled</li></ul>",
   "instructions": "<ol><li>Heat the oven to 220°C (425°F). On a rimmed baking sheet, toss the carrots with 1 tablespoon of the olive oil, the cumin and half of the salt.</li><li>Roast for 20 to 25 minutes, until tender and browned at the edges.</li><li>Meanwhile, simmer the lentils in the water for 20 to 25 minutes, until tender but still whole. Drain.</li><li>In a large bowl, whisk the remaining 2 tablespoons of olive oil with the lemon juice, the mustard and the rest of the salt. Add the warm lentils and toss.</li><li>Add the carrots and arugula and toss gently. Top with the feta.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-14-my0bntcu.jpg"
  },
  {
   "id": "spring-15-metric",
@@ -3558,7 +3558,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chicken Piccata</h2><p>Thin, golden chicken cutlets in a sharp, buttery pan sauce of lemon and capers. The sauce is made in the same skillet in under five minutes.</p><p>Serves 4. Active time 25 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>2 large boneless, skinless chicken breasts (about 450 g (1 pound))</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1/4 cup all-purpose (plain) flour</li><li>1 tablespoon olive oil</li><li>2 tablespoons butter, divided</li><li>3/4 cup low-sodium chicken broth</li><li>3 tablespoons lemon juice</li><li>2 tablespoons capers, drained</li><li>2 tablespoons chopped fresh parsley</li></ul>",
   "instructions": "<ol><li>Slice each chicken breast in half horizontally to make 4 thin cutlets. Season them with the salt and pepper, coat them in the flour and shake off the extra.</li><li>Heat the olive oil and 1 tablespoon of the butter in a large skillet over medium-high heat.</li><li>Cook the cutlets for 3 to 4 minutes per side, until golden and 74°C (165°F) in the middle. Move them to a plate.</li><li>Add the broth, lemon juice and capers to the skillet. Simmer for 3 to 4 minutes, scraping up the browned bits, until the liquid has reduced by about half.</li><li>Take the skillet off the heat and swirl in the rest of the butter.</li><li>Return the chicken to the skillet, spoon the sauce over it and sprinkle with the parsley.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-15-my0bnu53.jpg"
  },
  {
   "id": "spring-16-metric",
@@ -3569,7 +3569,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Pasta Primavera</h2><p>Penne tossed with a colorful mix of crisp-tender vegetables, garlic and Parmesan. The vegetables cook in one skillet while the pasta boils.</p><p>Serves 4. Active time 25 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>340 g (12 ounces) penne</li><li>2 tablespoons olive oil</li><li>1 carrot, thinly sliced</li><li>1 cup small broccoli florets</li><li>1 small zucchini, cut into half-moons</li><li>1 red bell pepper (capsicum), cut into strips</li><li>2 cloves garlic, minced</li><li>1 cup cherry tomatoes, halved</li><li>1/2 cup grated Parmesan</li><li>1/2 teaspoon salt</li><li>2 tablespoons chopped fresh basil</li></ul>",
   "instructions": "<ol><li>Cook the penne in a large pot of boiling salted water for as long as the package says. Scoop out 1/2 cup of the cooking water, then drain.</li><li>Meanwhile, heat the olive oil in a large skillet over medium-high heat. Cook the carrot and broccoli for 3 minutes.</li><li>Add the zucchini and bell pepper and cook for 4 minutes, until crisp-tender.</li><li>Stir in the garlic and tomatoes for 1 minute.</li><li>Add the penne, the Parmesan, the salt and 1/4 cup of the cooking water. Toss for 1 minute, adding more water if it looks dry.</li><li>Sprinkle with the basil.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-16-my0bo2k9.jpg"
  },
  {
   "id": "spring-17-metric",
@@ -3580,7 +3580,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Pork Stir-Fry with Bok Choy</h2><p>Thin slices of tender pork with crisp bok choy in a savory sauce of soy, garlic and ginger. It is on the table twenty minutes after the first cut.</p><p>Serves 4. Active time 20 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>450 g (1 pound) pork tenderloin, thinly sliced</li><li>2 tablespoons soy sauce, divided</li><li>1 teaspoon cornstarch (cornflour)</li><li>1 tablespoon vegetable oil</li><li>4 heads baby bok choy, quartered lengthwise</li><li>2 tablespoons water</li><li>2 cloves garlic, minced</li><li>1 tablespoon grated fresh ginger</li><li>1 teaspoon toasted sesame oil</li><li>2 cups cooked rice, for serving</li></ul>",
   "instructions": "<ol><li>Toss the pork with 1 tablespoon of the soy sauce and the cornstarch.</li><li>Heat the vegetable oil in a large skillet or wok over high heat. Cook the pork for 3 to 4 minutes, until browned and no longer pink. Move it to a plate.</li><li>Add the bok choy and the water and cook for 2 to 3 minutes, until the leaves are wilted and the stems are crisp-tender.</li><li>Stir in the garlic and ginger for 30 seconds.</li><li>Return the pork to the skillet, add the rest of the soy sauce and the sesame oil and toss for 1 minute.</li><li>Serve over the rice.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-17-my0bo39l.jpg"
  },
  {
   "id": "spring-18-metric",
@@ -3591,7 +3591,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Artichoke and White Bean Salad</h2><p>Creamy white beans and tender artichoke hearts with tomatoes and parsley in a lemon and garlic dressing. It comes mostly from the pantry and needs no cooking.</p><p>Serves 4. Active time 10 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons olive oil</li><li>1 tablespoon lemon juice</li><li>1 clove garlic, minced</li><li>1/4 teaspoon salt</li><li>1 can (400 g / 15 ounces) cannellini beans, drained and rinsed</li><li>1 can (400 g / 14.5 ounces) artichoke hearts, drained and quartered</li><li>1 cup cherry tomatoes, halved</li><li>1/4 red onion, thinly sliced</li><li>2 tablespoons chopped fresh parsley</li><li>2 cups arugula (rocket)</li></ul>",
   "instructions": "<ol><li>In a large bowl, whisk the olive oil, lemon juice, garlic and salt.</li><li>Add the beans, artichoke hearts, tomatoes, onion and parsley and toss.</li><li>Let the salad stand for 10 minutes so the beans take up the dressing.</li><li>Serve over the arugula.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-18-my0bo2wd.jpg"
  },
  {
   "id": "spring-19-metric",
@@ -3602,7 +3602,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Baked Falafel with Cucumber Sauce</h2><p>Small chickpea patties with parsley, cumin and garlic, golden at the edges and soft inside, with a cool cucumber and yogurt sauce. They are baked, so there is no pot of oil.</p><p>Serves 4. Active time 20 minutes, 45 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons olive oil, divided</li><li>2 cans (400 g / 15 ounces each) chickpeas, drained, rinsed and patted dry</li><li>1/2 small onion, chopped</li><li>2 cloves garlic</li><li>1/2 cup packed fresh parsley</li><li>1 teaspoon ground cumin</li><li>1 teaspoon ground coriander</li><li>3 tablespoons all-purpose (plain) flour</li><li>1/2 teaspoon salt</li><li>1/2 cup plain yogurt</li><li>1/2 cucumber, grated</li><li>1 tablespoon lemon juice</li></ul>",
   "instructions": "<ol><li>Heat the oven to 200°C (400°F) and brush a rimmed baking sheet with 1 tablespoon of the olive oil.</li><li>Pulse the chickpeas, onion, garlic, parsley, cumin, coriander, flour and salt in a food processor until the mixture is a coarse paste that holds together when pressed.</li><li>Shape it into 16 small patties and set them on the sheet. Brush the tops with the rest of the olive oil.</li><li>Bake for 25 minutes, turning once halfway through, until golden and crisp at the edges.</li><li>Stir together the yogurt, cucumber and lemon juice and serve it with the falafel.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-19-my0boby9.jpg"
  },
  {
   "id": "spring-20-metric",
@@ -3613,7 +3613,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Radish and Cucumber Salad</h2><p>Peppery radishes and cool cucumber in a creamy dressing of yogurt, lemon and dill. It is sliced and stirred in ten minutes and goes with almost any main dish.</p><p>Serves 4. Active time 10 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>1/3 cup plain yogurt</li><li>1 tablespoon lemon juice</li><li>2 tablespoons chopped fresh dill</li><li>1/4 teaspoon salt</li><li>1 pinch black pepper</li><li>1 bunch radishes (about 10), thinly sliced</li><li>1 large cucumber, thinly sliced</li><li>2 scallions (spring onions), sliced</li></ul>",
   "instructions": "<ol><li>In a bowl, stir together the yogurt, lemon juice, dill, salt and pepper.</li><li>Add the radishes, cucumber and scallions and toss.</li><li>Chill for 10 minutes before serving.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-20-my0bobmh.jpg"
  },
  {
   "id": "spring-21-metric",
@@ -3624,7 +3624,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Teriyaki Chicken Bowls</h2><p>Bite-size chicken in a thick, glossy sauce of soy, honey and ginger over rice, with edamame and fresh grated carrot. The sauce is whisked from pantry staples.</p><p>Serves 4. Active time 20 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>1/4 cup soy sauce</li><li>2 tablespoons honey</li><li>1 tablespoon rice vinegar</li><li>1 clove garlic, minced</li><li>1 teaspoon grated fresh ginger</li><li>1 teaspoon cornstarch (cornflour)</li><li>1 tablespoon vegetable oil</li><li>570 g (1 1/4 pounds) boneless, skinless chicken thighs, cut into bite-size pieces</li><li>1 cup shelled edamame (frozen and thawed)</li><li>2 cups cooked rice</li><li>1 carrot, grated</li><li>1 teaspoon sesame seeds</li></ul>",
   "instructions": "<ol><li>In a small bowl, whisk the soy sauce, honey, rice vinegar, garlic, ginger and cornstarch.</li><li>Heat the oil in a large skillet over medium-high heat. Cook the chicken for 6 to 8 minutes, until browned and cooked through (74°C (165°F)).</li><li>Pour in the sauce, add the edamame and simmer for 1 to 2 minutes, until the sauce is thick and glossy.</li><li>Divide the rice among 4 bowls. Top with the chicken and edamame, the carrot and the sesame seeds.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-21-my0bocad.jpg"
  },
  {
   "id": "spring-22-metric",
@@ -3635,7 +3635,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Leek and Potato Soup</h2><p>A smooth, mild soup of sweet leeks and soft potatoes with a little thyme and a splash of milk. It is blended in the pot it was cooked in.</p><p>Serves 4. Active time 15 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons butter</li><li>3 leeks, white and light green parts, sliced and rinsed well</li><li>2 cloves garlic, minced</li><li>1/2 teaspoon dried thyme</li><li>700 g (1 1/2 pounds) potatoes, peeled and cubed</li><li>5 cups vegetable broth</li><li>1/2 cup milk</li><li>Salt and pepper</li><li>1 tablespoon chopped fresh chives</li></ul>",
   "instructions": "<ol><li>Melt the butter in a large pot over medium heat. Cook the leeks for 8 minutes, until soft but not browned.</li><li>Stir in the garlic and thyme for 30 seconds.</li><li>Add the potatoes and the broth. Bring to a boil, then lower the heat and simmer for 15 to 18 minutes, until the potatoes fall apart when pressed with a spoon.</li><li>Blend the soup until smooth with an immersion blender, or in batches in a blender with the lid slightly open.</li><li>Stir in the milk and warm the soup for 2 minutes over low heat.</li><li>Season with salt and pepper and sprinkle with the chives.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-22-my0bon6z.jpg"
  },
  {
   "id": "spring-23-metric",
@@ -3646,7 +3646,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chickpea and Spinach Curry</h2><p>Chickpeas and spinach in a mild, creamy sauce of coconut milk, tomatoes and curry spices. It simmers in one pot and is ready by the time the rice is done.</p><p>Serves 4. Active time 15 minutes, 30 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon vegetable oil</li><li>1 medium onion, diced</li><li>2 cloves garlic, minced</li><li>1 tablespoon grated fresh ginger</li><li>2 tablespoons mild curry powder</li><li>1 can (400 g / 14.5 ounces) diced tomatoes</li><li>1 can (400 ml / 13.5 ounces) coconut milk</li><li>2 cans (400 g / 15 ounces each) chickpeas, drained and rinsed</li><li>1/2 teaspoon salt</li><li>140 g (5 ounces) baby spinach</li><li>2 cups cooked rice, for serving</li></ul>",
   "instructions": "<ol><li>Heat the oil in a large pot over medium heat. Cook the onion for 5 minutes, until soft.</li><li>Stir in the garlic, ginger and curry powder for 1 minute.</li><li>Add the tomatoes with their juice, the coconut milk, the chickpeas and the salt. Bring to a boil, then lower the heat and simmer for 15 minutes, until slightly thickened.</li><li>Stir in the spinach for 2 minutes, until wilted.</li><li>Serve over the rice.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-23-my0bomcr.jpg"
  },
  {
   "id": "spring-24-metric",
@@ -3657,7 +3657,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Tuna Melts with Gruyère</h2><p>Open sandwiches of creamy tuna salad and a slice of tomato under melted, bubbling Gruyère. They go from can to plate in twenty minutes.</p><p>Serves 4. Active time 10 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>2 cans (150 g / 5 ounces each) tuna, drained</li><li>3 tablespoons plain Greek yogurt</li><li>1 celery stalk, finely diced</li><li>1 tablespoon lemon juice</li><li>1/4 teaspoon black pepper</li><li>4 slices whole grain bread</li><li>1 tomato, cut into 4 slices</li><li>1 cup shredded Gruyère</li></ul>",
   "instructions": "<ol><li>Heat the oven to 220°C (425°F).</li><li>In a bowl, mix the tuna, yogurt, celery, lemon juice and pepper.</li><li>Toast the bread lightly and set the slices on a baking sheet.</li><li>Spread the tuna over the bread. Top each with a slice of tomato and a quarter of the Gruyère.</li><li>Bake for 6 to 8 minutes, until the cheese is melted and bubbling.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-24-my0bf5t5.jpg"
  },
  {
   "id": "spring-25-metric",
@@ -3668,7 +3668,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Stuffed Portobello Mushrooms</h2><p>Meaty mushroom caps filled with garlicky spinach and breadcrumbs under a golden layer of Parmesan. They make a full plate with a salad or a side of rice.</p><p>Serves 4. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>4 large portobello mushrooms, stems removed</li><li>2 tablespoons olive oil, divided</li><li>1 small onion, finely diced</li><li>2 cloves garlic, minced</li><li>140 g (5 ounces) baby spinach</li><li>1/2 cup breadcrumbs</li><li>1/2 cup grated Parmesan, divided</li><li>1/4 teaspoon salt</li><li>1/4 teaspoon black pepper</li></ul>",
   "instructions": "<ol><li>Heat the oven to 200°C (400°F). Brush the mushrooms with 1 tablespoon of the olive oil and set them gill side up on a rimmed baking sheet.</li><li>Heat the rest of the olive oil in a skillet over medium heat. Cook the onion for 4 minutes, then stir in the garlic for 30 seconds.</li><li>Add the spinach and stir for 2 minutes, until wilted.</li><li>Take the skillet off the heat and stir in the breadcrumbs, half of the Parmesan, the salt and the pepper.</li><li>Fill the mushrooms with the mixture and sprinkle with the rest of the Parmesan.</li><li>Bake for 18 to 20 minutes, until the mushrooms are tender and the tops are golden.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-25-my0bomrt.jpg"
  },
  {
   "id": "spring-26-metric",
@@ -3679,7 +3679,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Egg Drop Soup with Spinach</h2><p>A clear, gingery broth with silky ribbons of egg and tender spinach. It takes fifteen minutes from start to finish and uses one pot.</p><p>Serves 4. Active time 15 minutes, 15 minutes in all.</p>",
   "ingredients": "<ul><li>6 cups low-sodium chicken broth</li><li>1 tablespoon soy sauce</li><li>1 teaspoon grated fresh ginger</li><li>1 tablespoon cornstarch (cornflour)</li><li>2 tablespoons cold water</li><li>2 cups baby spinach</li><li>3 eggs, beaten</li><li>1 teaspoon toasted sesame oil</li><li>2 scallions (spring onions), sliced</li></ul>",
   "instructions": "<ol><li>Bring the broth, soy sauce and ginger to a boil in a pot.</li><li>Stir the cornstarch into the cold water, then stir it into the broth. Simmer for 1 minute, until the soup thickens slightly.</li><li>Stir in the spinach for 1 minute, until wilted.</li><li>Lower the heat to a gentle simmer. Stirring the soup slowly in one direction, pour in the eggs in a thin stream. They set into ribbons within about 30 seconds.</li><li>Simmer for 1 minute more so the egg is fully set.</li><li>Take the pot off the heat and stir in the sesame oil and scallions.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-26-my0box0i.jpg"
  },
  {
   "id": "spring-27-metric",
@@ -3690,7 +3690,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Beef Tacos with Tomato Salsa</h2><p>Warm tortillas with seasoned ground beef, crisp lettuce and a fresh salsa of tomato, onion and lime. The salsa is stirred together while the beef browns.</p><p>Serves 4. Active time 20 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>2 tomatoes, diced</li><li>1/4 red onion, finely diced</li><li>2 tablespoons chopped fresh cilantro (coriander)</li><li>1 tablespoon lime juice</li><li>1/2 teaspoon salt, divided</li><li>450 g (1 pound) lean ground beef</li><li>1 tablespoon chili powder</li><li>1 teaspoon ground cumin</li><li>1/4 cup water</li><li>8 small corn or flour tortillas</li><li>1 cup shredded lettuce</li></ul>",
   "instructions": "<ol><li>In a bowl, mix the tomatoes, onion, cilantro and lime juice with a pinch of the salt.</li><li>Cook the beef in a large skillet over medium-high heat for 6 to 8 minutes, breaking it up, until no pink is left. Pour off the fat.</li><li>Stir in the chili powder, the cumin, the rest of the salt and the water. Simmer for 2 to 3 minutes, until most of the liquid is gone.</li><li>Warm the tortillas in a dry pan for 30 seconds per side.</li><li>Fill the tortillas with the beef, the lettuce and the salsa.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-27-my0bovlc.jpg"
  },
  {
   "id": "spring-28-metric",
@@ -3701,7 +3701,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Honey Thyme Glazed Carrots</h2><p>Tender carrots in a shiny, lightly sweet glaze of butter, honey and thyme. They cook in one skillet and make a side dish for almost anything.</p><p>Serves 4. Active time 10 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>700 g (1 1/2 pounds) carrots, peeled and sliced on the diagonal, about 1 cm (1/2 inch) thick</li><li>1/2 cup water</li><li>2 tablespoons butter</li><li>1 tablespoon honey</li><li>1/2 teaspoon dried thyme</li><li>1/4 teaspoon salt</li><li>1 tablespoon chopped fresh parsley</li></ul>",
   "instructions": "<ol><li>Put the carrots, water, butter, honey, thyme and salt in a large skillet and bring to a boil over medium-high heat.</li><li>Cover, lower the heat to medium and cook for 6 minutes.</li><li>Uncover and cook for 5 to 7 minutes more, stirring now and then, until the water is gone and the carrots are tender and coated in a shiny glaze.</li><li>Sprinkle with the parsley.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-28-my0bow9p.jpg"
  },
  {
   "id": "spring-29-metric",
@@ -3712,7 +3712,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Baked Chicken Parmesan</h2><p>Crisp breaded chicken cutlets under tomato sauce and melted mozzarella. They are baked on a sheet and not fried, so there is very little to clean up.</p><p>Serves 4. Active time 15 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>2 large boneless, skinless chicken breasts (about 450 g (1 pound))</li><li>1 egg</li><li>3/4 cup breadcrumbs</li><li>1/2 cup grated Parmesan</li><li>1 teaspoon dried Italian seasoning</li><li>1/2 teaspoon salt</li><li>1 cup marinara sauce</li><li>3/4 cup shredded mozzarella</li></ul>",
   "instructions": "<ol><li>Heat the oven to 220°C (425°F) and brush a rimmed baking sheet with the olive oil.</li><li>Slice each chicken breast in half horizontally to make 4 thin cutlets.</li><li>Beat the egg in a shallow dish. In a second dish, mix the breadcrumbs, Parmesan, Italian seasoning and salt.</li><li>Dip each cutlet in the egg, then press it into the crumbs on both sides. Set the cutlets on the sheet.</li><li>Bake for 15 minutes, turning once, until golden.</li><li>Spoon the marinara sauce over the cutlets and sprinkle with the mozzarella. Bake for 5 to 7 minutes more, until the cheese is melted and the chicken reaches 74°C (165°F).</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-29-my0bp5xl.jpg"
  },
  {
   "id": "spring-30-metric",
@@ -3723,7 +3723,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Sheet Pan Chicken Fajitas</h2><p>Strips of spiced chicken with soft, sweet peppers and onion, wrapped in warm tortillas with avocado and lime. Everything roasts together on one sheet.</p><p>Serves 4. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>570 g (1 1/4 pounds) boneless, skinless chicken breasts, cut into strips</li><li>2 bell peppers (capsicums), sliced</li><li>1 medium onion, sliced</li><li>2 tablespoons olive oil</li><li>1 tablespoon chili powder</li><li>1 teaspoon ground cumin</li><li>1 teaspoon paprika</li><li>1/2 teaspoon salt</li><li>8 small flour tortillas</li><li>1 lime, cut into wedges</li><li>1 avocado, sliced</li></ul>",
   "instructions": "<ol><li>Heat the oven to 220°C (425°F).</li><li>On a rimmed baking sheet, toss the chicken, bell peppers and onion with the olive oil, chili powder, cumin, paprika and salt. Spread everything in a single layer.</li><li>Roast for 18 to 20 minutes, stirring once, until the chicken is cooked through (74°C (165°F)) and the peppers are browned at the edges.</li><li>Wrap the tortillas in foil and warm them in the oven for the last 5 minutes.</li><li>Squeeze the lime wedges over the chicken and serve it in the tortillas with the avocado.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-30-my0bp6cb.jpg"
  },
  {
   "id": "spring-31-metric",
@@ -3734,7 +3734,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Herbed Potato Salad</h2><p>Small potatoes in a creamy, tangy dressing of yogurt and mustard with plenty of fresh parsley and scallions. It is good warm and good cold.</p><p>Serves 4. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>700 g (1 1/2 pounds) small waxy potatoes, halved</li><li>1/3 cup plain Greek yogurt</li><li>1 tablespoon olive oil</li><li>1 tablespoon Dijon mustard</li><li>1 tablespoon lemon juice</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>2 scallions (spring onions), sliced</li><li>1/4 cup chopped fresh parsley</li></ul>",
   "instructions": "<ol><li>Put the potatoes in a pot, cover them with cold salted water and bring to a boil. Simmer for 12 to 15 minutes, until tender when pierced with a knife.</li><li>Drain the potatoes and let them cool for 10 minutes.</li><li>In a large bowl, whisk the yogurt, olive oil, mustard, lemon juice, salt and pepper.</li><li>Add the warm potatoes, the scallions and the parsley and toss gently.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-31-my0bp6ry.jpg"
  },
  {
   "id": "spring-32-metric",
@@ -3745,7 +3745,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Broccoli and Gruyère Soup</h2><p>A thick, creamy soup of tender broccoli and carrot with melted Gruyère stirred in at the end. It is partly mashed in the pot, so it keeps some texture.</p><p>Serves 4. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons butter</li><li>1 medium onion, diced</li><li>2 cloves garlic, minced</li><li>2 tablespoons all-purpose (plain) flour</li><li>4 cups vegetable broth</li><li>450 g (1 pound) broccoli, florets and tender stems chopped small</li><li>1 carrot, grated</li><li>1 cup milk</li><li>1 cup shredded Gruyère</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li></ul>",
   "instructions": "<ol><li>Melt the butter in a large pot over medium heat. Cook the onion for 5 minutes, until soft. Stir in the garlic for 30 seconds.</li><li>Stir in the flour for 1 minute, then pour in the broth slowly, whisking.</li><li>Add the broccoli and carrot. Bring to a boil, then lower the heat and simmer for 12 to 15 minutes, until the broccoli is very tender.</li><li>Mash the soup in the pot with a potato masher until thick, with some small pieces left.</li><li>Stir in the milk and warm the soup for 2 minutes without letting it boil.</li><li>Take the pot off the heat and stir in the Gruyère a handful at a time, until melted. Season with the salt and pepper.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-32-my0bpfc0.jpg"
  },
  {
   "id": "spring-33-metric",
@@ -3756,7 +3756,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Orange Chicken with Broccoli</h2><p>Golden pieces of chicken and bright green broccoli in a sweet, tangy orange sauce with garlic and ginger. It is cooked in a skillet with very little oil.</p><p>Serves 4. Active time 25 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>570 g (1 1/4 pounds) boneless, skinless chicken thighs, cut into bite-size pieces</li><li>4 teaspoons cornstarch (cornflour), divided</li><li>1/2 cup orange juice</li><li>2 tablespoons soy sauce</li><li>1 tablespoon honey</li><li>2 cloves garlic, minced</li><li>1 teaspoon grated fresh ginger</li><li>1 tablespoon vegetable oil</li><li>3 cups broccoli florets</li><li>2 tablespoons water</li><li>2 cups cooked rice, for serving</li></ul>",
   "instructions": "<ol><li>Toss the chicken with 3 teaspoons of the cornstarch.</li><li>In a small bowl, whisk the orange juice, soy sauce, honey, garlic and ginger with the remaining teaspoon of cornstarch.</li><li>Heat the oil in a large skillet over medium-high heat. Cook the chicken for 6 to 8 minutes, turning the pieces, until golden and cooked through.</li><li>Add the broccoli and the water, cover and cook for 3 minutes, until the broccoli is bright green and crisp-tender.</li><li>Pour in the sauce and stir for 1 to 2 minutes, until thick and glossy.</li><li>Serve over the rice.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-33-my0bpg38.jpg"
  },
  {
   "id": "spring-34-metric",
@@ -3767,7 +3767,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Lentil Sloppy Joes</h2><p>Soft lentils in a thick, sweet and smoky tomato sauce, piled onto buns. It simmers in one pot and tastes even better reheated.</p><p>Serves 4. Active time 15 minutes, 45 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>1 medium onion, diced</li><li>1 green bell pepper (capsicum), diced</li><li>2 cloves garlic, minced</li><li>1 tablespoon chili powder</li><li>1 cup brown or green lentils, rinsed</li><li>2 1/2 cups vegetable broth</li><li>1 can (400 g / 15 ounces) tomato sauce</li><li>2 tablespoons tomato paste</li><li>1 tablespoon maple syrup</li><li>1/2 teaspoon salt</li><li>4 whole wheat burger buns</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large pot over medium heat. Cook the onion and bell pepper for 5 minutes, until soft.</li><li>Stir in the garlic and chili powder for 30 seconds.</li><li>Add the lentils and the broth. Bring to a boil, then cover, lower the heat and simmer for 20 to 25 minutes, until the lentils are tender.</li><li>Stir in the tomato sauce, tomato paste, maple syrup and salt.</li><li>Simmer uncovered for 8 to 10 minutes, until the mixture is thick enough to mound on a spoon.</li><li>Spoon it onto the buns.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-34-my0bpfq1.jpg"
  },
  {
   "id": "spring-35-metric",
@@ -3778,7 +3778,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Carrot Orange Ginger Smoothie</h2><p>A bright orange drink that tastes of sweet carrot and citrus with a small kick of fresh ginger. Grating the carrots first lets an ordinary blender make it smooth.</p><p>Serves 2. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>2 medium carrots, peeled and grated</li><li>1 1/2 cups orange juice</li><li>1 banana</li><li>1 teaspoon grated fresh ginger</li><li>1 cup ice cubes</li></ul>",
   "instructions": "<ol><li>Blend the carrots with the orange juice for about 1 minute, until smooth.</li><li>Add the banana, ginger and ice cubes and blend for 30 seconds more.</li><li>Pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-35-my0bpo26.jpg"
  },
  {
   "id": "spring-36-metric",
@@ -3789,7 +3789,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Green Apple Spinach Smoothie</h2><p>A fresh, pale green smoothie with the tart taste of apple and lemon and the creaminess of banana and yogurt. The spinach gives the color and hardly any taste.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups baby spinach</li><li>1 cup cold water</li><li>1 green apple, cored and chopped</li><li>1 banana</li><li>1/2 cup plain yogurt</li><li>1 tablespoon lemon juice</li></ul>",
   "instructions": "<ol><li>Blend the spinach with the cold water for 30 seconds, until no leaf pieces are left.</li><li>Add the apple, banana, yogurt and lemon juice.</li><li>Blend for about 1 minute, until smooth, and pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-36-my0bpof9.jpg"
  },
  {
   "id": "spring-37-metric",
@@ -3800,7 +3800,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Rhubarb Ginger Cooler</h2><p>A pink, sweet and sour drink made from stewed rhubarb with honey, ginger and lemon. It is a good use for the first rhubarb of the year and keeps for days in the refrigerator.</p><p>Serves 4. Active time 10 minutes, 1 hour 45 minutes in all.</p>",
   "ingredients": "<ul><li>3 cups chopped rhubarb (about 340 g (12 ounces))</li><li>4 cups water</li><li>1 piece fresh ginger (2.5 cm / 1 inch), sliced</li><li>1/3 cup honey</li><li>2 tablespoons lemon juice</li><li>Ice cubes</li></ul>",
   "instructions": "<ol><li>Put the rhubarb, water and ginger in a saucepan. Bring to a boil, then lower the heat and simmer for 15 minutes, until the rhubarb has fallen apart.</li><li>Pour through a strainer into a pitcher, pressing on the rhubarb with a spoon to get all the juice.</li><li>Stir in the honey and lemon juice until the honey has dissolved.</li><li>Let it cool for 20 minutes, then chill for 1 hour.</li><li>Serve over ice cubes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-37-my0bporp.jpg"
  },
  {
   "id": "spring-38-metric",
@@ -3811,7 +3811,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Avocado Lime Smoothie</h2><p>A thick, velvety smoothie where avocado and banana make it creamy and lime keeps it fresh. It tastes mild and lightly sweet, more like a milkshake than a vegetable drink.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>1 ripe avocado, pitted and peeled</li><li>1 banana</li><li>1 1/2 cups milk</li><li>2 tablespoons lime juice</li><li>1 tablespoon honey</li><li>1 cup ice cubes</li></ul>",
   "instructions": "<ol><li>Put the avocado, banana, milk, lime juice, honey and ice cubes in a blender.</li><li>Blend for about 1 minute, until completely smooth.</li><li>Pour into 2 glasses and serve at once.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-38-my0bpx0d.jpg"
  },
  {
   "id": "spring-39-metric",
@@ -3822,7 +3822,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chamomile Honey Iced Tea</h2><p>A mild, floral iced tea sweetened with honey and brightened with slices of lemon. Chamomile has no caffeine, so the pitcher suits any time of day.</p><p>Serves 4. Active time 5 minutes, 1 hour 30 minutes in all.</p>",
   "ingredients": "<ul><li>4 cups water</li><li>4 chamomile tea bags</li><li>2 tablespoons honey</li><li>1 lemon, sliced</li><li>Ice cubes</li></ul>",
   "instructions": "<ol><li>Bring the water to a boil in a saucepan, then take the pan off the heat.</li><li>Add the tea bags and let them steep for 5 minutes. Lift them out.</li><li>Stir in the honey until it has dissolved, then add the lemon slices.</li><li>Let the tea cool for 20 minutes, then chill for 1 hour.</li><li>Serve over ice cubes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-39-my0bpwp5.jpg"
  },
  {
   "id": "spring-40-metric",
@@ -3833,7 +3833,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Strawberry Oat Smoothie</h2><p>A creamy pink smoothie with ripe strawberries, a little vanilla and oats that make it thick and filling. It works as a quick breakfast in a glass.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>1/3 cup rolled oats</li><li>2 cups strawberries, hulled</li><li>1 cup milk</li><li>1/2 cup plain yogurt</li><li>1 tablespoon honey</li><li>1/2 teaspoon vanilla extract</li></ul>",
   "instructions": "<ol><li>Blend the oats alone for 20 seconds, until they are a fine powder.</li><li>Add the strawberries, milk, yogurt, honey and vanilla.</li><li>Blend for about 1 minute, until smooth, and pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-40-my0bpwd2.jpg"
  },
  {
   "id": "spring-41-metric",
@@ -3844,7 +3844,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Strawberry Basil Spritzer</h2><p>Sparkling water with crushed strawberries, fresh basil and a little honey and lime. It looks festive and takes five minutes.</p><p>Serves 4. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup strawberries, hulled and sliced</li><li>8 fresh basil leaves</li><li>1 tablespoon honey</li><li>2 tablespoons lime juice</li><li>Ice cubes</li><li>4 cups sparkling water</li></ul>",
   "instructions": "<ol><li>In a pitcher, crush the strawberries and basil with the honey and lime juice, using a wooden spoon, until the berries are juicy.</li><li>Fill 4 glasses with ice cubes and divide the strawberry mixture among them.</li><li>Top up with the sparkling water and stir gently.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-41-my0bq6oq.jpg"
  },
  {
   "id": "spring-42-metric",
@@ -3855,7 +3855,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Cherry Vanilla Smoothie</h2><p>A deep red, creamy smoothie that tastes like cherry ice cream with a hint of vanilla. Frozen cherries come already pitted, so there is no work at all.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups frozen pitted cherries</li><li>1 cup milk</li><li>1/2 cup plain yogurt</li><li>1 tablespoon honey</li><li>1 teaspoon vanilla extract</li></ul>",
   "instructions": "<ol><li>Put the cherries, milk, yogurt, honey and vanilla in a blender.</li><li>Blend for about 1 minute, until smooth and thick.</li><li>Pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-42-my0bq7c9.jpg"
  },
  {
   "id": "spring-43-metric",
@@ -3866,7 +3866,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Apricot Orange Smoothie</h2><p>A golden, sweet and tangy smoothie of apricots and orange juice, made creamy with yogurt. Canned apricots work as well as fresh ones.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>6 apricot halves (fresh and pitted, or canned in juice and drained)</li><li>1 cup orange juice</li><li>1/2 cup plain yogurt</li><li>1 teaspoon honey</li><li>1 cup ice cubes</li></ul>",
   "instructions": "<ol><li>Put the apricot halves, orange juice, yogurt, honey and ice cubes in a blender.</li><li>Blend for about 1 minute, until smooth.</li><li>Pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-43-my0bq61p.jpg"
  },
  {
   "id": "spring-44-metric",
@@ -3877,7 +3877,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Kiwi Banana Smoothie</h2><p>A pale green smoothie with the tang of kiwi softened by banana and apple juice. It is sweet enough without any added sugar.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>3 kiwis, peeled</li><li>1 banana</li><li>1 cup apple juice</li><li>1 cup ice cubes</li></ul>",
   "instructions": "<ol><li>Put the kiwis, banana, apple juice and ice cubes in a blender.</li><li>Blend for 30 to 40 seconds, until just smooth. Blending longer crushes the kiwi seeds and makes the drink bitter.</li><li>Pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-44-my0bqgjt.jpg"
  },
  {
   "id": "spring-45-metric",
@@ -3888,7 +3888,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Fresh Mint Tea with Lime</h2><p>A clear, fragrant tea made from a big handful of fresh mint with honey and a squeeze of lime. It is good hot after a meal and just as good cooled.</p><p>Serves 4. Active time 5 minutes, 12 minutes in all.</p>",
   "ingredients": "<ul><li>4 cups water</li><li>1 cup packed fresh mint leaves</li><li>1 tablespoon honey</li><li>1 tablespoon lime juice</li><li>1 lime, sliced</li></ul>",
   "instructions": "<ol><li>Bring the water to a boil in a saucepan, then take the pan off the heat.</li><li>Add the mint leaves and let them steep for 6 minutes.</li><li>Pour the tea through a strainer into a teapot or pitcher.</li><li>Stir in the honey and lime juice and serve with the lime slices.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-45-my0bqg4c.jpg"
  },
  {
   "id": "spring-46-metric",
@@ -3899,7 +3899,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Raspberry Peach Smoothie</h2><p>A smooth, rose-colored drink where sweet peach meets tart raspberry. Frozen fruit makes it cold and thick without any ice.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup frozen raspberries</li><li>1 cup frozen peach slices</li><li>1 cup milk</li><li>1/2 cup plain yogurt</li><li>1 tablespoon honey</li></ul>",
   "instructions": "<ol><li>Put the raspberries, peach slices, milk, yogurt and honey in a blender.</li><li>Blend for about 1 minute, until smooth. Add a splash more milk if it is too thick to pour.</li><li>Pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-46-my0bqh0j.jpg"
  },
  {
   "id": "spring-47-metric",
@@ -3910,7 +3910,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Almond Date Shake</h2><p>A thick, caramel-sweet shake of dates, banana and almond butter with a pinch of cinnamon. It tastes like dessert and is sweetened only by the fruit.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>4 pitted dates</li><li>1 1/2 cups unsweetened almond milk</li><li>1 banana</li><li>1 tablespoon almond butter</li><li>1/4 teaspoon ground cinnamon</li><li>1/2 cup ice cubes</li></ul>",
   "instructions": "<ol><li>Blend the dates with the almond milk for 1 minute, until no pieces are left.</li><li>Add the banana, almond butter, cinnamon and ice cubes.</li><li>Blend for 30 seconds more, until smooth and thick, and pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-47-my0bqpbp.jpg"
  },
  {
   "id": "spring-48-metric",
@@ -3921,7 +3921,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Sparkling Apple Lime Punch</h2><p>A crisp, bubbly punch of apple juice and lime with thin slices of fresh apple floating in it. It fills a pitcher in five minutes.</p><p>Serves 4. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups apple juice, chilled</li><li>2 tablespoons lime juice</li><li>1 apple, cored and thinly sliced</li><li>1 lime, sliced</li><li>Ice cubes</li><li>2 cups sparkling water, chilled</li></ul>",
   "instructions": "<ol><li>In a pitcher, stir together the apple juice and lime juice.</li><li>Add the apple slices, the lime slices and a handful of ice cubes.</li><li>Pour in the sparkling water just before serving and stir once.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-48-my0bqowc.jpg"
  },
  {
   "id": "spring-49-metric",
@@ -3932,7 +3932,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Lemon Blueberry Muffins</h2><p>Soft, golden muffins with juicy blueberries and the fresh scent of lemon zest. The batter is stirred by hand in two bowls, lumps and all.</p><p>Makes 12. Active time 15 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups all-purpose (plain) flour</li><li>1/2 cup sugar</li><li>2 teaspoons baking powder</li><li>1/4 teaspoon salt</li><li>1 egg</li><li>3/4 cup milk</li><li>1/3 cup vegetable oil</li><li>1 lemon, zest grated and juice squeezed</li><li>1 1/2 cups blueberries (fresh or frozen)</li></ul>",
   "instructions": "<ol><li>Heat the oven to 190°C (375°F) and line a 12-cup muffin tin with paper cases.</li><li>In a large bowl, whisk the flour, sugar, baking powder and salt.</li><li>In a second bowl, whisk the egg, milk, oil, lemon zest and 2 tablespoons of the lemon juice.</li><li>Pour the wet mixture into the flour and stir until just combined. A few lumps are fine. Fold in the blueberries.</li><li>Divide the batter among the 12 cups.</li><li>Bake for 20 to 22 minutes, until golden and a toothpick pushed into the middle comes out clean. Cool in the tin for 5 minutes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-49-my0br3op.jpg"
  },
  {
   "id": "spring-50-metric",
@@ -3943,7 +3943,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Deviled Eggs with Dill</h2><p>Hard-cooked egg halves with a creamy, tangy filling of yolk, yogurt, mustard and fresh dill. They can be made in the morning and kept cold until needed.</p><p>Makes 12. Active time 15 minutes, 30 minutes in all.</p>",
   "ingredients": "<ul><li>6 eggs</li><li>3 tablespoons plain Greek yogurt</li><li>1 teaspoon Dijon mustard</li><li>1 tablespoon chopped fresh dill</li><li>1/4 teaspoon salt</li><li>1 pinch paprika</li></ul>",
   "instructions": "<ol><li>Put the eggs in a saucepan and cover them with cold water by about 2.5 cm (1 inch). Bring to a boil, then take the pan off the heat, cover and let it stand for 11 minutes.</li><li>Cool the eggs under cold running water for 5 minutes, then peel them and cut them in half lengthwise.</li><li>Scoop the yolks into a bowl and mash them with the yogurt, mustard, dill and salt until smooth.</li><li>Spoon the filling back into the egg whites and dust with the paprika.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-50-my0br3oi.jpg"
  },
  {
   "id": "spring-51-metric",
@@ -3954,7 +3954,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Quick Strawberry Chia Jam</h2><p>A soft, fresh-tasting strawberry jam that sets with chia seeds in place of long boiling. It is ready to spread on toast in half an hour.</p><p>Makes about 1 cup. Active time 10 minutes, 30 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups strawberries, hulled and chopped</li><li>2 tablespoons honey</li><li>2 tablespoons chia seeds</li><li>1 tablespoon lemon juice</li><li>4 slices whole grain toast, for serving</li></ul>",
   "instructions": "<ol><li>Put the strawberries and honey in a saucepan over medium heat. Cook for 5 to 8 minutes, mashing with a fork, until the berries have broken down and the mixture bubbles.</li><li>Take the pan off the heat and stir in the chia seeds and lemon juice.</li><li>Let the jam stand for 20 minutes, until thick. It thickens further as it cools.</li><li>Spread it on the toast. The rest keeps in a jar in the refrigerator for a week.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-51-my0br3l1.jpg"
  },
  {
   "id": "spring-52-metric",
@@ -3965,7 +3965,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Carrot Raisin Breakfast Cookies</h2><p>Soft, chewy oat cookies with grated carrot, raisins and cinnamon, sweetened with banana and a little maple syrup. One bowl, one spoon, one baking sheet.</p><p>Makes 12. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup rolled oats</li><li>1/2 cup all-purpose (plain) flour</li><li>1 teaspoon ground cinnamon</li><li>1/2 teaspoon baking powder</li><li>1/4 teaspoon salt</li><li>1 ripe banana, mashed</li><li>1/4 cup maple syrup</li><li>2 tablespoons butter, melted</li><li>1 cup grated carrot</li><li>1/3 cup raisins</li></ul>",
   "instructions": "<ol><li>Heat the oven to 175°C (350°F) and line a baking sheet with parchment paper.</li><li>In a large bowl, mix the oats, flour, cinnamon, baking powder and salt.</li><li>Stir in the banana, maple syrup and melted butter, then the carrot and raisins.</li><li>Drop 12 mounds onto the sheet and flatten each one a little. The cookies do not spread.</li><li>Bake for 14 to 16 minutes, until set and golden at the edges.</li><li>Let them cool on the sheet for 5 minutes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-52-my0brc28.jpg"
  },
  {
   "id": "spring-53-metric",
@@ -3976,7 +3976,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Ricotta Toast with Peas and Mint</h2><p>Crisp toast with creamy ricotta and a bright green topping of crushed peas, mint and lemon. It tastes of spring and takes ten minutes.</p><p>Makes 4. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup frozen peas</li><li>1 tablespoon chopped fresh mint</li><li>1 tablespoon lemon juice</li><li>1 tablespoon olive oil</li><li>1/4 teaspoon salt</li><li>4 slices whole grain bread</li><li>3/4 cup ricotta</li><li>1 pinch black pepper</li></ul>",
   "instructions": "<ol><li>Put the peas in a bowl, cover them with boiling water and let them stand for 2 minutes. Drain well.</li><li>Crush the peas roughly with a fork and stir in the mint, lemon juice, olive oil and salt.</li><li>Toast the bread.</li><li>Spread the ricotta on the toast, spoon the peas on top and finish with the pepper.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-53-my0brcj3.jpg"
  },
  {
   "id": "spring-54-metric",
@@ -3987,7 +3987,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Cottage Cheese Bowls with Berries</h2><p>Cool, creamy cottage cheese with sweet berries, crunchy walnuts and a drizzle of honey. It is a breakfast that is put together, not cooked.</p><p>Serves 4. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups cottage cheese</li><li>1 cup blueberries</li><li>1 cup raspberries</li><li>1/4 cup chopped walnuts</li><li>2 tablespoons honey</li><li>1/4 teaspoon ground cinnamon</li></ul>",
   "instructions": "<ol><li>Divide the cottage cheese among 4 bowls.</li><li>Top with the blueberries, raspberries and walnuts.</li><li>Drizzle with the honey and dust with the cinnamon.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-54-my0brd2u.jpg"
  },
  {
   "id": "spring-55-metric",
@@ -3998,7 +3998,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>White Bean Dip with Carrot Sticks</h2><p>A smooth, creamy dip of white beans with garlic, lemon and a little rosemary, scooped up with crisp carrot sticks. It is blended in one minute.</p><p>Serves 4. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>1 can (400 g / 15 ounces) cannellini beans, drained and rinsed</li><li>2 tablespoons olive oil</li><li>1 tablespoon lemon juice</li><li>1 small clove garlic</li><li>1/2 teaspoon dried rosemary</li><li>1/4 teaspoon salt</li><li>1 to 2 tablespoons water</li><li>4 carrots, cut into sticks</li></ul>",
   "instructions": "<ol><li>Put the beans, olive oil, lemon juice, garlic, rosemary and salt in a food processor.</li><li>Blend for about 1 minute, adding the water a tablespoon at a time, until the dip is smooth and creamy.</li><li>Spoon it into a bowl and serve with the carrot sticks.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-55-my0brlkz.jpg"
  },
  {
   "id": "spring-56-metric",
@@ -4009,7 +4009,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Lemon Ricotta Pancakes</h2><p>Tender, fluffy pancakes with creamy ricotta in the batter and the fresh taste of lemon. They brown beautifully and need only a little maple syrup.</p><p>Makes about 10. Active time 25 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup all-purpose (plain) flour</li><li>1 tablespoon sugar</li><li>1 teaspoon baking powder</li><li>1/4 teaspoon salt</li><li>3/4 cup ricotta</li><li>2 eggs</li><li>2/3 cup milk</li><li>1 lemon, zest grated and juice squeezed</li><li>1 tablespoon butter</li><li>Maple syrup, for serving</li></ul>",
   "instructions": "<ol><li>In a large bowl, whisk the flour, sugar, baking powder and salt.</li><li>In a second bowl, whisk the ricotta, eggs, milk, lemon zest and 1 tablespoon of the lemon juice.</li><li>Stir the wet mixture into the flour until just combined.</li><li>Melt a little of the butter in a non-stick skillet over medium heat. Pour in 1/4 cup of batter for each pancake.</li><li>Cook for 2 to 3 minutes, until bubbles show on top and the edges look set. Turn and cook for 1 to 2 minutes more, until golden and cooked through.</li><li>Repeat with the rest of the butter and batter. Serve with maple syrup.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-56-my0brmef.jpg"
  },
  {
   "id": "spring-57-metric",
@@ -4020,7 +4020,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Cucumber Cream Cheese Sandwiches</h2><p>Small, soft sandwiches with cool cucumber and cream cheese flavored with chives and lemon. They are a classic for an afternoon snack and take ten minutes.</p><p>Makes 16 pieces. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>1/2 cup cream cheese, softened</li><li>1 tablespoon chopped fresh chives</li><li>1 teaspoon lemon juice</li><li>1 pinch salt</li><li>8 slices soft whole wheat bread</li><li>1/2 cucumber, thinly sliced</li></ul>",
   "instructions": "<ol><li>In a bowl, mix the cream cheese, chives, lemon juice and salt.</li><li>Spread the mixture on all 8 slices of bread.</li><li>Lay the cucumber slices on 4 of them and close with the other 4.</li><li>Cut each sandwich into 4 triangles.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-57-my0brlyi.jpg"
  },
  {
   "id": "spring-58-metric",
@@ -4031,7 +4031,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Apricot Oat Bars</h2><p>Buttery oat bars with a sweet, tangy layer of apricot jam in the middle and a crumbly top. The same mixture makes the base and the topping.</p><p>Makes 12. Active time 15 minutes, 1 hour 45 minutes in all.</p>",
   "ingredients": "<ul><li>1 1/2 cups rolled oats</li><li>1 cup all-purpose (plain) flour</li><li>1/3 cup brown sugar</li><li>1/2 teaspoon baking powder</li><li>1/4 teaspoon salt</li><li>1/2 cup butter, melted</li><li>3/4 cup apricot jam</li></ul>",
   "instructions": "<ol><li>Heat the oven to 175°C (350°F) and line a 20x20 cm (8x8-inch) baking pan with parchment paper.</li><li>In a bowl, mix the oats, flour, brown sugar, baking powder and salt. Stir in the melted butter until the mixture is crumbly.</li><li>Press two thirds of the mixture firmly into the pan.</li><li>Spread the apricot jam over it and crumble the rest of the mixture on top.</li><li>Bake for 28 to 30 minutes, until golden.</li><li>Let it cool completely in the pan, about 1 hour, then cut it into 12 bars.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-58-my0brupx.jpg"
  },
  {
   "id": "spring-59-metric",
@@ -4042,7 +4042,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Rice Cakes with Almond Butter and Banana</h2><p>Crisp rice cakes with creamy almond butter, slices of banana and a drizzle of honey. It is a two-minute snack with a good crunch.</p><p>Makes 4. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>4 rice cakes</li><li>4 tablespoons almond butter</li><li>1 banana, sliced</li><li>1 teaspoon honey</li><li>1 teaspoon sesame seeds</li><li>1 pinch ground cinnamon</li></ul>",
   "instructions": "<ol><li>Spread each rice cake with 1 tablespoon of the almond butter.</li><li>Lay the banana slices on top.</li><li>Drizzle with the honey and sprinkle with the sesame seeds and cinnamon.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-59-my0brvl5.jpg"
  },
  {
   "id": "spring-60-metric",
@@ -4053,7 +4053,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Guacamole with Bell Pepper Strips</h2><p>Creamy mashed avocado with lime, tomato, onion and cilantro, scooped up with sweet, crunchy strips of bell pepper. It is mashed with a fork in one bowl.</p><p>Serves 4. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>2 ripe avocados, pitted and peeled</li><li>2 tablespoons lime juice</li><li>1/4 teaspoon salt</li><li>1 small tomato, finely diced</li><li>2 tablespoons finely diced red onion</li><li>2 tablespoons chopped fresh cilantro (coriander)</li><li>2 bell peppers (capsicums), cut into wide strips</li></ul>",
   "instructions": "<ol><li>In a bowl, mash the avocados with the lime juice and salt, leaving some small pieces.</li><li>Stir in the tomato, onion and cilantro.</li><li>Serve at once with the bell pepper strips.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-60-my0brv6r.jpg"
  },
  {
   "id": "spring-61-metric",
@@ -4064,7 +4064,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Celery Sticks with Peanut Butter and Raisins</h2><p>Crunchy celery filled with creamy peanut butter and dotted with sweet raisins. Children can make this one themselves.</p><p>Serves 4. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>4 celery stalks, trimmed</li><li>1/4 cup peanut butter</li><li>2 tablespoons raisins</li></ul>",
   "instructions": "<ol><li>Cut each celery stalk into 3 pieces.</li><li>Fill the hollow of each piece with peanut butter.</li><li>Press the raisins into the peanut butter.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-61-my0bs4om.jpg"
  },
  {
   "id": "spring-62-metric",
@@ -4075,7 +4075,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chocolate Dipped Strawberries</h2><p>Ripe strawberries with a thin, crisp shell of dark chocolate and a sprinkle of chopped almonds. The chocolate melts in a bowl over warm water in a few minutes.</p><p>Makes about 20. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>115 g (4 ounces) dark chocolate, chopped</li><li>1 teaspoon coconut oil</li><li>450 g (1 pound) strawberries, washed and dried well</li><li>2 tablespoons finely chopped almonds</li></ul>",
   "instructions": "<ol><li>Line a tray with parchment paper.</li><li>Put the chocolate and coconut oil in a heatproof bowl set over a pan of barely simmering water. Stir for 3 to 4 minutes, until melted and smooth.</li><li>Hold each strawberry by its stem, dip it two thirds of the way into the chocolate and let the extra drip off.</li><li>Lay the strawberries on the tray and sprinkle with the almonds.</li><li>Chill for 20 minutes, until the chocolate is firm.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-62-my0bs3xp.jpg"
  },
  {
   "id": "autumn-01",
@@ -4086,7 +4086,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Roasted Pumpkin Soup</h2><p>A smooth, velvety soup with the deep sweetness of roasted pumpkin, a little cumin and a swirl of coconut milk. Roasting does most of the work before the pot comes out.</p><p>Serves 4. Active time 15 minutes, 50 minutes in all.</p>",
   "ingredients": "<ul><li>2 pounds pumpkin or kabocha squash, peeled, seeded and cut into 1-inch cubes</li><li>1 medium onion, cut into wedges</li><li>2 tablespoons olive oil</li><li>1 teaspoon ground cumin</li><li>1/2 teaspoon salt</li><li>2 cloves garlic, minced</li><li>4 cups vegetable broth</li><li>1/2 cup coconut milk (from a can)</li><li>1 tablespoon roasted pumpkin seeds</li></ul>",
   "instructions": "<ol><li>Heat the oven to 425°F (220°C). On a rimmed baking sheet, toss the pumpkin and onion with the olive oil, cumin and salt.</li><li>Roast for 25 to 30 minutes, until tender and browned at the edges.</li><li>Tip the pumpkin and onion into a large pot. Add the garlic and the broth, bring to a boil and simmer for 5 minutes.</li><li>Blend the soup until smooth with an immersion blender, or in batches in a blender with the lid slightly open.</li><li>Stir in the coconut milk and warm the soup for 1 minute.</li><li>Serve with the pumpkin seeds on top.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-01-my0bs4al.jpg"
  },
  {
   "id": "autumn-02",
@@ -4097,7 +4097,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Apple Braised Chicken Thighs</h2><p>Golden chicken thighs simmered with soft apples and onion in a lightly sweet sauce with mustard and thyme. It cooks in one deep skillet from start to finish.</p><p>Serves 4. Active time 20 minutes, 50 minutes in all.</p>",
   "ingredients": "<ul><li>6 bone-in, skin-on chicken thighs (about 2 pounds)</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 tablespoon olive oil</li><li>1 medium onion, sliced</li><li>2 apples, cored and cut into wedges</li><li>1 cup apple juice</li><li>1/2 cup low-sodium chicken broth</li><li>1 tablespoon Dijon mustard</li><li>1 teaspoon dried thyme</li></ul>",
   "instructions": "<ol><li>Season the chicken with the salt and pepper. Heat the olive oil in a large, deep skillet with a lid over medium-high heat.</li><li>Brown the chicken skin side down for 5 to 6 minutes, until golden. Turn it, cook for 2 minutes more and move it to a plate. Pour off all but about 1 tablespoon of the fat.</li><li>Cook the onion for 4 minutes over medium heat, then add the apples and cook for 2 minutes.</li><li>Stir in the apple juice, broth, mustard and thyme, scraping up the browned bits.</li><li>Return the chicken skin side up. Cover, lower the heat and simmer for 20 to 25 minutes, until the chicken reaches 165°F (74°C).</li><li>Uncover and simmer for 5 minutes more, until the sauce has thickened a little.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-02-my0bsdy5.jpg"
  },
  {
   "id": "autumn-03",
@@ -4108,7 +4108,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Pork Chops with Onion Gravy</h2><p>Tender pork chops under a savory brown gravy of soft, sweet onions. The gravy is made in the skillet the chops were browned in.</p><p>Serves 4. Active time 25 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>4 boneless pork chops (about 1 inch thick)</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 tablespoon olive oil</li><li>1 tablespoon butter</li><li>2 medium onions, thinly sliced</li><li>1 tablespoon all-purpose flour</li><li>1 1/2 cups low-sodium chicken broth</li><li>1 teaspoon dried thyme</li></ul>",
   "instructions": "<ol><li>Season the pork chops with the salt and pepper. Heat the olive oil in a large skillet over medium-high heat.</li><li>Brown the chops for 3 minutes per side, then move them to a plate.</li><li>Lower the heat to medium and melt the butter. Cook the onions for 8 to 10 minutes, stirring now and then, until soft and golden.</li><li>Stir in the flour for 1 minute. Pour in the broth, add the thyme and simmer for 2 minutes, stirring, until the gravy thickens.</li><li>Return the chops and their juices to the skillet. Cover and simmer for 5 to 6 minutes, until the pork reaches 145°F (63°C).</li><li>Let the chops rest for 3 minutes and serve them with the gravy.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-03-my0bsdhr.jpg"
  },
  {
   "id": "autumn-04",
@@ -4119,7 +4119,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Beef Stew with Carrots and Potatoes</h2><p>Chunks of beef that fall apart at the touch of a fork, with carrots and potatoes in a thick, savory gravy. It needs time on the stove, and very little attention.</p><p>Serves 6. Active time 25 minutes, 2 hours in all.</p>",
   "ingredients": "<ul><li>1 1/2 pounds beef stew meat, cut into 1-inch pieces</li><li>2 tablespoons all-purpose flour</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>2 tablespoons olive oil</li><li>1 medium onion, diced</li><li>2 cloves garlic, minced</li><li>2 tablespoons tomato paste</li><li>4 cups low-sodium beef broth</li><li>1 teaspoon dried thyme</li><li>3 carrots, cut into chunks</li><li>1 pound potatoes, peeled and cubed</li></ul>",
   "instructions": "<ol><li>Toss the beef with the flour, salt and pepper.</li><li>Heat the olive oil in a large, heavy pot over medium-high heat. Brown the beef in 2 batches, 4 to 5 minutes each, and move it to a plate.</li><li>Lower the heat to medium and cook the onion for 4 minutes. Stir in the garlic and tomato paste for 1 minute.</li><li>Add the broth, the thyme and the beef, scraping up the browned bits. Bring to a boil, then cover, turn the heat to low and simmer for 1 hour.</li><li>Add the carrots and potatoes. Cover and simmer for 30 to 35 minutes more, until the beef and the vegetables are tender.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-04-my0bseet.jpg"
  },
  {
   "id": "autumn-05",
@@ -4130,7 +4130,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Tortellini Soup with Tomato and Spinach</h2><p>Plump cheese tortellini in a garlicky tomato broth with tender spinach and a little Parmesan. It is a full meal from one pot in twenty-five minutes.</p><p>Serves 4. Active time 10 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>1 medium onion, diced</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried Italian seasoning</li><li>1 can (14.5 ounces) diced tomatoes</li><li>5 cups vegetable broth</li><li>9 ounces refrigerated cheese tortellini</li><li>5 ounces baby spinach</li><li>1/4 teaspoon salt</li><li>1/4 cup grated Parmesan</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large pot over medium heat. Cook the onion for 5 minutes, until soft.</li><li>Stir in the garlic and Italian seasoning for 30 seconds.</li><li>Add the tomatoes with their juice and the broth and bring to a boil.</li><li>Add the tortellini and cook for as long as the package says, usually 4 to 6 minutes, until they float and are tender.</li><li>Stir in the spinach and salt for 1 minute, until the spinach has wilted.</li><li>Serve with the Parmesan on top.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-05-my0bsmva.jpg"
  },
  {
   "id": "autumn-06",
@@ -4141,7 +4141,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Sheet Pan Sausage and Peppers</h2><p>Browned slices of sausage with sweet roasted peppers, red onion and crisp-edged potatoes. One sheet goes into the oven and dinner comes out.</p><p>Serves 4. Active time 15 minutes, 50 minutes in all.</p>",
   "ingredients": "<ul><li>1 pound baby potatoes, halved</li><li>2 tablespoons olive oil, divided</li><li>1/2 teaspoon salt, divided</li><li>2 bell peppers, cut into strips</li><li>1 red onion, cut into wedges</li><li>12 ounces fully cooked chicken or turkey sausage, sliced</li><li>1 teaspoon dried Italian seasoning</li></ul>",
   "instructions": "<ol><li>Heat the oven to 425°F (220°C). On a rimmed baking sheet, toss the potatoes with 1 tablespoon of the olive oil and half of the salt.</li><li>Roast for 15 minutes.</li><li>In a bowl, toss the bell peppers, onion and sausage with the rest of the olive oil, the Italian seasoning and the rest of the salt.</li><li>Add them to the sheet and stir everything together.</li><li>Roast for 18 to 20 minutes more, stirring once, until the potatoes are tender and the sausage is browned.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-06-my0bsl3p.jpg"
  },
  {
   "id": "autumn-07",
@@ -4152,7 +4152,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Mushroom and Wild Rice Soup</h2><p>An earthy soup of browned mushrooms and nutty wild rice with carrots, celery and thyme, finished with a splash of milk. The rice needs time, the cook does not.</p><p>Serves 4. Active time 20 minutes, 1 hour 10 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>1 tablespoon butter</li><li>1 medium onion, diced</li><li>2 carrots, diced</li><li>2 celery stalks, diced</li><li>8 ounces mushrooms, sliced</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried thyme</li><li>3/4 cup wild rice blend</li><li>6 cups vegetable broth</li><li>1/2 cup milk</li><li>Salt and pepper</li></ul>",
   "instructions": "<ol><li>Heat the olive oil and butter in a large pot over medium heat. Cook the onion, carrots and celery for 5 minutes.</li><li>Add the mushrooms and cook for 6 minutes, until browned.</li><li>Stir in the garlic and thyme for 30 seconds.</li><li>Add the rice blend and the broth. Bring to a boil, then cover, lower the heat and simmer for 40 to 45 minutes, until the rice is tender and some grains have split open.</li><li>Stir in the milk and warm the soup for 2 minutes.</li><li>Season with salt and pepper.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-07-my0bsnke.jpg"
  },
  {
   "id": "autumn-08",
@@ -4163,7 +4163,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Stuffed Butternut Squash</h2><p>Sweet, soft roasted squash halves filled with quinoa, tart cranberries, crunchy pecans and a little feta. It looks like a holiday dish and is mostly oven time.</p><p>Serves 4. Active time 20 minutes, 1 hour in all.</p>",
   "ingredients": "<ul><li>2 small butternut squash, halved lengthwise and seeded</li><li>1 tablespoon olive oil</li><li>1/2 teaspoon salt, divided</li><li>1 cup quinoa, rinsed</li><li>2 cups water</li><li>1/3 cup dried cranberries</li><li>1/3 cup chopped pecans</li><li>2 scallions, sliced</li><li>2 ounces feta, crumbled</li></ul>",
   "instructions": "<ol><li>Heat the oven to 400°F (200°C) and line a rimmed baking sheet with parchment paper.</li><li>Brush the cut sides of the squash with the olive oil and sprinkle with half of the salt. Set the halves cut side down on the sheet.</li><li>Roast for 40 to 45 minutes, until the flesh is very tender when pierced with a knife.</li><li>Meanwhile, bring the quinoa and the water to a boil. Cover, lower the heat and simmer for 15 minutes, until the water is absorbed. Let it stand for 5 minutes.</li><li>Stir the cranberries, pecans, scallions and the rest of the salt into the quinoa.</li><li>Turn the squash over, fill the hollows with the quinoa and top with the feta. Return to the oven for 5 minutes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-08-my0bsx81.jpg"
  },
  {
   "id": "autumn-09",
@@ -4174,7 +4174,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Turkey Shepherd's Pie</h2><p>Ground turkey with carrots and peas in a savory gravy under a golden blanket of mashed potatoes. It is baked and served in the skillet it was cooked in.</p><p>Serves 6. Active time 30 minutes, 1 hour in all.</p>",
   "ingredients": "<ul><li>1 1/2 pounds potatoes, peeled and cubed</li><li>2 tablespoons butter</li><li>1/4 cup milk</li><li>3/4 teaspoon salt, divided</li><li>1 tablespoon olive oil</li><li>1 medium onion, diced</li><li>2 carrots, diced</li><li>1 pound ground turkey</li><li>2 tablespoons tomato paste</li><li>1 tablespoon all-purpose flour</li><li>1 teaspoon dried thyme</li><li>1 cup low-sodium chicken broth</li><li>1 cup frozen peas</li></ul>",
   "instructions": "<ol><li>Boil the potatoes in a pot of salted water for 12 to 15 minutes, until tender. Drain and mash them with the butter, the milk and 1/4 teaspoon of the salt.</li><li>Heat the oven to 400°F (200°C).</li><li>Heat the olive oil in a large oven-safe skillet over medium-high heat. Cook the onion and carrots for 5 minutes.</li><li>Add the turkey and cook for 6 to 8 minutes, breaking it up, until no pink is left.</li><li>Stir in the tomato paste, the flour, the thyme and the rest of the salt for 1 minute. Add the broth and simmer for 3 minutes, until thick. Stir in the peas.</li><li>Spread the mashed potatoes over the filling and rough up the top with a fork.</li><li>Bake for 20 minutes, until the top is golden and the filling bubbles at the edges.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-09-my0bswck.jpg"
  },
  {
   "id": "autumn-10",
@@ -4185,7 +4185,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Roasted Cauliflower Tacos</h2><p>Warm tortillas with spiced, browned cauliflower, crunchy red cabbage, avocado and a tangy lime yogurt. The cauliflower roasts on one sheet with nothing to watch.</p><p>Serves 4. Active time 15 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>1 head cauliflower, cut into small florets</li><li>2 tablespoons olive oil</li><li>1 tablespoon chili powder</li><li>1 teaspoon ground cumin</li><li>1/2 teaspoon salt</li><li>1/4 cup plain yogurt</li><li>1 tablespoon lime juice</li><li>8 small corn tortillas</li><li>1 cup shredded red cabbage</li><li>1 avocado, sliced</li><li>2 tablespoons chopped fresh cilantro</li></ul>",
   "instructions": "<ol><li>Heat the oven to 425°F (220°C). On a rimmed baking sheet, toss the cauliflower with the olive oil, chili powder, cumin and salt.</li><li>Roast for 22 to 25 minutes, turning once, until tender and browned.</li><li>Stir together the yogurt and lime juice.</li><li>Warm the tortillas in a dry pan for 30 seconds per side.</li><li>Fill the tortillas with the cauliflower, cabbage and avocado. Drizzle with the lime yogurt and sprinkle with the cilantro.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-10-my0bswrn.jpg"
  },
  {
   "id": "autumn-11",
@@ -4196,7 +4196,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Lemon Garlic Chicken with Green Beans</h2><p>Golden chicken thighs and crisp-tender green beans in a light pan sauce of lemon, garlic and butter. Everything is cooked in one skillet in under half an hour.</p><p>Serves 4. Active time 25 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>1 1/4 pounds boneless, skinless chicken thighs</li><li>1 teaspoon dried oregano</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 tablespoon olive oil</li><li>12 ounces green beans, trimmed</li><li>1/2 cup low-sodium chicken broth</li><li>3 cloves garlic, minced</li><li>2 tablespoons lemon juice</li><li>1 tablespoon butter</li></ul>",
   "instructions": "<ol><li>Season the chicken with the oregano, salt and pepper. Heat the olive oil in a large skillet over medium-high heat.</li><li>Cook the chicken for 5 to 6 minutes per side, until golden and 165°F (74°C) in the thickest part. Move it to a plate.</li><li>Add the green beans and the broth to the skillet. Cover and cook for 4 to 5 minutes, until the beans are crisp-tender.</li><li>Uncover and stir in the garlic for 30 seconds, then the lemon juice and butter.</li><li>Return the chicken to the skillet and spoon the sauce over it for 1 minute.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-11-my0bt6ds.jpg"
  },
  {
   "id": "autumn-12",
@@ -4207,7 +4207,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Lentil Bolognese</h2><p>A thick, hearty tomato sauce where lentils take the place of meat, simmered with onion, carrot and celery and served over spaghetti. It freezes well, so a double batch pays off.</p><p>Serves 4. Active time 15 minutes, 50 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>1 medium onion, finely diced</li><li>1 carrot, finely diced</li><li>1 celery stalk, finely diced</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried oregano</li><li>3/4 cup brown or green lentils, rinsed</li><li>1 can (28 ounces) crushed tomatoes</li><li>2 cups vegetable broth</li><li>1/2 teaspoon salt</li><li>12 ounces spaghetti</li><li>1/4 cup grated Parmesan</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large pot over medium heat. Cook the onion, carrot and celery for 6 to 8 minutes, until soft.</li><li>Stir in the garlic and oregano for 30 seconds.</li><li>Add the lentils, the crushed tomatoes, the broth and the salt. Bring to a boil.</li><li>Lower the heat and simmer, partly covered, for 30 to 35 minutes, stirring now and then, until the lentils are tender and the sauce is thick.</li><li>Meanwhile, cook the spaghetti in boiling salted water for as long as the package says, then drain.</li><li>Serve the sauce over the spaghetti with the Parmesan.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-12-my0bt61w.jpg"
  },
  {
   "id": "autumn-13",
@@ -4218,7 +4218,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Sweet Potato Peanut Stew</h2><p>Soft sweet potatoes and chickpeas in a creamy, nutty tomato broth with ginger and a handful of spinach. Peanut butter melts into the pot and makes it rich.</p><p>Serves 6. Active time 20 minutes, 45 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon vegetable oil</li><li>1 medium onion, diced</li><li>2 cloves garlic, minced</li><li>1 tablespoon grated fresh ginger</li><li>1 teaspoon ground cumin</li><li>1 1/2 pounds sweet potatoes, peeled and cut into 1-inch cubes</li><li>1 can (14.5 ounces) diced tomatoes</li><li>4 cups vegetable broth</li><li>1/2 teaspoon salt</li><li>1/3 cup peanut butter</li><li>1 can (15 ounces) chickpeas, drained and rinsed</li><li>5 ounces baby spinach</li></ul>",
   "instructions": "<ol><li>Heat the oil in a large pot over medium heat. Cook the onion for 5 minutes, until soft.</li><li>Stir in the garlic, ginger and cumin for 1 minute.</li><li>Add the sweet potatoes, the tomatoes with their juice, the broth and the salt. Bring to a boil, then lower the heat and simmer for 15 minutes, until the sweet potatoes are tender.</li><li>Ladle about 1 cup of the hot broth into a bowl, whisk in the peanut butter until smooth and stir it back into the pot.</li><li>Add the chickpeas and simmer for 5 minutes.</li><li>Stir in the spinach for 2 minutes, until wilted.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-13-my0bt5q9.jpg"
  },
  {
   "id": "autumn-14",
@@ -4229,7 +4229,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Roasted Brussels Sprouts with Apples</h2><p>Deeply browned Brussels sprouts with soft, sweet apple, toasted walnuts and a little maple and vinegar. Roasting takes away the bitterness and brings out a nutty taste.</p><p>Serves 4. Active time 10 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>1 pound Brussels sprouts, trimmed and halved</li><li>2 tablespoons olive oil</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 large apple, cored and cut into 1/2-inch chunks</li><li>1/4 cup chopped walnuts</li><li>1 tablespoon maple syrup</li><li>1 tablespoon apple cider vinegar</li></ul>",
   "instructions": "<ol><li>Heat the oven to 425°F (220°C). On a rimmed baking sheet, toss the Brussels sprouts with the olive oil, salt and pepper and turn them cut side down.</li><li>Roast for 15 minutes.</li><li>Add the apple and walnuts and stir.</li><li>Roast for 8 to 10 minutes more, until the sprouts are deep brown and tender and the apple is soft.</li><li>Drizzle with the maple syrup and vinegar and toss.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-14-my0btejt.jpg"
  },
  {
   "id": "autumn-15",
@@ -4240,7 +4240,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Cabbage Roll Skillet</h2><p>All the taste of stuffed cabbage rolls, with beef, rice and tender cabbage in a tomato sauce, and none of the rolling. Everything simmers together in one skillet.</p><p>Serves 4. Active time 15 minutes, 45 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>1 pound lean ground beef</li><li>1 medium onion, diced</li><li>2 cloves garlic, minced</li><li>1 teaspoon paprika</li><li>1/2 medium head green cabbage, chopped (about 6 cups)</li><li>1 can (14.5 ounces) diced tomatoes</li><li>1 can (15 ounces) tomato sauce</li><li>1 cup low-sodium beef broth</li><li>1/2 cup long-grain white rice</li><li>1/2 teaspoon salt</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large, deep skillet with a lid over medium-high heat. Cook the beef and onion for 6 to 8 minutes, breaking up the beef, until no pink is left.</li><li>Stir in the garlic and paprika for 30 seconds.</li><li>Add the cabbage, the tomatoes with their juice, the tomato sauce, the broth, the rice and the salt. Stir well and bring to a boil.</li><li>Cover, lower the heat and simmer for 20 to 25 minutes, stirring twice, until the rice and the cabbage are tender.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-15-my0btevg.jpg"
  },
  {
   "id": "autumn-16",
@@ -4251,7 +4251,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Corn Chowder</h2><p>A thick, creamy soup full of sweet corn and soft potato with a hint of smoked paprika. Frozen corn works as well as fresh, so it can be made any week of the year.</p><p>Serves 4. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons butter</li><li>1 medium onion, diced</li><li>2 celery stalks, diced</li><li>2 tablespoons all-purpose flour</li><li>3 cups vegetable broth</li><li>1 pound potatoes, peeled and cut into small cubes</li><li>3 cups corn kernels (frozen, or cut from 4 cobs)</li><li>1 cup milk</li><li>1/2 teaspoon smoked paprika</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>2 scallions, sliced</li></ul>",
   "instructions": "<ol><li>Melt the butter in a large pot over medium heat. Cook the onion and celery for 5 minutes, until soft.</li><li>Stir in the flour for 1 minute, then pour in the broth slowly, stirring.</li><li>Add the potatoes. Bring to a boil, then lower the heat and simmer for 10 to 12 minutes, until tender.</li><li>Add the corn, milk, smoked paprika, salt and pepper and simmer gently for 5 minutes.</li><li>Mash some of the potatoes against the side of the pot to thicken the soup.</li><li>Serve with the scallions on top.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-16-my0btf6q.jpg"
  },
  {
   "id": "autumn-17",
@@ -4262,7 +4262,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Eggplant Parmesan Stacks</h2><p>Soft roasted eggplant layered with tomato sauce and melted mozzarella under a crisp, golden top. The slices are roasted, not fried, so they stay tender and never greasy.</p><p>Serves 4. Active time 15 minutes, 50 minutes in all.</p>",
   "ingredients": "<ul><li>1 large eggplant, cut into 12 rounds about 1/2 inch thick</li><li>2 tablespoons olive oil</li><li>1/2 teaspoon salt</li><li>1 cup marinara sauce</li><li>1 cup shredded mozzarella</li><li>1/4 cup grated Parmesan</li><li>1/4 cup breadcrumbs</li><li>2 tablespoons chopped fresh basil</li></ul>",
   "instructions": "<ol><li>Heat the oven to 425°F (220°C) and line a rimmed baking sheet with parchment paper.</li><li>Brush both sides of the eggplant rounds with the olive oil, sprinkle with the salt and set them on the sheet.</li><li>Roast for 20 minutes, turning once, until soft and browned.</li><li>Build 4 stacks on the sheet: a round of eggplant, a spoonful of marinara sauce and some mozzarella, three layers high.</li><li>Mix the Parmesan with the breadcrumbs and sprinkle it over the stacks.</li><li>Bake for 10 to 12 minutes, until the cheese bubbles and the crumbs are golden. Sprinkle with the basil.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-17-my0btns8.jpg"
  },
  {
   "id": "autumn-18",
@@ -4273,7 +4273,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Beef and Bean Burrito Bowls</h2><p>Seasoned beef with black beans and corn over rice, topped with crisp lettuce, avocado and salsa. Everything a burrito holds, in a bowl and with no wrapping.</p><p>Serves 4. Active time 20 minutes, 30 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup long-grain white rice</li><li>2 cups water</li><li>1 pound lean ground beef</li><li>1 tablespoon chili powder</li><li>1 teaspoon ground cumin</li><li>1/2 teaspoon salt</li><li>1 can (15 ounces) black beans, drained and rinsed</li><li>1 cup corn kernels (frozen and thawed)</li><li>1 cup salsa, divided</li><li>1 cup shredded lettuce</li><li>1 avocado, diced</li></ul>",
   "instructions": "<ol><li>Bring the rice and the water to a boil in a saucepan. Turn the heat to low, cover and cook for 18 minutes, until the water is absorbed.</li><li>Meanwhile, cook the beef in a large skillet over medium-high heat for 6 to 8 minutes, breaking it up, until no pink is left. Pour off the fat.</li><li>Stir in the chili powder, cumin, salt, black beans, corn and 1/2 cup of the salsa. Simmer for 3 to 4 minutes, until hot.</li><li>Divide the rice among 4 bowls. Top with the beef mixture, the lettuce, the avocado and the rest of the salsa.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-18-my0btme6.jpg"
  },
  {
   "id": "autumn-19",
@@ -4284,7 +4284,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Roasted Beet Salad with Feta</h2><p>Sweet, earthy roasted beets on peppery arugula with salty feta, walnuts and a balsamic dressing. The beets can be roasted a day ahead and kept cold.</p><p>Serves 4. Active time 15 minutes, 1 hour in all.</p>",
   "ingredients": "<ul><li>4 medium beets (about 1 1/2 pounds), peeled and cut into wedges</li><li>3 tablespoons olive oil, divided</li><li>1/2 teaspoon salt, divided</li><li>1 tablespoon balsamic vinegar</li><li>1 teaspoon honey</li><li>5 ounces arugula</li><li>3 ounces feta, crumbled</li><li>1/4 cup chopped walnuts</li></ul>",
   "instructions": "<ol><li>Heat the oven to 400°F (200°C) and line a rimmed baking sheet with parchment paper.</li><li>Toss the beets with 1 tablespoon of the olive oil and half of the salt on the sheet.</li><li>Roast for 35 to 40 minutes, turning once, until tender when pierced with a knife. Let them cool for 10 minutes.</li><li>In a large bowl, whisk the remaining 2 tablespoons of olive oil with the balsamic vinegar, the honey and the rest of the salt.</li><li>Add the arugula and toss. Top with the beets, the feta and the walnuts.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-19-my0btnbb.jpg"
  },
  {
   "id": "autumn-20",
@@ -4295,7 +4295,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chicken Tortilla Soup</h2><p>A lightly spiced tomato broth with shredded chicken, black beans and corn, finished with lime and a handful of crunchy tortilla chips. The chicken poaches right in the soup.</p><p>Serves 6. Active time 15 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>1 medium onion, diced</li><li>2 cloves garlic, minced</li><li>1 tablespoon chili powder</li><li>1 teaspoon ground cumin</li><li>1 can (14.5 ounces) diced tomatoes</li><li>5 cups low-sodium chicken broth</li><li>1 pound boneless, skinless chicken breasts</li><li>1 can (15 ounces) black beans, drained and rinsed</li><li>1 cup corn kernels (frozen)</li><li>1/2 teaspoon salt</li><li>1 tablespoon lime juice</li><li>2 cups tortilla chips, lightly crushed</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large pot over medium heat. Cook the onion for 5 minutes, until soft.</li><li>Stir in the garlic, chili powder and cumin for 30 seconds.</li><li>Add the tomatoes with their juice, the broth and the chicken breasts whole. Bring to a boil, then cover, lower the heat and simmer for 15 minutes, until the chicken reaches 165°F (74°C).</li><li>Lift the chicken onto a plate and shred it with two forks.</li><li>Add the black beans and corn to the pot and simmer for 5 minutes.</li><li>Return the chicken and stir in the salt and lime juice. Serve with the tortilla chips on top.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-20-my0btw5i.jpg"
  },
  {
   "id": "autumn-21",
@@ -4306,7 +4306,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Pear and Walnut Salad</h2><p>Tender salad leaves with slices of ripe pear, toasted walnuts, dried cranberries and shavings of Parmesan in a honey and mustard dressing. It takes ten minutes and looks like much more.</p><p>Serves 4. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>1/3 cup walnuts</li><li>2 tablespoons olive oil</li><li>1 tablespoon apple cider vinegar</li><li>1 teaspoon honey</li><li>1 teaspoon Dijon mustard</li><li>1/4 teaspoon salt</li><li>5 ounces mixed salad leaves</li><li>2 ripe pears, cored and thinly sliced</li><li>1/4 cup dried cranberries</li><li>1/4 cup shaved Parmesan</li></ul>",
   "instructions": "<ol><li>Toast the walnuts in a dry skillet over medium heat for 3 to 4 minutes, shaking the pan, until fragrant.</li><li>In a large bowl, whisk the olive oil, vinegar, honey, mustard and salt.</li><li>Add the salad leaves and the pears and toss gently.</li><li>Top with the walnuts, the cranberries and the Parmesan.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-21-my0btwjw.jpg"
  },
  {
   "id": "autumn-22",
@@ -4317,7 +4317,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Salmon Patties</h2><p>Golden, crisp-edged patties of flaked salmon with scallions, mustard and lemon. They start with canned salmon, so they can be made from the pantry on a busy evening.</p><p>Serves 4. Active time 20 minutes, 30 minutes in all.</p>",
   "ingredients": "<ul><li>2 cans (6 ounces each) salmon, drained</li><li>1/2 cup breadcrumbs</li><li>1 egg</li><li>2 scallions, finely sliced</li><li>1 tablespoon Dijon mustard</li><li>1 tablespoon lemon juice</li><li>1/4 teaspoon black pepper</li><li>1 tablespoon olive oil</li><li>1 lemon, cut into wedges</li></ul>",
   "instructions": "<ol><li>Flake the salmon into a bowl, taking out any skin and bones.</li><li>Stir in the breadcrumbs, egg, scallions, mustard, lemon juice and pepper.</li><li>Shape the mixture into 8 small patties and chill them for 10 minutes.</li><li>Heat the olive oil in a large skillet over medium heat. Cook the patties for 3 to 4 minutes per side, until golden brown and hot all the way through.</li><li>Serve with the lemon wedges.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-22-my0btvmm.jpg"
  },
  {
   "id": "autumn-23",
@@ -4328,7 +4328,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Mini Turkey Meatloaves</h2><p>Small, juicy meatloaves with grated carrot and onion inside and a sweet, sticky glaze on top. Baked in a muffin tin, they cook in a third of the time of a full loaf.</p><p>Serves 4. Active time 15 minutes, 45 minutes in all.</p>",
   "ingredients": "<ul><li>1 teaspoon vegetable oil</li><li>1 1/4 pounds ground turkey</li><li>1/2 cup breadcrumbs</li><li>1 egg</li><li>1/2 small onion, finely grated</li><li>1 carrot, finely grated</li><li>1 teaspoon dried Italian seasoning</li><li>1/2 teaspoon salt</li><li>1/3 cup ketchup, divided</li></ul>",
   "instructions": "<ol><li>Heat the oven to 375°F (190°C) and brush 8 cups of a muffin tin with the oil.</li><li>In a large bowl, mix the turkey, breadcrumbs, egg, onion, carrot, Italian seasoning, salt and 2 tablespoons of the ketchup until just combined.</li><li>Divide the mixture among the 8 cups and press it in lightly.</li><li>Spread the rest of the ketchup over the tops.</li><li>Bake for 20 to 25 minutes, until the meatloaves reach 165°F (74°C) in the middle.</li><li>Let them rest in the tin for 5 minutes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-23-my0bu5jb.jpg"
  },
  {
   "id": "autumn-24",
@@ -4339,7 +4339,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Black Bean Soup</h2><p>A thick, smoky soup of black beans with sweet pepper, cumin and a squeeze of lime, topped with cool yogurt. Half of it is blended, so it is creamy and still has whole beans.</p><p>Serves 4. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>1 medium onion, diced</li><li>1 red bell pepper, diced</li><li>2 cloves garlic, minced</li><li>2 teaspoons ground cumin</li><li>1 teaspoon smoked paprika</li><li>3 cans (15 ounces each) black beans, drained and rinsed</li><li>4 cups vegetable broth</li><li>1/2 teaspoon salt</li><li>1 tablespoon lime juice</li><li>1/4 cup plain yogurt</li><li>2 tablespoons chopped fresh cilantro</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large pot over medium heat. Cook the onion and bell pepper for 6 minutes, until soft.</li><li>Stir in the garlic, cumin and smoked paprika for 30 seconds.</li><li>Add the black beans, the broth and the salt. Bring to a boil, then lower the heat and simmer for 15 minutes.</li><li>Blend about half of the soup with a few pulses of an immersion blender, or mash it with a potato masher, until thick with whole beans left.</li><li>Stir in the lime juice. Serve with a spoonful of yogurt and the cilantro.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-24-my0bu536.jpg"
  },
  {
   "id": "autumn-25",
@@ -4350,7 +4350,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Beef and Mushroom Stroganoff</h2><p>Tender strips of beef and browned mushrooms in a creamy, tangy sauce over egg noodles. It is a classic for a cool evening and takes half an hour.</p><p>Serves 4. Active time 30 minutes, 30 minutes in all.</p>",
   "ingredients": "<ul><li>8 ounces egg noodles</li><li>1 pound beef sirloin, thinly sliced</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 tablespoon olive oil</li><li>1 tablespoon butter</li><li>1 medium onion, sliced</li><li>8 ounces mushrooms, sliced</li><li>2 cloves garlic, minced</li><li>1 tablespoon all-purpose flour</li><li>1 cup low-sodium beef broth</li><li>1 tablespoon Dijon mustard</li><li>1/2 cup sour cream</li></ul>",
   "instructions": "<ol><li>Cook the noodles in boiling salted water for as long as the package says, then drain.</li><li>Season the beef with the salt and pepper. Heat the olive oil in a large skillet over high heat and cook the beef in 2 batches, about 2 minutes each, until browned and cooked through. Move it to a plate.</li><li>Lower the heat to medium and melt the butter. Cook the onion and mushrooms for 6 to 8 minutes, until browned.</li><li>Stir in the garlic and flour for 1 minute. Add the broth and mustard and simmer for 3 minutes, until thickened.</li><li>Take the skillet off the heat and stir in the sour cream.</li><li>Return the beef and its juices and warm over low heat for 1 minute without boiling. Serve over the noodles.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-25-my0buhhz.jpg"
  },
  {
   "id": "autumn-26",
@@ -4361,7 +4361,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chicken Cacciatore</h2><p>Chicken thighs simmered until tender in a chunky tomato sauce with peppers, onion, oregano and olives. It is good over pasta, rice or with crusty bread.</p><p>Serves 4. Active time 20 minutes, 50 minutes in all.</p>",
   "ingredients": "<ul><li>1 1/2 pounds boneless, skinless chicken thighs</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 tablespoon olive oil</li><li>1 medium onion, sliced</li><li>1 red bell pepper, sliced</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried oregano</li><li>1 can (28 ounces) crushed tomatoes</li><li>1/2 cup low-sodium chicken broth</li><li>1/4 cup pitted olives, halved</li><li>2 tablespoons chopped fresh parsley</li></ul>",
   "instructions": "<ol><li>Season the chicken with the salt and pepper. Heat the olive oil in a large, deep skillet over medium-high heat.</li><li>Brown the chicken for 3 to 4 minutes per side and move it to a plate.</li><li>Lower the heat to medium. Cook the onion and bell pepper for 5 minutes, then stir in the garlic and oregano for 30 seconds.</li><li>Add the crushed tomatoes and the broth and return the chicken to the skillet.</li><li>Cover and simmer for 20 minutes, until the chicken is tender and reaches 165°F (74°C).</li><li>Stir in the olives and simmer uncovered for 5 minutes. Sprinkle with the parsley.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-26-my0bug34.jpg"
  },
  {
   "id": "autumn-27",
@@ -4372,7 +4372,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Scalloped Potatoes with Gruyère</h2><p>Thin slices of potato baked until soft in a creamy garlic sauce, with nutty Gruyère melted through and browned on top. The oven does nearly all the work.</p><p>Serves 6. Active time 25 minutes, 1 hour 40 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons butter, divided</li><li>2 cloves garlic, minced</li><li>2 tablespoons all-purpose flour</li><li>2 cups milk</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 pinch ground nutmeg</li><li>1 1/2 cups shredded Gruyère, divided</li><li>2 pounds potatoes, peeled and sliced about 1/8 inch thick</li></ul>",
   "instructions": "<ol><li>Heat the oven to 375°F (190°C). Rub a 9x13-inch baking dish with a little of the butter.</li><li>Melt the rest of the butter in a saucepan over medium heat. Stir in the garlic for 30 seconds, then the flour for 1 minute.</li><li>Pour in the milk slowly, whisking, and simmer for 3 to 4 minutes, until the sauce coats the back of a spoon.</li><li>Take the pan off the heat and stir in the salt, pepper, nutmeg and 1 cup of the Gruyère.</li><li>Layer half of the potatoes in the dish and pour over half of the sauce. Repeat with the rest of the potatoes and sauce.</li><li>Cover with foil and bake for 40 minutes.</li><li>Uncover, sprinkle with the rest of the Gruyère and bake for 20 to 25 minutes more, until the potatoes are tender when pierced with a knife and the top is golden.</li><li>Let the dish rest for 10 minutes before serving.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-27-my0bui06.jpg"
  },
  {
   "id": "autumn-28",
@@ -4383,7 +4383,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Vegetable Lo Mein</h2><p>Soft noodles tossed with crisp carrots, pepper, cabbage and snow peas in a savory sauce of soy, garlic and ginger. It is quicker than waiting for a delivery.</p><p>Serves 4. Active time 25 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>8 ounces lo mein noodles or spaghetti</li><li>3 tablespoons soy sauce</li><li>1 tablespoon honey</li><li>1 teaspoon toasted sesame oil</li><li>1 tablespoon vegetable oil</li><li>2 carrots, cut into thin matchsticks</li><li>1 red bell pepper, cut into strips</li><li>2 cups shredded cabbage</li><li>4 ounces snow peas, trimmed</li><li>2 cloves garlic, minced</li><li>1 tablespoon grated fresh ginger</li><li>2 scallions, sliced</li></ul>",
   "instructions": "<ol><li>Cook the noodles in boiling water for as long as the package says, then drain.</li><li>In a small bowl, stir together the soy sauce, honey and sesame oil.</li><li>Heat the vegetable oil in a large skillet or wok over high heat. Cook the carrots and bell pepper for 2 minutes.</li><li>Add the cabbage and snow peas and cook for 2 minutes more, until crisp-tender. Stir in the garlic and ginger for 30 seconds.</li><li>Add the noodles and the sauce and toss for 1 to 2 minutes, until hot and coated.</li><li>Top with the scallions.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-28-my0buq7z.jpg"
  },
  {
   "id": "autumn-29",
@@ -4394,7 +4394,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chicken and Broccoli Rice Bake</h2><p>Tender chicken, fluffy rice and bright broccoli baked together under a layer of Parmesan. The rice goes into the dish uncooked, so there is no pot to wash.</p><p>Serves 4. Active time 10 minutes, 1 hour in all.</p>",
   "ingredients": "<ul><li>1 cup long-grain white rice</li><li>2 cups low-sodium chicken broth, hot</li><li>1 teaspoon garlic powder</li><li>1 teaspoon dried thyme</li><li>1/2 teaspoon salt</li><li>1 pound boneless, skinless chicken thighs, cut into bite-size pieces</li><li>1 tablespoon butter, cut into small pieces</li><li>3 cups small broccoli florets</li><li>1/2 cup grated Parmesan</li></ul>",
   "instructions": "<ol><li>Heat the oven to 375°F (190°C).</li><li>In a 9x13-inch baking dish, stir together the rice, the hot broth, the garlic powder, the thyme and the salt.</li><li>Lay the chicken on top and dot it with the butter. Cover the dish tightly with foil.</li><li>Bake for 35 minutes.</li><li>Uncover, scatter the broccoli over the top and press it lightly into the rice. Cover again and bake for 10 minutes more, until the rice is tender and the chicken reaches 165°F (74°C).</li><li>Uncover, sprinkle with the Parmesan and bake for 5 minutes, until melted.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-29-my0buqkc.jpg"
  },
  {
   "id": "autumn-30",
@@ -4405,7 +4405,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Garlic Lemon Kale</h2><p>Tender, deep green kale with slices of golden garlic, a pinch of chili and a squeeze of lemon. It cooks in one skillet in ten minutes and sits well next to any main dish.</p><p>Serves 4. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>3 cloves garlic, thinly sliced</li><li>1 pinch red pepper flakes</li><li>1 large bunch kale (about 12 ounces), stems removed and leaves torn</li><li>1/4 cup water</li><li>1/4 teaspoon salt</li><li>1 tablespoon lemon juice</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large skillet over medium heat. Cook the garlic and red pepper flakes for 1 minute, until fragrant but not browned.</li><li>Add the kale a handful at a time, then the water and the salt.</li><li>Cover and cook for 3 minutes.</li><li>Uncover and cook for 2 to 3 minutes more, stirring, until the kale is tender and the water is gone.</li><li>Stir in the lemon juice.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-30-my0buqx2.jpg"
  },
  {
   "id": "autumn-31",
@@ -4416,7 +4416,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Spiced Chicken with Carrots and Chickpeas</h2><p>Chicken thighs rubbed with cumin, paprika and cinnamon and simmered with carrots, chickpeas and sweet dried apricots. The spices are warm and fragrant, not hot.</p><p>Serves 4. Active time 20 minutes, 45 minutes in all.</p>",
   "ingredients": "<ul><li>1 1/2 pounds boneless, skinless chicken thighs</li><li>1 teaspoon ground cumin</li><li>1 teaspoon paprika</li><li>1/2 teaspoon ground cinnamon</li><li>1/2 teaspoon salt</li><li>1 tablespoon olive oil</li><li>1 medium onion, sliced</li><li>3 carrots, cut into 1/2-inch rounds</li><li>1 can (15 ounces) chickpeas, drained and rinsed</li><li>1 1/2 cups low-sodium chicken broth</li><li>1/4 cup dried apricots, chopped</li><li>1 tablespoon lemon juice</li><li>2 tablespoons chopped fresh cilantro</li></ul>",
   "instructions": "<ol><li>Rub the chicken with the cumin, paprika, cinnamon and salt.</li><li>Heat the olive oil in a large, deep skillet over medium-high heat. Brown the chicken for 3 minutes per side and move it to a plate.</li><li>Lower the heat to medium and cook the onion for 4 minutes.</li><li>Add the carrots, chickpeas, broth and apricots and return the chicken to the skillet.</li><li>Cover and simmer for 20 minutes, until the chicken reaches 165°F (74°C) and the carrots are tender.</li><li>Stir in the lemon juice and sprinkle with the cilantro.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-31-my0buzpw.jpg"
  },
  {
   "id": "autumn-32",
@@ -4427,7 +4427,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Mushroom and Gruyère Omelet</h2><p>A soft, folded omelet filled with browned mushrooms and melted Gruyère. Two large omelets, each cut in half, make a quick supper for four.</p><p>Serves 4. Active time 20 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>8 eggs</li><li>2 tablespoons milk</li><li>1/4 teaspoon salt</li><li>1 pinch black pepper</li><li>2 tablespoons butter, divided</li><li>8 ounces mushrooms, sliced</li><li>1 cup shredded Gruyère</li><li>1 tablespoon chopped fresh chives</li></ul>",
   "instructions": "<ol><li>Whisk the eggs with the milk, salt and pepper.</li><li>Melt 1 tablespoon of the butter in a non-stick skillet (about 10 inches) over medium-high heat. Cook the mushrooms for 6 to 8 minutes, until browned and dry, then tip them onto a plate.</li><li>Melt half of the remaining butter in the skillet over medium heat and pour in half of the eggs.</li><li>Cook for 2 to 3 minutes, lifting the edges so the liquid egg runs underneath, until the omelet is set and no liquid egg is left.</li><li>Scatter half of the mushrooms and half of the Gruyère over one side, fold the omelet over and cook for 1 minute more, until the cheese melts.</li><li>Slide it onto a plate and cut it in half. Make the second omelet the same way and sprinkle both with the chives.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-32-my0buzef.jpg"
  },
  {
   "id": "autumn-33",
@@ -4438,7 +4438,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Loaded Baked Potatoes with Broccoli</h2><p>Crisp-skinned baked potatoes split open and filled with creamy yogurt, tender broccoli and Parmesan. The potatoes take an hour in the oven and five minutes of work.</p><p>Serves 4. Active time 15 minutes, 1 hour 10 minutes in all.</p>",
   "ingredients": "<ul><li>4 large baking potatoes, scrubbed</li><li>1 teaspoon olive oil</li><li>1/2 teaspoon salt, divided</li><li>3 cups small broccoli florets</li><li>1/4 cup water</li><li>1/2 cup plain Greek yogurt</li><li>1/2 cup grated Parmesan</li><li>2 scallions, sliced</li></ul>",
   "instructions": "<ol><li>Heat the oven to 425°F (220°C). Prick each potato a few times with a fork and rub it with the olive oil and half of the salt.</li><li>Bake the potatoes directly on the oven rack for 50 to 60 minutes, until the skin is crisp and a knife slides in easily.</li><li>Put the broccoli and the water in a skillet, cover and cook over medium-high heat for 3 to 4 minutes, until bright green and tender. Drain.</li><li>Split the potatoes and fluff the insides with a fork. Fill them with the yogurt, the broccoli, the rest of the salt and the Parmesan.</li><li>Return the potatoes to the oven for 5 minutes, then top with the scallions.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-33-my0buz1f.jpg"
  },
  {
   "id": "autumn-34",
@@ -4449,7 +4449,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Turkey Cranberry Wraps</h2><p>Soft tortillas with turkey, a sweet and tart layer of cranberry sauce, cream cheese, spinach and crisp apple. They put leftover roast turkey or chicken to good use in ten minutes.</p><p>Serves 4. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>4 large whole wheat tortillas</li><li>1/4 cup cream cheese, softened</li><li>1/4 cup cranberry sauce</li><li>2 cups shredded cooked turkey or chicken</li><li>2 cups baby spinach</li><li>1 apple, cored and thinly sliced</li></ul>",
   "instructions": "<ol><li>Spread the cream cheese over the tortillas, then the cranberry sauce.</li><li>Lay the turkey, spinach and apple slices down the middle of each.</li><li>Fold in the sides, roll up tightly and cut each wrap in half.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-34-my0bv9t9.jpg"
  },
  {
   "id": "autumn-35",
@@ -4460,7 +4460,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Pumpkin Spice Steamer</h2><p>Warm, frothy milk with real pumpkin, maple syrup, cinnamon, ginger and nutmeg. It tastes like the famous coffee-shop drink without the coffee, and it is made in one small pan.</p><p>Serves 2. Active time 5 minutes, 8 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups milk</li><li>1/4 cup pumpkin purée</li><li>1 tablespoon maple syrup</li><li>1/2 teaspoon ground cinnamon</li><li>1/4 teaspoon ground ginger</li><li>1 pinch ground nutmeg</li><li>1/2 teaspoon vanilla extract</li></ul>",
   "instructions": "<ol><li>In a small saucepan, whisk the milk with the pumpkin purée, maple syrup, cinnamon, ginger and nutmeg.</li><li>Warm over medium-low heat for 4 to 5 minutes, whisking often, until the milk steams but does not boil.</li><li>Take the pan off the heat and stir in the vanilla.</li><li>Pour into 2 mugs.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-35-my0bv8sh.jpg"
  },
  {
   "id": "autumn-36",
@@ -4471,7 +4471,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Apple Pie Smoothie</h2><p>A creamy smoothie that tastes of fresh apple and cinnamon, with oats to make it thick like the filling of a pie. It is sweet from the fruit and a teaspoon of honey.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons rolled oats</li><li>1 apple, cored and chopped</li><li>1 banana</li><li>1 cup milk</li><li>1/2 cup plain yogurt</li><li>1 teaspoon honey</li><li>1/2 teaspoon ground cinnamon</li><li>1/2 cup ice cubes</li></ul>",
   "instructions": "<ol><li>Blend the oats alone for 20 seconds, until they are a fine powder.</li><li>Add the apple, banana, milk, yogurt, honey, cinnamon and ice cubes.</li><li>Blend for about 1 minute, until smooth, and pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-36-my0bv9ay.jpg"
  },
  {
   "id": "autumn-37",
@@ -4482,7 +4482,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Warm Cranberry Apple Punch</h2><p>A deep red, sweet and tart punch of cranberry and apple juice warmed with cinnamon, cloves and slices of orange. It fills the kitchen with a good smell while it simmers.</p><p>Serves 4. Active time 5 minutes, 15 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups cranberry juice</li><li>2 cups apple juice</li><li>1 cinnamon stick</li><li>3 whole cloves</li><li>1 orange, sliced</li><li>1 tablespoon honey</li></ul>",
   "instructions": "<ol><li>Put the cranberry juice, apple juice, cinnamon stick, cloves and orange slices in a saucepan.</li><li>Bring to a gentle simmer over medium heat, then turn the heat to low and simmer for 10 minutes.</li><li>Stir in the honey.</li><li>Ladle into mugs, leaving the cinnamon stick and cloves in the pan.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-37-my0bvihd.jpg"
  },
  {
   "id": "autumn-38",
@@ -4493,7 +4493,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Blackberry Iced Tea</h2><p>Cold black tea turned deep purple by crushed blackberries, with honey and lemon to balance it. The berries are mashed right in the pitcher.</p><p>Serves 4. Active time 10 minutes, 1 hour 30 minutes in all.</p>",
   "ingredients": "<ul><li>4 cups water</li><li>4 black tea bags</li><li>1 cup blackberries (fresh, or frozen and thawed)</li><li>2 tablespoons honey</li><li>1 tablespoon lemon juice</li><li>Ice cubes</li></ul>",
   "instructions": "<ol><li>Bring the water to a boil in a saucepan, then take the pan off the heat.</li><li>Add the tea bags, let them steep for 4 minutes and lift them out.</li><li>In a pitcher, mash the blackberries with the honey and lemon juice until juicy.</li><li>Pour in the tea and stir. Let it cool for 20 minutes, then chill for 1 hour.</li><li>Pour through a strainer into glasses filled with ice cubes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-38-my0bvi57.jpg"
  },
  {
   "id": "autumn-39",
@@ -4504,7 +4504,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Cranberry Orange Smoothie</h2><p>A bright pink smoothie with the sharp taste of cranberries softened by orange and banana. Frozen cranberries go in straight from the bag.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup frozen cranberries</li><li>1 orange, peeled</li><li>1 banana</li><li>1 cup orange juice</li><li>1/2 cup plain yogurt</li><li>1 tablespoon honey</li></ul>",
   "instructions": "<ol><li>Put the cranberries, orange, banana, orange juice, yogurt and honey in a blender.</li><li>Blend for about 1 minute, until smooth.</li><li>Pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-39-my0bviw0.jpg"
  },
  {
   "id": "autumn-40",
@@ -4515,7 +4515,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Peanut Butter Banana Smoothie</h2><p>A thick, creamy smoothie that tastes like a peanut butter milkshake, with banana for sweetness and a pinch of cinnamon. It keeps you going through a long morning.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 bananas, sliced and frozen</li><li>2 tablespoons peanut butter</li><li>1 1/2 cups milk</li><li>1/2 teaspoon vanilla extract</li><li>1 pinch ground cinnamon</li></ul>",
   "instructions": "<ol><li>Put the bananas, peanut butter, milk, vanilla and cinnamon in a blender.</li><li>Blend for about 1 minute, until smooth and thick.</li><li>Pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-40-my0bvrsq.jpg"
  },
  {
   "id": "autumn-41",
@@ -4526,7 +4526,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Thyme Honey Tea</h2><p>A clear, fragrant herbal tea made from fresh thyme, sweetened with honey and sharpened with lemon. It is soothing to sip on a cool evening and takes ten minutes.</p><p>Serves 4. Active time 5 minutes, 12 minutes in all.</p>",
   "ingredients": "<ul><li>4 cups water</li><li>8 sprigs fresh thyme</li><li>2 tablespoons honey</li><li>2 tablespoons lemon juice</li><li>1 lemon, sliced</li></ul>",
   "instructions": "<ol><li>Bring the water to a boil in a saucepan, then take the pan off the heat.</li><li>Add the thyme and let it steep for 6 minutes.</li><li>Lift out the thyme and stir in the honey and lemon juice.</li><li>Pour into mugs and add a slice of lemon to each.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-41-my0bf612.jpg"
  },
  {
   "id": "autumn-42",
@@ -4537,7 +4537,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Beet Apple Juice</h2><p>A jewel-red juice with the earthy sweetness of beet, the freshness of apple and a little ginger and lemon. It is made in a blender and strained, so no juicer is needed.</p><p>Serves 2. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>1 small cooked beet, chopped</li><li>2 apples, cored and chopped</li><li>1 1/2 cups cold water</li><li>1 tablespoon lemon juice</li><li>1 teaspoon grated fresh ginger</li><li>Ice cubes</li></ul>",
   "instructions": "<ol><li>Put the beet, apples, cold water, lemon juice and ginger in a blender.</li><li>Blend for 1 to 2 minutes, until as smooth as possible.</li><li>Pour through a fine strainer into a pitcher, pressing with a spoon.</li><li>Serve over ice cubes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-42-my0bvrft.jpg"
  },
  {
   "id": "autumn-43",
@@ -4548,7 +4548,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Plum Yogurt Smoothie</h2><p>A rosy, sweet and tangy smoothie of ripe plums and yogurt with a little honey and cinnamon. The skins stay on and give it its color.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>4 ripe plums, pitted</li><li>1 cup plain yogurt</li><li>1/2 cup milk</li><li>1 tablespoon honey</li><li>1/4 teaspoon ground cinnamon</li><li>1/2 cup ice cubes</li></ul>",
   "instructions": "<ol><li>Put the plums, yogurt, milk, honey, cinnamon and ice cubes in a blender.</li><li>Blend for about 1 minute, until smooth.</li><li>Pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-43-my0bvr3r.jpg"
  },
  {
   "id": "autumn-44",
@@ -4559,7 +4559,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Cardamom Almond Milk</h2><p>Warm almond milk scented with cardamom and vanilla and sweetened with a little honey. It is a quiet, comforting cup for the end of the day.</p><p>Serves 2. Active time 5 minutes, 8 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups unsweetened almond milk</li><li>1/4 teaspoon ground cardamom</li><li>1 tablespoon honey</li><li>1/2 teaspoon vanilla extract</li></ul>",
   "instructions": "<ol><li>In a small saucepan, whisk the almond milk with the cardamom.</li><li>Warm over medium-low heat for 4 to 5 minutes, until steaming but not boiling.</li><li>Take the pan off the heat and stir in the honey and vanilla.</li><li>Pour into 2 mugs.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-44-my0bw0bp.jpg"
  },
  {
   "id": "autumn-45",
@@ -4570,7 +4570,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Pomegranate Lime Spritzer</h2><p>A sparkling ruby drink of pomegranate juice and lime with a few fresh seeds at the bottom of the glass. It is tart, lightly sweet and ready in five minutes.</p><p>Serves 4. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup pomegranate juice</li><li>2 tablespoons lime juice</li><li>1 tablespoon honey</li><li>1/4 cup pomegranate seeds</li><li>Ice cubes</li><li>3 cups sparkling water, chilled</li></ul>",
   "instructions": "<ol><li>In a pitcher, stir the pomegranate juice with the lime juice and honey until the honey has dissolved.</li><li>Divide the pomegranate seeds among 4 glasses and add ice cubes.</li><li>Pour in the juice mixture and top up with the sparkling water.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-45-my0bvzzk.jpg"
  },
  {
   "id": "autumn-46",
@@ -4581,7 +4581,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chocolate Banana Milkshake</h2><p>A thick, cold shake with a deep chocolate taste, made creamy by frozen banana where ice cream would usually be. Cocoa, milk and a little honey do the rest.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 bananas, sliced and frozen</li><li>1 1/2 cups milk</li><li>2 tablespoons cocoa powder</li><li>1 tablespoon honey</li><li>1/2 teaspoon vanilla extract</li></ul>",
   "instructions": "<ol><li>Put the bananas, milk, cocoa powder, honey and vanilla in a blender.</li><li>Blend for about 1 minute, until smooth and thick.</li><li>Pour into 2 glasses and serve at once.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-46-my0bw0p2.jpg"
  },
  {
   "id": "autumn-47",
@@ -4592,7 +4592,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Kale Pineapple Smoothie</h2><p>A bright green smoothie where sweet pineapple and banana take the edge off the kale, with lime to keep it fresh. Blending the kale with the water first makes it smooth.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups chopped kale, stems removed</li><li>1 cup cold water</li><li>1 1/2 cups frozen pineapple chunks</li><li>1 banana</li><li>1 tablespoon lime juice</li></ul>",
   "instructions": "<ol><li>Blend the kale with the cold water for 1 minute, until no leaf pieces are left.</li><li>Add the pineapple, banana and lime juice.</li><li>Blend for 1 minute more, until smooth, and pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-47-my0bw9ld.jpg"
  },
  {
   "id": "autumn-48",
@@ -4603,7 +4603,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Apple Cinnamon Infused Water</h2><p>Cold water with thin slices of apple and sticks of cinnamon, lightly sweet and gently spiced. It takes two minutes to put together and gets better as it sits.</p><p>Serves 6. Active time 5 minutes, 1 hour 5 minutes in all.</p>",
   "ingredients": "<ul><li>1 apple, cored and thinly sliced</li><li>2 cinnamon sticks</li><li>6 cups cold water</li><li>Ice cubes</li></ul>",
   "instructions": "<ol><li>Put the apple slices and cinnamon sticks in a large pitcher.</li><li>Pour in the cold water.</li><li>Chill for at least 1 hour, or overnight for a stronger taste.</li><li>Serve over ice cubes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-48-my0bw99c.jpg"
  },
  {
   "id": "autumn-49",
@@ -4614,7 +4614,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Pumpkin Oat Muffins</h2><p>Moist, lightly spiced muffins with pumpkin, oats and plenty of cinnamon. Two bowls and a spoon are all the equipment they need.</p><p>Makes 12. Active time 15 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>1 3/4 cups all-purpose flour</li><li>1/2 cup rolled oats</li><li>1/2 cup brown sugar</li><li>2 teaspoons baking powder</li><li>1 1/2 teaspoons ground cinnamon</li><li>1/4 teaspoon salt</li><li>1 cup pumpkin purée</li><li>2 eggs</li><li>1/3 cup vegetable oil</li><li>1/3 cup milk</li></ul>",
   "instructions": "<ol><li>Heat the oven to 375°F (190°C) and line a 12-cup muffin tin with paper cases.</li><li>In a large bowl, whisk the flour, oats, brown sugar, baking powder, cinnamon and salt.</li><li>In a second bowl, whisk the pumpkin purée, eggs, oil and milk.</li><li>Pour the wet mixture into the flour and stir until just combined.</li><li>Divide the batter among the 12 cups.</li><li>Bake for 20 to 22 minutes, until a toothpick pushed into the middle comes out clean. Cool in the tin for 5 minutes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-49-my0bw8yd.jpg"
  },
  {
   "id": "autumn-50",
@@ -4625,7 +4625,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Apple Slice Sandwiches</h2><p>Crisp rounds of apple sandwiched with peanut butter, crunchy granola and raisins. They are sweet, crunchy and ready in five minutes.</p><p>Makes 8. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 apples</li><li>1 teaspoon lemon juice</li><li>3 tablespoons peanut butter</li><li>2 tablespoons granola</li><li>1 tablespoon raisins</li></ul>",
   "instructions": "<ol><li>Core the apples and cut each one crosswise into 8 rounds.</li><li>Brush the rounds with the lemon juice so they do not brown.</li><li>Spread the peanut butter on half of the rounds and sprinkle with the granola and raisins.</li><li>Top with the rest of the rounds.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-50-my0bwj90.jpg"
  },
  {
   "id": "autumn-51",
@@ -4636,7 +4636,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Roasted Pumpkin Seeds</h2><p>Golden, crunchy pumpkin seeds with a little smoked paprika and salt. They are a good use for the seeds of a carving pumpkin and just as good made from a bag.</p><p>Makes about 1 cup. Active time 5 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup raw pumpkin seeds (rinsed and dried well if they come from a pumpkin)</li><li>1 teaspoon olive oil</li><li>1/2 teaspoon smoked paprika</li><li>1/4 teaspoon salt</li></ul>",
   "instructions": "<ol><li>Heat the oven to 325°F (165°C) and line a rimmed baking sheet with parchment paper.</li><li>Toss the pumpkin seeds with the olive oil, smoked paprika and salt and spread them on the sheet in a single layer.</li><li>Roast for 12 to 15 minutes, stirring once, until golden and beginning to pop.</li><li>Let them cool on the sheet for 5 minutes. They turn crisp as they cool.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-51-my0bwjv6.jpg"
  },
  {
   "id": "autumn-52",
@@ -4647,7 +4647,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>One-Bowl Banana Bread</h2><p>A soft, sweet loaf that tastes strongly of ripe banana, with walnuts for crunch. Everything is stirred in one bowl with a wooden spoon.</p><p>Makes 1 loaf. Active time 10 minutes, 1 hour 20 minutes in all.</p>",
   "ingredients": "<ul><li>3 ripe bananas, mashed</li><li>1/3 cup butter, melted</li><li>1/2 cup sugar</li><li>1 egg</li><li>1 teaspoon vanilla extract</li><li>1 teaspoon baking soda</li><li>1/4 teaspoon salt</li><li>1 1/2 cups all-purpose flour</li><li>1/2 cup chopped walnuts</li></ul>",
   "instructions": "<ol><li>Heat the oven to 350°F (175°C) and line a 9x5-inch loaf pan with parchment paper.</li><li>In a large bowl, stir the bananas with the melted butter. Stir in the sugar, egg and vanilla.</li><li>Sprinkle the baking soda and salt over the mixture and stir them in.</li><li>Add the flour and stir until just combined, then fold in the walnuts.</li><li>Pour the batter into the pan.</li><li>Bake for 55 to 60 minutes, until a toothpick pushed into the middle comes out clean.</li><li>Cool in the pan for 10 minutes, then lift the loaf out and let it cool before slicing.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-52-my0bwhiv.jpg"
  },
  {
   "id": "autumn-53",
@@ -4658,7 +4658,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Baked Pears with Walnuts</h2><p>Soft, warm pear halves with a glaze of maple and cinnamon and a filling of toasted walnuts, served with cool yogurt. It is a simple dessert that also works for breakfast.</p><p>Serves 4. Active time 10 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>4 ripe but firm pears, halved and cored</li><li>1 tablespoon butter, melted</li><li>2 tablespoons maple syrup</li><li>1/2 teaspoon ground cinnamon</li><li>1/4 cup chopped walnuts</li><li>1/2 cup plain yogurt</li></ul>",
   "instructions": "<ol><li>Heat the oven to 375°F (190°C). Set the pear halves cut side up in a baking dish.</li><li>Brush them with the melted butter and maple syrup and dust with the cinnamon.</li><li>Fill the hollows with the walnuts.</li><li>Bake for 25 to 30 minutes, until the pears are tender when pierced with a knife and browned at the edges.</li><li>Serve warm with the yogurt.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-53-my0bwpzm.jpg"
  },
  {
   "id": "autumn-54",
@@ -4669,7 +4669,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Baked Sweet Potato Fries</h2><p>Sweet potato sticks with browned edges and soft middles, seasoned with smoked paprika and salt. They are baked on a sheet with two tablespoons of oil.</p><p>Serves 4. Active time 10 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>2 large sweet potatoes (about 1 1/2 pounds), cut into sticks about 1/2 inch thick</li><li>1 tablespoon cornstarch</li><li>2 tablespoons olive oil</li><li>1/2 teaspoon smoked paprika</li><li>1/2 teaspoon salt</li></ul>",
   "instructions": "<ol><li>Heat the oven to 425°F (220°C) and line a rimmed baking sheet with parchment paper.</li><li>Toss the sweet potato sticks with the cornstarch, then with the olive oil and smoked paprika.</li><li>Spread them on the sheet in a single layer so they do not touch.</li><li>Bake for 15 minutes, turn them and bake for 10 to 12 minutes more, until browned at the edges and tender.</li><li>Sprinkle with the salt.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-54-my0bwsqb.jpg"
  },
  {
   "id": "autumn-55",
@@ -4680,7 +4680,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Baked French Toast Sticks</h2><p>Golden sticks of cinnamon French toast, soft inside and made for dipping in maple syrup. Baking them all at once means nobody stands at the stove.</p><p>Makes 18. Active time 10 minutes, 30 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon butter, melted</li><li>2 eggs</li><li>1/2 cup milk</li><li>1 tablespoon sugar</li><li>1 teaspoon ground cinnamon</li><li>1 teaspoon vanilla extract</li><li>6 thick slices bread, each cut into 3 sticks</li><li>Maple syrup, for dipping</li></ul>",
   "instructions": "<ol><li>Heat the oven to 400°F (200°C). Line a rimmed baking sheet with parchment paper and brush it with the melted butter.</li><li>In a shallow dish, whisk the eggs, milk, sugar, cinnamon and vanilla.</li><li>Dip the bread sticks quickly into the egg mixture, turning to coat, and set them on the sheet.</li><li>Bake for 10 minutes, turn them and bake for 6 to 8 minutes more, until golden and firm with no wet egg left.</li><li>Serve with maple syrup.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-55-my0bws9k.jpg"
  },
  {
   "id": "autumn-56",
@@ -4691,7 +4691,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Pumpkin Yogurt Dip with Apples</h2><p>A creamy, lightly sweet dip of yogurt and pumpkin with maple and cinnamon, scooped up with crisp apple slices. It is stirred together in two minutes.</p><p>Serves 4. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup plain Greek yogurt</li><li>1/2 cup pumpkin purée</li><li>2 tablespoons maple syrup</li><li>1/2 teaspoon ground cinnamon</li><li>2 apples, cored and sliced</li></ul>",
   "instructions": "<ol><li>In a bowl, stir together the yogurt, pumpkin purée, maple syrup and cinnamon until smooth.</li><li>Serve with the apple slices for dipping.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-56-my0bx0zr.jpg"
  },
  {
   "id": "autumn-57",
@@ -4702,7 +4702,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Stovetop Applesauce</h2><p>Soft, warm apples cooked down with cinnamon and a little lemon into a sauce that tastes far fresher than any jar. It is good by the spoonful, on yogurt or on oatmeal.</p><p>Makes about 3 cups. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>2 pounds apples (about 6), peeled, cored and chopped</li><li>1/2 cup water</li><li>1 tablespoon lemon juice</li><li>1/2 teaspoon ground cinnamon</li><li>1 tablespoon maple syrup</li></ul>",
   "instructions": "<ol><li>Put the apples, water, lemon juice and cinnamon in a saucepan and bring to a boil.</li><li>Cover, turn the heat to low and simmer for 15 to 20 minutes, stirring now and then, until the apples are very soft.</li><li>Mash with a potato masher for a chunky sauce, or blend for a smooth one.</li><li>Stir in the maple syrup. Serve warm or cold.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-57-my0bx1di.jpg"
  },
  {
   "id": "autumn-58",
@@ -4713,7 +4713,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Harvest Trail Mix</h2><p>Toasted almonds and pumpkin seeds with chewy cranberries and raisins and a few dark chocolate chips. A jar of it lasts the week.</p><p>Makes about 3 cups. Active time 10 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup almonds</li><li>1/2 cup pumpkin seeds</li><li>1/2 cup dried cranberries</li><li>1/2 cup raisins</li><li>1/4 cup dark chocolate chips</li><li>1/4 teaspoon ground cinnamon</li></ul>",
   "instructions": "<ol><li>Toast the almonds and pumpkin seeds in a dry skillet over medium heat for 4 to 5 minutes, stirring, until fragrant.</li><li>Tip them into a bowl and let them cool for 10 minutes.</li><li>Stir in the cranberries, raisins, chocolate chips and cinnamon.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-58-my0bx0kl.jpg"
  },
  {
   "id": "autumn-59",
@@ -4724,7 +4724,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Gruyère and Pear Toasts</h2><p>Warm toast with thin slices of sweet pear under melted, nutty Gruyère, finished with thyme and a drop of honey. It takes fifteen minutes and feels like much more.</p><p>Makes 4. Active time 5 minutes, 15 minutes in all.</p>",
   "ingredients": "<ul><li>4 slices whole grain bread</li><li>1 ripe pear, cored and thinly sliced</li><li>1 cup shredded Gruyère</li><li>1/4 teaspoon dried thyme</li><li>1 teaspoon honey</li></ul>",
   "instructions": "<ol><li>Heat the oven to 425°F (220°C). Set the bread on a baking sheet and toast it in the oven for 3 minutes.</li><li>Top each slice with pear, then with the Gruyère and thyme.</li><li>Bake for 5 to 6 minutes, until the cheese is melted and bubbling.</li><li>Drizzle with the honey.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-59-my0bx9nf.jpg"
  },
  {
   "id": "autumn-60",
@@ -4735,7 +4735,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Parmesan Chive Scones</h2><p>Tender, savory scones with Parmesan and fresh chives, golden on top and soft inside. The dough comes together in one bowl and is patted out by hand.</p><p>Makes 8. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups all-purpose flour</li><li>1 tablespoon baking powder</li><li>1/2 teaspoon salt</li><li>1/3 cup cold butter, cut into small cubes</li><li>3/4 cup grated Parmesan</li><li>2 tablespoons chopped fresh chives</li><li>3/4 cup milk</li></ul>",
   "instructions": "<ol><li>Heat the oven to 425°F (220°C) and line a baking sheet with parchment paper.</li><li>In a large bowl, mix the flour, baking powder and salt. Rub in the butter with your fingertips until the mixture looks like coarse crumbs.</li><li>Stir in the Parmesan and chives.</li><li>Pour in the milk and stir with a fork until the dough just comes together.</li><li>On a floured surface, pat the dough into a round about 1 inch thick and cut it into 8 wedges.</li><li>Set the wedges on the sheet and bake for 15 to 18 minutes, until risen and golden.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-60-my0bxafy.jpg"
  },
  {
   "id": "autumn-61",
@@ -4746,7 +4746,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Baked Kale Chips</h2><p>Paper-thin, crisp kale leaves with a little olive oil and salt that shatter when you bite them. The low oven dries them slowly so they crisp without burning.</p><p>Serves 4. Active time 10 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>1 bunch kale (about 8 ounces), stems removed and leaves torn into large pieces</li><li>1 tablespoon olive oil</li><li>1/4 teaspoon salt</li></ul>",
   "instructions": "<ol><li>Heat the oven to 300°F (150°C) and line 2 baking sheets with parchment paper.</li><li>Wash the kale and dry it very well. Rub the leaves with the olive oil until lightly coated.</li><li>Spread the kale on the sheets in a single layer.</li><li>Bake for 20 to 25 minutes, swapping the sheets halfway through, until the leaves are crisp and just starting to brown at the edges.</li><li>Sprinkle with the salt and let the chips cool for 3 minutes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-61-my0bxa1m.jpg"
  },
  {
   "id": "autumn-62",
@@ -4757,7 +4757,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Oatmeal Raisin Cookies</h2><p>Soft, chewy cookies with oats, plump raisins and a warm note of cinnamon. They are mixed with a wooden spoon and baked in twelve minutes.</p><p>Makes 18. Active time 15 minutes, 30 minutes in all.</p>",
   "ingredients": "<ul><li>1/2 cup butter, softened</li><li>1/2 cup brown sugar</li><li>1 egg</li><li>1 teaspoon vanilla extract</li><li>3/4 cup all-purpose flour</li><li>1/2 teaspoon baking powder</li><li>1 teaspoon ground cinnamon</li><li>1/4 teaspoon salt</li><li>1 1/2 cups rolled oats</li><li>1/2 cup raisins</li></ul>",
   "instructions": "<ol><li>Heat the oven to 350°F (175°C) and line 2 baking sheets with parchment paper.</li><li>In a large bowl, beat the butter and brown sugar with a wooden spoon until creamy. Beat in the egg and vanilla.</li><li>Stir in the flour, baking powder, cinnamon and salt, then the oats and raisins.</li><li>Drop 18 rounded tablespoons of dough onto the sheets, about 2 inches apart.</li><li>Bake for 10 to 12 minutes, until the edges are golden and the middles still look soft.</li><li>Let the cookies cool on the sheets for 5 minutes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-62-my0bxiz9.jpg"
  },
  {
   "id": "autumn-01-metric",
@@ -4768,7 +4768,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Roasted Pumpkin Soup</h2><p>A smooth, velvety soup with the deep sweetness of roasted pumpkin, a little cumin and a swirl of coconut milk. Roasting does most of the work before the pot comes out.</p><p>Serves 4. Active time 15 minutes, 50 minutes in all.</p>",
   "ingredients": "<ul><li>900 g (2 pounds) pumpkin or kabocha squash, peeled, seeded and cut into 2.5 cm (1-inch) cubes</li><li>1 medium onion, cut into wedges</li><li>2 tablespoons olive oil</li><li>1 teaspoon ground cumin</li><li>1/2 teaspoon salt</li><li>2 cloves garlic, minced</li><li>4 cups vegetable broth</li><li>1/2 cup coconut milk (from a can)</li><li>1 tablespoon roasted pumpkin seeds</li></ul>",
   "instructions": "<ol><li>Heat the oven to 220°C (425°F). On a rimmed baking sheet, toss the pumpkin and onion with the olive oil, cumin and salt.</li><li>Roast for 25 to 30 minutes, until tender and browned at the edges.</li><li>Tip the pumpkin and onion into a large pot. Add the garlic and the broth, bring to a boil and simmer for 5 minutes.</li><li>Blend the soup until smooth with an immersion blender, or in batches in a blender with the lid slightly open.</li><li>Stir in the coconut milk and warm the soup for 1 minute.</li><li>Serve with the pumpkin seeds on top.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-01-my0bs4al.jpg"
  },
  {
   "id": "autumn-02-metric",
@@ -4779,7 +4779,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Apple Braised Chicken Thighs</h2><p>Golden chicken thighs simmered with soft apples and onion in a lightly sweet sauce with mustard and thyme. It cooks in one deep skillet from start to finish.</p><p>Serves 4. Active time 20 minutes, 50 minutes in all.</p>",
   "ingredients": "<ul><li>6 bone-in, skin-on chicken thighs (about 900 g (2 pounds))</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 tablespoon olive oil</li><li>1 medium onion, sliced</li><li>2 apples, cored and cut into wedges</li><li>1 cup apple juice</li><li>1/2 cup low-sodium chicken broth</li><li>1 tablespoon Dijon mustard</li><li>1 teaspoon dried thyme</li></ul>",
   "instructions": "<ol><li>Season the chicken with the salt and pepper. Heat the olive oil in a large, deep skillet with a lid over medium-high heat.</li><li>Brown the chicken skin side down for 5 to 6 minutes, until golden. Turn it, cook for 2 minutes more and move it to a plate. Pour off all but about 1 tablespoon of the fat.</li><li>Cook the onion for 4 minutes over medium heat, then add the apples and cook for 2 minutes.</li><li>Stir in the apple juice, broth, mustard and thyme, scraping up the browned bits.</li><li>Return the chicken skin side up. Cover, lower the heat and simmer for 20 to 25 minutes, until the chicken reaches 74°C (165°F).</li><li>Uncover and simmer for 5 minutes more, until the sauce has thickened a little.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-02-my0bsdy5.jpg"
  },
  {
   "id": "autumn-03-metric",
@@ -4790,7 +4790,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Pork Chops with Onion Gravy</h2><p>Tender pork chops under a savory brown gravy of soft, sweet onions. The gravy is made in the skillet the chops were browned in.</p><p>Serves 4. Active time 25 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>4 boneless pork chops (about 2.5 cm / 1 inch thick)</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 tablespoon olive oil</li><li>1 tablespoon butter</li><li>2 medium onions, thinly sliced</li><li>1 tablespoon all-purpose (plain) flour</li><li>1 1/2 cups low-sodium chicken broth</li><li>1 teaspoon dried thyme</li></ul>",
   "instructions": "<ol><li>Season the pork chops with the salt and pepper. Heat the olive oil in a large skillet over medium-high heat.</li><li>Brown the chops for 3 minutes per side, then move them to a plate.</li><li>Lower the heat to medium and melt the butter. Cook the onions for 8 to 10 minutes, stirring now and then, until soft and golden.</li><li>Stir in the flour for 1 minute. Pour in the broth, add the thyme and simmer for 2 minutes, stirring, until the gravy thickens.</li><li>Return the chops and their juices to the skillet. Cover and simmer for 5 to 6 minutes, until the pork reaches 63°C (145°F).</li><li>Let the chops rest for 3 minutes and serve them with the gravy.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-03-my0bsdhr.jpg"
  },
  {
   "id": "autumn-04-metric",
@@ -4801,7 +4801,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Beef Stew with Carrots and Potatoes</h2><p>Chunks of beef that fall apart at the touch of a fork, with carrots and potatoes in a thick, savory gravy. It needs time on the stove, and very little attention.</p><p>Serves 6. Active time 25 minutes, 2 hours in all.</p>",
   "ingredients": "<ul><li>700 g (1 1/2 pounds) beef stew meat, cut into 2.5 cm (1-inch) pieces</li><li>2 tablespoons all-purpose (plain) flour</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>2 tablespoons olive oil</li><li>1 medium onion, diced</li><li>2 cloves garlic, minced</li><li>2 tablespoons tomato paste</li><li>4 cups low-sodium beef broth</li><li>1 teaspoon dried thyme</li><li>3 carrots, cut into chunks</li><li>450 g (1 pound) potatoes, peeled and cubed</li></ul>",
   "instructions": "<ol><li>Toss the beef with the flour, salt and pepper.</li><li>Heat the olive oil in a large, heavy pot over medium-high heat. Brown the beef in 2 batches, 4 to 5 minutes each, and move it to a plate.</li><li>Lower the heat to medium and cook the onion for 4 minutes. Stir in the garlic and tomato paste for 1 minute.</li><li>Add the broth, the thyme and the beef, scraping up the browned bits. Bring to a boil, then cover, turn the heat to low and simmer for 1 hour.</li><li>Add the carrots and potatoes. Cover and simmer for 30 to 35 minutes more, until the beef and the vegetables are tender.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-04-my0bseet.jpg"
  },
  {
   "id": "autumn-05-metric",
@@ -4812,7 +4812,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Tortellini Soup with Tomato and Spinach</h2><p>Plump cheese tortellini in a garlicky tomato broth with tender spinach and a little Parmesan. It is a full meal from one pot in twenty-five minutes.</p><p>Serves 4. Active time 10 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>1 medium onion, diced</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried Italian seasoning</li><li>1 can (400 g / 14.5 ounces) diced tomatoes</li><li>5 cups vegetable broth</li><li>250 g (9 ounces) refrigerated cheese tortellini</li><li>140 g (5 ounces) baby spinach</li><li>1/4 teaspoon salt</li><li>1/4 cup grated Parmesan</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large pot over medium heat. Cook the onion for 5 minutes, until soft.</li><li>Stir in the garlic and Italian seasoning for 30 seconds.</li><li>Add the tomatoes with their juice and the broth and bring to a boil.</li><li>Add the tortellini and cook for as long as the package says, usually 4 to 6 minutes, until they float and are tender.</li><li>Stir in the spinach and salt for 1 minute, until the spinach has wilted.</li><li>Serve with the Parmesan on top.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-05-my0bsmva.jpg"
  },
  {
   "id": "autumn-06-metric",
@@ -4823,7 +4823,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Sheet Pan Sausage and Peppers</h2><p>Browned slices of sausage with sweet roasted peppers, red onion and crisp-edged potatoes. One sheet goes into the oven and dinner comes out.</p><p>Serves 4. Active time 15 minutes, 50 minutes in all.</p>",
   "ingredients": "<ul><li>450 g (1 pound) baby potatoes, halved</li><li>2 tablespoons olive oil, divided</li><li>1/2 teaspoon salt, divided</li><li>2 bell peppers (capsicums), cut into strips</li><li>1 red onion, cut into wedges</li><li>340 g (12 ounces) fully cooked chicken or turkey sausage, sliced</li><li>1 teaspoon dried Italian seasoning</li></ul>",
   "instructions": "<ol><li>Heat the oven to 220°C (425°F). On a rimmed baking sheet, toss the potatoes with 1 tablespoon of the olive oil and half of the salt.</li><li>Roast for 15 minutes.</li><li>In a bowl, toss the bell peppers, onion and sausage with the rest of the olive oil, the Italian seasoning and the rest of the salt.</li><li>Add them to the sheet and stir everything together.</li><li>Roast for 18 to 20 minutes more, stirring once, until the potatoes are tender and the sausage is browned.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-06-my0bsl3p.jpg"
  },
  {
   "id": "autumn-07-metric",
@@ -4834,7 +4834,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Mushroom and Wild Rice Soup</h2><p>An earthy soup of browned mushrooms and nutty wild rice with carrots, celery and thyme, finished with a splash of milk. The rice needs time, the cook does not.</p><p>Serves 4. Active time 20 minutes, 1 hour 10 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>1 tablespoon butter</li><li>1 medium onion, diced</li><li>2 carrots, diced</li><li>2 celery stalks, diced</li><li>225 g (8 ounces) mushrooms, sliced</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried thyme</li><li>3/4 cup wild rice blend</li><li>6 cups vegetable broth</li><li>1/2 cup milk</li><li>Salt and pepper</li></ul>",
   "instructions": "<ol><li>Heat the olive oil and butter in a large pot over medium heat. Cook the onion, carrots and celery for 5 minutes.</li><li>Add the mushrooms and cook for 6 minutes, until browned.</li><li>Stir in the garlic and thyme for 30 seconds.</li><li>Add the rice blend and the broth. Bring to a boil, then cover, lower the heat and simmer for 40 to 45 minutes, until the rice is tender and some grains have split open.</li><li>Stir in the milk and warm the soup for 2 minutes.</li><li>Season with salt and pepper.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-07-my0bsnke.jpg"
  },
  {
   "id": "autumn-08-metric",
@@ -4845,7 +4845,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Stuffed Butternut Squash</h2><p>Sweet, soft roasted squash halves filled with quinoa, tart cranberries, crunchy pecans and a little feta. It looks like a holiday dish and is mostly oven time.</p><p>Serves 4. Active time 20 minutes, 1 hour in all.</p>",
   "ingredients": "<ul><li>2 small butternut squash, halved lengthwise and seeded</li><li>1 tablespoon olive oil</li><li>1/2 teaspoon salt, divided</li><li>1 cup quinoa, rinsed</li><li>2 cups water</li><li>1/3 cup dried cranberries</li><li>1/3 cup chopped pecans</li><li>2 scallions (spring onions), sliced</li><li>60 g (2 ounces) feta, crumbled</li></ul>",
   "instructions": "<ol><li>Heat the oven to 200°C (400°F) and line a rimmed baking sheet with parchment paper.</li><li>Brush the cut sides of the squash with the olive oil and sprinkle with half of the salt. Set the halves cut side down on the sheet.</li><li>Roast for 40 to 45 minutes, until the flesh is very tender when pierced with a knife.</li><li>Meanwhile, bring the quinoa and the water to a boil. Cover, lower the heat and simmer for 15 minutes, until the water is absorbed. Let it stand for 5 minutes.</li><li>Stir the cranberries, pecans, scallions and the rest of the salt into the quinoa.</li><li>Turn the squash over, fill the hollows with the quinoa and top with the feta. Return to the oven for 5 minutes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-08-my0bsx81.jpg"
  },
  {
   "id": "autumn-09-metric",
@@ -4856,7 +4856,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Turkey Shepherd's Pie</h2><p>Ground turkey with carrots and peas in a savory gravy under a golden blanket of mashed potatoes. It is baked and served in the skillet it was cooked in.</p><p>Serves 6. Active time 30 minutes, 1 hour in all.</p>",
   "ingredients": "<ul><li>700 g (1 1/2 pounds) potatoes, peeled and cubed</li><li>2 tablespoons butter</li><li>1/4 cup milk</li><li>3/4 teaspoon salt, divided</li><li>1 tablespoon olive oil</li><li>1 medium onion, diced</li><li>2 carrots, diced</li><li>450 g (1 pound) ground turkey</li><li>2 tablespoons tomato paste</li><li>1 tablespoon all-purpose (plain) flour</li><li>1 teaspoon dried thyme</li><li>1 cup low-sodium chicken broth</li><li>1 cup frozen peas</li></ul>",
   "instructions": "<ol><li>Boil the potatoes in a pot of salted water for 12 to 15 minutes, until tender. Drain and mash them with the butter, the milk and 1/4 teaspoon of the salt.</li><li>Heat the oven to 200°C (400°F).</li><li>Heat the olive oil in a large oven-safe skillet over medium-high heat. Cook the onion and carrots for 5 minutes.</li><li>Add the turkey and cook for 6 to 8 minutes, breaking it up, until no pink is left.</li><li>Stir in the tomato paste, the flour, the thyme and the rest of the salt for 1 minute. Add the broth and simmer for 3 minutes, until thick. Stir in the peas.</li><li>Spread the mashed potatoes over the filling and rough up the top with a fork.</li><li>Bake for 20 minutes, until the top is golden and the filling bubbles at the edges.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-09-my0bswck.jpg"
  },
  {
   "id": "autumn-10-metric",
@@ -4867,7 +4867,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Roasted Cauliflower Tacos</h2><p>Warm tortillas with spiced, browned cauliflower, crunchy red cabbage, avocado and a tangy lime yogurt. The cauliflower roasts on one sheet with nothing to watch.</p><p>Serves 4. Active time 15 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>1 head cauliflower, cut into small florets</li><li>2 tablespoons olive oil</li><li>1 tablespoon chili powder</li><li>1 teaspoon ground cumin</li><li>1/2 teaspoon salt</li><li>1/4 cup plain yogurt</li><li>1 tablespoon lime juice</li><li>8 small corn tortillas</li><li>1 cup shredded red cabbage</li><li>1 avocado, sliced</li><li>2 tablespoons chopped fresh cilantro (coriander)</li></ul>",
   "instructions": "<ol><li>Heat the oven to 220°C (425°F). On a rimmed baking sheet, toss the cauliflower with the olive oil, chili powder, cumin and salt.</li><li>Roast for 22 to 25 minutes, turning once, until tender and browned.</li><li>Stir together the yogurt and lime juice.</li><li>Warm the tortillas in a dry pan for 30 seconds per side.</li><li>Fill the tortillas with the cauliflower, cabbage and avocado. Drizzle with the lime yogurt and sprinkle with the cilantro.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-10-my0bswrn.jpg"
  },
  {
   "id": "autumn-11-metric",
@@ -4878,7 +4878,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Lemon Garlic Chicken with Green Beans</h2><p>Golden chicken thighs and crisp-tender green beans in a light pan sauce of lemon, garlic and butter. Everything is cooked in one skillet in under half an hour.</p><p>Serves 4. Active time 25 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>570 g (1 1/4 pounds) boneless, skinless chicken thighs</li><li>1 teaspoon dried oregano</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 tablespoon olive oil</li><li>340 g (12 ounces) green beans, trimmed</li><li>1/2 cup low-sodium chicken broth</li><li>3 cloves garlic, minced</li><li>2 tablespoons lemon juice</li><li>1 tablespoon butter</li></ul>",
   "instructions": "<ol><li>Season the chicken with the oregano, salt and pepper. Heat the olive oil in a large skillet over medium-high heat.</li><li>Cook the chicken for 5 to 6 minutes per side, until golden and 74°C (165°F) in the thickest part. Move it to a plate.</li><li>Add the green beans and the broth to the skillet. Cover and cook for 4 to 5 minutes, until the beans are crisp-tender.</li><li>Uncover and stir in the garlic for 30 seconds, then the lemon juice and butter.</li><li>Return the chicken to the skillet and spoon the sauce over it for 1 minute.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-11-my0bt6ds.jpg"
  },
  {
   "id": "autumn-12-metric",
@@ -4889,7 +4889,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Lentil Bolognese</h2><p>A thick, hearty tomato sauce where lentils take the place of meat, simmered with onion, carrot and celery and served over spaghetti. It freezes well, so a double batch pays off.</p><p>Serves 4. Active time 15 minutes, 50 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>1 medium onion, finely diced</li><li>1 carrot, finely diced</li><li>1 celery stalk, finely diced</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried oregano</li><li>3/4 cup brown or green lentils, rinsed</li><li>1 can (800 g / 28 ounces) crushed tomatoes</li><li>2 cups vegetable broth</li><li>1/2 teaspoon salt</li><li>340 g (12 ounces) spaghetti</li><li>1/4 cup grated Parmesan</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large pot over medium heat. Cook the onion, carrot and celery for 6 to 8 minutes, until soft.</li><li>Stir in the garlic and oregano for 30 seconds.</li><li>Add the lentils, the crushed tomatoes, the broth and the salt. Bring to a boil.</li><li>Lower the heat and simmer, partly covered, for 30 to 35 minutes, stirring now and then, until the lentils are tender and the sauce is thick.</li><li>Meanwhile, cook the spaghetti in boiling salted water for as long as the package says, then drain.</li><li>Serve the sauce over the spaghetti with the Parmesan.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-12-my0bt61w.jpg"
  },
  {
   "id": "autumn-13-metric",
@@ -4900,7 +4900,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Sweet Potato Peanut Stew</h2><p>Soft sweet potatoes and chickpeas in a creamy, nutty tomato broth with ginger and a handful of spinach. Peanut butter melts into the pot and makes it rich.</p><p>Serves 6. Active time 20 minutes, 45 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon vegetable oil</li><li>1 medium onion, diced</li><li>2 cloves garlic, minced</li><li>1 tablespoon grated fresh ginger</li><li>1 teaspoon ground cumin</li><li>700 g (1 1/2 pounds) sweet potatoes, peeled and cut into 2.5 cm (1-inch) cubes</li><li>1 can (400 g / 14.5 ounces) diced tomatoes</li><li>4 cups vegetable broth</li><li>1/2 teaspoon salt</li><li>1/3 cup peanut butter</li><li>1 can (400 g / 15 ounces) chickpeas, drained and rinsed</li><li>140 g (5 ounces) baby spinach</li></ul>",
   "instructions": "<ol><li>Heat the oil in a large pot over medium heat. Cook the onion for 5 minutes, until soft.</li><li>Stir in the garlic, ginger and cumin for 1 minute.</li><li>Add the sweet potatoes, the tomatoes with their juice, the broth and the salt. Bring to a boil, then lower the heat and simmer for 15 minutes, until the sweet potatoes are tender.</li><li>Ladle about 1 cup of the hot broth into a bowl, whisk in the peanut butter until smooth and stir it back into the pot.</li><li>Add the chickpeas and simmer for 5 minutes.</li><li>Stir in the spinach for 2 minutes, until wilted.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-13-my0bt5q9.jpg"
  },
  {
   "id": "autumn-14-metric",
@@ -4911,7 +4911,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Roasted Brussels Sprouts with Apples</h2><p>Deeply browned Brussels sprouts with soft, sweet apple, toasted walnuts and a little maple and vinegar. Roasting takes away the bitterness and brings out a nutty taste.</p><p>Serves 4. Active time 10 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>450 g (1 pound) Brussels sprouts, trimmed and halved</li><li>2 tablespoons olive oil</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 large apple, cored and cut into 1 cm (1/2-inch) chunks</li><li>1/4 cup chopped walnuts</li><li>1 tablespoon maple syrup</li><li>1 tablespoon apple cider vinegar</li></ul>",
   "instructions": "<ol><li>Heat the oven to 220°C (425°F). On a rimmed baking sheet, toss the Brussels sprouts with the olive oil, salt and pepper and turn them cut side down.</li><li>Roast for 15 minutes.</li><li>Add the apple and walnuts and stir.</li><li>Roast for 8 to 10 minutes more, until the sprouts are deep brown and tender and the apple is soft.</li><li>Drizzle with the maple syrup and vinegar and toss.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-14-my0btejt.jpg"
  },
  {
   "id": "autumn-15-metric",
@@ -4922,7 +4922,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Cabbage Roll Skillet</h2><p>All the taste of stuffed cabbage rolls, with beef, rice and tender cabbage in a tomato sauce, and none of the rolling. Everything simmers together in one skillet.</p><p>Serves 4. Active time 15 minutes, 45 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>450 g (1 pound) lean ground beef</li><li>1 medium onion, diced</li><li>2 cloves garlic, minced</li><li>1 teaspoon paprika</li><li>1/2 medium head green cabbage, chopped (about 6 cups)</li><li>1 can (400 g / 14.5 ounces) diced tomatoes</li><li>1 can (400 g / 15 ounces) tomato sauce</li><li>1 cup low-sodium beef broth</li><li>1/2 cup long-grain white rice</li><li>1/2 teaspoon salt</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large, deep skillet with a lid over medium-high heat. Cook the beef and onion for 6 to 8 minutes, breaking up the beef, until no pink is left.</li><li>Stir in the garlic and paprika for 30 seconds.</li><li>Add the cabbage, the tomatoes with their juice, the tomato sauce, the broth, the rice and the salt. Stir well and bring to a boil.</li><li>Cover, lower the heat and simmer for 20 to 25 minutes, stirring twice, until the rice and the cabbage are tender.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-15-my0btevg.jpg"
  },
  {
   "id": "autumn-16-metric",
@@ -4933,7 +4933,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Corn Chowder</h2><p>A thick, creamy soup full of sweet corn and soft potato with a hint of smoked paprika. Frozen corn works as well as fresh, so it can be made any week of the year.</p><p>Serves 4. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons butter</li><li>1 medium onion, diced</li><li>2 celery stalks, diced</li><li>2 tablespoons all-purpose (plain) flour</li><li>3 cups vegetable broth</li><li>450 g (1 pound) potatoes, peeled and cut into small cubes</li><li>3 cups corn kernels (frozen, or cut from 4 cobs)</li><li>1 cup milk</li><li>1/2 teaspoon smoked paprika</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>2 scallions (spring onions), sliced</li></ul>",
   "instructions": "<ol><li>Melt the butter in a large pot over medium heat. Cook the onion and celery for 5 minutes, until soft.</li><li>Stir in the flour for 1 minute, then pour in the broth slowly, stirring.</li><li>Add the potatoes. Bring to a boil, then lower the heat and simmer for 10 to 12 minutes, until tender.</li><li>Add the corn, milk, smoked paprika, salt and pepper and simmer gently for 5 minutes.</li><li>Mash some of the potatoes against the side of the pot to thicken the soup.</li><li>Serve with the scallions on top.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-16-my0btf6q.jpg"
  },
  {
   "id": "autumn-17-metric",
@@ -4944,7 +4944,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Eggplant Parmesan Stacks</h2><p>Soft roasted eggplant layered with tomato sauce and melted mozzarella under a crisp, golden top. The slices are roasted, not fried, so they stay tender and never greasy.</p><p>Serves 4. Active time 15 minutes, 50 minutes in all.</p>",
   "ingredients": "<ul><li>1 large eggplant, cut into 12 rounds about 1 cm (1/2 inch) thick</li><li>2 tablespoons olive oil</li><li>1/2 teaspoon salt</li><li>1 cup marinara sauce</li><li>1 cup shredded mozzarella</li><li>1/4 cup grated Parmesan</li><li>1/4 cup breadcrumbs</li><li>2 tablespoons chopped fresh basil</li></ul>",
   "instructions": "<ol><li>Heat the oven to 220°C (425°F) and line a rimmed baking sheet with parchment paper.</li><li>Brush both sides of the eggplant rounds with the olive oil, sprinkle with the salt and set them on the sheet.</li><li>Roast for 20 minutes, turning once, until soft and browned.</li><li>Build 4 stacks on the sheet: a round of eggplant, a spoonful of marinara sauce and some mozzarella, three layers high.</li><li>Mix the Parmesan with the breadcrumbs and sprinkle it over the stacks.</li><li>Bake for 10 to 12 minutes, until the cheese bubbles and the crumbs are golden. Sprinkle with the basil.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-17-my0btns8.jpg"
  },
  {
   "id": "autumn-18-metric",
@@ -4955,7 +4955,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Beef and Bean Burrito Bowls</h2><p>Seasoned beef with black beans and corn over rice, topped with crisp lettuce, avocado and salsa. Everything a burrito holds, in a bowl and with no wrapping.</p><p>Serves 4. Active time 20 minutes, 30 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup long-grain white rice</li><li>2 cups water</li><li>450 g (1 pound) lean ground beef</li><li>1 tablespoon chili powder</li><li>1 teaspoon ground cumin</li><li>1/2 teaspoon salt</li><li>1 can (400 g / 15 ounces) black beans, drained and rinsed</li><li>1 cup corn kernels (frozen and thawed)</li><li>1 cup salsa, divided</li><li>1 cup shredded lettuce</li><li>1 avocado, diced</li></ul>",
   "instructions": "<ol><li>Bring the rice and the water to a boil in a saucepan. Turn the heat to low, cover and cook for 18 minutes, until the water is absorbed.</li><li>Meanwhile, cook the beef in a large skillet over medium-high heat for 6 to 8 minutes, breaking it up, until no pink is left. Pour off the fat.</li><li>Stir in the chili powder, cumin, salt, black beans, corn and 1/2 cup of the salsa. Simmer for 3 to 4 minutes, until hot.</li><li>Divide the rice among 4 bowls. Top with the beef mixture, the lettuce, the avocado and the rest of the salsa.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-18-my0btme6.jpg"
  },
  {
   "id": "autumn-19-metric",
@@ -4966,7 +4966,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Roasted Beet Salad with Feta</h2><p>Sweet, earthy roasted beets on peppery arugula with salty feta, walnuts and a balsamic dressing. The beets can be roasted a day ahead and kept cold.</p><p>Serves 4. Active time 15 minutes, 1 hour in all.</p>",
   "ingredients": "<ul><li>4 medium beets (beetroot) (about 700 g (1 1/2 pounds)), peeled and cut into wedges</li><li>3 tablespoons olive oil, divided</li><li>1/2 teaspoon salt, divided</li><li>1 tablespoon balsamic vinegar</li><li>1 teaspoon honey</li><li>140 g (5 ounces) arugula (rocket)</li><li>85 g (3 ounces) feta, crumbled</li><li>1/4 cup chopped walnuts</li></ul>",
   "instructions": "<ol><li>Heat the oven to 200°C (400°F) and line a rimmed baking sheet with parchment paper.</li><li>Toss the beets with 1 tablespoon of the olive oil and half of the salt on the sheet.</li><li>Roast for 35 to 40 minutes, turning once, until tender when pierced with a knife. Let them cool for 10 minutes.</li><li>In a large bowl, whisk the remaining 2 tablespoons of olive oil with the balsamic vinegar, the honey and the rest of the salt.</li><li>Add the arugula and toss. Top with the beets, the feta and the walnuts.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-19-my0btnbb.jpg"
  },
  {
   "id": "autumn-20-metric",
@@ -4977,7 +4977,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chicken Tortilla Soup</h2><p>A lightly spiced tomato broth with shredded chicken, black beans and corn, finished with lime and a handful of crunchy tortilla chips. The chicken poaches right in the soup.</p><p>Serves 6. Active time 15 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>1 medium onion, diced</li><li>2 cloves garlic, minced</li><li>1 tablespoon chili powder</li><li>1 teaspoon ground cumin</li><li>1 can (400 g / 14.5 ounces) diced tomatoes</li><li>5 cups low-sodium chicken broth</li><li>450 g (1 pound) boneless, skinless chicken breasts</li><li>1 can (400 g / 15 ounces) black beans, drained and rinsed</li><li>1 cup corn kernels (frozen)</li><li>1/2 teaspoon salt</li><li>1 tablespoon lime juice</li><li>2 cups tortilla chips, lightly crushed</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large pot over medium heat. Cook the onion for 5 minutes, until soft.</li><li>Stir in the garlic, chili powder and cumin for 30 seconds.</li><li>Add the tomatoes with their juice, the broth and the chicken breasts whole. Bring to a boil, then cover, lower the heat and simmer for 15 minutes, until the chicken reaches 74°C (165°F).</li><li>Lift the chicken onto a plate and shred it with two forks.</li><li>Add the black beans and corn to the pot and simmer for 5 minutes.</li><li>Return the chicken and stir in the salt and lime juice. Serve with the tortilla chips on top.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-20-my0btw5i.jpg"
  },
  {
   "id": "autumn-21-metric",
@@ -4988,7 +4988,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Pear and Walnut Salad</h2><p>Tender salad leaves with slices of ripe pear, toasted walnuts, dried cranberries and shavings of Parmesan in a honey and mustard dressing. It takes ten minutes and looks like much more.</p><p>Serves 4. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>1/3 cup walnuts</li><li>2 tablespoons olive oil</li><li>1 tablespoon apple cider vinegar</li><li>1 teaspoon honey</li><li>1 teaspoon Dijon mustard</li><li>1/4 teaspoon salt</li><li>140 g (5 ounces) mixed salad leaves</li><li>2 ripe pears, cored and thinly sliced</li><li>1/4 cup dried cranberries</li><li>1/4 cup shaved Parmesan</li></ul>",
   "instructions": "<ol><li>Toast the walnuts in a dry skillet over medium heat for 3 to 4 minutes, shaking the pan, until fragrant.</li><li>In a large bowl, whisk the olive oil, vinegar, honey, mustard and salt.</li><li>Add the salad leaves and the pears and toss gently.</li><li>Top with the walnuts, the cranberries and the Parmesan.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-21-my0btwjw.jpg"
  },
  {
   "id": "autumn-22-metric",
@@ -4999,7 +4999,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Salmon Patties</h2><p>Golden, crisp-edged patties of flaked salmon with scallions, mustard and lemon. They start with canned salmon, so they can be made from the pantry on a busy evening.</p><p>Serves 4. Active time 20 minutes, 30 minutes in all.</p>",
   "ingredients": "<ul><li>2 cans (170 g / 6 ounces each) salmon, drained</li><li>1/2 cup breadcrumbs</li><li>1 egg</li><li>2 scallions (spring onions), finely sliced</li><li>1 tablespoon Dijon mustard</li><li>1 tablespoon lemon juice</li><li>1/4 teaspoon black pepper</li><li>1 tablespoon olive oil</li><li>1 lemon, cut into wedges</li></ul>",
   "instructions": "<ol><li>Flake the salmon into a bowl, taking out any skin and bones.</li><li>Stir in the breadcrumbs, egg, scallions, mustard, lemon juice and pepper.</li><li>Shape the mixture into 8 small patties and chill them for 10 minutes.</li><li>Heat the olive oil in a large skillet over medium heat. Cook the patties for 3 to 4 minutes per side, until golden brown and hot all the way through.</li><li>Serve with the lemon wedges.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-22-my0btvmm.jpg"
  },
  {
   "id": "autumn-23-metric",
@@ -5010,7 +5010,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Mini Turkey Meatloaves</h2><p>Small, juicy meatloaves with grated carrot and onion inside and a sweet, sticky glaze on top. Baked in a muffin tin, they cook in a third of the time of a full loaf.</p><p>Serves 4. Active time 15 minutes, 45 minutes in all.</p>",
   "ingredients": "<ul><li>1 teaspoon vegetable oil</li><li>570 g (1 1/4 pounds) ground turkey</li><li>1/2 cup breadcrumbs</li><li>1 egg</li><li>1/2 small onion, finely grated</li><li>1 carrot, finely grated</li><li>1 teaspoon dried Italian seasoning</li><li>1/2 teaspoon salt</li><li>1/3 cup ketchup, divided</li></ul>",
   "instructions": "<ol><li>Heat the oven to 190°C (375°F) and brush 8 cups of a muffin tin with the oil.</li><li>In a large bowl, mix the turkey, breadcrumbs, egg, onion, carrot, Italian seasoning, salt and 2 tablespoons of the ketchup until just combined.</li><li>Divide the mixture among the 8 cups and press it in lightly.</li><li>Spread the rest of the ketchup over the tops.</li><li>Bake for 20 to 25 minutes, until the meatloaves reach 74°C (165°F) in the middle.</li><li>Let them rest in the tin for 5 minutes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-23-my0bu5jb.jpg"
  },
  {
   "id": "autumn-24-metric",
@@ -5021,7 +5021,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Black Bean Soup</h2><p>A thick, smoky soup of black beans with sweet pepper, cumin and a squeeze of lime, topped with cool yogurt. Half of it is blended, so it is creamy and still has whole beans.</p><p>Serves 4. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>1 medium onion, diced</li><li>1 red bell pepper (capsicum), diced</li><li>2 cloves garlic, minced</li><li>2 teaspoons ground cumin</li><li>1 teaspoon smoked paprika</li><li>3 cans (400 g / 15 ounces each) black beans, drained and rinsed</li><li>4 cups vegetable broth</li><li>1/2 teaspoon salt</li><li>1 tablespoon lime juice</li><li>1/4 cup plain yogurt</li><li>2 tablespoons chopped fresh cilantro (coriander)</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large pot over medium heat. Cook the onion and bell pepper for 6 minutes, until soft.</li><li>Stir in the garlic, cumin and smoked paprika for 30 seconds.</li><li>Add the black beans, the broth and the salt. Bring to a boil, then lower the heat and simmer for 15 minutes.</li><li>Blend about half of the soup with a few pulses of an immersion blender, or mash it with a potato masher, until thick with whole beans left.</li><li>Stir in the lime juice. Serve with a spoonful of yogurt and the cilantro.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-24-my0bu536.jpg"
  },
  {
   "id": "autumn-25-metric",
@@ -5032,7 +5032,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Beef and Mushroom Stroganoff</h2><p>Tender strips of beef and browned mushrooms in a creamy, tangy sauce over egg noodles. It is a classic for a cool evening and takes half an hour.</p><p>Serves 4. Active time 30 minutes, 30 minutes in all.</p>",
   "ingredients": "<ul><li>225 g (8 ounces) egg noodles</li><li>450 g (1 pound) beef sirloin, thinly sliced</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 tablespoon olive oil</li><li>1 tablespoon butter</li><li>1 medium onion, sliced</li><li>225 g (8 ounces) mushrooms, sliced</li><li>2 cloves garlic, minced</li><li>1 tablespoon all-purpose (plain) flour</li><li>1 cup low-sodium beef broth</li><li>1 tablespoon Dijon mustard</li><li>1/2 cup sour cream</li></ul>",
   "instructions": "<ol><li>Cook the noodles in boiling salted water for as long as the package says, then drain.</li><li>Season the beef with the salt and pepper. Heat the olive oil in a large skillet over high heat and cook the beef in 2 batches, about 2 minutes each, until browned and cooked through. Move it to a plate.</li><li>Lower the heat to medium and melt the butter. Cook the onion and mushrooms for 6 to 8 minutes, until browned.</li><li>Stir in the garlic and flour for 1 minute. Add the broth and mustard and simmer for 3 minutes, until thickened.</li><li>Take the skillet off the heat and stir in the sour cream.</li><li>Return the beef and its juices and warm over low heat for 1 minute without boiling. Serve over the noodles.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-25-my0buhhz.jpg"
  },
  {
   "id": "autumn-26-metric",
@@ -5043,7 +5043,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chicken Cacciatore</h2><p>Chicken thighs simmered until tender in a chunky tomato sauce with peppers, onion, oregano and olives. It is good over pasta, rice or with crusty bread.</p><p>Serves 4. Active time 20 minutes, 50 minutes in all.</p>",
   "ingredients": "<ul><li>700 g (1 1/2 pounds) boneless, skinless chicken thighs</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 tablespoon olive oil</li><li>1 medium onion, sliced</li><li>1 red bell pepper (capsicum), sliced</li><li>2 cloves garlic, minced</li><li>1 teaspoon dried oregano</li><li>1 can (800 g / 28 ounces) crushed tomatoes</li><li>1/2 cup low-sodium chicken broth</li><li>1/4 cup pitted olives, halved</li><li>2 tablespoons chopped fresh parsley</li></ul>",
   "instructions": "<ol><li>Season the chicken with the salt and pepper. Heat the olive oil in a large, deep skillet over medium-high heat.</li><li>Brown the chicken for 3 to 4 minutes per side and move it to a plate.</li><li>Lower the heat to medium. Cook the onion and bell pepper for 5 minutes, then stir in the garlic and oregano for 30 seconds.</li><li>Add the crushed tomatoes and the broth and return the chicken to the skillet.</li><li>Cover and simmer for 20 minutes, until the chicken is tender and reaches 74°C (165°F).</li><li>Stir in the olives and simmer uncovered for 5 minutes. Sprinkle with the parsley.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-26-my0bug34.jpg"
  },
  {
   "id": "autumn-27-metric",
@@ -5054,7 +5054,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Scalloped Potatoes with Gruyère</h2><p>Thin slices of potato baked until soft in a creamy garlic sauce, with nutty Gruyère melted through and browned on top. The oven does nearly all the work.</p><p>Serves 6. Active time 25 minutes, 1 hour 40 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons butter, divided</li><li>2 cloves garlic, minced</li><li>2 tablespoons all-purpose (plain) flour</li><li>2 cups milk</li><li>1/2 teaspoon salt</li><li>1/4 teaspoon black pepper</li><li>1 pinch ground nutmeg</li><li>1 1/2 cups shredded Gruyère, divided</li><li>900 g (2 pounds) potatoes, peeled and sliced about 3 mm (1/8 inch) thick</li></ul>",
   "instructions": "<ol><li>Heat the oven to 190°C (375°F). Rub a 23x33 cm (9x13-inch) baking dish with a little of the butter.</li><li>Melt the rest of the butter in a saucepan over medium heat. Stir in the garlic for 30 seconds, then the flour for 1 minute.</li><li>Pour in the milk slowly, whisking, and simmer for 3 to 4 minutes, until the sauce coats the back of a spoon.</li><li>Take the pan off the heat and stir in the salt, pepper, nutmeg and 1 cup of the Gruyère.</li><li>Layer half of the potatoes in the dish and pour over half of the sauce. Repeat with the rest of the potatoes and sauce.</li><li>Cover with foil and bake for 40 minutes.</li><li>Uncover, sprinkle with the rest of the Gruyère and bake for 20 to 25 minutes more, until the potatoes are tender when pierced with a knife and the top is golden.</li><li>Let the dish rest for 10 minutes before serving.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-27-my0bui06.jpg"
  },
  {
   "id": "autumn-28-metric",
@@ -5065,7 +5065,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Vegetable Lo Mein</h2><p>Soft noodles tossed with crisp carrots, pepper, cabbage and snow peas in a savory sauce of soy, garlic and ginger. It is quicker than waiting for a delivery.</p><p>Serves 4. Active time 25 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>225 g (8 ounces) lo mein noodles or spaghetti</li><li>3 tablespoons soy sauce</li><li>1 tablespoon honey</li><li>1 teaspoon toasted sesame oil</li><li>1 tablespoon vegetable oil</li><li>2 carrots, cut into thin matchsticks</li><li>1 red bell pepper (capsicum), cut into strips</li><li>2 cups shredded cabbage</li><li>115 g (4 ounces) snow peas, trimmed</li><li>2 cloves garlic, minced</li><li>1 tablespoon grated fresh ginger</li><li>2 scallions (spring onions), sliced</li></ul>",
   "instructions": "<ol><li>Cook the noodles in boiling water for as long as the package says, then drain.</li><li>In a small bowl, stir together the soy sauce, honey and sesame oil.</li><li>Heat the vegetable oil in a large skillet or wok over high heat. Cook the carrots and bell pepper for 2 minutes.</li><li>Add the cabbage and snow peas and cook for 2 minutes more, until crisp-tender. Stir in the garlic and ginger for 30 seconds.</li><li>Add the noodles and the sauce and toss for 1 to 2 minutes, until hot and coated.</li><li>Top with the scallions.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-28-my0buq7z.jpg"
  },
  {
   "id": "autumn-29-metric",
@@ -5076,7 +5076,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chicken and Broccoli Rice Bake</h2><p>Tender chicken, fluffy rice and bright broccoli baked together under a layer of Parmesan. The rice goes into the dish uncooked, so there is no pot to wash.</p><p>Serves 4. Active time 10 minutes, 1 hour in all.</p>",
   "ingredients": "<ul><li>1 cup long-grain white rice</li><li>2 cups low-sodium chicken broth, hot</li><li>1 teaspoon garlic powder</li><li>1 teaspoon dried thyme</li><li>1/2 teaspoon salt</li><li>450 g (1 pound) boneless, skinless chicken thighs, cut into bite-size pieces</li><li>1 tablespoon butter, cut into small pieces</li><li>3 cups small broccoli florets</li><li>1/2 cup grated Parmesan</li></ul>",
   "instructions": "<ol><li>Heat the oven to 190°C (375°F).</li><li>In a 23x33 cm (9x13-inch) baking dish, stir together the rice, the hot broth, the garlic powder, the thyme and the salt.</li><li>Lay the chicken on top and dot it with the butter. Cover the dish tightly with foil.</li><li>Bake for 35 minutes.</li><li>Uncover, scatter the broccoli over the top and press it lightly into the rice. Cover again and bake for 10 minutes more, until the rice is tender and the chicken reaches 74°C (165°F).</li><li>Uncover, sprinkle with the Parmesan and bake for 5 minutes, until melted.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-29-my0buqkc.jpg"
  },
  {
   "id": "autumn-30-metric",
@@ -5087,7 +5087,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Garlic Lemon Kale</h2><p>Tender, deep green kale with slices of golden garlic, a pinch of chili and a squeeze of lemon. It cooks in one skillet in ten minutes and sits well next to any main dish.</p><p>Serves 4. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon olive oil</li><li>3 cloves garlic, thinly sliced</li><li>1 pinch red pepper flakes</li><li>1 large bunch kale (about 340 g (12 ounces)), stems removed and leaves torn</li><li>1/4 cup water</li><li>1/4 teaspoon salt</li><li>1 tablespoon lemon juice</li></ul>",
   "instructions": "<ol><li>Heat the olive oil in a large skillet over medium heat. Cook the garlic and red pepper flakes for 1 minute, until fragrant but not browned.</li><li>Add the kale a handful at a time, then the water and the salt.</li><li>Cover and cook for 3 minutes.</li><li>Uncover and cook for 2 to 3 minutes more, stirring, until the kale is tender and the water is gone.</li><li>Stir in the lemon juice.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-30-my0buqx2.jpg"
  },
  {
   "id": "autumn-31-metric",
@@ -5098,7 +5098,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Spiced Chicken with Carrots and Chickpeas</h2><p>Chicken thighs rubbed with cumin, paprika and cinnamon and simmered with carrots, chickpeas and sweet dried apricots. The spices are warm and fragrant, not hot.</p><p>Serves 4. Active time 20 minutes, 45 minutes in all.</p>",
   "ingredients": "<ul><li>700 g (1 1/2 pounds) boneless, skinless chicken thighs</li><li>1 teaspoon ground cumin</li><li>1 teaspoon paprika</li><li>1/2 teaspoon ground cinnamon</li><li>1/2 teaspoon salt</li><li>1 tablespoon olive oil</li><li>1 medium onion, sliced</li><li>3 carrots, cut into 1 cm (1/2-inch) rounds</li><li>1 can (400 g / 15 ounces) chickpeas, drained and rinsed</li><li>1 1/2 cups low-sodium chicken broth</li><li>1/4 cup dried apricots, chopped</li><li>1 tablespoon lemon juice</li><li>2 tablespoons chopped fresh cilantro (coriander)</li></ul>",
   "instructions": "<ol><li>Rub the chicken with the cumin, paprika, cinnamon and salt.</li><li>Heat the olive oil in a large, deep skillet over medium-high heat. Brown the chicken for 3 minutes per side and move it to a plate.</li><li>Lower the heat to medium and cook the onion for 4 minutes.</li><li>Add the carrots, chickpeas, broth and apricots and return the chicken to the skillet.</li><li>Cover and simmer for 20 minutes, until the chicken reaches 74°C (165°F) and the carrots are tender.</li><li>Stir in the lemon juice and sprinkle with the cilantro.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-31-my0buzpw.jpg"
  },
  {
   "id": "autumn-32-metric",
@@ -5109,7 +5109,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Mushroom and Gruyère Omelet</h2><p>A soft, folded omelet filled with browned mushrooms and melted Gruyère. Two large omelets, each cut in half, make a quick supper for four.</p><p>Serves 4. Active time 20 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>8 eggs</li><li>2 tablespoons milk</li><li>1/4 teaspoon salt</li><li>1 pinch black pepper</li><li>2 tablespoons butter, divided</li><li>225 g (8 ounces) mushrooms, sliced</li><li>1 cup shredded Gruyère</li><li>1 tablespoon chopped fresh chives</li></ul>",
   "instructions": "<ol><li>Whisk the eggs with the milk, salt and pepper.</li><li>Melt 1 tablespoon of the butter in a non-stick skillet (about 25 cm / 10 inches) over medium-high heat. Cook the mushrooms for 6 to 8 minutes, until browned and dry, then tip them onto a plate.</li><li>Melt half of the remaining butter in the skillet over medium heat and pour in half of the eggs.</li><li>Cook for 2 to 3 minutes, lifting the edges so the liquid egg runs underneath, until the omelet is set and no liquid egg is left.</li><li>Scatter half of the mushrooms and half of the Gruyère over one side, fold the omelet over and cook for 1 minute more, until the cheese melts.</li><li>Slide it onto a plate and cut it in half. Make the second omelet the same way and sprinkle both with the chives.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-32-my0buzef.jpg"
  },
  {
   "id": "autumn-33-metric",
@@ -5120,7 +5120,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Loaded Baked Potatoes with Broccoli</h2><p>Crisp-skinned baked potatoes split open and filled with creamy yogurt, tender broccoli and Parmesan. The potatoes take an hour in the oven and five minutes of work.</p><p>Serves 4. Active time 15 minutes, 1 hour 10 minutes in all.</p>",
   "ingredients": "<ul><li>4 large baking potatoes, scrubbed</li><li>1 teaspoon olive oil</li><li>1/2 teaspoon salt, divided</li><li>3 cups small broccoli florets</li><li>1/4 cup water</li><li>1/2 cup plain Greek yogurt</li><li>1/2 cup grated Parmesan</li><li>2 scallions (spring onions), sliced</li></ul>",
   "instructions": "<ol><li>Heat the oven to 220°C (425°F). Prick each potato a few times with a fork and rub it with the olive oil and half of the salt.</li><li>Bake the potatoes directly on the oven rack for 50 to 60 minutes, until the skin is crisp and a knife slides in easily.</li><li>Put the broccoli and the water in a skillet, cover and cook over medium-high heat for 3 to 4 minutes, until bright green and tender. Drain.</li><li>Split the potatoes and fluff the insides with a fork. Fill them with the yogurt, the broccoli, the rest of the salt and the Parmesan.</li><li>Return the potatoes to the oven for 5 minutes, then top with the scallions.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-33-my0buz1f.jpg"
  },
  {
   "id": "autumn-34-metric",
@@ -5131,7 +5131,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Turkey Cranberry Wraps</h2><p>Soft tortillas with turkey, a sweet and tart layer of cranberry sauce, cream cheese, spinach and crisp apple. They put leftover roast turkey or chicken to good use in ten minutes.</p><p>Serves 4. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>4 large whole wheat tortillas</li><li>1/4 cup cream cheese, softened</li><li>1/4 cup cranberry sauce</li><li>2 cups shredded cooked turkey or chicken</li><li>2 cups baby spinach</li><li>1 apple, cored and thinly sliced</li></ul>",
   "instructions": "<ol><li>Spread the cream cheese over the tortillas, then the cranberry sauce.</li><li>Lay the turkey, spinach and apple slices down the middle of each.</li><li>Fold in the sides, roll up tightly and cut each wrap in half.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-34-my0bv9t9.jpg"
  },
  {
   "id": "autumn-35-metric",
@@ -5142,7 +5142,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Pumpkin Spice Steamer</h2><p>Warm, frothy milk with real pumpkin, maple syrup, cinnamon, ginger and nutmeg. It tastes like the famous coffee-shop drink without the coffee, and it is made in one small pan.</p><p>Serves 2. Active time 5 minutes, 8 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups milk</li><li>1/4 cup pumpkin purée</li><li>1 tablespoon maple syrup</li><li>1/2 teaspoon ground cinnamon</li><li>1/4 teaspoon ground ginger</li><li>1 pinch ground nutmeg</li><li>1/2 teaspoon vanilla extract</li></ul>",
   "instructions": "<ol><li>In a small saucepan, whisk the milk with the pumpkin purée, maple syrup, cinnamon, ginger and nutmeg.</li><li>Warm over medium-low heat for 4 to 5 minutes, whisking often, until the milk steams but does not boil.</li><li>Take the pan off the heat and stir in the vanilla.</li><li>Pour into 2 mugs.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-35-my0bv8sh.jpg"
  },
  {
   "id": "autumn-36-metric",
@@ -5153,7 +5153,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Apple Pie Smoothie</h2><p>A creamy smoothie that tastes of fresh apple and cinnamon, with oats to make it thick like the filling of a pie. It is sweet from the fruit and a teaspoon of honey.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 tablespoons rolled oats</li><li>1 apple, cored and chopped</li><li>1 banana</li><li>1 cup milk</li><li>1/2 cup plain yogurt</li><li>1 teaspoon honey</li><li>1/2 teaspoon ground cinnamon</li><li>1/2 cup ice cubes</li></ul>",
   "instructions": "<ol><li>Blend the oats alone for 20 seconds, until they are a fine powder.</li><li>Add the apple, banana, milk, yogurt, honey, cinnamon and ice cubes.</li><li>Blend for about 1 minute, until smooth, and pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-36-my0bv9ay.jpg"
  },
  {
   "id": "autumn-37-metric",
@@ -5164,7 +5164,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Warm Cranberry Apple Punch</h2><p>A deep red, sweet and tart punch of cranberry and apple juice warmed with cinnamon, cloves and slices of orange. It fills the kitchen with a good smell while it simmers.</p><p>Serves 4. Active time 5 minutes, 15 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups cranberry juice</li><li>2 cups apple juice</li><li>1 cinnamon stick</li><li>3 whole cloves</li><li>1 orange, sliced</li><li>1 tablespoon honey</li></ul>",
   "instructions": "<ol><li>Put the cranberry juice, apple juice, cinnamon stick, cloves and orange slices in a saucepan.</li><li>Bring to a gentle simmer over medium heat, then turn the heat to low and simmer for 10 minutes.</li><li>Stir in the honey.</li><li>Ladle into mugs, leaving the cinnamon stick and cloves in the pan.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-37-my0bvihd.jpg"
  },
  {
   "id": "autumn-38-metric",
@@ -5175,7 +5175,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Blackberry Iced Tea</h2><p>Cold black tea turned deep purple by crushed blackberries, with honey and lemon to balance it. The berries are mashed right in the pitcher.</p><p>Serves 4. Active time 10 minutes, 1 hour 30 minutes in all.</p>",
   "ingredients": "<ul><li>4 cups water</li><li>4 black tea bags</li><li>1 cup blackberries (fresh, or frozen and thawed)</li><li>2 tablespoons honey</li><li>1 tablespoon lemon juice</li><li>Ice cubes</li></ul>",
   "instructions": "<ol><li>Bring the water to a boil in a saucepan, then take the pan off the heat.</li><li>Add the tea bags, let them steep for 4 minutes and lift them out.</li><li>In a pitcher, mash the blackberries with the honey and lemon juice until juicy.</li><li>Pour in the tea and stir. Let it cool for 20 minutes, then chill for 1 hour.</li><li>Pour through a strainer into glasses filled with ice cubes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-38-my0bvi57.jpg"
  },
  {
   "id": "autumn-39-metric",
@@ -5186,7 +5186,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Cranberry Orange Smoothie</h2><p>A bright pink smoothie with the sharp taste of cranberries softened by orange and banana. Frozen cranberries go in straight from the bag.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup frozen cranberries</li><li>1 orange, peeled</li><li>1 banana</li><li>1 cup orange juice</li><li>1/2 cup plain yogurt</li><li>1 tablespoon honey</li></ul>",
   "instructions": "<ol><li>Put the cranberries, orange, banana, orange juice, yogurt and honey in a blender.</li><li>Blend for about 1 minute, until smooth.</li><li>Pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-39-my0bviw0.jpg"
  },
  {
   "id": "autumn-40-metric",
@@ -5197,7 +5197,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Peanut Butter Banana Smoothie</h2><p>A thick, creamy smoothie that tastes like a peanut butter milkshake, with banana for sweetness and a pinch of cinnamon. It keeps you going through a long morning.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 bananas, sliced and frozen</li><li>2 tablespoons peanut butter</li><li>1 1/2 cups milk</li><li>1/2 teaspoon vanilla extract</li><li>1 pinch ground cinnamon</li></ul>",
   "instructions": "<ol><li>Put the bananas, peanut butter, milk, vanilla and cinnamon in a blender.</li><li>Blend for about 1 minute, until smooth and thick.</li><li>Pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-40-my0bvrsq.jpg"
  },
  {
   "id": "autumn-41-metric",
@@ -5208,7 +5208,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Thyme Honey Tea</h2><p>A clear, fragrant herbal tea made from fresh thyme, sweetened with honey and sharpened with lemon. It is soothing to sip on a cool evening and takes ten minutes.</p><p>Serves 4. Active time 5 minutes, 12 minutes in all.</p>",
   "ingredients": "<ul><li>4 cups water</li><li>8 sprigs fresh thyme</li><li>2 tablespoons honey</li><li>2 tablespoons lemon juice</li><li>1 lemon, sliced</li></ul>",
   "instructions": "<ol><li>Bring the water to a boil in a saucepan, then take the pan off the heat.</li><li>Add the thyme and let it steep for 6 minutes.</li><li>Lift out the thyme and stir in the honey and lemon juice.</li><li>Pour into mugs and add a slice of lemon to each.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-41-my0bf612.jpg"
  },
  {
   "id": "autumn-42-metric",
@@ -5219,7 +5219,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Beet Apple Juice</h2><p>A jewel-red juice with the earthy sweetness of beet, the freshness of apple and a little ginger and lemon. It is made in a blender and strained, so no juicer is needed.</p><p>Serves 2. Active time 10 minutes, 10 minutes in all.</p>",
   "ingredients": "<ul><li>1 small cooked beet (beetroot), chopped</li><li>2 apples, cored and chopped</li><li>1 1/2 cups cold water</li><li>1 tablespoon lemon juice</li><li>1 teaspoon grated fresh ginger</li><li>Ice cubes</li></ul>",
   "instructions": "<ol><li>Put the beet, apples, cold water, lemon juice and ginger in a blender.</li><li>Blend for 1 to 2 minutes, until as smooth as possible.</li><li>Pour through a fine strainer into a pitcher, pressing with a spoon.</li><li>Serve over ice cubes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-42-my0bvrft.jpg"
  },
  {
   "id": "autumn-43-metric",
@@ -5230,7 +5230,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Plum Yogurt Smoothie</h2><p>A rosy, sweet and tangy smoothie of ripe plums and yogurt with a little honey and cinnamon. The skins stay on and give it its color.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>4 ripe plums, pitted</li><li>1 cup plain yogurt</li><li>1/2 cup milk</li><li>1 tablespoon honey</li><li>1/4 teaspoon ground cinnamon</li><li>1/2 cup ice cubes</li></ul>",
   "instructions": "<ol><li>Put the plums, yogurt, milk, honey, cinnamon and ice cubes in a blender.</li><li>Blend for about 1 minute, until smooth.</li><li>Pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-43-my0bvr3r.jpg"
  },
  {
   "id": "autumn-44-metric",
@@ -5241,7 +5241,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Cardamom Almond Milk</h2><p>Warm almond milk scented with cardamom and vanilla and sweetened with a little honey. It is a quiet, comforting cup for the end of the day.</p><p>Serves 2. Active time 5 minutes, 8 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups unsweetened almond milk</li><li>1/4 teaspoon ground cardamom</li><li>1 tablespoon honey</li><li>1/2 teaspoon vanilla extract</li></ul>",
   "instructions": "<ol><li>In a small saucepan, whisk the almond milk with the cardamom.</li><li>Warm over medium-low heat for 4 to 5 minutes, until steaming but not boiling.</li><li>Take the pan off the heat and stir in the honey and vanilla.</li><li>Pour into 2 mugs.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-44-my0bw0bp.jpg"
  },
  {
   "id": "autumn-45-metric",
@@ -5252,7 +5252,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Pomegranate Lime Spritzer</h2><p>A sparkling ruby drink of pomegranate juice and lime with a few fresh seeds at the bottom of the glass. It is tart, lightly sweet and ready in five minutes.</p><p>Serves 4. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup pomegranate juice</li><li>2 tablespoons lime juice</li><li>1 tablespoon honey</li><li>1/4 cup pomegranate seeds</li><li>Ice cubes</li><li>3 cups sparkling water, chilled</li></ul>",
   "instructions": "<ol><li>In a pitcher, stir the pomegranate juice with the lime juice and honey until the honey has dissolved.</li><li>Divide the pomegranate seeds among 4 glasses and add ice cubes.</li><li>Pour in the juice mixture and top up with the sparkling water.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-45-my0bvzzk.jpg"
  },
  {
   "id": "autumn-46-metric",
@@ -5263,7 +5263,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Chocolate Banana Milkshake</h2><p>A thick, cold shake with a deep chocolate taste, made creamy by frozen banana where ice cream would usually be. Cocoa, milk and a little honey do the rest.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 bananas, sliced and frozen</li><li>1 1/2 cups milk</li><li>2 tablespoons cocoa powder</li><li>1 tablespoon honey</li><li>1/2 teaspoon vanilla extract</li></ul>",
   "instructions": "<ol><li>Put the bananas, milk, cocoa powder, honey and vanilla in a blender.</li><li>Blend for about 1 minute, until smooth and thick.</li><li>Pour into 2 glasses and serve at once.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-46-my0bw0p2.jpg"
  },
  {
   "id": "autumn-47-metric",
@@ -5274,7 +5274,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Kale Pineapple Smoothie</h2><p>A bright green smoothie where sweet pineapple and banana take the edge off the kale, with lime to keep it fresh. Blending the kale with the water first makes it smooth.</p><p>Serves 2. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups chopped kale, stems removed</li><li>1 cup cold water</li><li>1 1/2 cups frozen pineapple chunks</li><li>1 banana</li><li>1 tablespoon lime juice</li></ul>",
   "instructions": "<ol><li>Blend the kale with the cold water for 1 minute, until no leaf pieces are left.</li><li>Add the pineapple, banana and lime juice.</li><li>Blend for 1 minute more, until smooth, and pour into 2 glasses.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-47-my0bw9ld.jpg"
  },
  {
   "id": "autumn-48-metric",
@@ -5285,7 +5285,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Apple Cinnamon Infused Water</h2><p>Cold water with thin slices of apple and sticks of cinnamon, lightly sweet and gently spiced. It takes two minutes to put together and gets better as it sits.</p><p>Serves 6. Active time 5 minutes, 1 hour 5 minutes in all.</p>",
   "ingredients": "<ul><li>1 apple, cored and thinly sliced</li><li>2 cinnamon sticks</li><li>6 cups cold water</li><li>Ice cubes</li></ul>",
   "instructions": "<ol><li>Put the apple slices and cinnamon sticks in a large pitcher.</li><li>Pour in the cold water.</li><li>Chill for at least 1 hour, or overnight for a stronger taste.</li><li>Serve over ice cubes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-48-my0bw99c.jpg"
  },
  {
   "id": "autumn-49-metric",
@@ -5296,7 +5296,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Pumpkin Oat Muffins</h2><p>Moist, lightly spiced muffins with pumpkin, oats and plenty of cinnamon. Two bowls and a spoon are all the equipment they need.</p><p>Makes 12. Active time 15 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>1 3/4 cups all-purpose (plain) flour</li><li>1/2 cup rolled oats</li><li>1/2 cup brown sugar</li><li>2 teaspoons baking powder</li><li>1 1/2 teaspoons ground cinnamon</li><li>1/4 teaspoon salt</li><li>1 cup pumpkin purée</li><li>2 eggs</li><li>1/3 cup vegetable oil</li><li>1/3 cup milk</li></ul>",
   "instructions": "<ol><li>Heat the oven to 190°C (375°F) and line a 12-cup muffin tin with paper cases.</li><li>In a large bowl, whisk the flour, oats, brown sugar, baking powder, cinnamon and salt.</li><li>In a second bowl, whisk the pumpkin purée, eggs, oil and milk.</li><li>Pour the wet mixture into the flour and stir until just combined.</li><li>Divide the batter among the 12 cups.</li><li>Bake for 20 to 22 minutes, until a toothpick pushed into the middle comes out clean. Cool in the tin for 5 minutes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-49-my0bw8yd.jpg"
  },
  {
   "id": "autumn-50-metric",
@@ -5307,7 +5307,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Apple Slice Sandwiches</h2><p>Crisp rounds of apple sandwiched with peanut butter, crunchy granola and raisins. They are sweet, crunchy and ready in five minutes.</p><p>Makes 8. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>2 apples</li><li>1 teaspoon lemon juice</li><li>3 tablespoons peanut butter</li><li>2 tablespoons granola</li><li>1 tablespoon raisins</li></ul>",
   "instructions": "<ol><li>Core the apples and cut each one crosswise into 8 rounds.</li><li>Brush the rounds with the lemon juice so they do not brown.</li><li>Spread the peanut butter on half of the rounds and sprinkle with the granola and raisins.</li><li>Top with the rest of the rounds.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-50-my0bwj90.jpg"
  },
  {
   "id": "autumn-51-metric",
@@ -5318,7 +5318,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Roasted Pumpkin Seeds</h2><p>Golden, crunchy pumpkin seeds with a little smoked paprika and salt. They are a good use for the seeds of a carving pumpkin and just as good made from a bag.</p><p>Makes about 1 cup. Active time 5 minutes, 25 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup raw pumpkin seeds (rinsed and dried well if they come from a pumpkin)</li><li>1 teaspoon olive oil</li><li>1/2 teaspoon smoked paprika</li><li>1/4 teaspoon salt</li></ul>",
   "instructions": "<ol><li>Heat the oven to 165°C (325°F) and line a rimmed baking sheet with parchment paper.</li><li>Toss the pumpkin seeds with the olive oil, smoked paprika and salt and spread them on the sheet in a single layer.</li><li>Roast for 12 to 15 minutes, stirring once, until golden and beginning to pop.</li><li>Let them cool on the sheet for 5 minutes. They turn crisp as they cool.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-51-my0bwjv6.jpg"
  },
  {
   "id": "autumn-52-metric",
@@ -5329,7 +5329,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>One-Bowl Banana Bread</h2><p>A soft, sweet loaf that tastes strongly of ripe banana, with walnuts for crunch. Everything is stirred in one bowl with a wooden spoon.</p><p>Makes 1 loaf. Active time 10 minutes, 1 hour 20 minutes in all.</p>",
   "ingredients": "<ul><li>3 ripe bananas, mashed</li><li>1/3 cup butter, melted</li><li>1/2 cup sugar</li><li>1 egg</li><li>1 teaspoon vanilla extract</li><li>1 teaspoon baking soda (bicarbonate of soda)</li><li>1/4 teaspoon salt</li><li>1 1/2 cups all-purpose (plain) flour</li><li>1/2 cup chopped walnuts</li></ul>",
   "instructions": "<ol><li>Heat the oven to 175°C (350°F) and line a 23x13 cm (9x5-inch) loaf pan with parchment paper.</li><li>In a large bowl, stir the bananas with the melted butter. Stir in the sugar, egg and vanilla.</li><li>Sprinkle the baking soda and salt over the mixture and stir them in.</li><li>Add the flour and stir until just combined, then fold in the walnuts.</li><li>Pour the batter into the pan.</li><li>Bake for 55 to 60 minutes, until a toothpick pushed into the middle comes out clean.</li><li>Cool in the pan for 10 minutes, then lift the loaf out and let it cool before slicing.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-52-my0bwhiv.jpg"
  },
  {
   "id": "autumn-53-metric",
@@ -5340,7 +5340,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Baked Pears with Walnuts</h2><p>Soft, warm pear halves with a glaze of maple and cinnamon and a filling of toasted walnuts, served with cool yogurt. It is a simple dessert that also works for breakfast.</p><p>Serves 4. Active time 10 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>4 ripe but firm pears, halved and cored</li><li>1 tablespoon butter, melted</li><li>2 tablespoons maple syrup</li><li>1/2 teaspoon ground cinnamon</li><li>1/4 cup chopped walnuts</li><li>1/2 cup plain yogurt</li></ul>",
   "instructions": "<ol><li>Heat the oven to 190°C (375°F). Set the pear halves cut side up in a baking dish.</li><li>Brush them with the melted butter and maple syrup and dust with the cinnamon.</li><li>Fill the hollows with the walnuts.</li><li>Bake for 25 to 30 minutes, until the pears are tender when pierced with a knife and browned at the edges.</li><li>Serve warm with the yogurt.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-53-my0bwpzm.jpg"
  },
  {
   "id": "autumn-54-metric",
@@ -5351,7 +5351,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Baked Sweet Potato Fries</h2><p>Sweet potato sticks with browned edges and soft middles, seasoned with smoked paprika and salt. They are baked on a sheet with two tablespoons of oil.</p><p>Serves 4. Active time 10 minutes, 40 minutes in all.</p>",
   "ingredients": "<ul><li>2 large sweet potatoes (about 700 g (1 1/2 pounds)), cut into sticks about 1 cm (1/2 inch) thick</li><li>1 tablespoon cornstarch (cornflour)</li><li>2 tablespoons olive oil</li><li>1/2 teaspoon smoked paprika</li><li>1/2 teaspoon salt</li></ul>",
   "instructions": "<ol><li>Heat the oven to 220°C (425°F) and line a rimmed baking sheet with parchment paper.</li><li>Toss the sweet potato sticks with the cornstarch, then with the olive oil and smoked paprika.</li><li>Spread them on the sheet in a single layer so they do not touch.</li><li>Bake for 15 minutes, turn them and bake for 10 to 12 minutes more, until browned at the edges and tender.</li><li>Sprinkle with the salt.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-54-my0bwsqb.jpg"
  },
  {
   "id": "autumn-55-metric",
@@ -5362,7 +5362,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Baked French Toast Sticks</h2><p>Golden sticks of cinnamon French toast, soft inside and made for dipping in maple syrup. Baking them all at once means nobody stands at the stove.</p><p>Makes 18. Active time 10 minutes, 30 minutes in all.</p>",
   "ingredients": "<ul><li>1 tablespoon butter, melted</li><li>2 eggs</li><li>1/2 cup milk</li><li>1 tablespoon sugar</li><li>1 teaspoon ground cinnamon</li><li>1 teaspoon vanilla extract</li><li>6 thick slices bread, each cut into 3 sticks</li><li>Maple syrup, for dipping</li></ul>",
   "instructions": "<ol><li>Heat the oven to 200°C (400°F). Line a rimmed baking sheet with parchment paper and brush it with the melted butter.</li><li>In a shallow dish, whisk the eggs, milk, sugar, cinnamon and vanilla.</li><li>Dip the bread sticks quickly into the egg mixture, turning to coat, and set them on the sheet.</li><li>Bake for 10 minutes, turn them and bake for 6 to 8 minutes more, until golden and firm with no wet egg left.</li><li>Serve with maple syrup.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-55-my0bws9k.jpg"
  },
  {
   "id": "autumn-56-metric",
@@ -5373,7 +5373,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Pumpkin Yogurt Dip with Apples</h2><p>A creamy, lightly sweet dip of yogurt and pumpkin with maple and cinnamon, scooped up with crisp apple slices. It is stirred together in two minutes.</p><p>Serves 4. Active time 5 minutes, 5 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup plain Greek yogurt</li><li>1/2 cup pumpkin purée</li><li>2 tablespoons maple syrup</li><li>1/2 teaspoon ground cinnamon</li><li>2 apples, cored and sliced</li></ul>",
   "instructions": "<ol><li>In a bowl, stir together the yogurt, pumpkin purée, maple syrup and cinnamon until smooth.</li><li>Serve with the apple slices for dipping.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-56-my0bx0zr.jpg"
  },
  {
   "id": "autumn-57-metric",
@@ -5384,7 +5384,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Stovetop Applesauce</h2><p>Soft, warm apples cooked down with cinnamon and a little lemon into a sauce that tastes far fresher than any jar. It is good by the spoonful, on yogurt or on oatmeal.</p><p>Makes about 3 cups. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>900 g (2 pounds) apples (about 6), peeled, cored and chopped</li><li>1/2 cup water</li><li>1 tablespoon lemon juice</li><li>1/2 teaspoon ground cinnamon</li><li>1 tablespoon maple syrup</li></ul>",
   "instructions": "<ol><li>Put the apples, water, lemon juice and cinnamon in a saucepan and bring to a boil.</li><li>Cover, turn the heat to low and simmer for 15 to 20 minutes, stirring now and then, until the apples are very soft.</li><li>Mash with a potato masher for a chunky sauce, or blend for a smooth one.</li><li>Stir in the maple syrup. Serve warm or cold.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-57-my0bx1di.jpg"
  },
  {
   "id": "autumn-58-metric",
@@ -5395,7 +5395,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Harvest Trail Mix</h2><p>Toasted almonds and pumpkin seeds with chewy cranberries and raisins and a few dark chocolate chips. A jar of it lasts the week.</p><p>Makes about 3 cups. Active time 10 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>1 cup almonds</li><li>1/2 cup pumpkin seeds</li><li>1/2 cup dried cranberries</li><li>1/2 cup raisins</li><li>1/4 cup dark chocolate chips</li><li>1/4 teaspoon ground cinnamon</li></ul>",
   "instructions": "<ol><li>Toast the almonds and pumpkin seeds in a dry skillet over medium heat for 4 to 5 minutes, stirring, until fragrant.</li><li>Tip them into a bowl and let them cool for 10 minutes.</li><li>Stir in the cranberries, raisins, chocolate chips and cinnamon.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-58-my0bx0kl.jpg"
  },
  {
   "id": "autumn-59-metric",
@@ -5406,7 +5406,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Gruyère and Pear Toasts</h2><p>Warm toast with thin slices of sweet pear under melted, nutty Gruyère, finished with thyme and a drop of honey. It takes fifteen minutes and feels like much more.</p><p>Makes 4. Active time 5 minutes, 15 minutes in all.</p>",
   "ingredients": "<ul><li>4 slices whole grain bread</li><li>1 ripe pear, cored and thinly sliced</li><li>1 cup shredded Gruyère</li><li>1/4 teaspoon dried thyme</li><li>1 teaspoon honey</li></ul>",
   "instructions": "<ol><li>Heat the oven to 220°C (425°F). Set the bread on a baking sheet and toast it in the oven for 3 minutes.</li><li>Top each slice with pear, then with the Gruyère and thyme.</li><li>Bake for 5 to 6 minutes, until the cheese is melted and bubbling.</li><li>Drizzle with the honey.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-59-my0bx9nf.jpg"
  },
  {
   "id": "autumn-60-metric",
@@ -5417,7 +5417,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Parmesan Chive Scones</h2><p>Tender, savory scones with Parmesan and fresh chives, golden on top and soft inside. The dough comes together in one bowl and is patted out by hand.</p><p>Makes 8. Active time 15 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>2 cups all-purpose (plain) flour</li><li>1 tablespoon baking powder</li><li>1/2 teaspoon salt</li><li>1/3 cup cold butter, cut into small cubes</li><li>3/4 cup grated Parmesan</li><li>2 tablespoons chopped fresh chives</li><li>3/4 cup milk</li></ul>",
   "instructions": "<ol><li>Heat the oven to 220°C (425°F) and line a baking sheet with parchment paper.</li><li>In a large bowl, mix the flour, baking powder and salt. Rub in the butter with your fingertips until the mixture looks like coarse crumbs.</li><li>Stir in the Parmesan and chives.</li><li>Pour in the milk and stir with a fork until the dough just comes together.</li><li>On a floured surface, pat the dough into a round about 2.5 cm / 1 inch thick and cut it into 8 wedges.</li><li>Set the wedges on the sheet and bake for 15 to 18 minutes, until risen and golden.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-60-my0bxafy.jpg"
  },
  {
   "id": "autumn-61-metric",
@@ -5428,7 +5428,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Baked Kale Chips</h2><p>Paper-thin, crisp kale leaves with a little olive oil and salt that shatter when you bite them. The low oven dries them slowly so they crisp without burning.</p><p>Serves 4. Active time 10 minutes, 35 minutes in all.</p>",
   "ingredients": "<ul><li>1 bunch kale (about 225 g (8 ounces)), stems removed and leaves torn into large pieces</li><li>1 tablespoon olive oil</li><li>1/4 teaspoon salt</li></ul>",
   "instructions": "<ol><li>Heat the oven to 150°C (300°F) and line 2 baking sheets with parchment paper.</li><li>Wash the kale and dry it very well. Rub the leaves with the olive oil until lightly coated.</li><li>Spread the kale on the sheets in a single layer.</li><li>Bake for 20 to 25 minutes, swapping the sheets halfway through, until the leaves are crisp and just starting to brown at the edges.</li><li>Sprinkle with the salt and let the chips cool for 3 minutes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-61-my0bxa1m.jpg"
  },
  {
   "id": "autumn-62-metric",
@@ -5439,6 +5439,6 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "intro": "<h2>Oatmeal Raisin Cookies</h2><p>Soft, chewy cookies with oats, plump raisins and a warm note of cinnamon. They are mixed with a wooden spoon and baked in twelve minutes.</p><p>Makes 18. Active time 15 minutes, 30 minutes in all.</p>",
   "ingredients": "<ul><li>1/2 cup butter, softened</li><li>1/2 cup brown sugar</li><li>1 egg</li><li>1 teaspoon vanilla extract</li><li>3/4 cup all-purpose (plain) flour</li><li>1/2 teaspoon baking powder</li><li>1 teaspoon ground cinnamon</li><li>1/4 teaspoon salt</li><li>1 1/2 cups rolled oats</li><li>1/2 cup raisins</li></ul>",
   "instructions": "<ol><li>Heat the oven to 175°C (350°F) and line 2 baking sheets with parchment paper.</li><li>In a large bowl, beat the butter and brown sugar with a wooden spoon until creamy. Beat in the egg and vanilla.</li><li>Stir in the flour, baking powder, cinnamon and salt, then the oats and raisins.</li><li>Drop 18 rounded tablespoons of dough onto the sheets, about 5 cm / 2 inches apart.</li><li>Bake for 10 to 12 minutes, until the edges are golden and the middles still look soft.</li><li>Let the cookies cool on the sheets for 5 minutes.</li></ol>",
-  "imageUrl": null
+  "imageUrl": "https://cdn.omniply.io/newsletter/pool/autumn-62-my0bxiz9.jpg"
  }
 ]

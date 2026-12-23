@@ -4,6 +4,8 @@
 
 ### 1. Roasted Pumpkin Soup  _(dish, autumn-01)_
 
+![Roasted Pumpkin Soup](https://cdn.omniply.io/newsletter/pool/autumn-01-my0bs4al.jpg)
+
 A smooth, velvety soup with the deep sweetness of roasted pumpkin, a little cumin and a swirl of coconut milk. Roasting does most of the work before the pot comes out.
 
 *Serves 4. Active time 15 minutes, 50 minutes in all.*
@@ -28,6 +30,8 @@ A smooth, velvety soup with the deep sweetness of roasted pumpkin, a little cumi
 6. Serve with the pumpkin seeds on top.
 
 ### 2. Apple Braised Chicken Thighs  _(dish, autumn-02)_
+
+![Apple Braised Chicken Thighs](https://cdn.omniply.io/newsletter/pool/autumn-02-my0bsdy5.jpg)
 
 Golden chicken thighs simmered with soft apples and onion in a lightly sweet sauce with mustard and thyme. It cooks in one deep skillet from start to finish.
 
@@ -55,6 +59,8 @@ Golden chicken thighs simmered with soft apples and onion in a lightly sweet sau
 
 ### 3. Pork Chops with Onion Gravy  _(dish, autumn-03)_
 
+![Pork Chops with Onion Gravy](https://cdn.omniply.io/newsletter/pool/autumn-03-my0bsdhr.jpg)
+
 Tender pork chops under a savory brown gravy of soft, sweet onions. The gravy is made in the skillet the chops were browned in.
 
 *Serves 4. Active time 25 minutes, 35 minutes in all.*
@@ -79,6 +85,8 @@ Tender pork chops under a savory brown gravy of soft, sweet onions. The gravy is
 6. Let the chops rest for 3 minutes and serve them with the gravy.
 
 ### 4. Beef Stew with Carrots and Potatoes  _(dish, autumn-04)_
+
+![Beef Stew with Carrots and Potatoes](https://cdn.omniply.io/newsletter/pool/autumn-04-my0bseet.jpg)
 
 Chunks of beef that fall apart at the touch of a fork, with carrots and potatoes in a thick, savory gravy. It needs time on the stove, and very little attention.
 
@@ -107,6 +115,8 @@ Chunks of beef that fall apart at the touch of a fork, with carrots and potatoes
 
 ### 5. Tortellini Soup with Tomato and Spinach  _(dish, autumn-05)_
 
+![Tortellini Soup with Tomato and Spinach](https://cdn.omniply.io/newsletter/pool/autumn-05-my0bsmva.jpg)
+
 Plump cheese tortellini in a garlicky tomato broth with tender spinach and a little Parmesan. It is a full meal from one pot in twenty-five minutes.
 
 *Serves 4. Active time 10 minutes, 25 minutes in all.*
@@ -133,6 +143,8 @@ Plump cheese tortellini in a garlicky tomato broth with tender spinach and a lit
 
 ### 6. Sheet Pan Sausage and Peppers  _(dish, autumn-06)_
 
+![Sheet Pan Sausage and Peppers](https://cdn.omniply.io/newsletter/pool/autumn-06-my0bsl3p.jpg)
+
 Browned slices of sausage with sweet roasted peppers, red onion and crisp-edged potatoes. One sheet goes into the oven and dinner comes out.
 
 *Serves 4. Active time 15 minutes, 50 minutes in all.*
@@ -154,6 +166,8 @@ Browned slices of sausage with sweet roasted peppers, red onion and crisp-edged 
 5. Roast for 18 to 20 minutes more, stirring once, until the potatoes are tender and the sausage is browned.
 
 ### 7. Mushroom and Wild Rice Soup  _(dish, autumn-07)_
+
+![Mushroom and Wild Rice Soup](https://cdn.omniply.io/newsletter/pool/autumn-07-my0bsnke.jpg)
 
 An earthy soup of browned mushrooms and nutty wild rice with carrots, celery and thyme, finished with a splash of milk. The rice needs time, the cook does not.
 
@@ -183,6 +197,8 @@ An earthy soup of browned mushrooms and nutty wild rice with carrots, celery and
 
 ### 8. Stuffed Butternut Squash  _(dish, autumn-08)_
 
+![Stuffed Butternut Squash](https://cdn.omniply.io/newsletter/pool/autumn-08-my0bsx81.jpg)
+
 Sweet, soft roasted squash halves filled with quinoa, tart cranberries, crunchy pecans and a little feta. It looks like a holiday dish and is mostly oven time.
 
 *Serves 4. Active time 20 minutes, 1 hour in all.*
@@ -207,6 +223,8 @@ Sweet, soft roasted squash halves filled with quinoa, tart cranberries, crunchy 
 6. Turn the squash over, fill the hollows with the quinoa and top with the feta. Return to the oven for 5 minutes.
 
 ### 9. Turkey Shepherd's Pie  _(dish, autumn-09)_
+
+![Turkey Shepherd's Pie](https://cdn.omniply.io/newsletter/pool/autumn-09-my0bswck.jpg)
 
 Ground turkey with carrots and peas in a savory gravy under a golden blanket of mashed potatoes. It is baked and served in the skillet it was cooked in.
 
@@ -238,6 +256,8 @@ Ground turkey with carrots and peas in a savory gravy under a golden blanket of 
 
 ### 10. Roasted Cauliflower Tacos  _(dish, autumn-10)_
 
+![Roasted Cauliflower Tacos](https://cdn.omniply.io/newsletter/pool/autumn-10-my0bswrn.jpg)
+
 Warm tortillas with spiced, browned cauliflower, crunchy red cabbage, avocado and a tangy lime yogurt. The cauliflower roasts on one sheet with nothing to watch.
 
 *Serves 4. Active time 15 minutes, 40 minutes in all.*
@@ -264,6 +284,8 @@ Warm tortillas with spiced, browned cauliflower, crunchy red cabbage, avocado an
 
 ### 11. Lemon Garlic Chicken with Green Beans  _(dish, autumn-11)_
 
+![Lemon Garlic Chicken with Green Beans](https://cdn.omniply.io/newsletter/pool/autumn-11-my0bt6ds.jpg)
+
 Golden chicken thighs and crisp-tender green beans in a light pan sauce of lemon, garlic and butter. Everything is cooked in one skillet in under half an hour.
 
 *Serves 4. Active time 25 minutes, 25 minutes in all.*
@@ -288,6 +310,8 @@ Golden chicken thighs and crisp-tender green beans in a light pan sauce of lemon
 5. Return the chicken to the skillet and spoon the sauce over it for 1 minute.
 
 ### 12. Lentil Bolognese  _(dish, autumn-12)_
+
+![Lentil Bolognese](https://cdn.omniply.io/newsletter/pool/autumn-12-my0bt61w.jpg)
 
 A thick, hearty tomato sauce where lentils take the place of meat, simmered with onion, carrot and celery and served over spaghetti. It freezes well, so a double batch pays off.
 
@@ -317,6 +341,8 @@ A thick, hearty tomato sauce where lentils take the place of meat, simmered with
 
 ### 13. Sweet Potato Peanut Stew  _(dish, autumn-13)_
 
+![Sweet Potato Peanut Stew](https://cdn.omniply.io/newsletter/pool/autumn-13-my0bt5q9.jpg)
+
 Soft sweet potatoes and chickpeas in a creamy, nutty tomato broth with ginger and a handful of spinach. Peanut butter melts into the pot and makes it rich.
 
 *Serves 6. Active time 20 minutes, 45 minutes in all.*
@@ -345,6 +371,8 @@ Soft sweet potatoes and chickpeas in a creamy, nutty tomato broth with ginger an
 
 ### 14. Roasted Brussels Sprouts with Apples  _(dish, autumn-14)_
 
+![Roasted Brussels Sprouts with Apples](https://cdn.omniply.io/newsletter/pool/autumn-14-my0btejt.jpg)
+
 Deeply browned Brussels sprouts with soft, sweet apple, toasted walnuts and a little maple and vinegar. Roasting takes away the bitterness and brings out a nutty taste.
 
 *Serves 4. Active time 10 minutes, 35 minutes in all.*
@@ -367,6 +395,8 @@ Deeply browned Brussels sprouts with soft, sweet apple, toasted walnuts and a li
 5. Drizzle with the maple syrup and vinegar and toss.
 
 ### 15. Cabbage Roll Skillet  _(dish, autumn-15)_
+
+![Cabbage Roll Skillet](https://cdn.omniply.io/newsletter/pool/autumn-15-my0btevg.jpg)
 
 All the taste of stuffed cabbage rolls, with beef, rice and tender cabbage in a tomato sauce, and none of the rolling. Everything simmers together in one skillet.
 
@@ -392,6 +422,8 @@ All the taste of stuffed cabbage rolls, with beef, rice and tender cabbage in a 
 4. Cover, lower the heat and simmer for 20 to 25 minutes, stirring twice, until the rice and the cabbage are tender.
 
 ### 16. Corn Chowder  _(dish, autumn-16)_
+
+![Corn Chowder](https://cdn.omniply.io/newsletter/pool/autumn-16-my0btf6q.jpg)
 
 A thick, creamy soup full of sweet corn and soft potato with a hint of smoked paprika. Frozen corn works as well as fresh, so it can be made any week of the year.
 
@@ -421,6 +453,8 @@ A thick, creamy soup full of sweet corn and soft potato with a hint of smoked pa
 
 ### 17. Eggplant Parmesan Stacks  _(dish, autumn-17)_
 
+![Eggplant Parmesan Stacks](https://cdn.omniply.io/newsletter/pool/autumn-17-my0btns8.jpg)
+
 Soft roasted eggplant layered with tomato sauce and melted mozzarella under a crisp, golden top. The slices are roasted, not fried, so they stay tender and never greasy.
 
 *Serves 4. Active time 15 minutes, 50 minutes in all.*
@@ -444,6 +478,8 @@ Soft roasted eggplant layered with tomato sauce and melted mozzarella under a cr
 6. Bake for 10 to 12 minutes, until the cheese bubbles and the crumbs are golden. Sprinkle with the basil.
 
 ### 18. Beef and Bean Burrito Bowls  _(dish, autumn-18)_
+
+![Beef and Bean Burrito Bowls](https://cdn.omniply.io/newsletter/pool/autumn-18-my0btme6.jpg)
 
 Seasoned beef with black beans and corn over rice, topped with crisp lettuce, avocado and salsa. Everything a burrito holds, in a bowl and with no wrapping.
 
@@ -470,6 +506,8 @@ Seasoned beef with black beans and corn over rice, topped with crisp lettuce, av
 
 ### 19. Roasted Beet Salad with Feta  _(dish, autumn-19)_
 
+![Roasted Beet Salad with Feta](https://cdn.omniply.io/newsletter/pool/autumn-19-my0btnbb.jpg)
+
 Sweet, earthy roasted beets on peppery arugula with salty feta, walnuts and a balsamic dressing. The beets can be roasted a day ahead and kept cold.
 
 *Serves 4. Active time 15 minutes, 1 hour in all.*
@@ -492,6 +530,8 @@ Sweet, earthy roasted beets on peppery arugula with salty feta, walnuts and a ba
 5. Add the arugula and toss. Top with the beets, the feta and the walnuts.
 
 ### 20. Chicken Tortilla Soup  _(dish, autumn-20)_
+
+![Chicken Tortilla Soup](https://cdn.omniply.io/newsletter/pool/autumn-20-my0btw5i.jpg)
 
 A lightly spiced tomato broth with shredded chicken, black beans and corn, finished with lime and a handful of crunchy tortilla chips. The chicken poaches right in the soup.
 
@@ -522,6 +562,8 @@ A lightly spiced tomato broth with shredded chicken, black beans and corn, finis
 
 ### 21. Pear and Walnut Salad  _(dish, autumn-21)_
 
+![Pear and Walnut Salad](https://cdn.omniply.io/newsletter/pool/autumn-21-my0btwjw.jpg)
+
 Tender salad leaves with slices of ripe pear, toasted walnuts, dried cranberries and shavings of Parmesan in a honey and mustard dressing. It takes ten minutes and looks like much more.
 
 *Serves 4. Active time 10 minutes, 10 minutes in all.*
@@ -545,6 +587,8 @@ Tender salad leaves with slices of ripe pear, toasted walnuts, dried cranberries
 4. Top with the walnuts, the cranberries and the Parmesan.
 
 ### 22. Salmon Patties  _(dish, autumn-22)_
+
+![Salmon Patties](https://cdn.omniply.io/newsletter/pool/autumn-22-my0btvmm.jpg)
 
 Golden, crisp-edged patties of flaked salmon with scallions, mustard and lemon. They start with canned salmon, so they can be made from the pantry on a busy evening.
 
@@ -570,6 +614,8 @@ Golden, crisp-edged patties of flaked salmon with scallions, mustard and lemon. 
 
 ### 23. Mini Turkey Meatloaves  _(dish, autumn-23)_
 
+![Mini Turkey Meatloaves](https://cdn.omniply.io/newsletter/pool/autumn-23-my0bu5jb.jpg)
+
 Small, juicy meatloaves with grated carrot and onion inside and a sweet, sticky glaze on top. Baked in a muffin tin, they cook in a third of the time of a full loaf.
 
 *Serves 4. Active time 15 minutes, 45 minutes in all.*
@@ -594,6 +640,8 @@ Small, juicy meatloaves with grated carrot and onion inside and a sweet, sticky 
 6. Let them rest in the tin for 5 minutes.
 
 ### 24. Black Bean Soup  _(dish, autumn-24)_
+
+![Black Bean Soup](https://cdn.omniply.io/newsletter/pool/autumn-24-my0bu536.jpg)
 
 A thick, smoky soup of black beans with sweet pepper, cumin and a squeeze of lime, topped with cool yogurt. Half of it is blended, so it is creamy and still has whole beans.
 
@@ -621,6 +669,8 @@ A thick, smoky soup of black beans with sweet pepper, cumin and a squeeze of lim
 5. Stir in the lime juice. Serve with a spoonful of yogurt and the cilantro.
 
 ### 25. Beef and Mushroom Stroganoff  _(dish, autumn-25)_
+
+![Beef and Mushroom Stroganoff](https://cdn.omniply.io/newsletter/pool/autumn-25-my0buhhz.jpg)
 
 Tender strips of beef and browned mushrooms in a creamy, tangy sauce over egg noodles. It is a classic for a cool evening and takes half an hour.
 
@@ -651,6 +701,8 @@ Tender strips of beef and browned mushrooms in a creamy, tangy sauce over egg no
 
 ### 26. Chicken Cacciatore  _(dish, autumn-26)_
 
+![Chicken Cacciatore](https://cdn.omniply.io/newsletter/pool/autumn-26-my0bug34.jpg)
+
 Chicken thighs simmered until tender in a chunky tomato sauce with peppers, onion, oregano and olives. It is good over pasta, rice or with crusty bread.
 
 *Serves 4. Active time 20 minutes, 50 minutes in all.*
@@ -679,6 +731,8 @@ Chicken thighs simmered until tender in a chunky tomato sauce with peppers, onio
 
 ### 27. Scalloped Potatoes with Gruyère  _(dish, autumn-27)_
 
+![Scalloped Potatoes with Gruyère](https://cdn.omniply.io/newsletter/pool/autumn-27-my0bui06.jpg)
+
 Thin slices of potato baked until soft in a creamy garlic sauce, with nutty Gruyère melted through and browned on top. The oven does nearly all the work.
 
 *Serves 6. Active time 25 minutes, 1 hour 40 minutes in all.*
@@ -705,6 +759,8 @@ Thin slices of potato baked until soft in a creamy garlic sauce, with nutty Gruy
 8. Let the dish rest for 10 minutes before serving.
 
 ### 28. Vegetable Lo Mein  _(dish, autumn-28)_
+
+![Vegetable Lo Mein](https://cdn.omniply.io/newsletter/pool/autumn-28-my0buq7z.jpg)
 
 Soft noodles tossed with crisp carrots, pepper, cabbage and snow peas in a savory sauce of soy, garlic and ginger. It is quicker than waiting for a delivery.
 
@@ -734,6 +790,8 @@ Soft noodles tossed with crisp carrots, pepper, cabbage and snow peas in a savor
 
 ### 29. Chicken and Broccoli Rice Bake  _(dish, autumn-29)_
 
+![Chicken and Broccoli Rice Bake](https://cdn.omniply.io/newsletter/pool/autumn-29-my0buqkc.jpg)
+
 Tender chicken, fluffy rice and bright broccoli baked together under a layer of Parmesan. The rice goes into the dish uncooked, so there is no pot to wash.
 
 *Serves 4. Active time 10 minutes, 1 hour in all.*
@@ -759,6 +817,8 @@ Tender chicken, fluffy rice and bright broccoli baked together under a layer of 
 
 ### 30. Garlic Lemon Kale  _(dish, autumn-30)_
 
+![Garlic Lemon Kale](https://cdn.omniply.io/newsletter/pool/autumn-30-my0buqx2.jpg)
+
 Tender, deep green kale with slices of golden garlic, a pinch of chili and a squeeze of lemon. It cooks in one skillet in ten minutes and sits well next to any main dish.
 
 *Serves 4. Active time 10 minutes, 10 minutes in all.*
@@ -780,6 +840,8 @@ Tender, deep green kale with slices of golden garlic, a pinch of chili and a squ
 5. Stir in the lemon juice.
 
 ### 31. Spiced Chicken with Carrots and Chickpeas  _(dish, autumn-31)_
+
+![Spiced Chicken with Carrots and Chickpeas](https://cdn.omniply.io/newsletter/pool/autumn-31-my0buzpw.jpg)
 
 Chicken thighs rubbed with cumin, paprika and cinnamon and simmered with carrots, chickpeas and sweet dried apricots. The spices are warm and fragrant, not hot.
 
@@ -810,6 +872,8 @@ Chicken thighs rubbed with cumin, paprika and cinnamon and simmered with carrots
 
 ### 32. Mushroom and Gruyère Omelet  _(dish, autumn-32)_
 
+![Mushroom and Gruyère Omelet](https://cdn.omniply.io/newsletter/pool/autumn-32-my0buzef.jpg)
+
 A soft, folded omelet filled with browned mushrooms and melted Gruyère. Two large omelets, each cut in half, make a quick supper for four.
 
 *Serves 4. Active time 20 minutes, 20 minutes in all.*
@@ -834,6 +898,8 @@ A soft, folded omelet filled with browned mushrooms and melted Gruyère. Two lar
 
 ### 33. Loaded Baked Potatoes with Broccoli  _(dish, autumn-33)_
 
+![Loaded Baked Potatoes with Broccoli](https://cdn.omniply.io/newsletter/pool/autumn-33-my0buz1f.jpg)
+
 Crisp-skinned baked potatoes split open and filled with creamy yogurt, tender broccoli and Parmesan. The potatoes take an hour in the oven and five minutes of work.
 
 *Serves 4. Active time 15 minutes, 1 hour 10 minutes in all.*
@@ -857,6 +923,8 @@ Crisp-skinned baked potatoes split open and filled with creamy yogurt, tender br
 
 ### 34. Turkey Cranberry Wraps  _(dish, autumn-34)_
 
+![Turkey Cranberry Wraps](https://cdn.omniply.io/newsletter/pool/autumn-34-my0bv9t9.jpg)
+
 Soft tortillas with turkey, a sweet and tart layer of cranberry sauce, cream cheese, spinach and crisp apple. They put leftover roast turkey or chicken to good use in ten minutes.
 
 *Serves 4. Active time 10 minutes, 10 minutes in all.*
@@ -875,6 +943,8 @@ Soft tortillas with turkey, a sweet and tart layer of cranberry sauce, cream che
 3. Fold in the sides, roll up tightly and cut each wrap in half.
 
 ### 35. Pumpkin Spice Steamer  _(drink, autumn-35)_
+
+![Pumpkin Spice Steamer](https://cdn.omniply.io/newsletter/pool/autumn-35-my0bv8sh.jpg)
 
 Warm, frothy milk with real pumpkin, maple syrup, cinnamon, ginger and nutmeg. It tastes like the famous coffee-shop drink without the coffee, and it is made in one small pan.
 
@@ -897,6 +967,8 @@ Warm, frothy milk with real pumpkin, maple syrup, cinnamon, ginger and nutmeg. I
 
 ### 36. Apple Pie Smoothie  _(drink, autumn-36)_
 
+![Apple Pie Smoothie](https://cdn.omniply.io/newsletter/pool/autumn-36-my0bv9ay.jpg)
+
 A creamy smoothie that tastes of fresh apple and cinnamon, with oats to make it thick like the filling of a pie. It is sweet from the fruit and a teaspoon of honey.
 
 *Serves 2. Active time 5 minutes, 5 minutes in all.*
@@ -918,6 +990,8 @@ A creamy smoothie that tastes of fresh apple and cinnamon, with oats to make it 
 
 ### 37. Warm Cranberry Apple Punch  _(drink, autumn-37)_
 
+![Warm Cranberry Apple Punch](https://cdn.omniply.io/newsletter/pool/autumn-37-my0bvihd.jpg)
+
 A deep red, sweet and tart punch of cranberry and apple juice warmed with cinnamon, cloves and slices of orange. It fills the kitchen with a good smell while it simmers.
 
 *Serves 4. Active time 5 minutes, 15 minutes in all.*
@@ -937,6 +1011,8 @@ A deep red, sweet and tart punch of cranberry and apple juice warmed with cinnam
 4. Ladle into mugs, leaving the cinnamon stick and cloves in the pan.
 
 ### 38. Blackberry Iced Tea  _(drink, autumn-38)_
+
+![Blackberry Iced Tea](https://cdn.omniply.io/newsletter/pool/autumn-38-my0bvi57.jpg)
 
 Cold black tea turned deep purple by crushed blackberries, with honey and lemon to balance it. The berries are mashed right in the pitcher.
 
@@ -959,6 +1035,8 @@ Cold black tea turned deep purple by crushed blackberries, with honey and lemon 
 
 ### 39. Cranberry Orange Smoothie  _(drink, autumn-39)_
 
+![Cranberry Orange Smoothie](https://cdn.omniply.io/newsletter/pool/autumn-39-my0bviw0.jpg)
+
 A bright pink smoothie with the sharp taste of cranberries softened by orange and banana. Frozen cranberries go in straight from the bag.
 
 *Serves 2. Active time 5 minutes, 5 minutes in all.*
@@ -978,6 +1056,8 @@ A bright pink smoothie with the sharp taste of cranberries softened by orange an
 
 ### 40. Peanut Butter Banana Smoothie  _(drink, autumn-40)_
 
+![Peanut Butter Banana Smoothie](https://cdn.omniply.io/newsletter/pool/autumn-40-my0bvrsq.jpg)
+
 A thick, creamy smoothie that tastes like a peanut butter milkshake, with banana for sweetness and a pinch of cinnamon. It keeps you going through a long morning.
 
 *Serves 2. Active time 5 minutes, 5 minutes in all.*
@@ -995,6 +1075,8 @@ A thick, creamy smoothie that tastes like a peanut butter milkshake, with banana
 3. Pour into 2 glasses.
 
 ### 41. Thyme Honey Tea  _(drink, autumn-41)_
+
+![Thyme Honey Tea](https://cdn.omniply.io/newsletter/pool/autumn-41-my0bf612.jpg)
 
 A clear, fragrant herbal tea made from fresh thyme, sweetened with honey and sharpened with lemon. It is soothing to sip on a cool evening and takes ten minutes.
 
@@ -1014,6 +1096,8 @@ A clear, fragrant herbal tea made from fresh thyme, sweetened with honey and sha
 4. Pour into mugs and add a slice of lemon to each.
 
 ### 42. Beet Apple Juice  _(drink, autumn-42)_
+
+![Beet Apple Juice](https://cdn.omniply.io/newsletter/pool/autumn-42-my0bvrft.jpg)
 
 A jewel-red juice with the earthy sweetness of beet, the freshness of apple and a little ginger and lemon. It is made in a blender and strained, so no juicer is needed.
 
@@ -1035,6 +1119,8 @@ A jewel-red juice with the earthy sweetness of beet, the freshness of apple and 
 
 ### 43. Plum Yogurt Smoothie  _(drink, autumn-43)_
 
+![Plum Yogurt Smoothie](https://cdn.omniply.io/newsletter/pool/autumn-43-my0bvr3r.jpg)
+
 A rosy, sweet and tangy smoothie of ripe plums and yogurt with a little honey and cinnamon. The skins stay on and give it its color.
 
 *Serves 2. Active time 5 minutes, 5 minutes in all.*
@@ -1054,6 +1140,8 @@ A rosy, sweet and tangy smoothie of ripe plums and yogurt with a little honey an
 
 ### 44. Cardamom Almond Milk  _(drink, autumn-44)_
 
+![Cardamom Almond Milk](https://cdn.omniply.io/newsletter/pool/autumn-44-my0bw0bp.jpg)
+
 Warm almond milk scented with cardamom and vanilla and sweetened with a little honey. It is a quiet, comforting cup for the end of the day.
 
 *Serves 2. Active time 5 minutes, 8 minutes in all.*
@@ -1071,6 +1159,8 @@ Warm almond milk scented with cardamom and vanilla and sweetened with a little h
 4. Pour into 2 mugs.
 
 ### 45. Pomegranate Lime Spritzer  _(drink, autumn-45)_
+
+![Pomegranate Lime Spritzer](https://cdn.omniply.io/newsletter/pool/autumn-45-my0bvzzk.jpg)
 
 A sparkling ruby drink of pomegranate juice and lime with a few fresh seeds at the bottom of the glass. It is tart, lightly sweet and ready in five minutes.
 
@@ -1091,6 +1181,8 @@ A sparkling ruby drink of pomegranate juice and lime with a few fresh seeds at t
 
 ### 46. Chocolate Banana Milkshake  _(drink, autumn-46)_
 
+![Chocolate Banana Milkshake](https://cdn.omniply.io/newsletter/pool/autumn-46-my0bw0p2.jpg)
+
 A thick, cold shake with a deep chocolate taste, made creamy by frozen banana where ice cream would usually be. Cocoa, milk and a little honey do the rest.
 
 *Serves 2. Active time 5 minutes, 5 minutes in all.*
@@ -1108,6 +1200,8 @@ A thick, cold shake with a deep chocolate taste, made creamy by frozen banana wh
 3. Pour into 2 glasses and serve at once.
 
 ### 47. Kale Pineapple Smoothie  _(drink, autumn-47)_
+
+![Kale Pineapple Smoothie](https://cdn.omniply.io/newsletter/pool/autumn-47-my0bw9ld.jpg)
 
 A bright green smoothie where sweet pineapple and banana take the edge off the kale, with lime to keep it fresh. Blending the kale with the water first makes it smooth.
 
@@ -1127,6 +1221,8 @@ A bright green smoothie where sweet pineapple and banana take the edge off the k
 
 ### 48. Apple Cinnamon Infused Water  _(drink, autumn-48)_
 
+![Apple Cinnamon Infused Water](https://cdn.omniply.io/newsletter/pool/autumn-48-my0bw99c.jpg)
+
 Cold water with thin slices of apple and sticks of cinnamon, lightly sweet and gently spiced. It takes two minutes to put together and gets better as it sits.
 
 *Serves 6. Active time 5 minutes, 1 hour 5 minutes in all.*
@@ -1144,6 +1240,8 @@ Cold water with thin slices of apple and sticks of cinnamon, lightly sweet and g
 4. Serve over ice cubes.
 
 ### 49. Pumpkin Oat Muffins  _(snack, autumn-49)_
+
+![Pumpkin Oat Muffins](https://cdn.omniply.io/newsletter/pool/autumn-49-my0bw8yd.jpg)
 
 Moist, lightly spiced muffins with pumpkin, oats and plenty of cinnamon. Two bowls and a spoon are all the equipment they need.
 
@@ -1171,6 +1269,8 @@ Moist, lightly spiced muffins with pumpkin, oats and plenty of cinnamon. Two bow
 
 ### 50. Apple Slice Sandwiches  _(snack, autumn-50)_
 
+![Apple Slice Sandwiches](https://cdn.omniply.io/newsletter/pool/autumn-50-my0bwj90.jpg)
+
 Crisp rounds of apple sandwiched with peanut butter, crunchy granola and raisins. They are sweet, crunchy and ready in five minutes.
 
 *Makes 8. Active time 5 minutes, 5 minutes in all.*
@@ -1190,6 +1290,8 @@ Crisp rounds of apple sandwiched with peanut butter, crunchy granola and raisins
 
 ### 51. Roasted Pumpkin Seeds  _(snack, autumn-51)_
 
+![Roasted Pumpkin Seeds](https://cdn.omniply.io/newsletter/pool/autumn-51-my0bwjv6.jpg)
+
 Golden, crunchy pumpkin seeds with a little smoked paprika and salt. They are a good use for the seeds of a carving pumpkin and just as good made from a bag.
 
 *Makes about 1 cup. Active time 5 minutes, 25 minutes in all.*
@@ -1207,6 +1309,8 @@ Golden, crunchy pumpkin seeds with a little smoked paprika and salt. They are a 
 4. Let them cool on the sheet for 5 minutes. They turn crisp as they cool.
 
 ### 52. One-Bowl Banana Bread  _(snack, autumn-52)_
+
+![One-Bowl Banana Bread](https://cdn.omniply.io/newsletter/pool/autumn-52-my0bwhiv.jpg)
 
 A soft, sweet loaf that tastes strongly of ripe banana, with walnuts for crunch. Everything is stirred in one bowl with a wooden spoon.
 
@@ -1234,6 +1338,8 @@ A soft, sweet loaf that tastes strongly of ripe banana, with walnuts for crunch.
 
 ### 53. Baked Pears with Walnuts  _(snack, autumn-53)_
 
+![Baked Pears with Walnuts](https://cdn.omniply.io/newsletter/pool/autumn-53-my0bwpzm.jpg)
+
 Soft, warm pear halves with a glaze of maple and cinnamon and a filling of toasted walnuts, served with cool yogurt. It is a simple dessert that also works for breakfast.
 
 *Serves 4. Active time 10 minutes, 40 minutes in all.*
@@ -1255,6 +1361,8 @@ Soft, warm pear halves with a glaze of maple and cinnamon and a filling of toast
 
 ### 54. Baked Sweet Potato Fries  _(snack, autumn-54)_
 
+![Baked Sweet Potato Fries](https://cdn.omniply.io/newsletter/pool/autumn-54-my0bwsqb.jpg)
+
 Sweet potato sticks with browned edges and soft middles, seasoned with smoked paprika and salt. They are baked on a sheet with two tablespoons of oil.
 
 *Serves 4. Active time 10 minutes, 40 minutes in all.*
@@ -1274,6 +1382,8 @@ Sweet potato sticks with browned edges and soft middles, seasoned with smoked pa
 5. Sprinkle with the salt.
 
 ### 55. Baked French Toast Sticks  _(snack, autumn-55)_
+
+![Baked French Toast Sticks](https://cdn.omniply.io/newsletter/pool/autumn-55-my0bws9k.jpg)
 
 Golden sticks of cinnamon French toast, soft inside and made for dipping in maple syrup. Baking them all at once means nobody stands at the stove.
 
@@ -1298,6 +1408,8 @@ Golden sticks of cinnamon French toast, soft inside and made for dipping in mapl
 
 ### 56. Pumpkin Yogurt Dip with Apples  _(snack, autumn-56)_
 
+![Pumpkin Yogurt Dip with Apples](https://cdn.omniply.io/newsletter/pool/autumn-56-my0bx0zr.jpg)
+
 A creamy, lightly sweet dip of yogurt and pumpkin with maple and cinnamon, scooped up with crisp apple slices. It is stirred together in two minutes.
 
 *Serves 4. Active time 5 minutes, 5 minutes in all.*
@@ -1314,6 +1426,8 @@ A creamy, lightly sweet dip of yogurt and pumpkin with maple and cinnamon, scoop
 2. Serve with the apple slices for dipping.
 
 ### 57. Stovetop Applesauce  _(snack, autumn-57)_
+
+![Stovetop Applesauce](https://cdn.omniply.io/newsletter/pool/autumn-57-my0bx1di.jpg)
 
 Soft, warm apples cooked down with cinnamon and a little lemon into a sauce that tastes far fresher than any jar. It is good by the spoonful, on yogurt or on oatmeal.
 
@@ -1334,6 +1448,8 @@ Soft, warm apples cooked down with cinnamon and a little lemon into a sauce that
 
 ### 58. Harvest Trail Mix  _(snack, autumn-58)_
 
+![Harvest Trail Mix](https://cdn.omniply.io/newsletter/pool/autumn-58-my0bx0kl.jpg)
+
 Toasted almonds and pumpkin seeds with chewy cranberries and raisins and a few dark chocolate chips. A jar of it lasts the week.
 
 *Makes about 3 cups. Active time 10 minutes, 20 minutes in all.*
@@ -1353,6 +1469,8 @@ Toasted almonds and pumpkin seeds with chewy cranberries and raisins and a few d
 
 ### 59. Gruyère and Pear Toasts  _(snack, autumn-59)_
 
+![Gruyère and Pear Toasts](https://cdn.omniply.io/newsletter/pool/autumn-59-my0bx9nf.jpg)
+
 Warm toast with thin slices of sweet pear under melted, nutty Gruyère, finished with thyme and a drop of honey. It takes fifteen minutes and feels like much more.
 
 *Makes 4. Active time 5 minutes, 15 minutes in all.*
@@ -1371,6 +1489,8 @@ Warm toast with thin slices of sweet pear under melted, nutty Gruyère, finished
 4. Drizzle with the honey.
 
 ### 60. Parmesan Chive Scones  _(snack, autumn-60)_
+
+![Parmesan Chive Scones](https://cdn.omniply.io/newsletter/pool/autumn-60-my0bxafy.jpg)
 
 Tender, savory scones with Parmesan and fresh chives, golden on top and soft inside. The dough comes together in one bowl and is patted out by hand.
 
@@ -1395,6 +1515,8 @@ Tender, savory scones with Parmesan and fresh chives, golden on top and soft ins
 
 ### 61. Baked Kale Chips  _(snack, autumn-61)_
 
+![Baked Kale Chips](https://cdn.omniply.io/newsletter/pool/autumn-61-my0bxa1m.jpg)
+
 Paper-thin, crisp kale leaves with a little olive oil and salt that shatter when you bite them. The low oven dries them slowly so they crisp without burning.
 
 *Serves 4. Active time 10 minutes, 35 minutes in all.*
@@ -1412,6 +1534,8 @@ Paper-thin, crisp kale leaves with a little olive oil and salt that shatter when
 5. Sprinkle with the salt and let the chips cool for 3 minutes.
 
 ### 62. Oatmeal Raisin Cookies  _(snack, autumn-62)_
+
+![Oatmeal Raisin Cookies](https://cdn.omniply.io/newsletter/pool/autumn-62-my0bxiz9.jpg)
 
 Soft, chewy cookies with oats, plump raisins and a warm note of cinnamon. They are mixed with a wooden spoon and baked in twelve minutes.
 

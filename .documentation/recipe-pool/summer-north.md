@@ -1003,6 +1003,8 @@ Mango, pineapple, kiwi and strawberries with lime, honey and fresh mint. All it 
 
 ### 46. Grilled Chicken Caesar Salad  _(dish, summer-46-us)_
 
+![Grilled Chicken Caesar Salad](https://cdn.omniply.io/newsletter/pool/summer-46-my0bl717.jpg)
+
 Crisp romaine, warm grilled chicken and crunchy croutons in a creamy, lemony dressing with plenty of Parmesan. The dressing is whisked from yogurt in one bowl.
 
 *Serves 4. Active time 20 minutes, 25 minutes in all.*
@@ -1030,6 +1032,8 @@ Crisp romaine, warm grilled chicken and crunchy croutons in a creamy, lemony dre
 
 ### 47. Chicken Souvlaki Bowls  _(dish, summer-47-us)_
 
+![Chicken Souvlaki Bowls](https://cdn.omniply.io/newsletter/pool/summer-47-my0bl7up.jpg)
+
 Lemony, garlicky chicken over rice with cool cucumber, tomato and a spoonful of yogurt. The chicken cooks in one skillet while the rice simmers.
 
 *Serves 4. Active time 20 minutes, 35 minutes in all.*
@@ -1055,6 +1059,8 @@ Lemony, garlicky chicken over rice with cool cucumber, tomato and a spoonful of 
 
 ### 48. Zucchini Noodles with Pesto  _(dish, summer-48-us)_
 
+![Zucchini Noodles with Pesto](https://cdn.omniply.io/newsletter/pool/summer-48-my0blhm9.jpg)
+
 Tender ribbons of zucchini with fragrant basil pesto, sweet cherry tomatoes and toasted pine nuts. It cooks in one skillet in under five minutes.
 
 *Serves 4. Active time 20 minutes, 20 minutes in all.*
@@ -1078,6 +1084,8 @@ Tender ribbons of zucchini with fragrant basil pesto, sweet cherry tomatoes and 
 6. Top with the Parmesan and the pine nuts.
 
 ### 49. Black Bean Burgers  _(dish, summer-49-us)_
+
+![Black Bean Burgers](https://cdn.omniply.io/newsletter/pool/summer-49-my0blh89.jpg)
 
 Hearty patties of black beans with cumin and smoked paprika, crisp on the outside and soft in the middle. They are mashed and shaped in one bowl.
 
@@ -1105,6 +1113,8 @@ Hearty patties of black beans with cumin and smoked paprika, crisp on the outsid
 
 ### 50. Grilled Steak with Chimichurri  _(dish, summer-50-us)_
 
+![Grilled Steak with Chimichurri](https://cdn.omniply.io/newsletter/pool/summer-50-my0blghe.jpg)
+
 Thin slices of grilled steak under a bright green sauce of parsley, garlic and lemon. The sauce is stirred together while the grill heats.
 
 *Serves 4. Active time 20 minutes, 25 minutes in all.*
@@ -1129,6 +1139,8 @@ Thin slices of grilled steak under a bright green sauce of parsley, garlic and l
 6. Slice it thinly across the grain and spoon the parsley sauce over the top.
 
 ### 51. Vegetable Rice Paper Rolls  _(dish, summer-51-us)_
+
+![Vegetable Rice Paper Rolls](https://cdn.omniply.io/newsletter/pool/summer-51-my0blrep.jpg)
 
 Cool, crunchy rolls of lettuce, carrot, cucumber and mint with a creamy peanut dipping sauce. Nothing is cooked: the wrappers only need a dip in warm water.
 
@@ -1156,6 +1168,8 @@ Cool, crunchy rolls of lettuce, carrot, cucumber and mint with a creamy peanut d
 
 ### 52. Stuffed Zucchini Boats  _(dish, summer-52-us)_
 
+![Stuffed Zucchini Boats](https://cdn.omniply.io/newsletter/pool/summer-52-my0blqj1.jpg)
+
 Tender zucchini halves filled with ground turkey in tomato sauce and baked under bubbling mozzarella. The scooped-out zucchini goes into the filling, so nothing is wasted.
 
 *Serves 4. Active time 25 minutes, 50 minutes in all.*
@@ -1180,6 +1194,8 @@ Tender zucchini halves filled with ground turkey in tomato sauce and baked under
 6. Bake for 20 to 25 minutes, until the zucchini is tender when pierced with a knife and the cheese is golden.
 
 ### 53. Mediterranean Chickpea Salad  _(dish, summer-53-us)_
+
+![Mediterranean Chickpea Salad](https://cdn.omniply.io/newsletter/pool/summer-53-my0blqyw.jpg)
 
 Creamy chickpeas with crunchy cucumber, sweet tomatoes, briny olives and feta in a lemon and oregano dressing. It is all chopping and one bowl.
 
@@ -1206,6 +1222,8 @@ Creamy chickpeas with crunchy cucumber, sweet tomatoes, briny olives and feta in
 
 ### 54. Garlic Shrimp Skewers  _(dish, summer-54-us)_
 
+![Garlic Shrimp Skewers](https://cdn.omniply.io/newsletter/pool/summer-54-my0bm0ak.jpg)
+
 Juicy grilled shrimp with garlic, lemon and a little paprika, charred at the edges. They cook in about five minutes once the grill is hot.
 
 *Serves 4. Active time 20 minutes, 35 minutes in all.*
@@ -1229,6 +1247,8 @@ Juicy grilled shrimp with garlic, lemon and a little paprika, charred at the edg
 
 ### 55. Blueberry Lime Slush  _(drink, summer-55-us)_
 
+![Blueberry Lime Slush](https://cdn.omniply.io/newsletter/pool/summer-55-my0blzxh.jpg)
+
 An icy, deep purple drink that tastes of sweet blueberries with a sharp edge of lime. Frozen berries go straight from the freezer into the blender.
 
 *Serves 4. Active time 5 minutes, 5 minutes in all.*
@@ -1246,6 +1266,8 @@ An icy, deep purple drink that tastes of sweet blueberries with a sharp edge of 
 3. Pour into 4 glasses and serve at once.
 
 ### 56. Cantaloupe Lime Agua Fresca  _(drink, summer-56-us)_
+
+![Cantaloupe Lime Agua Fresca](https://cdn.omniply.io/newsletter/pool/summer-56-my0blzd9.jpg)
 
 A light, cold melon drink with a squeeze of lime, sweet and very refreshing on a hot afternoon. A ripe melon and a blender are all it takes.
 
@@ -1265,6 +1287,8 @@ A light, cold melon drink with a squeeze of lime, sweet and very refreshing on a
 4. Serve over ice cubes.
 
 ### 57. Ginger Lime Iced Tea  _(drink, summer-57-us)_
+
+![Ginger Lime Iced Tea](https://cdn.omniply.io/newsletter/pool/summer-57-my0bm96b.jpg)
 
 Cold black tea with the warmth of fresh ginger and a bright squeeze of lime. It is brewed in one pan and waits in the refrigerator until needed.
 
@@ -1288,6 +1312,8 @@ Cold black tea with the warmth of fresh ginger and a bright squeeze of lime. It 
 
 ### 58. Edamame with Sea Salt and Lime  _(snack, summer-58-us)_
 
+![Edamame with Sea Salt and Lime](https://cdn.omniply.io/newsletter/pool/summer-58-my0bma3i.jpg)
+
 Warm, bright green soybeans in their pods with coarse salt, lime and a drop of sesame oil. They come frozen and cook in five minutes.
 
 *Serves 4. Active time 5 minutes, 10 minutes in all.*
@@ -1305,6 +1331,8 @@ Warm, bright green soybeans in their pods with coarse salt, lime and a drop of s
 4. To eat, squeeze the beans out of the pods.
 
 ### 59. Fresh Corn and Tomato Salsa  _(snack, summer-59-us)_
+
+![Fresh Corn and Tomato Salsa](https://cdn.omniply.io/newsletter/pool/summer-59-my0bm9mf.jpg)
 
 Sweet corn and juicy tomatoes with lime and cilantro, scooped up with crisp tortilla chips. It is chopped and stirred in ten minutes.
 
@@ -1327,6 +1355,8 @@ Sweet corn and juicy tomatoes with lime and cilantro, scooped up with crisp tort
 
 ### 60. Tomato Basil Bruschetta  _(snack, summer-60-us)_
 
+![Tomato Basil Bruschetta](https://cdn.omniply.io/newsletter/pool/summer-60-my0bmg4q.jpg)
+
 Crisp toast rubbed with garlic and piled with ripe tomatoes and fresh basil. It is at its best when tomatoes are in season and takes minutes to make.
 
 *Makes 8. Active time 15 minutes, 25 minutes in all.*
@@ -1347,6 +1377,8 @@ Crisp toast rubbed with garlic and piled with ripe tomatoes and fresh basil. It 
 4. Spoon the tomatoes onto the toast and serve at once.
 
 ### 61. Peanut Butter Banana Roll-Ups  _(snack, summer-61-us)_
+
+![Peanut Butter Banana Roll-Ups](https://cdn.omniply.io/newsletter/pool/summer-61-my0bmi5g.jpg)
 
 Soft tortilla wheels with creamy peanut butter, sweet banana and a dusting of cinnamon. They take five minutes and need no cooking.
 

@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest'
 vi.mock('@omniply/shared', () => ({ prisma: {} }))
 
 import { linesOf, splitWritings, shareOf, byProvider, NO_PART, type SpendRow } from '../cost-sheet'
+import { oxylabsResultCost, OXYLABS_COST_USD } from '../oxylabs-cost'
 
 const row = (part: string | null, provider: string, cost: number, calls = 1): SpendRow => ({ provider, model: 'm', part, cost, calls })
 
@@ -45,3 +46,15 @@ describe('an issue\'s cost sheet', () => {
     expect(Object.values(per).reduce((a, b) => a + b, 0)).toBeCloseTo(linesOf(rows).reduce((a, l) => a + l.cost, 0))
   })
 })
+
+describe('what a search or a page read is worth', () => {
+  it('follows the plan: about a tenth of a cent, more for a search page and for a rendered page', () => {
+    expect(oxylabsResultCost('google_search')).toBe(OXYLABS_COST_USD.googleSearch)
+    expect(oxylabsResultCost('youtube_search')).toBe(0.001)
+    expect(oxylabsResultCost('universal')).toBe(0.001)
+    expect(oxylabsResultCost('universal', true)).toBe(0.0015)
+    // Sixty requests for one topic's research stay well under a dime at these prices.
+    expect(40 * oxylabsResultCost('google_search') + 20 * oxylabsResultCost('universal', true)).toBeLessThan(0.1)
+  })
+})
+

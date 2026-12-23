@@ -4,6 +4,8 @@
 
 ### 1. Lemon Asparagus Pasta  _(dish, spring-01)_
 
+![Lemon Asparagus Pasta](https://cdn.omniply.io/newsletter/pool/spring-01-my0bmihj.jpg)
+
 Long pasta and tender asparagus in a bright sauce of lemon, garlic and Parmesan. The asparagus cooks in the pasta water, so there is only one pot.
 
 *Serves 4. Active time 20 minutes, 25 minutes in all.*
@@ -26,6 +28,8 @@ Long pasta and tender asparagus in a bright sauce of lemon, garlic and Parmesan.
 5. Toss for 1 minute, until the sauce coats the pasta. Add a little more cooking water if it looks dry.
 
 ### 2. Spring Vegetable Soup with Pesto  _(dish, spring-02)_
+
+![Spring Vegetable Soup with Pesto](https://cdn.omniply.io/newsletter/pool/spring-02-my0bmpw6.jpg)
 
 A clear vegetable soup with leek, carrots, zucchini, peas, white beans and small pasta. A spoonful of basil pesto stirred into each bowl gives it a fresh, green finish.
 
@@ -53,6 +57,8 @@ A clear vegetable soup with leek, carrots, zucchini, peas, white beans and small
 
 ### 3. Honey Lime Chicken Drumsticks  _(dish, spring-03)_
 
+![Honey Lime Chicken Drumsticks](https://cdn.omniply.io/newsletter/pool/spring-03-my0bmr84.jpg)
+
 Sticky, golden drumsticks with a sweet and tangy glaze of honey, lime and garlic. They are tossed in one bowl and the oven does the rest.
 
 *Serves 4. Active time 10 minutes, 50 minutes in all.*
@@ -76,6 +82,8 @@ Sticky, golden drumsticks with a sweet and tangy glaze of honey, lime and garlic
 5. Let the drumsticks rest for 5 minutes and serve with the lime wedges.
 
 ### 4. Pea and Mint Risotto  _(dish, spring-04)_
+
+![Pea and Mint Risotto](https://cdn.omniply.io/newsletter/pool/spring-04-my0bmqj8.jpg)
 
 Creamy rice with sweet peas, Parmesan and a little fresh mint and lemon. It asks for some stirring, and nothing more difficult than that.
 
@@ -102,6 +110,8 @@ Creamy rice with sweet peas, Parmesan and a little fresh mint and lemon. It asks
 
 ### 5. Maple Soy Salmon with Asparagus  _(dish, spring-05)_
 
+![Maple Soy Salmon with Asparagus](https://cdn.omniply.io/newsletter/pool/spring-05-my0bmzbt.jpg)
+
 Tender salmon with a glossy, salty-sweet glaze of maple and soy, roasted next to crisp asparagus. Fish and vegetable share one baking sheet.
 
 *Serves 4. Active time 10 minutes, 25 minutes in all.*
@@ -127,6 +137,8 @@ Tender salmon with a glossy, salty-sweet glaze of maple and soy, roasted next to
 
 ### 6. Crustless Spinach Quiche  _(dish, spring-06)_
 
+![Crustless Spinach Quiche](https://cdn.omniply.io/newsletter/pool/spring-06-my0bmyog.jpg)
+
 A soft, savory egg bake with spinach, sweet onion and nutty Gruyère. Without a crust there is no dough to make: it is whisked and poured.
 
 *Serves 4. Active time 15 minutes, 1 hour in all.*
@@ -151,6 +163,8 @@ A soft, savory egg bake with spinach, sweet onion and nutty Gruyère. Without a 
 6. Bake for 30 to 35 minutes, until set in the middle and golden on top. Let it rest for 10 minutes before cutting.
 
 ### 7. Chicken Stir-Fry with Snap Peas  _(dish, spring-07)_
+
+![Chicken Stir-Fry with Snap Peas](https://cdn.omniply.io/newsletter/pool/spring-07-my0bmzne.jpg)
 
 Tender chicken with crisp sugar snap peas and sweet bell pepper in a glossy sauce of soy, ginger and honey. Once everything is sliced, it cooks in ten minutes.
 
@@ -179,6 +193,8 @@ Tender chicken with crisp sugar snap peas and sweet bell pepper in a glossy sauc
 
 ### 8. Baked Cod with Herb Crumbs  _(dish, spring-08)_
 
+![Baked Cod with Herb Crumbs](https://cdn.omniply.io/newsletter/pool/spring-08-my0bn7og.jpg)
+
 Mild, flaky cod under a crisp, buttery topping of breadcrumbs, parsley and lemon zest. It is ready in the time the oven takes to brown the crumbs.
 
 *Serves 4. Active time 10 minutes, 25 minutes in all.*
@@ -202,6 +218,8 @@ Mild, flaky cod under a crisp, buttery topping of breadcrumbs, parsley and lemon
 6. Serve with the lemon wedges.
 
 ### 9. Strawberry Spinach Salad with Chicken  _(dish, spring-09)_
+
+![Strawberry Spinach Salad with Chicken](https://cdn.omniply.io/newsletter/pool/spring-09-my0bn7za.jpg)
 
 Tender spinach, sweet strawberries and warm chicken with crunchy almonds and a little salty feta. A quick balsamic dressing pulls it together.
 
@@ -227,6 +245,8 @@ Tender spinach, sweet strawberries and warm chicken with crunchy almonds and a l
 
 ### 10. Hummus Veggie Wraps  _(dish, spring-10)_
 
+![Hummus Veggie Wraps](https://cdn.omniply.io/newsletter/pool/spring-10-my0bnm3s.jpg)
+
 Soft tortillas filled with creamy hummus, fresh spinach and warm roasted zucchini, pepper and onion. The vegetables roast on one sheet while you set out the rest.
 
 *Serves 4. Active time 15 minutes, 35 minutes in all.*
@@ -251,6 +271,8 @@ Soft tortillas filled with creamy hummus, fresh spinach and warm roasted zucchin
 
 ### 11. Egg Salad Sandwiches with Chives  _(dish, spring-11)_
 
+![Egg Salad Sandwiches with Chives](https://cdn.omniply.io/newsletter/pool/spring-11-my0bnlo7.jpg)
+
 Creamy egg salad with a little mustard, crunchy celery and fresh chives on whole grain bread. Yogurt stands in for most of the mayonnaise, so it tastes fresh.
 
 *Serves 4. Active time 15 minutes, 30 minutes in all.*
@@ -273,6 +295,8 @@ Creamy egg salad with a little mustard, crunchy celery and fresh chives on whole
 4. Spread the egg salad over 4 slices of the bread. Top each with a lettuce leaf and a second slice of bread.
 
 ### 12. Garlic Shrimp with Peas and Orzo  _(dish, spring-12)_
+
+![Garlic Shrimp with Peas and Orzo](https://cdn.omniply.io/newsletter/pool/spring-12-my0bnlld.jpg)
 
 Buttery, garlicky shrimp tossed with small rice-shaped pasta, sweet peas and lemon. The peas cook with the pasta and the shrimp need only four minutes.
 
@@ -297,6 +321,8 @@ Buttery, garlicky shrimp tossed with small rice-shaped pasta, sweet peas and lem
 4. Add the orzo and peas, the lemon juice and the parsley and toss for 1 minute.
 
 ### 13. Lamb Meatballs with Mint Yogurt  _(dish, spring-13)_
+
+![Lamb Meatballs with Mint Yogurt](https://cdn.omniply.io/newsletter/pool/spring-13-my0bnsfz.jpg)
 
 Juicy lamb meatballs spiced with cumin and garlic, served with warm pita and a cool yogurt sauce with fresh mint. They bake on one sheet with no turning.
 
@@ -324,6 +350,8 @@ Juicy lamb meatballs spiced with cumin and garlic, served with warm pita and a c
 
 ### 14. Roasted Carrot and Lentil Salad  _(dish, spring-14)_
 
+![Roasted Carrot and Lentil Salad](https://cdn.omniply.io/newsletter/pool/spring-14-my0bntcu.jpg)
+
 Sweet roasted carrots and earthy lentils in a lemon and mustard dressing, with peppery arugula and a little feta. It is good warm and just as good the next day.
 
 *Serves 4. Active time 15 minutes, 40 minutes in all.*
@@ -348,6 +376,8 @@ Sweet roasted carrots and earthy lentils in a lemon and mustard dressing, with p
 5. Add the carrots and arugula and toss gently. Top with the feta.
 
 ### 15. Chicken Piccata  _(dish, spring-15)_
+
+![Chicken Piccata](https://cdn.omniply.io/newsletter/pool/spring-15-my0bnu53.jpg)
 
 Thin, golden chicken cutlets in a sharp, buttery pan sauce of lemon and capers. The sauce is made in the same skillet in under five minutes.
 
@@ -374,6 +404,8 @@ Thin, golden chicken cutlets in a sharp, buttery pan sauce of lemon and capers. 
 6. Return the chicken to the skillet, spoon the sauce over it and sprinkle with the parsley.
 
 ### 16. Pasta Primavera  _(dish, spring-16)_
+
+![Pasta Primavera](https://cdn.omniply.io/newsletter/pool/spring-16-my0bo2k9.jpg)
 
 Penne tossed with a colorful mix of crisp-tender vegetables, garlic and Parmesan. The vegetables cook in one skillet while the pasta boils.
 
@@ -402,6 +434,8 @@ Penne tossed with a colorful mix of crisp-tender vegetables, garlic and Parmesan
 
 ### 17. Pork Stir-Fry with Bok Choy  _(dish, spring-17)_
 
+![Pork Stir-Fry with Bok Choy](https://cdn.omniply.io/newsletter/pool/spring-17-my0bo39l.jpg)
+
 Thin slices of tender pork with crisp bok choy in a savory sauce of soy, garlic and ginger. It is on the table twenty minutes after the first cut.
 
 *Serves 4. Active time 20 minutes, 20 minutes in all.*
@@ -428,6 +462,8 @@ Thin slices of tender pork with crisp bok choy in a savory sauce of soy, garlic 
 
 ### 18. Artichoke and White Bean Salad  _(dish, spring-18)_
 
+![Artichoke and White Bean Salad](https://cdn.omniply.io/newsletter/pool/spring-18-my0bo2wd.jpg)
+
 Creamy white beans and tender artichoke hearts with tomatoes and parsley in a lemon and garlic dressing. It comes mostly from the pantry and needs no cooking.
 
 *Serves 4. Active time 10 minutes, 20 minutes in all.*
@@ -451,6 +487,8 @@ Creamy white beans and tender artichoke hearts with tomatoes and parsley in a le
 4. Serve over the arugula.
 
 ### 19. Baked Falafel with Cucumber Sauce  _(dish, spring-19)_
+
+![Baked Falafel with Cucumber Sauce](https://cdn.omniply.io/newsletter/pool/spring-19-my0boby9.jpg)
 
 Small chickpea patties with parsley, cumin and garlic, golden at the edges and soft inside, with a cool cucumber and yogurt sauce. They are baked, so there is no pot of oil.
 
@@ -479,6 +517,8 @@ Small chickpea patties with parsley, cumin and garlic, golden at the edges and s
 
 ### 20. Radish and Cucumber Salad  _(dish, spring-20)_
 
+![Radish and Cucumber Salad](https://cdn.omniply.io/newsletter/pool/spring-20-my0bobmh.jpg)
+
 Peppery radishes and cool cucumber in a creamy dressing of yogurt, lemon and dill. It is sliced and stirred in ten minutes and goes with almost any main dish.
 
 *Serves 4. Active time 10 minutes, 20 minutes in all.*
@@ -499,6 +539,8 @@ Peppery radishes and cool cucumber in a creamy dressing of yogurt, lemon and dil
 3. Chill for 10 minutes before serving.
 
 ### 21. Teriyaki Chicken Bowls  _(dish, spring-21)_
+
+![Teriyaki Chicken Bowls](https://cdn.omniply.io/newsletter/pool/spring-21-my0bocad.jpg)
 
 Bite-size chicken in a thick, glossy sauce of soy, honey and ginger over rice, with edamame and fresh grated carrot. The sauce is whisked from pantry staples.
 
@@ -526,6 +568,8 @@ Bite-size chicken in a thick, glossy sauce of soy, honey and ginger over rice, w
 
 ### 22. Leek and Potato Soup  _(dish, spring-22)_
 
+![Leek and Potato Soup](https://cdn.omniply.io/newsletter/pool/spring-22-my0bon6z.jpg)
+
 A smooth, mild soup of sweet leeks and soft potatoes with a little thyme and a splash of milk. It is blended in the pot it was cooked in.
 
 *Serves 4. Active time 15 minutes, 40 minutes in all.*
@@ -550,6 +594,8 @@ A smooth, mild soup of sweet leeks and soft potatoes with a little thyme and a s
 6. Season with salt and pepper and sprinkle with the chives.
 
 ### 23. Chickpea and Spinach Curry  _(dish, spring-23)_
+
+![Chickpea and Spinach Curry](https://cdn.omniply.io/newsletter/pool/spring-23-my0bomcr.jpg)
 
 Chickpeas and spinach in a mild, creamy sauce of coconut milk, tomatoes and curry spices. It simmers in one pot and is ready by the time the rice is done.
 
@@ -577,6 +623,8 @@ Chickpeas and spinach in a mild, creamy sauce of coconut milk, tomatoes and curr
 
 ### 24. Tuna Melts with Gruyère  _(dish, spring-24)_
 
+![Tuna Melts with Gruyère](https://cdn.omniply.io/newsletter/pool/spring-24-my0bf5t5.jpg)
+
 Open sandwiches of creamy tuna salad and a slice of tomato under melted, bubbling Gruyère. They go from can to plate in twenty minutes.
 
 *Serves 4. Active time 10 minutes, 20 minutes in all.*
@@ -599,6 +647,8 @@ Open sandwiches of creamy tuna salad and a slice of tomato under melted, bubblin
 5. Bake for 6 to 8 minutes, until the cheese is melted and bubbling.
 
 ### 25. Stuffed Portobello Mushrooms  _(dish, spring-25)_
+
+![Stuffed Portobello Mushrooms](https://cdn.omniply.io/newsletter/pool/spring-25-my0bomrt.jpg)
 
 Meaty mushroom caps filled with garlicky spinach and breadcrumbs under a golden layer of Parmesan. They make a full plate with a salad or a side of rice.
 
@@ -625,6 +675,8 @@ Meaty mushroom caps filled with garlicky spinach and breadcrumbs under a golden 
 
 ### 26. Egg Drop Soup with Spinach  _(dish, spring-26)_
 
+![Egg Drop Soup with Spinach](https://cdn.omniply.io/newsletter/pool/spring-26-my0box0i.jpg)
+
 A clear, gingery broth with silky ribbons of egg and tender spinach. It takes fifteen minutes from start to finish and uses one pot.
 
 *Serves 4. Active time 15 minutes, 15 minutes in all.*
@@ -649,6 +701,8 @@ A clear, gingery broth with silky ribbons of egg and tender spinach. It takes fi
 6. Take the pot off the heat and stir in the sesame oil and scallions.
 
 ### 27. Beef Tacos with Tomato Salsa  _(dish, spring-27)_
+
+![Beef Tacos with Tomato Salsa](https://cdn.omniply.io/newsletter/pool/spring-27-my0bovlc.jpg)
 
 Warm tortillas with seasoned ground beef, crisp lettuce and a fresh salsa of tomato, onion and lime. The salsa is stirred together while the beef browns.
 
@@ -676,6 +730,8 @@ Warm tortillas with seasoned ground beef, crisp lettuce and a fresh salsa of tom
 
 ### 28. Honey Thyme Glazed Carrots  _(dish, spring-28)_
 
+![Honey Thyme Glazed Carrots](https://cdn.omniply.io/newsletter/pool/spring-28-my0bow9p.jpg)
+
 Tender carrots in a shiny, lightly sweet glaze of butter, honey and thyme. They cook in one skillet and make a side dish for almost anything.
 
 *Serves 4. Active time 10 minutes, 20 minutes in all.*
@@ -696,6 +752,8 @@ Tender carrots in a shiny, lightly sweet glaze of butter, honey and thyme. They 
 4. Sprinkle with the parsley.
 
 ### 29. Baked Chicken Parmesan  _(dish, spring-29)_
+
+![Baked Chicken Parmesan](https://cdn.omniply.io/newsletter/pool/spring-29-my0bp5xl.jpg)
 
 Crisp breaded chicken cutlets under tomato sauce and melted mozzarella. They are baked on a sheet and not fried, so there is very little to clean up.
 
@@ -721,6 +779,8 @@ Crisp breaded chicken cutlets under tomato sauce and melted mozzarella. They are
 6. Spoon the marinara sauce over the cutlets and sprinkle with the mozzarella. Bake for 5 to 7 minutes more, until the cheese is melted and the chicken reaches 165°F (74°C).
 
 ### 30. Sheet Pan Chicken Fajitas  _(dish, spring-30)_
+
+![Sheet Pan Chicken Fajitas](https://cdn.omniply.io/newsletter/pool/spring-30-my0bp6cb.jpg)
 
 Strips of spiced chicken with soft, sweet peppers and onion, wrapped in warm tortillas with avocado and lime. Everything roasts together on one sheet.
 
@@ -748,6 +808,8 @@ Strips of spiced chicken with soft, sweet peppers and onion, wrapped in warm tor
 
 ### 31. Herbed Potato Salad  _(dish, spring-31)_
 
+![Herbed Potato Salad](https://cdn.omniply.io/newsletter/pool/spring-31-my0bp6ry.jpg)
+
 Small potatoes in a creamy, tangy dressing of yogurt and mustard with plenty of fresh parsley and scallions. It is good warm and good cold.
 
 *Serves 4. Active time 15 minutes, 35 minutes in all.*
@@ -770,6 +832,8 @@ Small potatoes in a creamy, tangy dressing of yogurt and mustard with plenty of 
 4. Add the warm potatoes, the scallions and the parsley and toss gently.
 
 ### 32. Broccoli and Gruyère Soup  _(dish, spring-32)_
+
+![Broccoli and Gruyère Soup](https://cdn.omniply.io/newsletter/pool/spring-32-my0bpfc0.jpg)
 
 A thick, creamy soup of tender broccoli and carrot with melted Gruyère stirred in at the end. It is partly mashed in the pot, so it keeps some texture.
 
@@ -798,6 +862,8 @@ A thick, creamy soup of tender broccoli and carrot with melted Gruyère stirred 
 
 ### 33. Orange Chicken with Broccoli  _(dish, spring-33)_
 
+![Orange Chicken with Broccoli](https://cdn.omniply.io/newsletter/pool/spring-33-my0bpg38.jpg)
+
 Golden pieces of chicken and bright green broccoli in a sweet, tangy orange sauce with garlic and ginger. It is cooked in a skillet with very little oil.
 
 *Serves 4. Active time 25 minutes, 25 minutes in all.*
@@ -824,6 +890,8 @@ Golden pieces of chicken and bright green broccoli in a sweet, tangy orange sauc
 6. Serve over the rice.
 
 ### 34. Lentil Sloppy Joes  _(dish, spring-34)_
+
+![Lentil Sloppy Joes](https://cdn.omniply.io/newsletter/pool/spring-34-my0bpfq1.jpg)
 
 Soft lentils in a thick, sweet and smoky tomato sauce, piled onto buns. It simmers in one pot and tastes even better reheated.
 
@@ -853,6 +921,8 @@ Soft lentils in a thick, sweet and smoky tomato sauce, piled onto buns. It simme
 
 ### 35. Carrot Orange Ginger Smoothie  _(drink, spring-35)_
 
+![Carrot Orange Ginger Smoothie](https://cdn.omniply.io/newsletter/pool/spring-35-my0bpo26.jpg)
+
 A bright orange drink that tastes of sweet carrot and citrus with a small kick of fresh ginger. Grating the carrots first lets an ordinary blender make it smooth.
 
 *Serves 2. Active time 10 minutes, 10 minutes in all.*
@@ -870,6 +940,8 @@ A bright orange drink that tastes of sweet carrot and citrus with a small kick o
 3. Pour into 2 glasses.
 
 ### 36. Green Apple Spinach Smoothie  _(drink, spring-36)_
+
+![Green Apple Spinach Smoothie](https://cdn.omniply.io/newsletter/pool/spring-36-my0bpof9.jpg)
 
 A fresh, pale green smoothie with the tart taste of apple and lemon and the creaminess of banana and yogurt. The spinach gives the color and hardly any taste.
 
@@ -889,6 +961,8 @@ A fresh, pale green smoothie with the tart taste of apple and lemon and the crea
 3. Blend for about 1 minute, until smooth, and pour into 2 glasses.
 
 ### 37. Rhubarb Ginger Cooler  _(drink, spring-37)_
+
+![Rhubarb Ginger Cooler](https://cdn.omniply.io/newsletter/pool/spring-37-my0bporp.jpg)
 
 A pink, sweet and sour drink made from stewed rhubarb with honey, ginger and lemon. It is a good use for the first rhubarb of the year and keeps for days in the refrigerator.
 
@@ -911,6 +985,8 @@ A pink, sweet and sour drink made from stewed rhubarb with honey, ginger and lem
 
 ### 38. Avocado Lime Smoothie  _(drink, spring-38)_
 
+![Avocado Lime Smoothie](https://cdn.omniply.io/newsletter/pool/spring-38-my0bpx0d.jpg)
+
 A thick, velvety smoothie where avocado and banana make it creamy and lime keeps it fresh. It tastes mild and lightly sweet, more like a milkshake than a vegetable drink.
 
 *Serves 2. Active time 5 minutes, 5 minutes in all.*
@@ -929,6 +1005,8 @@ A thick, velvety smoothie where avocado and banana make it creamy and lime keeps
 3. Pour into 2 glasses and serve at once.
 
 ### 39. Chamomile Honey Iced Tea  _(drink, spring-39)_
+
+![Chamomile Honey Iced Tea](https://cdn.omniply.io/newsletter/pool/spring-39-my0bpwp5.jpg)
 
 A mild, floral iced tea sweetened with honey and brightened with slices of lemon. Chamomile has no caffeine, so the pitcher suits any time of day.
 
@@ -950,6 +1028,8 @@ A mild, floral iced tea sweetened with honey and brightened with slices of lemon
 
 ### 40. Strawberry Oat Smoothie  _(drink, spring-40)_
 
+![Strawberry Oat Smoothie](https://cdn.omniply.io/newsletter/pool/spring-40-my0bpwd2.jpg)
+
 A creamy pink smoothie with ripe strawberries, a little vanilla and oats that make it thick and filling. It works as a quick breakfast in a glass.
 
 *Serves 2. Active time 5 minutes, 5 minutes in all.*
@@ -968,6 +1048,8 @@ A creamy pink smoothie with ripe strawberries, a little vanilla and oats that ma
 3. Blend for about 1 minute, until smooth, and pour into 2 glasses.
 
 ### 41. Strawberry Basil Spritzer  _(drink, spring-41)_
+
+![Strawberry Basil Spritzer](https://cdn.omniply.io/newsletter/pool/spring-41-my0bq6oq.jpg)
 
 Sparkling water with crushed strawberries, fresh basil and a little honey and lime. It looks festive and takes five minutes.
 
@@ -988,6 +1070,8 @@ Sparkling water with crushed strawberries, fresh basil and a little honey and li
 
 ### 42. Cherry Vanilla Smoothie  _(drink, spring-42)_
 
+![Cherry Vanilla Smoothie](https://cdn.omniply.io/newsletter/pool/spring-42-my0bq7c9.jpg)
+
 A deep red, creamy smoothie that tastes like cherry ice cream with a hint of vanilla. Frozen cherries come already pitted, so there is no work at all.
 
 *Serves 2. Active time 5 minutes, 5 minutes in all.*
@@ -1005,6 +1089,8 @@ A deep red, creamy smoothie that tastes like cherry ice cream with a hint of van
 3. Pour into 2 glasses.
 
 ### 43. Apricot Orange Smoothie  _(drink, spring-43)_
+
+![Apricot Orange Smoothie](https://cdn.omniply.io/newsletter/pool/spring-43-my0bq61p.jpg)
 
 A golden, sweet and tangy smoothie of apricots and orange juice, made creamy with yogurt. Canned apricots work as well as fresh ones.
 
@@ -1024,6 +1110,8 @@ A golden, sweet and tangy smoothie of apricots and orange juice, made creamy wit
 
 ### 44. Kiwi Banana Smoothie  _(drink, spring-44)_
 
+![Kiwi Banana Smoothie](https://cdn.omniply.io/newsletter/pool/spring-44-my0bqgjt.jpg)
+
 A pale green smoothie with the tang of kiwi softened by banana and apple juice. It is sweet enough without any added sugar.
 
 *Serves 2. Active time 5 minutes, 5 minutes in all.*
@@ -1040,6 +1128,8 @@ A pale green smoothie with the tang of kiwi softened by banana and apple juice. 
 3. Pour into 2 glasses.
 
 ### 45. Fresh Mint Tea with Lime  _(drink, spring-45)_
+
+![Fresh Mint Tea with Lime](https://cdn.omniply.io/newsletter/pool/spring-45-my0bqg4c.jpg)
 
 A clear, fragrant tea made from a big handful of fresh mint with honey and a squeeze of lime. It is good hot after a meal and just as good cooled.
 
@@ -1060,6 +1150,8 @@ A clear, fragrant tea made from a big handful of fresh mint with honey and a squ
 
 ### 46. Raspberry Peach Smoothie  _(drink, spring-46)_
 
+![Raspberry Peach Smoothie](https://cdn.omniply.io/newsletter/pool/spring-46-my0bqh0j.jpg)
+
 A smooth, rose-colored drink where sweet peach meets tart raspberry. Frozen fruit makes it cold and thick without any ice.
 
 *Serves 2. Active time 5 minutes, 5 minutes in all.*
@@ -1077,6 +1169,8 @@ A smooth, rose-colored drink where sweet peach meets tart raspberry. Frozen frui
 3. Pour into 2 glasses.
 
 ### 47. Almond Date Shake  _(drink, spring-47)_
+
+![Almond Date Shake](https://cdn.omniply.io/newsletter/pool/spring-47-my0bqpbp.jpg)
 
 A thick, caramel-sweet shake of dates, banana and almond butter with a pinch of cinnamon. It tastes like dessert and is sweetened only by the fruit.
 
@@ -1097,6 +1191,8 @@ A thick, caramel-sweet shake of dates, banana and almond butter with a pinch of 
 
 ### 48. Sparkling Apple Lime Punch  _(drink, spring-48)_
 
+![Sparkling Apple Lime Punch](https://cdn.omniply.io/newsletter/pool/spring-48-my0bqowc.jpg)
+
 A crisp, bubbly punch of apple juice and lime with thin slices of fresh apple floating in it. It fills a pitcher in five minutes.
 
 *Serves 4. Active time 5 minutes, 5 minutes in all.*
@@ -1115,6 +1211,8 @@ A crisp, bubbly punch of apple juice and lime with thin slices of fresh apple fl
 3. Pour in the sparkling water just before serving and stir once.
 
 ### 49. Lemon Blueberry Muffins  _(snack, spring-49)_
+
+![Lemon Blueberry Muffins](https://cdn.omniply.io/newsletter/pool/spring-49-my0br3op.jpg)
 
 Soft, golden muffins with juicy blueberries and the fresh scent of lemon zest. The batter is stirred by hand in two bowls, lumps and all.
 
@@ -1141,6 +1239,8 @@ Soft, golden muffins with juicy blueberries and the fresh scent of lemon zest. T
 
 ### 50. Deviled Eggs with Dill  _(snack, spring-50)_
 
+![Deviled Eggs with Dill](https://cdn.omniply.io/newsletter/pool/spring-50-my0br3oi.jpg)
+
 Hard-cooked egg halves with a creamy, tangy filling of yolk, yogurt, mustard and fresh dill. They can be made in the morning and kept cold until needed.
 
 *Makes 12. Active time 15 minutes, 30 minutes in all.*
@@ -1161,6 +1261,8 @@ Hard-cooked egg halves with a creamy, tangy filling of yolk, yogurt, mustard and
 
 ### 51. Quick Strawberry Chia Jam  _(snack, spring-51)_
 
+![Quick Strawberry Chia Jam](https://cdn.omniply.io/newsletter/pool/spring-51-my0br3l1.jpg)
+
 A soft, fresh-tasting strawberry jam that sets with chia seeds in place of long boiling. It is ready to spread on toast in half an hour.
 
 *Makes about 1 cup. Active time 10 minutes, 30 minutes in all.*
@@ -1179,6 +1281,8 @@ A soft, fresh-tasting strawberry jam that sets with chia seeds in place of long 
 4. Spread it on the toast. The rest keeps in a jar in the refrigerator for a week.
 
 ### 52. Carrot Raisin Breakfast Cookies  _(snack, spring-52)_
+
+![Carrot Raisin Breakfast Cookies](https://cdn.omniply.io/newsletter/pool/spring-52-my0brc28.jpg)
 
 Soft, chewy oat cookies with grated carrot, raisins and cinnamon, sweetened with banana and a little maple syrup. One bowl, one spoon, one baking sheet.
 
@@ -1206,6 +1310,8 @@ Soft, chewy oat cookies with grated carrot, raisins and cinnamon, sweetened with
 
 ### 53. Ricotta Toast with Peas and Mint  _(snack, spring-53)_
 
+![Ricotta Toast with Peas and Mint](https://cdn.omniply.io/newsletter/pool/spring-53-my0brcj3.jpg)
+
 Crisp toast with creamy ricotta and a bright green topping of crushed peas, mint and lemon. It tastes of spring and takes ten minutes.
 
 *Makes 4. Active time 10 minutes, 10 minutes in all.*
@@ -1228,6 +1334,8 @@ Crisp toast with creamy ricotta and a bright green topping of crushed peas, mint
 
 ### 54. Cottage Cheese Bowls with Berries  _(snack, spring-54)_
 
+![Cottage Cheese Bowls with Berries](https://cdn.omniply.io/newsletter/pool/spring-54-my0brd2u.jpg)
+
 Cool, creamy cottage cheese with sweet berries, crunchy walnuts and a drizzle of honey. It is a breakfast that is put together, not cooked.
 
 *Serves 4. Active time 5 minutes, 5 minutes in all.*
@@ -1246,6 +1354,8 @@ Cool, creamy cottage cheese with sweet berries, crunchy walnuts and a drizzle of
 3. Drizzle with the honey and dust with the cinnamon.
 
 ### 55. White Bean Dip with Carrot Sticks  _(snack, spring-55)_
+
+![White Bean Dip with Carrot Sticks](https://cdn.omniply.io/newsletter/pool/spring-55-my0brlkz.jpg)
 
 A smooth, creamy dip of white beans with garlic, lemon and a little rosemary, scooped up with crisp carrot sticks. It is blended in one minute.
 
@@ -1267,6 +1377,8 @@ A smooth, creamy dip of white beans with garlic, lemon and a little rosemary, sc
 3. Spoon it into a bowl and serve with the carrot sticks.
 
 ### 56. Lemon Ricotta Pancakes  _(snack, spring-56)_
+
+![Lemon Ricotta Pancakes](https://cdn.omniply.io/newsletter/pool/spring-56-my0brmef.jpg)
 
 Tender, fluffy pancakes with creamy ricotta in the batter and the fresh taste of lemon. They brown beautifully and need only a little maple syrup.
 
@@ -1294,6 +1406,8 @@ Tender, fluffy pancakes with creamy ricotta in the batter and the fresh taste of
 
 ### 57. Cucumber Cream Cheese Sandwiches  _(snack, spring-57)_
 
+![Cucumber Cream Cheese Sandwiches](https://cdn.omniply.io/newsletter/pool/spring-57-my0brlyi.jpg)
+
 Small, soft sandwiches with cool cucumber and cream cheese flavored with chives and lemon. They are a classic for an afternoon snack and take ten minutes.
 
 *Makes 16 pieces. Active time 10 minutes, 10 minutes in all.*
@@ -1313,6 +1427,8 @@ Small, soft sandwiches with cool cucumber and cream cheese flavored with chives 
 4. Cut each sandwich into 4 triangles.
 
 ### 58. Apricot Oat Bars  _(snack, spring-58)_
+
+![Apricot Oat Bars](https://cdn.omniply.io/newsletter/pool/spring-58-my0brupx.jpg)
 
 Buttery oat bars with a sweet, tangy layer of apricot jam in the middle and a crumbly top. The same mixture makes the base and the topping.
 
@@ -1337,6 +1453,8 @@ Buttery oat bars with a sweet, tangy layer of apricot jam in the middle and a cr
 
 ### 59. Rice Cakes with Almond Butter and Banana  _(snack, spring-59)_
 
+![Rice Cakes with Almond Butter and Banana](https://cdn.omniply.io/newsletter/pool/spring-59-my0brvl5.jpg)
+
 Crisp rice cakes with creamy almond butter, slices of banana and a drizzle of honey. It is a two-minute snack with a good crunch.
 
 *Makes 4. Active time 5 minutes, 5 minutes in all.*
@@ -1355,6 +1473,8 @@ Crisp rice cakes with creamy almond butter, slices of banana and a drizzle of ho
 3. Drizzle with the honey and sprinkle with the sesame seeds and cinnamon.
 
 ### 60. Guacamole with Bell Pepper Strips  _(snack, spring-60)_
+
+![Guacamole with Bell Pepper Strips](https://cdn.omniply.io/newsletter/pool/spring-60-my0brv6r.jpg)
 
 Creamy mashed avocado with lime, tomato, onion and cilantro, scooped up with sweet, crunchy strips of bell pepper. It is mashed with a fork in one bowl.
 
@@ -1376,6 +1496,8 @@ Creamy mashed avocado with lime, tomato, onion and cilantro, scooped up with swe
 
 ### 61. Celery Sticks with Peanut Butter and Raisins  _(snack, spring-61)_
 
+![Celery Sticks with Peanut Butter and Raisins](https://cdn.omniply.io/newsletter/pool/spring-61-my0bs4om.jpg)
+
 Crunchy celery filled with creamy peanut butter and dotted with sweet raisins. Children can make this one themselves.
 
 *Serves 4. Active time 5 minutes, 5 minutes in all.*
@@ -1391,6 +1513,8 @@ Crunchy celery filled with creamy peanut butter and dotted with sweet raisins. C
 3. Press the raisins into the peanut butter.
 
 ### 62. Chocolate Dipped Strawberries  _(snack, spring-62)_
+
+![Chocolate Dipped Strawberries](https://cdn.omniply.io/newsletter/pool/spring-62-my0bs3xp.jpg)
 
 Ripe strawberries with a thin, crisp shell of dark chocolate and a sprinkle of chopped almonds. The chocolate melts in a bowl over warm water in a few minutes.
 

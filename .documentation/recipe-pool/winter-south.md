@@ -1141,6 +1141,8 @@ Tangy, creamy and deep pink, with berries and banana blended into cold kefir. Fr
 
 ### 49. Beef and Barley Soup  _(dish, winter-49-metric)_
 
+![Beef and Barley Soup](https://cdn.omniply.io/newsletter/pool/winter-49-my0bf5vq.jpg)
+
 Tender beef and chewy barley in a rich broth with carrots, celery and tomatoes. After twenty minutes at the stove the pot simmers by itself until everything is soft.
 
 *Serves 4. Active time 20 minutes, 1 hour 15 minutes in all.*
@@ -1166,6 +1168,8 @@ Tender beef and chewy barley in a rich broth with carrots, celery and tomatoes. 
 5. Season with salt and pepper and serve.
 
 ### 50. Split Pea Soup  _(dish, winter-50-metric)_
+
+![Split Pea Soup](https://cdn.omniply.io/newsletter/pool/winter-50-my0bk8be.jpg)
 
 A thick, smooth soup of green split peas with sweet carrots and a hint of smoked paprika. The peas fall apart as they simmer, so there is nothing to blend.
 
@@ -1194,6 +1198,8 @@ A thick, smooth soup of green split peas with sweet carrots and a hint of smoked
 
 ### 51. Creamy Tomato Soup  _(dish, winter-51-metric)_
 
+![Creamy Tomato Soup](https://cdn.omniply.io/newsletter/pool/winter-51-my0bk81f.jpg)
+
 A smooth, slightly sweet tomato soup made from canned tomatoes and finished with a little milk. It goes from pot to bowl in about half an hour.
 
 *Serves 4. Active time 15 minutes, 35 minutes in all.*
@@ -1217,6 +1223,8 @@ A smooth, slightly sweet tomato soup made from canned tomatoes and finished with
 5. Season with salt and pepper.
 
 ### 52. Tuna Noodle Casserole  _(dish, winter-52-metric)_
+
+![Tuna Noodle Casserole](https://cdn.omniply.io/newsletter/pool/winter-52-my0bk8aw.jpg)
 
 Soft egg noodles, tuna, peas and mushrooms in a creamy sauce under a golden, crunchy top. The sauce is made in the same skillet as the vegetables.
 
@@ -1246,6 +1254,8 @@ Soft egg noodles, tuna, peas and mushrooms in a creamy sauce under a golden, cru
 
 ### 53. Mustard Herb Pork Tenderloin  _(dish, winter-53-metric)_
 
+![Mustard Herb Pork Tenderloin](https://cdn.omniply.io/newsletter/pool/winter-53-my0bkgzl.jpg)
+
 Juicy slices of pork with a tangy crust of mustard, garlic and herbs, roasted next to sweet carrots. It all cooks on one baking sheet.
 
 *Serves 4. Active time 10 minutes, 40 minutes in all.*
@@ -1269,6 +1279,8 @@ Juicy slices of pork with a tangy crust of mustard, garlic and herbs, roasted ne
 5. Let the pork rest for 5 minutes, then slice it and serve it with the carrots.
 
 ### 54. Mushroom Rice Pilaf  _(dish, winter-54-metric)_
+
+![Mushroom Rice Pilaf](https://cdn.omniply.io/newsletter/pool/winter-54-my0bkhbo.jpg)
 
 Fluffy rice with browned mushrooms, onion and thyme, cooked in broth so every grain is savory. It works as a side or as a light meal with a salad.
 
@@ -1295,6 +1307,8 @@ Fluffy rice with browned mushrooms, onion and thyme, cooked in broth so every gr
 
 ### 55. Chicken Enchilada Bake  _(dish, winter-55-metric)_
 
+![Chicken Enchilada Bake](https://cdn.omniply.io/newsletter/pool/winter-55-my0bkfz2.jpg)
+
 Layers of soft corn tortillas, chicken, black beans and corn in a mild red sauce under melted cheese. It uses cooked chicken, so the work is mostly stacking.
 
 *Serves 4. Active time 15 minutes, 50 minutes in all.*
@@ -1320,6 +1334,8 @@ Layers of soft corn tortillas, chicken, black beans and corn in a mild red sauce
 
 ### 56. Golden Turmeric Milk  _(drink, winter-56-metric)_
 
+![Golden Turmeric Milk](https://cdn.omniply.io/newsletter/pool/winter-56-my0bkp2j.jpg)
+
 Warm milk with the earthy taste of turmeric, a little cinnamon and ginger, and honey to round it off. It is whisked together in one small pan.
 
 *Serves 2. Active time 5 minutes, 8 minutes in all.*
@@ -1341,6 +1357,8 @@ Warm milk with the earthy taste of turmeric, a little cinnamon and ginger, and h
 
 ### 57. Rooibos Orange Tea  _(drink, winter-57-metric)_
 
+![Rooibos Orange Tea](https://cdn.omniply.io/newsletter/pool/winter-57-my0bkpq4.jpg)
+
 A smooth, naturally sweet red tea with fresh orange and a little cinnamon. Rooibos has no caffeine, so it suits an evening cup.
 
 *Serves 4. Active time 5 minutes, 10 minutes in all.*
@@ -1359,6 +1377,8 @@ A smooth, naturally sweet red tea with fresh orange and a little cinnamon. Rooib
 4. Lift out the tea bags. Stir in the orange juice and the honey and pour into mugs.
 
 ### 58. Warm Spiced Pineapple Punch  _(drink, winter-58-metric)_
+
+![Warm Spiced Pineapple Punch](https://cdn.omniply.io/newsletter/pool/winter-58-my0bkoh3.jpg)
 
 Sweet pineapple and apple juice warmed with cinnamon, cloves and fresh ginger. Everything goes into one pan and simmers for ten minutes.
 
@@ -1379,6 +1399,8 @@ Sweet pineapple and apple juice warmed with cinnamon, cloves and fresh ginger. E
 4. Serve warm in mugs.
 
 ### 59. Baked Oatmeal Cups  _(snack, winter-59-metric)_
+
+![Baked Oatmeal Cups](https://cdn.omniply.io/newsletter/pool/winter-59-my0bkyax.jpg)
 
 Soft, lightly sweet oat cups with banana, cinnamon and juicy blueberries. They are stirred together in two bowls and keep well for the week's breakfasts.
 
@@ -1406,6 +1428,8 @@ Soft, lightly sweet oat cups with banana, cinnamon and juicy blueberries. They a
 
 ### 60. Rosemary Roasted Nuts  _(snack, winter-60-metric)_
 
+![Rosemary Roasted Nuts](https://cdn.omniply.io/newsletter/pool/winter-60-my0bkz14.jpg)
+
 Crunchy mixed nuts with fresh rosemary, a touch of maple and a little salt. They roast on one sheet and crisp up as they cool.
 
 *Makes about 2 cups. Active time 5 minutes, 35 minutes in all.*
@@ -1426,6 +1450,8 @@ Crunchy mixed nuts with fresh rosemary, a touch of maple and a little salt. They
 
 ### 61. Parmesan Herb Popcorn  _(snack, winter-61-metric)_
 
+![Parmesan Herb Popcorn](https://cdn.omniply.io/newsletter/pool/winter-61-my0bkyod.jpg)
+
 Freshly popped corn tossed with Parmesan, dried herbs and a little garlic. It is popped in an ordinary pot in a few minutes.
 
 *Makes about 8 cups. Active time 10 minutes, 10 minutes in all.*
@@ -1445,6 +1471,8 @@ Freshly popped corn tossed with Parmesan, dried herbs and a little garlic. It is
 4. Drizzle with the remaining tablespoon of olive oil. Sprinkle with the Parmesan, Italian seasoning, garlic powder and salt and toss well.
 
 ### 62. Date and Walnut Bites  _(snack, winter-62-metric)_
+
+![Date and Walnut Bites](https://cdn.omniply.io/newsletter/pool/winter-62-my0bl7im.jpg)
 
 Soft, chewy bites that taste of caramel-sweet dates, walnuts and a little cocoa. Nothing is baked: a food processor does the work.
 
