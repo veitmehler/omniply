@@ -36,6 +36,7 @@ import type { TopicResearch, TeaserSource } from './research'
 import { renderNewsletterHtml, buildRenderInput, type RenderBrand, type RenderVideo } from './render'
 import { generateCoverImage, type CoverItem, type CoverColors } from './cover'
 import { specializationLabel } from './calendar-routing'
+import { runInCostScope, runInCostScopeIfNone, withCostPart } from '../lib/cost-scope'
 
 
 const J = (v: unknown): Prisma.InputJsonValue => v as unknown as Prisma.InputJsonValue
@@ -591,6 +592,11 @@ export const FIX_DID_NOT_HOLD = 'We could not fix this point on its own. Regener
  * whether the fix held; where it did not, nothing is changed.
  */
 export async function fixNewsletterSection(newsletterId: string, section: 'feature' | 'secondary'): Promise<{ fixed: boolean; reason?: string }> {
+  // Counted for the issue as its own line (lib/cost-scope.ts): a fix is paid for after the first writing.
+  return runInCostScope({ kind: 'newsletter', refId: newsletterId, part: `fix: ${SECTION_COST_PART[section]}` }, () => fixSection(newsletterId, section))
+}
+
+async function fixSection(newsletterId: string, section: 'feature' | 'secondary'): Promise<{ fixed: boolean; reason?: string }> {
   const field = section === 'feature' ? 'featureArticle' : 'secondaryArticle'
   const nl = await prisma.newsletter.findUnique({ where: { id: newsletterId }, select: { featureArticle: true, secondaryArticle: true } })
   const stored = nl?.[field] as (CheckedArticle & Record<string, unknown>) | null
@@ -1036,22 +1042,32 @@ export async function generateNewsletterForCustomer(
     select: { id: true },
   })
   if (!row) throw new Error(`Newsletter (${userId}, ${topicId}) not found`)
+  // Counted for this issue (lib/cost-scope.ts). The job and "Regenerate everything" have already said so; a caller
+  // that has not gets the scope here.
+  return runInCostScopeIfNone({ kind: 'newsletter', refId: row.id, userId }, () => writeIssue(row.id, userId, topicId, kept))
+}
+
+async function writeIssue(newsletterId: string, userId: string, topicId: string, kept: { feature?: string; secondary?: string }): Promise<void> {
+  const row = { id: newsletterId }
   const ctx = await loadGenContext(row.id)
   const { topic, voice, research, usage, bullets, topicVars } = ctx
   // Every optional section that fails is noted here with its reason and recorded at the end (see dropped.ts).
   const dropped: DroppedSection[] = []
   // Before anything is written: the letter's material and each section's own moment and comparison.
-  const plan = await planWholeIssue(ctx)
+  const plan = await withCostPart('issue plan', () => planWholeIssue(ctx))
 
   // Feature + secondary articles run in PARALLEL — fully independent (distinct
   // imageKeys; plain-language imagery dedup is per-article). Feature stays
   // required (its rejection aborts the edition); secondary stays optional.
   // See .plans/production-throughput.implementation-plan.md Phase 1b.
+  const letterSettings = ctx.letter
   const [featureArticle, secondaryArticle] = await Promise.all([
-    ctx.letter
-      ? generateLetter(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage, ctx.letter, { research: kept.feature })
-      : generateArticle(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage),
-    secondArticle(ctx, `${topic.id}/${userId}-secondary`, kept.secondary).catch((err) => {
+    withCostPart(SECTION_COST_PART.feature, () =>
+      letterSettings
+        ? generateLetter(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage, letterSettings, { research: kept.feature })
+        : generateArticle(topic.topic, bullets, voice, `${topic.id}/${userId}-feature`, usage),
+    ),
+    withCostPart(SECTION_COST_PART.secondary, () => secondArticle(ctx, `${topic.id}/${userId}-secondary`, kept.secondary)).catch((err) => {
       logger.warn({ topicId, err }, '[newsletter/generate] secondary article failed')
       noteDropped(dropped, 'secondaryArticle', err)
       return null
@@ -1063,22 +1079,22 @@ export async function generateNewsletterForCustomer(
 
   // Teasers, quick-hits, fun (all fault-tolerant) — also independent of each other.
   const [teasers, quickHits, fun] = await Promise.all([
-    voiceTeasers(research.teaserSources ?? [], voice, usage, plan).catch((err): Teaser[] | null => {
+    withCostPart(SECTION_COST_PART.teasers, () => voiceTeasers(research.teaserSources ?? [], voice, usage, plan)).catch((err): Teaser[] | null => {
       logger.warn({ topicId, err }, '[newsletter/generate] teasers failed')
       noteDropped(dropped, 'teasers', err)
       return null
     }),
-    generateQuickHits(topicVars, voice, usage, dropped, !ctx.knownFacts, !ctx.knownTips),
-    generateFun(topicVars, voice, usage, dropped, !ctx.knownFacts, plan),
+    withCostPart(SECTION_COST_PART.quickHits, () => generateQuickHits(topicVars, voice, usage, dropped, !ctx.knownFacts, !ctx.knownTips)),
+    withCostPart(SECTION_COST_PART.fun, () => generateFun(topicVars, voice, usage, dropped, !ctx.knownFacts, plan)),
   ])
   if (ctx.knownFacts) {
-    const known = await knownFactsFor(ctx, featureArticle, secondaryArticle, dropped)
+    const known = await withCostPart(SECTION_COST_PART.quickHits, () => knownFactsFor(ctx, featureArticle, secondaryArticle, dropped))
     quickHits.facts = known.facts
     fun.triviaQuestion = known.triviaQuestion
     fun.triviaAnswer = known.triviaAnswer
   }
   // After the facts, so that no tip repeats one of them.
-  if (ctx.knownTips) quickHits.tips = (await knownTipsFor(ctx, featureArticle, quickHits.facts, dropped)) ?? []
+  if (ctx.knownTips) quickHits.tips = (await withCostPart(SECTION_COST_PART.quickHits, () => knownTipsFor(ctx, featureArticle, quickHits.facts, dropped))) ?? []
   const modules = buildModules(research)
   // A recipe the topic asks for comes from the shared topic research; when that has none, say why.
   for (const slot of ['recipe', 'recipe2'] as const) {
@@ -1091,18 +1107,20 @@ export async function generateNewsletterForCustomer(
   let previewText: string | null = null
   if (ctx.letter && ctx.subjectFromLetter) {
     // From the letter, checked against it; the letter's own title and teaser where nothing better passes.
-    const pair = await letterSubject(featureArticle, ctx.letter, factsOnly((featureArticle as CheckedArticle).research ?? ''), voice.industry, usage)
+    const forSubject = ctx.letter
+    const pair = await withCostPart(SECTION_COST_PART.subject, () => letterSubject(featureArticle, forSubject, factsOnly((featureArticle as CheckedArticle).research ?? ''), voice.industry, usage))
     subjectLine = pair.subjectLine || null
     previewText = pair.previewText || null
   } else {
     try {
-      subjectLine = await generateSubject(topic, voice, usage)
+      subjectLine = await withCostPart(SECTION_COST_PART.subject, () => generateSubject(topic, voice, usage))
     } catch (err) {
       logger.warn({ topicId, err }, '[newsletter/generate] subject line failed')
       noteDropped(dropped, 'subjectLine', err)
     }
     try {
-      previewText = await generatePreview(topic, subjectLine, voice, usage)
+      const subjectSoFar = subjectLine
+      previewText = await withCostPart(SECTION_COST_PART.subject, () => generatePreview(topic, subjectSoFar, voice, usage))
     } catch (err) {
       logger.warn({ topicId, err }, '[newsletter/generate] preview text failed')
       noteDropped(dropped, 'previewText', err)
@@ -1134,10 +1152,10 @@ export async function generateNewsletterForCustomer(
   }
 
   // Cover summary image (best-effort) — sets summaryImageUrl before we render.
-  await buildAndSaveCover(ctx, featureArticle, secondaryArticle, teasers)
+  await withCostPart(SECTION_COST_PART.summaryImage, () => buildAndSaveCover(ctx, featureArticle, secondaryArticle, teasers))
 
   // Render + validate from the persisted row.
-  await renderAndSave(row.id)
+  await withCostPart('render', () => renderAndSave(row.id))
   if (flagged.length) {
     logger.warn({ topicId, userId, flagged }, '[newsletter/generate] a piece did not pass its check: the client has to regenerate or edit it')
     // To operations only (alerts.ts), and onto the Errors page with the exact words the check objected to.
@@ -1152,6 +1170,19 @@ export async function generateNewsletterForCustomer(
 }
 
 // ── Single-section regeneration ────────────────────────────────────────────────
+
+/** How each section is named on an issue's cost sheet (lib/cost-scope.ts, lib/cost-sheet.ts). */
+const SECTION_COST_PART: Record<Exclude<NewsletterSection, 'all'>, string> = {
+  feature: 'letter',
+  secondary: 'second article',
+  teasers: 'teasers',
+  quickHits: 'facts and tips',
+  fun: 'fun section',
+  modules: 'video and recipe',
+  subject: 'subject and preview',
+  preview: 'subject and preview',
+  summaryImage: 'cover image',
+}
 
 export type NewsletterSection =
   | 'feature'
@@ -1173,6 +1204,15 @@ export async function regenerateNewsletterSection(
   newsletterId: string,
   section: NewsletterSection,
 ): Promise<void> {
+  // Counted for the issue, apart from its first writing (lib/cost-scope.ts): every part named inside carries
+  // "regenerated: ", so the cost sheet shows what the second and third writings added.
+  return runInCostScope(
+    { kind: 'newsletter', refId: newsletterId, partPrefix: 'regenerated: ', part: section === 'all' ? null : SECTION_COST_PART[section] },
+    () => regenerateSection(newsletterId, section),
+  )
+}
+
+async function regenerateSection(newsletterId: string, section: NewsletterSection): Promise<void> {
   if (section === 'all') {
     const nl = await prisma.newsletter.findUnique({
       where: { id: newsletterId },

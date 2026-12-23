@@ -11,6 +11,7 @@
  * the write happens on a timer, and a failed flush puts its counts back.
  */
 import { logger } from '../logger'
+import { currentCostScope, costPartOf, UNATTRIBUTED } from '../cost-scope'
 
 interface Pending {
   ok: number
@@ -73,11 +74,19 @@ export function recordCallOutcome(
 interface PendingSpend {
   provider: string
   model: string
+  /** What the calls were for (lib/cost-scope.ts); 'unattributed' when no scope claimed them. */
+  kind: string
+  refId: string | null
+  part: string | null
+  userId: string | null
   cost: number
   calls: number
   inputTokens: number
   outputTokens: number
 }
+
+const spendKey = (p: Pick<PendingSpend, 'provider' | 'model' | 'kind' | 'refId' | 'part' | 'userId'>): string =>
+  [p.provider, p.model, p.kind, p.refId ?? '', p.part ?? '', p.userId ?? ''].join('|')
 
 const pendingSpend = new Map<string, PendingSpend>()
 
@@ -86,6 +95,11 @@ const pendingSpend = new Map<string, PendingSpend>()
  * Gemini fetches and the image helpers, i.e. at the wire, so it does not
  * matter whether the caller has a user, a job, or remembers to account for it.
  * LLMUsage keeps attributing cost to accounts; this is what the provider bills.
+ *
+ * Since 2026-12-23 each amount also carries what it was for: the cost scope of the work that made the call
+ * (lib/cost-scope.ts), read here so that the purpose is recorded in the same breath as the money. One newsletter
+ * issue's cost is then a sum over these rows, and the rows of all purposes add up to what the provider was sent,
+ * because they are the same rows.
  */
 export function recordProviderSpend(
   provider: string,
@@ -94,10 +108,12 @@ export function recordProviderSpend(
   tokens?: { input?: number; output?: number },
 ): void {
   if (!provider || IGNORED.has(provider) || !Number.isFinite(cost) || cost < 0) return
-  const key = `${provider}|${model}`
+  const scope = currentCostScope()
+  const purpose = { kind: scope?.kind || UNATTRIBUTED, refId: scope?.refId ?? null, part: costPartOf(scope), userId: scope?.userId ?? null }
+  const key = spendKey({ provider, model, ...purpose })
   let p = pendingSpend.get(key)
   if (!p) {
-    p = { provider, model, cost: 0, calls: 0, inputTokens: 0, outputTokens: 0 }
+    p = { provider, model, ...purpose, cost: 0, calls: 0, inputTokens: 0, outputTokens: 0 }
     pendingSpend.set(key, p)
   }
   p.cost += cost
@@ -129,11 +145,11 @@ async function flushSpend(): Promise<void> {
   try {
     const { prisma } = await import('@omniply/shared')
     await prisma.providerSpend.createMany({
-      data: batch.map((p) => ({ provider: p.provider, model: p.model, at, cost: p.cost, calls: p.calls, inputTokens: p.inputTokens, outputTokens: p.outputTokens })),
+      data: batch.map((p) => ({ provider: p.provider, model: p.model, at, kind: p.kind, refId: p.refId, part: p.part, userId: p.userId, cost: p.cost, calls: p.calls, inputTokens: p.inputTokens, outputTokens: p.outputTokens })),
     })
   } catch (err) {
     for (const p of batch) {
-      const key = `${p.provider}|${p.model}`
+      const key = spendKey(p)
       const cur = pendingSpend.get(key)
       if (cur) {
         cur.cost += p.cost

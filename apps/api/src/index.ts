@@ -53,6 +53,7 @@ import { handleError } from './lib/error-handler'
 import { assertEncryptionConfigured } from '@omniply/shared'
 import { setMediaUsageListener } from '@omniply/shared'
 import { recordMediaSpend } from './lib/media-costs'
+import { runInCostScope } from './lib/cost-scope'
 
 async function main() {
   // Fail fast if encryption isn't configured (never boot prod on the dev key).
@@ -97,6 +98,12 @@ async function main() {
   // ── Populate req.clerkId before rate limiting ──────────────────────────────
   // Best-effort token decode so per-route rate limits key on the user, not the
   // shared egress IP. Must run before the rate-limit plugin registers its hook.
+  // Paid calls made while answering a request are counted for its route unless the work names its own piece
+  // (lib/cost-scope.ts): the handler runs inside `done`, so the scope travels with it. Set right before the handler
+  // and not at the start of the request, because reading a request body continues from the socket's own context.
+  app.addHook('preHandler', (request, _reply, done) => {
+    runInCostScope({ kind: 'api', part: `${request.method} ${request.routeOptions?.url ?? 'unknown route'}` }, done)
+  })
   app.addHook('onRequest', populateClerkId)
 
   // ── Global IP-level rate limit (unauthenticated flood protection) ──────────

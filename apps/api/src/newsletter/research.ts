@@ -42,6 +42,7 @@ import { looserWordings, rewordOn } from './teaser-reword'
 import { recipeFromPool } from './recipe-pool'
 import { RECIPE_RESEARCHER_KEY, RECIPE_WRITER_SYSTEM_KEY, RECIPE_WRITER_USER_KEY, checkRecipe, recipeCheckOn, recipeErrorsInWords, recipeNotes, type RecipeError, type RecipeText } from './recipe'
 import { FAL_IMAGE_MODEL } from '../lib/media-costs'
+import { runInCostScope, withCostPart } from '../lib/cost-scope'
 
 const NL_IMAGE_SIZE = 'landscape_16_9'
 
@@ -646,7 +647,16 @@ export interface ResearchOutcome {
   research: TopicResearch
 }
 
+/**
+ * The shared research of one calendar topic. Its paid calls are counted for the TOPIC, not for the issue that
+ * happened to ask first (lib/cost-scope.ts): every issue written from the topic rests on the same video, recipe
+ * and teaser pages, so an issue's cost sheet shows this research as its own line with the issue's share.
+ */
 export async function ensureTopicResearch(topicId: string): Promise<ResearchOutcome> {
+  return runInCostScope({ kind: 'newsletter-topic', refId: topicId }, () => researchTopic(topicId))
+}
+
+async function researchTopic(topicId: string): Promise<ResearchOutcome> {
   const topic = await prisma.newsletterTopic.findUnique({
     where: { id: topicId },
     include: { calendar: true },
@@ -663,7 +673,7 @@ export async function ensureTopicResearch(topicId: string): Promise<ResearchOutc
 
   // Video (always attempted).
   try {
-    research.video = await researchVideo(topic, voice)
+    research.video = await withCostPart('video', () => researchVideo(topic, voice))
   } catch (err) {
     logger.warn({ topicId, err }, '[newsletter/research] video research threw')
     problems.video = dropReason(err)
@@ -684,7 +694,8 @@ export async function ensureTopicResearch(topicId: string): Promise<ResearchOutc
   }
   if (topic.recipe) {
     try {
-      const recipe = (await prepared(topic.recipe)) ?? (await researchOneRecipe(topic.recipe, voice, priors, topic.id, 'recipe'))
+      const idea = topic.recipe
+      const recipe = (await prepared(idea)) ?? (await withCostPart('recipe', () => researchOneRecipe(idea, voice, priors, topic.id, 'recipe')))
       if (recipe) {
         research.recipe = recipe
         if (recipe.title) priors.push(recipe.title)
@@ -696,7 +707,8 @@ export async function ensureTopicResearch(topicId: string): Promise<ResearchOutc
   }
   if (topic.recipe2) {
     try {
-      const recipe2 = (await prepared(topic.recipe2)) ?? (await researchOneRecipe(topic.recipe2, voice, priors, topic.id, 'recipe2'))
+      const idea2 = topic.recipe2
+      const recipe2 = (await prepared(idea2)) ?? (await withCostPart('recipe', () => researchOneRecipe(idea2, voice, priors, topic.id, 'recipe2')))
       if (recipe2) research.recipe2 = recipe2
     } catch (err) {
       logger.warn({ topicId, err }, '[newsletter/research] recipe2 research threw')
@@ -706,7 +718,7 @@ export async function ensureTopicResearch(topicId: string): Promise<ResearchOutc
 
   // Teaser sources (one per bullet).
   try {
-    research.teaserSources = await researchTeaserSources(topic, voice)
+    research.teaserSources = await withCostPart('teaser pages', () => researchTeaserSources(topic, voice))
   } catch (err) {
     logger.warn({ topicId, err }, '[newsletter/research] teaser research threw')
     problems.teaserSources = dropReason(err)

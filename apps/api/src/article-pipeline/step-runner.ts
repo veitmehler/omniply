@@ -63,6 +63,7 @@ const BACKOFF_MULTIPLIER = 2
 
 /** Stable fallback model used when the configured Gemini search model exhausts all retries. */
 import { resolvePromptByStep, resolvePromptByKey } from '../lib/prompt-resolver'
+import { noteCostUser, withCostPart } from '../lib/cost-scope'
 
 const GEMINI_SEARCH_FALLBACK_MODEL = 'gemini-3.1-pro-preview'
 const FALLBACK_RETRIES = 3
@@ -124,7 +125,13 @@ export class StepRunner {
     return researchUnitsFor(this.stepNumber, this.ctx.completedSteps)
   }
 
+  /** Runs the step with its paid calls counted for this article under "step N" (lib/cost-scope.ts). */
   async execute(): Promise<StepRunResult> {
+    noteCostUser(this.ctx.userId)
+    return withCostPart(`step ${this.stepNumber}`, () => this.executeStep())
+  }
+
+  private async executeStep(): Promise<StepRunResult> {
     const template = this.opts.templateKey
       ? await resolvePromptByKey(this.opts.templateKey, { userId: this.ctx.userId })
       : await resolvePromptByStep(this.stepNumber, { userId: this.ctx.userId })

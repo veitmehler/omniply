@@ -59,6 +59,7 @@ import { pmsContactPollHandler } from './handlers/pms-contact-poll'
 import { smsCapabilityProbeHandler } from './handlers/sms-capability-probe'
 import { setMediaUsageListener } from '@omniply/shared'
 import { recordMediaSpend } from './lib/media-costs'
+import { runInCostScope, type CostScope } from './lib/cost-scope'
 import { flushCallStats } from './lib/net/call-stats'
 import { systemHealthCheckHandler } from './handlers/system-health-check'
 
@@ -76,12 +77,27 @@ function withSentry<T>(
 ): (jobs: PgBoss.Job<T>[]) => Promise<void> {
   return async (jobs) => {
     try {
-      await fn(jobs)
+      // Every paid call a job makes is counted for that job's queue unless the work names its own piece
+      // (costScoped below, or a scope set inside the work): nothing a job spends is left without a purpose.
+      await runInCostScope({ kind: 'worker', part: name }, () => fn(jobs))
     } catch (err) {
       logger.error({ err, queue: name }, 'worker handler error')
       Sentry.captureException(err, { tags: { queue: name } })
       throw err
     }
+  }
+}
+
+/**
+ * Count each job's paid calls for the piece it works on (lib/cost-scope.ts). The handlers below all take their jobs
+ * one after the other, so handing them over one at a time changes nothing but the bookkeeping.
+ */
+function costScoped<T>(
+  scopeOf: (data: T) => CostScope,
+  fn: (jobs: PgBoss.Job<T>[]) => Promise<void>,
+): (jobs: PgBoss.Job<T>[]) => Promise<void> {
+  return async (jobs) => {
+    for (const job of jobs) await runInCostScope(scopeOf(job.data), () => fn([job]))
   }
 }
 
@@ -242,19 +258,19 @@ async function main() {
   await boss.work<ArticlePipelineJobData>(
     QUEUES.ARTICLE_PIPELINE,
     { batchSize: 2 },
-    withSentry('article-pipeline', articlePipelineHandler),
+    withSentry('article-pipeline', costScoped((d) => ({ kind: 'article', refId: d.jobId, part: 'writing' }), articlePipelineHandler)),
   )
 
   await boss.work<QualityGateJobData>(
     QUEUES.ARTICLE_QUALITY_GATE,
     { batchSize: 1 },
-    withSentry('article-quality-gate', qualityGateHandler),
+    withSentry('article-quality-gate', costScoped((d) => ({ kind: 'article', refId: d.jobId, part: 'quality gate' }), qualityGateHandler)),
   )
 
   await boss.work<FinalQualityCheckJobData>(
     QUEUES.FINAL_QUALITY_CHECK,
     { batchSize: 1 },
-    withSentry('final-quality-check', finalQualityCheckHandler),
+    withSentry('final-quality-check', costScoped((d) => ({ kind: 'article', refId: d.jobId, part: 'final check' }), finalQualityCheckHandler)),
   )
 
   await boss.work(
@@ -266,19 +282,19 @@ async function main() {
   await boss.work<ArticleEnrichmentJobData>(
     QUEUES.ARTICLE_ENRICHMENT,
     { batchSize: 1 },
-    withSentry('article-enrichment', articleEnrichmentHandler),
+    withSentry('article-enrichment', costScoped((d) => ({ kind: 'article', refId: d.jobId, part: 'images and diagrams' }), articleEnrichmentHandler)),
   )
 
   await boss.work<ArticleOutputJobData>(
     QUEUES.ARTICLE_OUTPUT,
     { batchSize: 3 },
-    withSentry('article-output', articleOutputHandler),
+    withSentry('article-output', costScoped((d) => ({ kind: 'article', refId: d.jobId, part: 'output' }), articleOutputHandler)),
   )
 
   await boss.work<GenerateSocialFromArticleJobData>(
     QUEUES.GENERATE_SOCIAL_FROM_ARTICLE,
     { batchSize: 3 },
-    withSentry('generate-social-from-article', generateSocialFromArticleHandler),
+    withSentry('generate-social-from-article', costScoped((d) => ({ kind: 'article', refId: d.jobId, part: 'social posts' }), generateSocialFromArticleHandler)),
   )
 
   // Concurrency, not batchSize: socialGenerateHandler processes its jobs array
@@ -294,7 +310,7 @@ async function main() {
     await boss.work<SocialGenerateJobData>(
       QUEUES.SOCIAL_GENERATE,
       { batchSize: 1 },
-      withSentry('social-generate', socialGenerateHandler),
+      withSentry('social-generate', costScoped((d) => ({ kind: 'social', refId: d.runId }), socialGenerateHandler)),
     )
   }
 
@@ -332,7 +348,7 @@ async function main() {
   await boss.work<SyndicationGenerateJobData>(
     QUEUES.SYNDICATION_GENERATE,
     { batchSize: 2 },
-    withSentry('syndication-generate', syndicationGenerateHandler),
+    withSentry('syndication-generate', costScoped((d) => ({ kind: 'article', refId: d.jobId, userId: d.userId, part: 'syndication' }), syndicationGenerateHandler)),
   )
 
   await boss.work(
@@ -347,7 +363,7 @@ async function main() {
   await boss.work<PromoEmailGenerateJobData>(
     QUEUES.PROMO_EMAIL_GENERATE,
     { batchSize: 2 },
-    withSentry('promo-email-generate', promoEmailGenerateHandler),
+    withSentry('promo-email-generate', costScoped((d) => ({ kind: 'article', refId: d.jobId, userId: d.userId, part: 'promo email' }), promoEmailGenerateHandler)),
   )
 
   await boss.work(
@@ -418,12 +434,12 @@ async function main() {
   await boss.work(
     QUEUES.ONBOARDING_CRAWL,
     { batchSize: 1 },
-    withSentry('onboarding-crawl', onboardingCrawlHandler),
+    withSentry('onboarding-crawl', costScoped((d) => ({ kind: 'onboarding', refId: d.accountId, part: 'website crawl' }), onboardingCrawlHandler)),
   )
   await boss.work(
     QUEUES.ONBOARDING_SYNTHESIS,
     { batchSize: 1 },
-    withSentry('onboarding-synthesis', onboardingSynthesisHandler),
+    withSentry('onboarding-synthesis', costScoped((d) => ({ kind: 'onboarding', refId: d.accountId, part: 'synthesis' }), onboardingSynthesisHandler)),
   )
 
   // Lead-gen documents (leadgen plan Phases 3-4).

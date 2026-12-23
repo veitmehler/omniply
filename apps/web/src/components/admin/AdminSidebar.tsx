@@ -29,6 +29,7 @@ const navItems = [
   { label: 'Outline Frameworks', href: '/admin/outline-frameworks', icon: LayoutList },
   { label: 'Schema Rules',       href: '/admin/schema-rules',       icon: Braces },
   { label: 'Costs', href: '/admin/costs', icon: DollarSign },
+  { label: 'Cost per piece', href: '/admin/costs/pieces', icon: DollarSign },
   { label: 'Articles', href: '/admin/articles', icon: FileText },
   { label: 'Article Calendars', href: '/admin/article-calendars', icon: CalendarRange },
   { label: 'Social Runs', href: '/admin/social', icon: Share2 },
@@ -53,7 +54,8 @@ export function AdminSidebar() {
 
       <nav className="flex-1 space-y-0.5 px-2 py-3">
         {navItems.map(({ label, href, icon: Icon }) => {
-          const isActive = href === '/admin' ? pathname === '/admin' : pathname.startsWith(href)
+          // Exact for the two links that have a longer link below them in this list.
+          const isActive = href === '/admin' || href === '/admin/costs' ? pathname === href : pathname.startsWith(href)
           return (
             <Link
               key={href}

@@ -1,8 +1,38 @@
 import type { FastifyInstance } from 'fastify'
 import { requireAdmin } from '../../middleware/admin'
 import { prisma } from '@omniply/shared'
+import { costOverview, newsletterCostSheet, articleCostSheet } from '../../lib/cost-sheet'
+import { flushCallStats } from '../../lib/net/call-stats'
 
 export async function costsAdminRoutes(app: FastifyInstance) {
+  // ── Measured cost per piece (2026-12-23, lib/cost-sheet.ts) ─────────────────
+  //   GET /api/admin/costs/pieces?days=30        what was spent on what, and the issues and articles in the window
+  //   GET /api/admin/costs/newsletter/:id        one issue's cost sheet
+  //   GET /api/admin/costs/article/:id           one article's cost sheet
+  app.get<{ Querystring: { days?: string } }>('/costs/pieces', async (request, reply) => {
+    const admin = await requireAdmin(request, reply)
+    if (!admin) return
+    const days = Math.min(365, Math.max(1, parseInt(request.query.days ?? '30', 10) || 30))
+    await flushCallStats().catch(() => {}) // this process's last minute, so the page is current
+    return reply.send(await costOverview(days))
+  })
+
+  app.get<{ Params: { id: string } }>('/costs/newsletter/:id', async (request, reply) => {
+    const admin = await requireAdmin(request, reply)
+    if (!admin) return
+    await flushCallStats().catch(() => {})
+    const sheet = await newsletterCostSheet(request.params.id)
+    return sheet ? reply.send(sheet) : reply.status(404).send({ error: 'No newsletter with this id' })
+  })
+
+  app.get<{ Params: { id: string } }>('/costs/article/:id', async (request, reply) => {
+    const admin = await requireAdmin(request, reply)
+    if (!admin) return
+    await flushCallStats().catch(() => {})
+    const sheet = await articleCostSheet(request.params.id)
+    return sheet ? reply.send(sheet) : reply.status(404).send({ error: 'No article with this id' })
+  })
+
   app.get<{ Querystring: { period?: string } }>('/costs', async (request, reply) => {
     const admin = await requireAdmin(request, reply)
     if (!admin) return

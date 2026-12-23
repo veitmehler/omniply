@@ -1427,6 +1427,11 @@ model ProviderCallStat {
 // quality gate, the editor/hedge/dash passes, source support, onboarding), so
 // a prepaid balance cannot be tracked from it. This table can miss nothing a
 // provider bills for, because it does not depend on a call site remembering.
+//
+// Since 2026-12-23 each row also says what the calls were FOR (apps/api/src/lib/cost-scope.ts): the scope of the
+// work that made them, read at the same measuring point. So the cost of one newsletter issue or one article is a
+// sum over these rows, and all purposes together equal what the provider was sent, because they are the same rows.
+// kind NULL = measured before that day; 'unattributed' = no scope claimed the call (counted as cost all the same).
 model ProviderSpend {
   id           String   @id @default(cuid())
   provider     String
@@ -1436,9 +1441,15 @@ model ProviderSpend {
   calls        Int
   inputTokens  Int      @default(0)
   outputTokens Int      @default(0)
+  kind         String? // newsletter | newsletter-topic | article | social | onboarding | worker | api | unattributed
+  refId        String? // the piece: Newsletter.id, NewsletterTopic.id, ArticleJob.id, … (no relation: cost rows outlive what they paid for)
+  part         String? // the section or stage inside the piece: "letter", "teasers", "cover", a queue or a route
+  userId       String? // the account's user where the work knew it (no relation, same reason)
 
   @@index([provider, at])
   @@index([at])
+  @@index([kind, refId])
+  @@index([userId, at])
   @@map("provider_spend")
 }
 

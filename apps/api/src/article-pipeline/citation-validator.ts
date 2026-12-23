@@ -16,6 +16,7 @@
 import { logger } from '../lib/logger'
 import { getOxylabsSerpAuth, basicAuthHeader } from '../lib/oxylabs-auth'
 import { recordCallOutcome } from '../lib/net/call-stats'
+import { recordOxylabsResult } from '../lib/oxylabs-cost'
 
 export interface ValidatedCitation {
   title: string
@@ -99,6 +100,7 @@ async function checkUrl(
       })
 
       recordCallOutcome('oxylabs', res.ok ? 'success' : 'error', { status: res.status, message: `Oxylabs HTTP ${res.status}` })
+      if (res.ok) recordOxylabsResult('universal')
       if (!res.ok) {
         // OxyLabs API itself failed — treat the citation as uncertain (keep it)
         return { title, url, status: 'uncertain' }

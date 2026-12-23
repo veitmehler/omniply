@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client'
 import { prisma, brandSettingsForUser, ghlSettingsForUser, canonicalAccountUserId } from '@omniply/shared'
 import { requireAuth } from '../middleware/auth'
 import { logger } from '../lib/logger'
+import { runInCostScope } from '../lib/cost-scope'
 import {
   renderAndSave,
   renderEditPreview,
@@ -369,7 +370,8 @@ export async function newsletterRoutes(app: FastifyInstance) {
         video = await explicitVideo(topic.id, url)
       } else {
         rejected = [...rejected, ...(current.url ? [current.url] : [])]
-        video = await findAlternateVideo(topic.id, rejected)
+        // A new video for the topic is shared research like the first one: counted for the topic (lib/cost-scope.ts).
+        video = await runInCostScope({ kind: 'newsletter-topic', refId: topic.id, part: 'video (another one)' }, () => findAlternateVideo(topic.id, rejected))
         if (!video) return reply.status(404).send({ error: 'No other video found — try pasting a link instead' })
       }
       await prisma.newsletterTopic.update({
