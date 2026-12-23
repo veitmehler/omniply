@@ -93,6 +93,8 @@ export interface TeaserSource {
   extract: string
   headline: string | null // the source article's real title (og:title/<title>/<h1>)
   image: string | null // the source's og:image (for the cover tile), if any
+  /** One plain sentence on what the article gives its reader, from the page check (teaser-source.ts). Pages checked before 2026-12-23 have none. */
+  gives?: string
 }
 
 export interface TopicResearch {
@@ -460,7 +462,7 @@ async function fitTeaserPage(url: string, bullet: string, voice: TopicVoiceConte
     logger.info({ bullet, url, verdict: fit.verdict, why: fit.why }, '[newsletter/research] teaser page turned down: trying the next one')
     return null
   }
-  return { bullet, url, extract: decodeEntities(extract), headline: title, image }
+  return { bullet, url, extract: decodeEntities(extract), headline: title, image, ...(fit.gives ? { gives: fit.gives } : {}) }
 }
 
 /**

@@ -12,6 +12,8 @@
  */
 import { logger } from '../logger'
 import { currentCostScope, costPartOf, UNATTRIBUTED } from '../cost-scope'
+import { mediaCostFor } from '../media-prices'
+import { setMediaUsageListener } from '@omniply/shared'
 
 interface Pending {
   ok: number
@@ -121,6 +123,20 @@ export function recordProviderSpend(
   p.inputTokens += tokens?.input ?? 0
   p.outputTokens += tokens?.output ?? 0
   ensureTimer()
+}
+
+/**
+ * Pictures made through the shared image helpers report themselves through a hook (packages/shared:
+ * setMediaUsageListener). Until 2026-12-23 only the worker and the API registered that hook, at boot; any other
+ * process that wrote content (an operator's script, a one-off run) made its pictures uncounted: the demo test issue
+ * of that day was short by its cover and its two article pictures. The hook is now set where the measuring code
+ * itself loads, so a process that can count a model call also counts a picture. The boot registrations stay; they
+ * set the same thing.
+ */
+try {
+  setMediaUsageListener((e) => recordProviderSpend(e.provider, e.model, mediaCostFor(e.provider, e.model)))
+} catch {
+  /* a unit test that replaces the shared package without this hook: nothing to register */
 }
 
 /** Test seam: spend waiting to be written. */

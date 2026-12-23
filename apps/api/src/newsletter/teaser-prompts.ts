@@ -8,6 +8,12 @@
  *   in ten issues of one account.
  * - The hook follows the issue's plan (issue-plan.ts), which gives each teaser its own moment or comparison and
  *   tells it what the other sections use. Without a plan the hooks rotate as before.
+ *
+ * Changed on 2026-12-23 on Veit's rulings ("backfill ... with some teasers that loosely relate to the topic"; "we
+ * need to have the teasers in the newsletter issues"): a page that is only loosely about the angle is linked all the
+ * same, so the writer is told in one sentence what the page gives its reader (from the page check,
+ * teaser-source.ts) and teases THAT. Before, the writer was handed the angle and a page that might not cover it,
+ * and promised the reader the angle.
  */
 export const TEASER_SYSTEM_KEY = 'nl_teaser_summarizer_system'
 export const TEASER_USER_KEY = 'nl_teaser_summarizer_user'
@@ -36,6 +42,10 @@ HOOK TYPE for this teaser: {{hookType}}
 SOURCE ARTICLE TITLE (shown above your teaser; tease beyond it, never restate it): {{sourceTitle}}
 
 ANGLE: {{bulletPoint}}
+
+WHAT THE ARTICLE GIVES ITS READER (one sentence from someone who read it): {{pageGives}}
+Your teaser may promise only what the article holds. Where the article is about something a little different from the angle, tease what the article holds, not the angle.
+You are a reader of this article, not its author: never write as if you or your business had written, researched or published it, and say nothing about your own business.
 
 SOURCE ARTICLE CONTENT (find the single most surprising specific claim and build the loop around it; do NOT summarize):
 {{articleContent}}

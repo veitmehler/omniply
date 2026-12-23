@@ -10,6 +10,9 @@
 
 import { prisma } from '@omniply/shared'
 import { decrypt, encrypt } from '@omniply/shared'
+// Whoever fetches a provider key is about to spend: make sure the measuring point (and with it the picture-cost
+// hook it registers) is loaded in this process.
+import './net/call-stats'
 
 const ENV_VAR_MAP: Record<string, string> = {
   gemini: 'GEMINI_API_KEY',

@@ -37,6 +37,7 @@ import { renderNewsletterHtml, buildRenderInput, type RenderBrand, type RenderVi
 import { generateCoverImage, type CoverItem, type CoverColors } from './cover'
 import { specializationLabel } from './calendar-routing'
 import { runInCostScope, runInCostScopeIfNone, withCostPart } from '../lib/cost-scope'
+import { checkTeasers, settleTeasers, teaserCheckOn, teaserFaultsInWords, type TeaserCheckNote } from './teaser-check'
 
 
 const J = (v: unknown): Prisma.InputJsonValue => v as unknown as Prisma.InputJsonValue
@@ -75,6 +76,8 @@ interface Teaser {
   body: string
   cta: string
   link: string
+  /** What the issue's teaser check found and did (teaser-check.ts). Kept with the issue, never printed. */
+  check?: TeaserCheckNote
 }
 
 /** Hook types rotate across the 3 teaser slots so the pattern never reads as
@@ -101,10 +104,12 @@ async function voiceTeasers(
     logger.warn({ err }, '[newsletter/generate] plain-language config load failed — teasers proceed without restrictions')
   }
 
-  // The 3 teasers are independent — voiced in parallel; hookType stays
-  // index-based so the scene→metaphor→question rotation is deterministic, and
-  // results keep source order (mapWithConcurrency preserves index order).
-  const voiced = await mapWithConcurrency(sources, 3, async (s, i) => {
+  /**
+   * One teaser: written, held against the industry's advertising restrictions (one rewrite with the reason, then
+   * accepted), cleaned of dashes. `rejectedFor` = the faults the issue's teaser check found in the version before
+   * (teaser-check.ts), named to the writer so the same mistake is not made again.
+   */
+  const voiceOne = async (s: TeaserSource, i: number, rejectedFor?: string): Promise<Teaser | null> => {
     const section = `teaser${i + 1}` as PlanSection
     const hookType = hookFor(section, plan, TEASER_HOOK_TYPES[i % TEASER_HOOK_TYPES.length])
     try {
@@ -118,7 +123,8 @@ async function voiceTeasers(
         sourceTitle: s.headline ?? '',
         exemplars: '',
         imagePlan: planFor(section, plan),
-        restrictions,
+        pageGives: s.gives?.trim() || '(not noted: go by the article content below)',
+        restrictions: rejectedFor ? `${restrictions}\n\nYOUR PREVIOUS VERSION OF THIS TEASER WAS TURNED DOWN. Write it again without these mistakes:\n${rejectedFor}` : restrictions,
       }
       let { data, response } = await runNewsletterWriterJson<{
         title?: string
@@ -144,7 +150,7 @@ async function voiceTeasers(
             const retry = await runNewsletterWriterJson<{ title?: string; body?: string; cta?: string }>(
               'nl_teaser_summarizer_system',
               'nl_teaser_summarizer_user',
-              { ...vars, restrictions: `${restrictions}\n\nYOUR PREVIOUS ATTEMPT WAS REJECTED FOR: ${reason} — fix exactly this.` },
+              { ...vars, restrictions: `${vars.restrictions}\n\nYOUR PREVIOUS ATTEMPT WAS REJECTED FOR: ${reason} — fix exactly this.` },
             )
             await usage.record(retry.response)
             if (retry.data.body) data = retry.data
@@ -153,6 +159,7 @@ async function voiceTeasers(
           logger.warn({ bullet: s.bullet, err }, '[newsletter/generate] teaser verify errored — keeping first draft')
         }
       }
+      if (rejectedFor && !data.body) return null
 
       return {
         headline: s.headline,
@@ -165,9 +172,39 @@ async function voiceTeasers(
       logger.warn({ bullet: s.bullet, err }, '[newsletter/generate] teaser voicing failed')
       return null
     }
-  })
+  }
 
-  for (const t of voiced) if (t) out.push(t)
+  // The 3 teasers are independent — voiced in parallel; hookType stays
+  // index-based so the scene→metaphor→question rotation is deterministic, and
+  // results keep source order (mapWithConcurrency preserves index order).
+  const voiced = await mapWithConcurrency(sources, 3, (s, i) => voiceOne(s, i))
+  const written = voiced.map((teaser, i) => ({ teaser, page: sources[i], slot: i })).filter((w): w is { teaser: Teaser; page: TeaserSource; slot: number } => !!w.teaser)
+
+  // The issue's teasers are read together against their pages (teaser-check.ts). A teaser with a fault is written
+  // again with the fault named, twice at most; one that still fails becomes the plain fallback. None is dropped.
+  let checkOn = false
+  try {
+    checkOn = written.length > 0 && (await teaserCheckOn())
+  } catch {
+    checkOn = false
+  }
+  if (!checkOn) {
+    for (const w of written) out.push(w.teaser)
+    return out
+  }
+  const settled = await settleTeasers<Teaser>({
+    items: written.map((w) => ({ teaser: w.teaser, page: w.page })),
+    check: (items) => checkTeasers(items, voice.industry, (r) => usage.record(r)),
+    rewrite: async (item, faults, index) => {
+      logger.warn({ bullet: item.page.bullet, faults }, '[newsletter/generate] the teaser check found faults: writing the teaser again with them named')
+      return voiceOne(written[index].page, written[index].slot, teaserFaultsInWords(faults))
+    },
+    fallback: (item, words, index) => {
+      logger.warn({ bullet: item.page.bullet }, '[newsletter/generate] the teaser still fails its check after two rewrites: the plain fallback takes its place')
+      return { headline: written[index].page.headline, title: words.title, body: words.body, cta: words.cta, link: written[index].page.url }
+    },
+  })
+  for (const s of settled) out.push(s.note ? { ...s.teaser, check: s.note } : s.teaser)
   return out
 }
 

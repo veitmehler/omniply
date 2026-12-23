@@ -44,7 +44,7 @@ describe('what the check is asked and how its answer is read', () => {
     expect(TEASER_SOURCE_CHECK_PROMPT).toContain('an error, access-denied or cookie notice, raw code')
   })
   it('reads a verdict of a known kind and nothing else', () => {
-    expect(readVerdict({ verdict: 'practice', why: 'A chiropractor in Virginia Beach.' })).toEqual({ verdict: 'practice', why: 'A chiropractor in Virginia Beach.' })
+    expect(readVerdict({ verdict: 'practice', why: 'A chiropractor in Virginia Beach.' })).toEqual({ verdict: 'practice', why: 'A chiropractor in Virginia Beach.', gives: '' })
     expect(readVerdict({ verdict: 'fine' })).toBeNull()
     expect(readVerdict(null)).toBeNull()
   })

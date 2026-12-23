@@ -39,8 +39,10 @@ Give ONE verdict:
 - "not_article": there is no readable article here: an error, access-denied or cookie notice, raw code, a login or paywall notice, a list of links, a video-only page, a forum thread, a user manual; or the page is about something that has nothing to do with the angle (another meaning of the same words).
 - "ok": none of the above: an informative article by a publisher, an institution or an independent author.
 
+Where the verdict is "ok", also say in "gives" what the article gives its reader: ONE plain sentence of at most 30 words that a newsletter could print under the article's title. It begins with "This article" and says what the article covers, as the page itself has it, also where that is a little different from the angle above. It promises nothing for the reader's health, gives no advice of its own, and names no price and no business. For every other verdict "gives" is an empty text.
+
 Output STRICT JSON only (no markdown fences, no commentary), in exactly this shape:
-{"verdict": "ok" | "practice" | "shop" | "critical" | "not_article", "why": "one short sentence"}`
+{"verdict": "ok" | "practice" | "shop" | "critical" | "not_article", "why": "one short sentence", "gives": "one sentence, or empty"}`
 
 /**
  * Said to the check about a page on a site the owner chose himself (teaser-sites.ts: ALIGNED_SITES): such a site
@@ -76,11 +78,24 @@ export function addressIsAPractice(url: string): boolean {
 }
 
 /** What the check answered; anything unreadable counts as not fit. Pure. */
-export function readVerdict(data: unknown): { verdict: SourceVerdict; why: string } | null {
+export function readVerdict(data: unknown): { verdict: SourceVerdict; why: string; gives: string } | null {
   const v = (data as { verdict?: unknown; why?: unknown } | null)?.verdict
   if (typeof v !== 'string' || !VERDICTS.includes(v as SourceVerdict)) return null
   const why = (data as { why?: unknown }).why
-  return { verdict: v as SourceVerdict, why: typeof why === 'string' ? why.trim().slice(0, 240) : '' }
+  return { verdict: v as SourceVerdict, why: typeof why === 'string' ? why.trim().slice(0, 240) : '', gives: v === 'ok' ? readGives((data as { gives?: unknown }).gives) : '' }
+}
+
+/**
+ * The one sentence on what the article gives its reader (Veit, 2026-12-23: a page that is only loosely about the
+ * angle is still linked, so the teaser must promise what the PAGE holds). It is shown to the teaser writer and
+ * printed as it is in the fallback teaser (teaser-check.ts), so anything that is not one plain sentence is dropped:
+ * no markup, no line breaks, no price, at most 45 words. Pure.
+ */
+export function readGives(raw: unknown): string {
+  if (typeof raw !== 'string') return ''
+  const s = raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+  if (!s || s.split(' ').length > 45 || /[$€£]\s?\d|\bfree\b/i.test(s)) return ''
+  return /[.!?]$/.test(s) ? s : `${s}.`
 }
 
 /** The check is on: its prompt row exists and is active. */
@@ -103,7 +118,7 @@ export interface TeaserCandidate {
  * Read one candidate page. Never throws: a check that cannot be run has cleared nothing, so the page counts as
  * not fit and the next candidate gets its turn.
  */
-export async function checkTeaserSource(c: TeaserCandidate): Promise<{ ok: boolean; verdict: SourceVerdict | 'unchecked'; why: string }> {
+export async function checkTeaserSource(c: TeaserCandidate): Promise<{ ok: boolean; verdict: SourceVerdict | 'unchecked'; why: string; gives?: string }> {
   try {
     const { data } = await runNewsletterJsonPrompt(TEASER_SOURCE_CHECK_KEY, {
       industry: c.industry || 'health and wellness',
@@ -115,7 +130,7 @@ export async function checkTeaserSource(c: TeaserCandidate): Promise<{ ok: boole
     })
     const read = readVerdict(data)
     if (!read) return { ok: false, verdict: 'unchecked', why: 'the check gave no verdict' }
-    return { ok: read.verdict === 'ok', verdict: read.verdict, why: read.why }
+    return { ok: read.verdict === 'ok', verdict: read.verdict, why: read.why, ...(read.gives ? { gives: read.gives } : {}) }
   } catch (err) {
     logger.warn({ err, url: c.url }, '[newsletter/teaser-source] the source check could not be run')
     return { ok: false, verdict: 'unchecked', why: 'the check could not be run' }
