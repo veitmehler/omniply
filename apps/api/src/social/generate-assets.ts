@@ -2,6 +2,7 @@ import sharp from 'sharp'
 import { downloadImageFromUrl, prisma } from '@omniply/shared'
 import { logger } from '../lib/logger'
 import { nextMotif, renderMotifCanvas } from './motif-library'
+import { CAROUSEL_PHOTO_MODEL, carouselPhotoPrompt } from './carousel-photo'
 import { loadSocialBrandTheme, loadLogoBuffer, loadTintLogo } from './brand-theme'
 import { tintScheme, forcedTintScheme, type TintScheme } from './compositors/brand-tint'
 import { registerSocialMedia } from './media-register'
@@ -82,6 +83,7 @@ const BACKGROUND_MOTIFS: Record<string, string[]> = {
  *  directives; gemini flash-image produces clean wordless flat icons.
  *  Admin-configurable model = v2. */
 export const MOTIF_IMAGE_MODEL = 'gemini-3.1-flash-image'
+
 
 /** How many backgrounds this account already has: where its walk through the motif set resumes after a restart. */
 async function motifSeed(userId: string): Promise<number> {
@@ -425,9 +427,9 @@ export async function generateCarouselAssets(opts: {
       // slide planner's own image prompts through the shared gemini image
       // model — motif icons stay on story slides only.
       bg = await generateCarouselBackground(
-        plan.imagePrompt || plan.headlineText || '',
+        carouselPhotoPrompt(plan.imagePrompt, plan.headlineText),
         jobId,
-        opts.imageModel,
+        CAROUSEL_PHOTO_MODEL,
         opts.userId,
       )
       const reg = await registerSocialMedia({
@@ -557,10 +559,11 @@ export async function regenerateCarouselSlide(opts: {
     bg = await downloadImageFromUrl(opts.backgroundUrl)
     bgUrl = opts.backgroundUrl
   } else {
+    // A single slide's photo made again (the editor's "new image"): the same model and rule as the first time.
     bg = await generateCarouselBackground(
-      plan.imagePrompt || plan.headlineText || '',
+      carouselPhotoPrompt(plan.imagePrompt, plan.headlineText),
       jobId,
-      opts.imageModel,
+      CAROUSEL_PHOTO_MODEL,
       opts.userId,
     )
     const bgReg = await registerSocialMedia({

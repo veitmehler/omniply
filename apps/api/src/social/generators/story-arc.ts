@@ -21,6 +21,7 @@ import {
 } from './authority-rotation'
 import { arcRegisterDirective } from './authority-registers'
 import { storyArcMaxTokens } from './token-limits'
+import { checkOwnerClaims, ownerClaimCheckOn, ownerClaimFaultsInWords, removeOwnerClaims } from './owner-claims'
 import {
   buildFigureCorpus,
   stripUnsupportedFigureSentences,
@@ -242,6 +243,9 @@ export async function generateStoryArc(opts: {
   articleUrl: string
   beatCount: number
   logCtx: AutomationLogContext
+  /** Set by this function itself for its second writing, after the owner-claim check turned the first one down:
+   *  what was wrong, and the register the first writing drew (so the rotation moves once per arc). */
+  redo?: { note: string; register: AuthorityType | null }
 }): Promise<StoryBeat[]> {
   const { userId, beatCount, logCtx } = opts
 
@@ -275,7 +279,16 @@ export async function generateStoryArc(opts: {
   // injected as register material. Draw failure degrades to a registerless
   // arc, never blocks the run.
   let registerDirective: string | null = null
-  if (authorityRegisterEligible(vertical, brand?.authorityEngineState)) {
+  let drawnRegister: AuthorityType | null = null
+  if (opts.redo) {
+    // Second writing: the register of the first one, without drawing again.
+    drawnRegister = opts.redo.register
+    if (drawnRegister) {
+      const isClinic = vertical !== 'azavea'
+      const pools = isClinic ? parsePools(brand?.authorityPools) : null
+      registerDirective = arcRegisterDirective(drawnRegister, { chiro: isClinic, material: pools?.[drawnRegister] ?? null })
+    }
+  } else if (authorityRegisterEligible(vertical, brand?.authorityEngineState)) {
     try {
       const isClinic = vertical !== 'azavea'
       const pools = isClinic ? parsePools(brand?.authorityPools) : null
@@ -289,6 +302,7 @@ export async function generateStoryArc(opts: {
         }
       }
       registerDirective = arcRegisterDirective(register, { chiro: isClinic, material: pools?.[register] ?? null })
+      drawnRegister = register
       logger.info({ ...logCtx, register }, '[story-arc] authority register drawn for arc')
     } catch (err) {
       logger.warn({ ...logCtx, err }, '[story-arc] register draw failed — generating without one')
@@ -317,7 +331,7 @@ export async function generateStoryArc(opts: {
     select: { content: true },
   })
 
-  const userPrompt = buildUserPrompt({
+  const firstPrompt = buildUserPrompt({
     beatCount,
     narratorRole,
     narratorName: brand?.storyNarratorName ?? brand?.defaultAuthorName ?? 'the owner',
@@ -346,6 +360,9 @@ export async function generateStoryArc(opts: {
       .slice(0, 60)
       .join(' · '),
   })
+  const userPrompt = opts.redo
+    ? `${firstPrompt}\n\nYOUR FIRST VERSION OF THIS ARC WAS TURNED DOWN. It said things about the narrator that neither the narrator moments nor the article hold. Write the arc again without them; where a moment lacks detail, stay with what it says:\n${opts.redo.note}`
+    : firstPrompt
 
   const provider = (t?.defaultProvider ?? 'anthropic').toLowerCase()
   const model = t?.defaultModel ?? 'claude-sonnet-4-5-20250929'
@@ -644,6 +661,37 @@ export async function generateStoryArc(opts: {
       .join('\n')
       .replace(/\n{3,}/g, '\n\n')
       .trim()
+  }
+
+  // Owner-claim check (Veit 2026-12-27: "we should not invent stories"; owner-claims.ts). Here, before the lines
+  // this function adds itself: those are ours and say nothing about the owner.
+  if (ownerClaimCheckOn()) {
+    const allPools = parsePools(brand?.authorityPools)
+    const ownerMaterial = [narratorBeats, ...(allPools ? Object.values(allPools).flat() : [])].filter((x): x is string => !!x && !!x.trim()).join('\n\n')
+    const found = await checkOwnerClaims({
+      beats,
+      ownerMaterial,
+      articleTitle: opts.articleTitle,
+      articleMaterial: opts.articleMaterial,
+      industry: theme.industry || '',
+      onResponse: (r) => recordLLMUsage(userId, 'story_arc_owner_check', r),
+    })
+    const count = found ? found.reduce((n, f) => n + f.length, 0) : 0
+    if (found && count > 0) {
+      const inWords = ownerClaimFaultsInWords(found)
+      if (!opts.redo) {
+        logger.warn({ ...logCtx, faults: count, inWords: inWords.slice(0, 900) }, '[story-arc] the arc says things about the owner that the owner never told us; writing it once more')
+        try {
+          return await generateStoryArc({ ...opts, redo: { note: inWords, register: drawnRegister } })
+        } catch (err) {
+          logger.warn({ ...logCtx, err }, '[story-arc] the second writing failed; the first one is kept without the flagged sentences')
+        }
+      }
+      const removed = removeOwnerClaims(beats, found)
+      logger.warn({ ...logCtx, faults: count, removed, inWords: inWords.slice(0, 900) }, '[story-arc] flagged sentences about the owner taken out')
+    } else if (found) {
+      logger.info({ ...logCtx, secondWriting: !!opts.redo }, '[story-arc] nothing said about the owner beyond what the owner told us')
+    }
   }
 
   // Evening beats get a DEDICATED CTA slide (deterministic layout). The

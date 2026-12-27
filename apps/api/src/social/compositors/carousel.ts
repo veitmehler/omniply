@@ -12,9 +12,7 @@ import { withTimeout } from '../../lib/net/with-timeout'
 import { withRetry } from '../../lib/net/retry'
 import { generateWithGeminiImage, prisma } from '@omniply/shared'
 import { recordMediaSpend } from '../../lib/media-costs'
-
-/** Per-image cost for Gemini 3.1 Flash Image at 1K, as in lib/media-costs.ts and diagram-restyle. */
-const GEMINI_IMAGE_COST_USD = 0.067
+import { mediaCostFor } from '../../lib/media-prices'
 import { instrumentCall } from '../../lib/net/instrument'
 
 /** Bound Fal image calls so a hang can't wedge a run (see with-timeout.ts). */
@@ -660,7 +658,7 @@ export async function generateCarouselBackground(
           if (userId) {
             await prisma.lLMUsage
               .create({
-                data: { userId, source: 'social_carousel_bg', provider: 'gemini', model, inputTokens: 0, outputTokens: 0, cost: GEMINI_IMAGE_COST_USD },
+                data: { userId, source: 'social_carousel_bg', provider: 'gemini', model, inputTokens: 0, outputTokens: 0, cost: mediaCostFor('gemini', model) },
               })
               .catch(() => {})
           }
