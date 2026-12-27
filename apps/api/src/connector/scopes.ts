@@ -1,0 +1,31 @@
+/**
+ * What a connection may do. The client sees each as a switch on the connect page and can turn any of them off;
+ * every tool names the one it needs, and a call without it is refused.
+ */
+export const SCOPES = ['content:read', 'content:write', 'conversations', 'calendars', 'social'] as const
+export type Scope = (typeof SCOPES)[number]
+
+/** The switches as the client reads them. Customer-facing: wording is Veit's to review. */
+export const SCOPE_LABELS: Record<Scope, { title: string; detail: string; group: 'content' | 'crm' }> = {
+  'content:read': { title: 'Read your articles and newsletters', detail: 'See what is waiting for your review, with its sources and checks.', group: 'content' },
+  'content:write': { title: 'Edit your articles and newsletters', detail: 'Change text, regenerate a section, undo an edit. Approving still needs your own sign-off.', group: 'content' },
+  conversations: { title: 'Read and answer conversations', detail: 'See messages from your contacts and send a reply when you ask for one.', group: 'crm' },
+  calendars: { title: 'See and change appointments', detail: 'See your calendar and free times, and book, move or cancel when you ask.', group: 'crm' },
+  social: { title: 'See and change social posts', detail: 'See what is scheduled, move or hold a post, and create posts of your own.', group: 'crm' },
+}
+
+export function isScope(v: unknown): v is Scope {
+  return typeof v === 'string' && (SCOPES as readonly string[]).includes(v)
+}
+
+/** The scopes named in a space-separated string, known ones only, each once, in our own order. */
+export function parseScopes(raw: string | null | undefined): Scope[] {
+  const asked = new Set(String(raw ?? '').split(/\s+/).filter(Boolean))
+  return SCOPES.filter((s) => asked.has(s))
+}
+
+/** What a chat tool gets when it names no scope at all: everything, and the client decides on the connect page. */
+export function scopesAsked(raw: string | null | undefined): Scope[] {
+  const named = parseScopes(raw)
+  return named.length ? named : [...SCOPES]
+}

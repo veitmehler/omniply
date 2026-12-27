@@ -37,6 +37,9 @@ import { socialAutomationRoutes } from './routes/social-automation'
 import { voiceRoutes } from './routes/voice'
 import { healthRoutes } from './routes/health'
 import { spendLinkRoutes } from './routes/spend-link'
+import { connectorRoutes } from './connector/routes'
+import { connectorSettingsRoutes } from './routes/connector-settings'
+import { INTERNAL_PREFIX as CONNECTOR_PREFIX } from './connector/config'
 import { adminRoutes } from './routes/admin'
 import { topicRoutes } from './routes/topics'
 import { contentPlanRoutes } from './routes/content-plan'
@@ -125,6 +128,8 @@ async function main() {
   // ── Routes ─────────────────────────────────────────────────────────────────
   await app.register(healthRoutes)
   await app.register(spendLinkRoutes) // the other server reads this server's measured spend (token, read-only)
+  // Client AI connector: answers only under its own public name (the proxy sends that name's traffic here).
+  await app.register(connectorRoutes, { prefix: CONNECTOR_PREFIX })
   await app.register(mcpRoutes) // direct agent booking (MCP) — public, token-pathed
   await app.register(aiRoutes, { prefix: '/api/ai' })
   await app.register(imageRoutes, { prefix: '/api/images' })
@@ -163,6 +168,7 @@ async function main() {
   await app.register(articleRoutes, { prefix: '/api' })
   await app.register(wpConnectionRoutes, { prefix: '/api' })
   await app.register(newsletterRoutes, { prefix: '/api' })
+  await app.register(connectorSettingsRoutes, { prefix: '/api' })
   await app.register(adminApiRoutes, { prefix: '/api/admin' })
 
   // Admin UI — only registered when explicitly enabled; blocked externally by Caddy

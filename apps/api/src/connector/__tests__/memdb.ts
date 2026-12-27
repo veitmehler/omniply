@@ -1,0 +1,104 @@
+/**
+ * A small stand-in for the database, for the connector's tests: its tables as arrays, with the handful of queries
+ * the code uses. One shared instance, so the test and the mocked '@omniply/shared' look at the same rows.
+ */
+type Row = Record<string, unknown>
+
+function makeMem() {
+  const tables: Record<string, Row[]> = {}
+  const cond = (value: unknown, c: unknown): boolean => {
+    if (c === null) return value === null || value === undefined
+    if (c instanceof Date) return value instanceof Date && value.getTime() === c.getTime()
+    if (typeof c === 'object' && c !== null) {
+      const o = c as Record<string, unknown>
+      const t = (x: unknown) => (x instanceof Date ? x.getTime() : (x as number))
+      if ('equals' in o) return o.mode === 'insensitive' ? String(value).toLowerCase() === String(o.equals).toLowerCase() : value === o.equals
+      if ('in' in o) return (o.in as unknown[]).includes(value)
+      if ('gt' in o && !(value != null && t(value) > t(o.gt))) return false
+      if ('gte' in o && !(value != null && t(value) >= t(o.gte))) return false
+      if ('lt' in o && !(value != null && t(value) < t(o.lt))) return false
+      if ('lte' in o && !(value != null && t(value) <= t(o.lte))) return false
+      return true
+    }
+    return value === c
+  }
+  const match = (row: Row, where: Row = {}) => Object.entries(where).every(([k, c]) => cond(row[k], c))
+  const apply = (row: Row, data: Row) => {
+    for (const [k, v] of Object.entries(data)) row[k] = v && typeof v === 'object' && 'increment' in (v as Row) ? (row[k] as number) + ((v as Row).increment as number) : v
+  }
+  const join = (name: string, row: Row): Row => {
+    if (name === 'connectorToken') {
+      const connection = tables.connectorConnection.find((c) => c.id === row.connectionId)
+      return { ...row, connection: connection ? join('connectorConnection', connection) : null }
+    }
+    if (name === 'connectorConnection') {
+      return { ...row, client: tables.connectorClient.find((c) => c.id === row.clientId), account: tables.account.find((a) => a.id === row.accountId), user: tables.user.find((u) => u.id === row.userId) }
+    }
+    if (name === 'user') return { ...row, account: tables.account.find((a) => a.id === row.accountId) ?? null }
+    return row
+  }
+  let n = 0
+  const table = (name: string, key: string) => {
+    tables[name] = []
+    return {
+      create: async ({ data }: { data: Row }) => {
+        const row: Row = { createdAt: new Date(), attempts: 0, usedAt: null, revokedAt: null, rotatedAt: null, lastUsedAt: null, connectionId: null, ...data }
+        if (row[key] === undefined) row[key] = `${name}_${++n}`
+        tables[name].push(row)
+        return row
+      },
+      findUnique: async ({ where }: { where: Row }) => {
+        const r = tables[name].find((x) => match(x, where))
+        return r ? join(name, r) : null
+      },
+      findFirst: async ({ where, orderBy }: { where: Row; orderBy?: Row }) => {
+        let rows = tables[name].filter((x) => match(x, where))
+        if (orderBy?.createdAt === 'desc') rows = [...rows].reverse()
+        return rows[0] ? join(name, rows[0]) : null
+      },
+      findMany: async ({ where, take }: { where?: Row; take?: number } = {}) => tables[name].filter((x) => match(x, where)).slice(0, take ?? 1000).map((r) => join(name, r)),
+      count: async ({ where }: { where: Row }) => tables[name].filter((x) => match(x, where)).length,
+      update: async ({ where, data }: { where: Row; data: Row }) => {
+        const r = tables[name].find((x) => match(x, where))
+        if (!r) throw new Error('not found')
+        apply(r, data)
+        return r
+      },
+      updateMany: async ({ where, data }: { where: Row; data: Row }) => {
+        const rows = tables[name].filter((x) => match(x, where))
+        rows.forEach((r) => apply(r, data))
+        return { count: rows.length }
+      },
+      deleteMany: async ({ where }: { where: Row }) => {
+        const before = tables[name].length
+        tables[name] = tables[name].filter((x) => !match(x, where))
+        return { count: before - tables[name].length }
+      },
+      upsert: async ({ where, create, update }: { where: Row; create: Row; update: Row }) => {
+        const r = tables[name].find((x) => match(x, where))
+        if (r) {
+          apply(r, update)
+          return r
+        }
+        tables[name].push({ ...create })
+        return create
+      },
+    }
+  }
+  const prisma = {
+    connectorClient: table('connectorClient', 'id'),
+    connectorConnection: table('connectorConnection', 'id'),
+    connectorToken: table('connectorToken', 'id'),
+    connectorAuthRequest: table('connectorAuthRequest', 'id'),
+    connectorAuthCode: table('connectorAuthCode', 'codeHash'),
+    connectorEmailCode: table('connectorEmailCode', 'id'),
+    connectorSession: table('connectorSession', 'sessionHash'),
+    user: table('user', 'id'),
+    account: table('account', 'id'),
+    newsletter: table('newsletter', 'id'),
+    articleJob: table('articleJob', 'id'),
+  }
+  return { tables, prisma, reset: () => Object.keys(tables).forEach((k) => (tables[k] = [])) }
+}
+
+export const mem = makeMem()

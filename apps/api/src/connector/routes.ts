@@ -1,0 +1,330 @@
+/**
+ * Client AI connector: its addresses (.plans/client-ai-connector.implementation-plan.md, section 5).
+ *
+ * Everything here answers only under the connector's own public name. The proxy sends that name's traffic into
+ * INTERNAL_PREFIX and refuses the prefix under every other name; the first hook below checks the name again.
+ *
+ * Public paths (as a chat tool or a browser sees them):
+ *   GET  /.well-known/oauth-protected-resource[/mcp]   where the sign-in for this connection is
+ *   GET  /.well-known/oauth-authorization-server       how the sign-in works
+ *   POST /register                                     a chat tool introduces itself (the older way)
+ *   GET  /authorize                                    a chat tool sends the client here to sign in and agree
+ *   POST /signin, /signin/code, /consent               the pages' forms
+ *   POST /token                                        the chat tool trades its code, or renews its keys
+ *   POST /mcp                                          the connection itself
+ */
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import { logger } from '../lib/logger'
+import { sendTransactionalEmail } from '../lib/alerts'
+import { INTERNAL_PREFIX, MCP_PATH, connectionAddress, connectorBase, connectorOn, isConnectorHost } from './config'
+import { SCOPES, parseScopes, scopesAsked } from './scopes'
+import { clientFor } from './clients'
+import {
+  authRequestFor,
+  callerForAccessKey,
+  closeAuthRequest,
+  createAuthRequest,
+  emailCodeMatches,
+  keysForAuthCode,
+  keysForRefresh,
+  newAuthCode,
+  newEmailCodeFor,
+  newSession,
+  redirectUriMatches,
+  registerClient,
+  seatForEmail,
+  seatForSession,
+  SESSION_MS,
+  type IssuedKeys,
+} from './store'
+import { PAGE_HEADERS, codeEmail, codePage, consentPage, emailPage, problemPage, returnPage } from './pages'
+import { answerMcp } from './protocol'
+
+const COOKIE = 'omniply_connector'
+const API_PATHS = [MCP_PATH, '/token', '/register']
+
+type Form = Record<string, string | string[] | undefined>
+const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? (v[0] ?? '') : (v ?? '')).trim()
+const many = (v: string | string[] | undefined): string[] => (Array.isArray(v) ? v : v ? [v] : [])
+
+function cookieValue(request: FastifyRequest): string | undefined {
+  const raw = request.headers.cookie
+  if (!raw) return undefined
+  for (const part of raw.split(';')) {
+    const [k, ...rest] = part.trim().split('=')
+    if (k === COOKIE) return rest.join('=')
+  }
+  return undefined
+}
+
+const page = (reply: FastifyReply, html: string, status = 200) => reply.status(status).headers(PAGE_HEADERS).send(html)
+
+/** The way back to the chat tool, with what it needs to go on. */
+function backTo(redirectUri: string, params: Record<string, string | null | undefined>): string {
+  const u = new URL(redirectUri)
+  for (const [k, v] of Object.entries(params)) if (v) u.searchParams.set(k, v)
+  // The chat tool can check that the answer came from us and from nobody else.
+  u.searchParams.set('iss', connectorBase())
+  return u.toString()
+}
+
+/** A form on our own pages was sent from our own pages. (The request id in it is a second, unguessable proof.) */
+function fromOurPages(request: FastifyRequest): boolean {
+  const origin = request.headers.origin
+  return origin === undefined || origin === connectorBase()
+}
+
+const resourceMetadataUrl = () => `${connectorBase()}/.well-known/oauth-protected-resource${MCP_PATH}`
+
+/** "Sign in first", in the form a chat tool acts on: where to find out how, and what it may ask for. */
+function challenge(reply: FastifyReply, hadKey: boolean): FastifyReply {
+  const parts = [`resource_metadata="${resourceMetadataUrl()}"`, `scope="${SCOPES.join(' ')}"`]
+  if (hadKey) parts.unshift('error="invalid_token"')
+  return reply
+    .status(401)
+    .header('WWW-Authenticate', `Bearer ${parts.join(', ')}`)
+    .send({ jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Sign in to Omniply to use this connection.' } })
+}
+
+const tokenError = (reply: FastifyReply, error: string, description: string, status = 400) =>
+  reply.status(status).header('Cache-Control', 'no-store').header('Pragma', 'no-cache').send({ error, error_description: description })
+
+const tokenAnswer = (reply: FastifyReply, keys: IssuedKeys) =>
+  reply
+    .status(200)
+    .header('Cache-Control', 'no-store')
+    .header('Pragma', 'no-cache')
+    .send({ access_token: keys.accessToken, token_type: 'Bearer', expires_in: keys.expiresIn, refresh_token: keys.refreshToken, scope: keys.scopes.join(' ') })
+
+export async function connectorRoutes(app: FastifyInstance) {
+  // Forms and the token request arrive form-encoded. A key that repeats (the permission switches) becomes a list.
+  app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string', bodyLimit: 16 * 1024 }, (_req, body, done) => {
+    const out: Form = {}
+    for (const [k, v] of new URLSearchParams(String(body))) {
+      const had = out[k]
+      out[k] = had === undefined ? v : Array.isArray(had) ? [...had, v] : [had, v]
+    }
+    done(null, out)
+  })
+
+  // Second lock behind the proxy: only under the connector's own name, and only where it is configured.
+  app.addHook('onRequest', async (request, reply) => {
+    if (!connectorOn() || !isConnectorHost(request.headers.host)) return reply.status(404).send({ error: 'Not found' })
+  })
+
+  // The addresses a program calls (not a person's browser) may be called from a chat tool's own web page.
+  app.addHook('onSend', async (request, reply) => {
+    const path = request.url.slice(INTERNAL_PREFIX.length).split('?')[0]
+    if (path.startsWith('/.well-known/') || API_PATHS.includes(path)) {
+      reply.header('Access-Control-Allow-Origin', '*')
+      reply.header('Access-Control-Expose-Headers', 'WWW-Authenticate')
+    }
+  })
+  for (const path of ['/.well-known/*', ...API_PATHS]) {
+    app.options(path, async (_request, reply) =>
+      reply
+        .status(204)
+        .header('Access-Control-Allow-Origin', '*')
+        .header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        .header('Access-Control-Allow-Headers', 'authorization, content-type, accept, mcp-protocol-version, mcp-method, mcp-name, mcp-session-id')
+        .header('Access-Control-Max-Age', '600')
+        .send(),
+    )
+  }
+
+  // ── Where the sign-in is, and how it works ──
+  const protectedResource = async (_request: FastifyRequest, reply: FastifyReply) =>
+    reply.header('Cache-Control', 'public, max-age=300').send({
+      resource: connectionAddress(),
+      authorization_servers: [connectorBase()],
+      scopes_supported: [...SCOPES],
+      bearer_methods_supported: ['header'],
+      resource_name: 'Omniply',
+    })
+  app.get('/.well-known/oauth-protected-resource', protectedResource)
+  app.get(`/.well-known/oauth-protected-resource${MCP_PATH}`, protectedResource)
+
+  app.get('/.well-known/oauth-authorization-server', async (_request, reply) =>
+    reply.header('Cache-Control', 'public, max-age=300').send({
+      issuer: connectorBase(),
+      authorization_endpoint: `${connectorBase()}/authorize`,
+      token_endpoint: `${connectorBase()}/token`,
+      registration_endpoint: `${connectorBase()}/register`,
+      response_types_supported: ['code'],
+      response_modes_supported: ['query'],
+      grant_types_supported: ['authorization_code', 'refresh_token'],
+      code_challenge_methods_supported: ['S256'],
+      token_endpoint_auth_methods_supported: ['none'],
+      scopes_supported: [...SCOPES],
+      client_id_metadata_document_supported: true,
+      authorization_response_iss_parameter_supported: true,
+    }),
+  )
+
+  // ── A chat tool introduces itself (the older way; the newer way needs no call) ──
+  app.post<{ Body: Record<string, unknown> }>('/register', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (request, reply) => {
+    const body = request.body && typeof request.body === 'object' ? request.body : {}
+    const out = await registerClient({
+      name: body.client_name,
+      redirectUris: body.redirect_uris,
+      metadata: { client_name: body.client_name, client_uri: body.client_uri, application_type: body.application_type, software_id: body.software_id },
+    })
+    if ('error' in out) return reply.status(400).send({ error: /redirect/.test(out.error) ? 'invalid_redirect_uri' : 'invalid_client_metadata', error_description: out.error })
+    return reply
+      .status(201)
+      .header('Cache-Control', 'no-store')
+      .send({
+        client_id: out.client.id,
+        client_id_issued_at: Math.floor(Date.now() / 1000),
+        client_name: out.client.name,
+        redirect_uris: out.client.redirectUris,
+        token_endpoint_auth_method: 'none',
+        grant_types: ['authorization_code', 'refresh_token'],
+        response_types: ['code'],
+      })
+  })
+
+  // ── A chat tool sends the client here ──
+  app.get<{ Querystring: Record<string, string | undefined> }>('/authorize', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (request, reply) => {
+    const q = request.query
+    const client = await clientFor(q.client_id)
+    // Unknown chat tool or a redirect address it never registered: the person is told, and is never sent anywhere.
+    if ('error' in client) return page(reply, problemPage({ title: 'This connection request cannot be used', text: 'The chat tool did not identify itself in a way Omniply accepts.' }), 400)
+    const redirectUri = q.redirect_uri ?? (client.redirectUris.length === 1 ? client.redirectUris[0] : '')
+    if (!redirectUri || !redirectUriMatches(client.redirectUris, redirectUri)) {
+      return page(reply, problemPage({ title: 'This connection request cannot be used', text: 'The address the chat tool wants you sent back to is not one it registered.' }), 400)
+    }
+    const refuse = (error: string, description: string) => reply.redirect(backTo(redirectUri, { error, error_description: description, state: q.state }), 302)
+    if (q.response_type !== 'code') return refuse('unsupported_response_type', 'Only response_type=code is supported.')
+    if (!q.code_challenge || !/^[A-Za-z0-9_-]{43}$/.test(q.code_challenge)) return refuse('invalid_request', 'A code_challenge (S256) is required.')
+    if ((q.code_challenge_method ?? 'plain') !== 'S256') return refuse('invalid_request', 'code_challenge_method must be S256.')
+    // The keys are made for this connection and no other.
+    const resource = (q.resource ?? connectionAddress()).replace(/\/$/, '')
+    if (resource !== connectionAddress()) return refuse('invalid_target', 'The resource is not this connection.')
+
+    const requestId = await createAuthRequest({ clientId: client.id, redirectUri, state: q.state ?? null, codeChallenge: q.code_challenge, scopesAsked: scopesAsked(q.scope), resource })
+    const seat = await seatForSession(cookieValue(request))
+    if (seat) return page(reply, consentPage({ requestId, clientName: client.name, accountName: seat.accountName, email: seat.email, scopes: scopesAsked(q.scope) }))
+    return page(reply, emailPage({ requestId, clientName: client.name }))
+  })
+
+  const expired = (reply: FastifyReply) => page(reply, problemPage({ title: 'This sign-in has expired', text: 'It was open for more than ten minutes.' }), 400)
+
+  app.post<{ Body: Form }>('/signin', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (request, reply) => {
+    if (!fromOurPages(request)) return reply.status(403).send({ error: 'Forbidden' })
+    const pending = await authRequestFor(one(request.body?.request))
+    if (!pending) return expired(reply)
+    const email = one(request.body?.email).toLowerCase().slice(0, 254)
+    const client = await clientFor(pending.clientId)
+    const clientName = 'error' in client ? 'your chat tool' : client.name
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return page(reply, emailPage({ requestId: pending.id, clientName, email, error: 'Please enter an email address.' }))
+    const seat = await seatForEmail(email)
+    if (seat) {
+      const code = await newEmailCodeFor(seat.userId)
+      if (code) {
+        const mail = codeEmail(code)
+        const sent = await sendTransactionalEmail({ to: seat.email, ...mail })
+        if (!sent) logger.warn({ userId: seat.userId }, '[connector] the sign-in code could not be emailed')
+      } else {
+        logger.warn({ userId: seat.userId }, '[connector] a seat asked for more sign-in codes than an hour allows')
+      }
+    }
+    // The same page whether or not the address belongs to a seat: nobody learns who is a client.
+    return page(reply, codePage({ requestId: pending.id, email }))
+  })
+
+  app.post<{ Body: Form }>('/signin/code', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (request, reply) => {
+    if (!fromOurPages(request)) return reply.status(403).send({ error: 'Forbidden' })
+    const pending = await authRequestFor(one(request.body?.request))
+    if (!pending) return expired(reply)
+    const email = one(request.body?.email).toLowerCase().slice(0, 254)
+    const seat = await seatForEmail(email)
+    if (!seat || !(await emailCodeMatches(seat.userId, one(request.body?.code)))) {
+      return page(reply, codePage({ requestId: pending.id, email, error: 'That code did not work. Check it, or ask for a new one.' }))
+    }
+    const session = await newSession(seat.userId)
+    reply.header('Set-Cookie', `${COOKIE}=${session}; Max-Age=${Math.floor(SESSION_MS / 1000)}; Path=/; HttpOnly; Secure; SameSite=Lax`)
+    const client = await clientFor(pending.clientId)
+    return page(reply, consentPage({ requestId: pending.id, clientName: 'error' in client ? 'your chat tool' : client.name, accountName: seat.accountName, email: seat.email, scopes: pending.scopesAsked }))
+  })
+
+  app.post<{ Body: Form }>('/consent', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (request, reply) => {
+    if (!fromOurPages(request)) return reply.status(403).send({ error: 'Forbidden' })
+    const pending = await authRequestFor(one(request.body?.request))
+    if (!pending) return expired(reply)
+    const client = await clientFor(pending.clientId)
+    const clientName = 'error' in client ? 'your chat tool' : client.name
+    const seat = await seatForSession(cookieValue(request))
+    if (!seat) return page(reply, emailPage({ requestId: pending.id, clientName, error: 'Please sign in again.' }))
+    // Only what the chat tool asked for can be switched on, and only what the client left switched on is given.
+    const chosen = parseScopes(many(request.body?.scope).join(' ')).filter((s) => pending.scopesAsked.includes(s))
+    await closeAuthRequest(pending.id)
+    if (one(request.body?.decision) !== 'allow' || chosen.length === 0) {
+      return page(reply, returnPage({ url: backTo(pending.redirectUri, { error: 'access_denied', error_description: 'The request was not allowed.', state: pending.state }), clientName, allowed: false }))
+    }
+    const code = await newAuthCode({ request: pending, seat, scopes: chosen })
+    logger.info({ accountId: seat.accountId, userId: seat.userId, clientId: pending.clientId.slice(0, 80), scopes: chosen }, '[connector] a seat allowed a connection')
+    return page(reply, returnPage({ url: backTo(pending.redirectUri, { code, state: pending.state }), clientName, allowed: true }))
+  })
+
+  // ── The chat tool trades its code, or renews its keys ──
+  app.post<{ Body: Form }>('/token', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (request, reply) => {
+    const b = request.body && typeof request.body === 'object' ? request.body : {}
+    const grant = one(b.grant_type)
+    const clientId = one(b.client_id)
+    if (!clientId) return tokenError(reply, 'invalid_client', 'client_id is required.', 401)
+    const resource = one(b.resource).replace(/\/$/, '') || null
+    if (resource && resource !== connectionAddress()) return tokenError(reply, 'invalid_target', 'The resource is not this connection.')
+    if (grant === 'authorization_code') {
+      const code = one(b.code)
+      const verifier = one(b.code_verifier)
+      if (!code || !verifier) return tokenError(reply, 'invalid_request', 'code and code_verifier are required.')
+      const out = await keysForAuthCode({ code, clientId, redirectUri: one(b.redirect_uri) || null, codeVerifier: verifier, resource })
+      if ('error' in out) {
+        logger.warn({ clientId: clientId.slice(0, 80), why: out.why }, '[connector] a code was not accepted')
+        return tokenError(reply, out.error, 'The authorization code is not valid.')
+      }
+      return tokenAnswer(reply, out)
+    }
+    if (grant === 'refresh_token') {
+      const refreshToken = one(b.refresh_token)
+      if (!refreshToken) return tokenError(reply, 'invalid_request', 'refresh_token is required.')
+      const out = await keysForRefresh({ refreshToken, clientId })
+      if ('error' in out) {
+        logger.warn({ clientId: clientId.slice(0, 80), why: out.why }, '[connector] a renewal was not accepted')
+        return tokenError(reply, out.error, 'The refresh token is not valid.')
+      }
+      return tokenAnswer(reply, out)
+    }
+    return tokenError(reply, 'unsupported_grant_type', 'Use authorization_code or refresh_token.')
+  })
+
+  // ── The connection itself ──
+  app.post(MCP_PATH, { config: { rateLimit: { max: 240, timeWindow: '1 minute' } } }, async (request, reply) => {
+    // A web page may call this only from an https origin (or this machine): the standard's guard against a page
+    // on the user's own network pretending to be a chat tool. A program sends no Origin at all.
+    const origin = request.headers.origin
+    if (origin !== undefined && !/^https:\/\/[^\s/]+$/.test(origin) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return reply.status(403).send({ error: 'Forbidden' })
+    const header = request.headers.authorization
+    const bearer = header && /^Bearer\s+/i.test(header) ? header.replace(/^Bearer\s+/i, '').trim() : undefined
+    const caller = await callerForAccessKey(bearer)
+    if (!caller) return challenge(reply, !!bearer)
+    const headers: Record<string, string | undefined> = {}
+    for (const name of ['mcp-protocol-version', 'mcp-method', 'mcp-name']) {
+      const v = request.headers[name]
+      headers[name] = Array.isArray(v) ? v[0] : v
+    }
+    const answer = await answerMcp({ headers, body: request.body, caller })
+    if (answer.headers) reply.headers(answer.headers)
+    return answer.body === undefined ? reply.status(answer.status).send() : reply.status(answer.status).send(answer.body)
+  })
+  // No stream to listen on and no session to end.
+  for (const method of ['GET', 'DELETE'] as const) {
+    app.route({ method, url: MCP_PATH, handler: async (_request, reply) => reply.status(405).header('Allow', 'POST').send({ error: 'Method not allowed' }) })
+  }
+
+  // A person who opens the address in a browser.
+  app.get('/', async (_request, reply) =>
+    page(reply, problemPage({ title: 'Omniply connection for AI assistants', text: `To connect your chat tool, add this address as a custom connection: ${connectionAddress()}` })),
+  )
+}

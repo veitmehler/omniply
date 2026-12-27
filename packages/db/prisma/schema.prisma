@@ -91,6 +91,10 @@ model Account {
   reviewRequestEvents  ReviewRequestEvent[]
   reviewCountSnapshots ReviewCountSnapshot[]
   agentConversations AgentConversation[]
+  // Client AI connector (.plans/client-ai-connector.implementation-plan.md): off until a seat of the account
+  // turns it on in Settings. While it is off, no connection can be made and the existing ones do not work.
+  aiConnectorEnabled   Boolean               @default(false)
+  connectorConnections ConnectorConnection[]
   // Voice-agent booking/availability (PMS framework v2, 2026-10-06):
   // 'off' | 'direct-ghl' | 'direct-cliniko' | 'direct-nookal' |
   // 'advisory-gcal' | 'patterns'. Tier semantics + invariants in
@@ -183,6 +187,123 @@ model AgentPlatformKey {
   lastUsedAt DateTime?
 
   @@map("agent_platform_keys")
+}
+
+// ── Client AI connector (.plans/client-ai-connector.implementation-plan.md) ──
+// A client adds one address to their own chat tool, signs in to us from inside it, and works on their content and
+// CRM in conversation. These tables hold the chat tools that registered themselves, the connections clients made,
+// and the short-lived things the sign-in needs. Every secret is kept as a SHA-256 only.
+
+/// A chat tool as it introduced itself. What it says about itself is data shown to the client, never trusted.
+model ConnectorClient {
+  id           String                @id // the client_id: "cc_<random>" when the tool registered itself, or the https address of its metadata document
+  kind         String // registered | metadata
+  name         String
+  redirectUris String[]
+  metadataJson Json? // what it sent when registering, or what its document held
+  fetchedAt    DateTime? // metadata kind: when the document was last read
+  createdAt    DateTime              @default(now())
+  connections  ConnectorConnection[]
+
+  @@map("connector_clients")
+}
+
+/// One sign-in of one seat from one chat tool, with what it may do. Removing it (revokedAt) stops it at once.
+model ConnectorConnection {
+  id         String           @id @default(cuid())
+  accountId  String
+  account    Account          @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  userId     String // the seat that connected it
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId   String
+  client     ConnectorClient  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  scopes     String[] // content:read | content:write | conversations | calendars | social
+  createdAt  DateTime         @default(now())
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  tokens     ConnectorToken[]
+
+  @@index([accountId, revokedAt])
+  @@index([userId])
+  @@map("connector_connections")
+}
+
+/// The keys of a connection. The access key lives an hour; the renewal key is used once and replaced.
+model ConnectorToken {
+  id               String              @id @default(cuid())
+  connectionId     String
+  connection       ConnectorConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  accessHash       String              @unique
+  accessExpiresAt  DateTime
+  refreshHash      String?             @unique
+  refreshExpiresAt DateTime?
+  rotatedAt        DateTime? // the renewal key was used; a second use means it was copied, and the connection is removed
+  createdAt        DateTime            @default(now())
+
+  @@index([connectionId])
+  @@map("connector_tokens")
+}
+
+/// A chat tool's request to connect, held while the client signs in and agrees (ten minutes).
+model ConnectorAuthRequest {
+  id            String   @id // random; travels through the sign-in pages
+  clientId      String
+  redirectUri   String
+  state         String?
+  codeChallenge String
+  scopesAsked   String[]
+  resource      String
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+
+  @@index([expiresAt])
+  @@map("connector_auth_requests")
+}
+
+/// The one-time code a chat tool trades for its keys (one minute, one use).
+model ConnectorAuthCode {
+  codeHash      String    @id
+  clientId      String
+  userId        String
+  accountId     String
+  redirectUri   String
+  codeChallenge String
+  scopes        String[]
+  resource      String
+  expiresAt     DateTime
+  usedAt        DateTime?
+  connectionId  String? // set when traded: a second use of the code removes that connection
+  createdAt     DateTime  @default(now())
+
+  @@index([expiresAt])
+  @@map("connector_auth_codes")
+}
+
+/// The six-digit code sent to a seat's email to prove who is signing in (ten minutes, five tries).
+model ConnectorEmailCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int       @default(0)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@map("connector_email_codes")
+}
+
+/// A browser that is remembered after a sign-in by email code (30 days).
+model ConnectorSession {
+  sessionHash String    @id
+  userId      String
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+  lastSeenAt  DateTime?
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("connector_sessions")
 }
 
 // Per-account PMS sync cursors (PMS framework v2 contact pipe).
@@ -420,6 +541,7 @@ model User {
   newsletterCalendar   NewsletterCalendar? @relation("UserNewsletterCalendar", fields: [newsletterCalendarId], references: [id], onDelete: SetNull)
   newsletters          Newsletter[]
   newsletterOffers     NewsletterOffer[]
+  connectorConnections ConnectorConnection[]
 
   @@unique([accountId, ghlUserId])
   @@index([ghlUserId])
