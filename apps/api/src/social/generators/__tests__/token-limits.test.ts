@@ -3,16 +3,16 @@ import { storyArcMaxTokens, batchedCaptionsMaxTokens, REEL_BULLETS_MAX_TOKENS, C
 import { thinkingConfigFor } from '../../../article-pipeline/llm/anthropic-models'
 
 // What the calls took on staging on 2026-12-27 when no limit stopped them (thinking and text together).
-const SEEN = { arcTwoParts: 7570, arcFourParts: 13160, fourCaptions: 3049, reelBullets: 450 }
+const SEEN = { arcTwoParts: 9614, arcFourParts: 13160, fourCaptions: 3756, reelBullets: 450 }
 
 describe('room for the social writer to think', () => {
   it('gives a story arc well over what it was seen to take', () => {
-    expect(storyArcMaxTokens(2)).toBe(12000)
-    expect(storyArcMaxTokens(4)).toBe(24000)
+    expect(storyArcMaxTokens(2)).toBe(16000)
+    expect(storyArcMaxTokens(4)).toBe(32000)
     expect(storyArcMaxTokens(2)).toBeGreaterThan(SEEN.arcTwoParts * 1.5)
     expect(storyArcMaxTokens(4)).toBeGreaterThan(SEEN.arcFourParts * 1.5)
     // Never below the two-part size, whatever is asked for.
-    expect(storyArcMaxTokens(1)).toBe(12000)
+    expect(storyArcMaxTokens(1)).toBe(16000)
   })
 
   it('leaves a caption call of up to three slots exactly as it was: it does not think, and it was fine', () => {

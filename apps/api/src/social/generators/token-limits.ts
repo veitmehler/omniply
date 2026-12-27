@@ -11,7 +11,8 @@
  *  - four captions in one call (limit was 2,048): hit the limit 6 times of 6 and returned nothing usable; given
  *    room it took 2,402 to 3,049.
  *  - reel bullets (limit was 2,048): 248 to 450 tokens, never close, but it thinks too.
- * The new limits leave the largest need seen about twice over. A limit is a ceiling, not a spend: only tokens
+ * A second run the same day, on the first raised limits, took 9,614 tokens for a two-part arc, so the arc's
+ * ceiling went up once more. The limits leave the largest need seen well over one and a half times. A limit is a ceiling, not a spend: only tokens
  * actually produced are billed.
  */
 import { SMALL_CALL_THINKING_OFF_BELOW } from '../../article-pipeline/llm/anthropic-models'
@@ -20,9 +21,9 @@ import { SMALL_CALL_THINKING_OFF_BELOW } from '../../article-pipeline/llm/anthro
 export const CAPTION_THINKING_ROOM = 6000
 const CAPTION_TOKENS_PER_SLOT = 512
 
-/** A story arc of `beatCount` parts: 12,000 for the clinics' two parts, 24,000 for four. */
+/** A story arc of `beatCount` parts: 16,000 for the clinics' two parts, 32,000 for four. */
 export function storyArcMaxTokens(beatCount: number): number {
-  return 6000 * Math.max(2, beatCount)
+  return 8000 * Math.max(2, beatCount)
 }
 
 /**
