@@ -763,6 +763,13 @@ See `.plans/chat-agent-v1.implementation-plan.md` + `.plans/chat-kb-widget-refin
 
 ## Backlog Tasks (Future Features)
 
+### Content calendars: topics after the current ones end (added 2026-12-27, Veit)
+Counted on production on 2026-12-27. A calendar that has run out gives its accounts nothing to write, so each needs its next year of topics before its last date.
+- 📋 **Newsletter topics from 2027-09-18 onwards for the ten chiropractic calendars** (Family Care, Sports, Prenatal & Pediatric, Healthy Aging, Wellness & Maintenance, each Northern and Southern): all ten hold 208 topics and end on **2027-09-17**. Have the new topics imported by **summer 2027**, since content is written ahead of its date.
+- 📋 **Newsletter topics from 2028-01-01 for the two Recovery & Wellness calendars** (Northern, Southern): 183 topics each, last one 2027-12-31.
+- 📋 **Article topics**: "Chiro - Family Care - Northern" ends 2027-12-16 and both Recovery & Wellness article calendars end 2027-12-30; the other chiropractic article calendars run to mid 2028 (Family Care Southern 2028-06-15, Healthy Aging 2028-07-27, Prenatal & Pediatric and Wellness & Maintenance 2028-08-03, Sports 2028-10-05).
+- How: the `newsletter-topics-generator` and `article-topics-generator` skills write a year per specialization and hemisphere; run the audit in `.documentation/calendar-fix-2026-09-30/` before an import is trusted (repeats, seasons on the wrong hemisphere). Recipes need nothing new: a new calendar draws from the same four seasonal recipe sets (247 dishes) again.
+
 ### Mobile Experience - Phase 2
 - 🔮 Add swipe gestures (swipe to open/close drawer)
 - 🔮 Optimize voice recording for mobile devices

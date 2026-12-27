@@ -172,13 +172,19 @@ export interface CostOverview {
   averages: { newsletter: number | null; article: number | null }
 }
 
+/**
+ * Purposes that belong to no piece of this server: background jobs, web requests, calls outside every scope, and
+ * what the other server spent (lib/system-health/spend-link.ts), whose own purpose there is kept as the part.
+ */
+export const NOT_FOR_A_PIECE = ['worker', 'api', 'unattributed', 'staging']
+
 export async function costOverview(days: number): Promise<CostOverview> {
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
   const at = { gte: since }
   const [kinds, providers, loose, nlSpend, artSpend] = await Promise.all([
     prisma.providerSpend.groupBy({ by: ['kind'], where: { at }, _sum: { cost: true, calls: true } }),
     prisma.providerSpend.groupBy({ by: ['provider'], where: { at }, _sum: { cost: true, calls: true } }),
-    prisma.providerSpend.groupBy({ by: ['kind', 'part'], where: { at, kind: { in: ['worker', 'api', 'unattributed'] } }, _sum: { cost: true, calls: true } }),
+    prisma.providerSpend.groupBy({ by: ['kind', 'part'], where: { at, kind: { in: NOT_FOR_A_PIECE } }, _sum: { cost: true, calls: true } }),
     prisma.providerSpend.groupBy({ by: ['refId'], where: { at, kind: 'newsletter', refId: { not: null } }, _sum: { cost: true } }),
     prisma.providerSpend.groupBy({ by: ['refId'], where: { at, kind: 'article', refId: { not: null } }, _sum: { cost: true } }),
   ])

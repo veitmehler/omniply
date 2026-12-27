@@ -36,6 +36,7 @@ import { socialRoutes } from './routes/social'
 import { socialAutomationRoutes } from './routes/social-automation'
 import { voiceRoutes } from './routes/voice'
 import { healthRoutes } from './routes/health'
+import { spendLinkRoutes } from './routes/spend-link'
 import { adminRoutes } from './routes/admin'
 import { topicRoutes } from './routes/topics'
 import { contentPlanRoutes } from './routes/content-plan'
@@ -123,6 +124,7 @@ async function main() {
 
   // ── Routes ─────────────────────────────────────────────────────────────────
   await app.register(healthRoutes)
+  await app.register(spendLinkRoutes) // the other server reads this server's measured spend (token, read-only)
   await app.register(mcpRoutes) // direct agent booking (MCP) — public, token-pathed
   await app.register(aiRoutes, { prefix: '/api/ai' })
   await app.register(imageRoutes, { prefix: '/api/images' })

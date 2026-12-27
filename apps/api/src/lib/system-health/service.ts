@@ -19,6 +19,7 @@ import {
 } from './rules'
 import { fetchStatusFeed, fetchDomainExpiry, fetchLiveBalance, fetchLiveUsage, fetchElevenLabsQuotas, type ProviderStatus, type QuotaRow, type LiveUsage } from './external'
 import { hourBucket } from '../net/call-stats'
+import { LINKED_KIND, spendLinkView, type SpendLinkView } from './spend-link'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -106,6 +107,8 @@ export interface SystemHealth {
   rerun: { allowed: boolean; reason: string | null }
   own: { apiUptimeSec: number; workerCheckAt: string | null; dbConnections: number | null; lastArticleOkAt: string | null }
   alerts: { emailTo: string | null; smsTo: string | null; smsFrom: string | null }
+  /** The other server's spend, which is part of every figure above where this server reads it. */
+  spendLink: SpendLinkView
 }
 
 const emptyWindow = (): CallWindow => ({ ok: 0, failed: 0, skipped: 0, lastSuccessAt: null, lastErrorAt: null, lastErrorStatus: null, lastErrorMessage: null })
@@ -124,7 +127,8 @@ function addRow(w: CallWindow, r: { ok: number; failed: number; skipped: number;
 
 /** When wire metering began in this database: its first ProviderSpend row. null = it has not started. */
 async function wireStartedAt(): Promise<Date | null> {
-  const first = await prisma.providerSpend.findFirst({ orderBy: { at: 'asc' }, select: { at: true } })
+  // Its own first row: a row read from the other server says nothing about when metering began here.
+  const first = await prisma.providerSpend.findFirst({ where: { OR: [{ kind: null }, { kind: { not: LINKED_KIND } }] }, orderBy: { at: 'asc' }, select: { at: true } })
   return first?.at ?? null
 }
 
@@ -229,7 +233,7 @@ export async function buildSystemHealth(now: Date = new Date()): Promise<SystemH
   await ensureServiceCatalog()
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
   const wireStart = await wireStartedAt()
-  const [services, s7, s30, sMonth, statRows, settings, work, lastOk, activeAccounts, dbConn] = await Promise.all([
+  const [services, s7, s30, sMonth, statRows, settings, work, lastOk, activeAccounts, dbConn, spendLink] = await Promise.all([
     prisma.serviceAccount.findMany({ where: { enabled: true }, orderBy: { sortOrder: 'asc' }, include: { ledger: { orderBy: { at: 'desc' } } } }),
     spendSince(new Date(now.getTime() - 7 * DAY), wireStart),
     spendSince(new Date(now.getTime() - 30 * DAY), wireStart),
@@ -240,6 +244,7 @@ export async function buildSystemHealth(now: Date = new Date()): Promise<SystemH
     prisma.articleJob.findFirst({ where: { status: { notIn: ['failed', 'pending', 'processing', 'cancelled'] } }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
     prisma.account.count({ where: { status: 'active' } }).catch(() => 0),
     prisma.$queryRaw<Array<{ n: bigint }>>`SELECT count(*)::bigint AS n FROM pg_stat_activity WHERE datname = current_database()`.then((r) => Number(r[0]?.n ?? 0)).catch(() => null),
+    spendLinkView(now),
   ])
 
   const dayCut = new Date(now.getTime() - DAY)
@@ -408,5 +413,6 @@ export async function buildSystemHealth(now: Date = new Date()): Promise<SystemH
       lastArticleOkAt: lastOk ? lastOk.createdAt.toISOString() : null,
     },
     alerts: { emailTo: maskEmail(process.env.ALERT_EMAIL_TO), smsTo: settings?.opsAlertSmsTo ?? null, smsFrom: settings?.opsAlertSmsFrom ?? null },
+    spendLink,
   }
 }

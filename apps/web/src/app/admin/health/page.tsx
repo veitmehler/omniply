@@ -77,6 +77,8 @@ interface SystemHealth {
   rerun: { allowed: boolean; reason: string | null }
   own: { apiUptimeSec: number; workerCheckAt: string | null; dbConnections: number | null; lastArticleOkAt: string | null }
   alerts: { emailTo: string | null; smsTo: string | null; smsFrom: string | null }
+  /** The staging server's spend, read by this server and part of every spend figure. Absent on an API that predates it. */
+  spendLink?: { linked: boolean; lastReadAt: string | null; note: string | null; newestAt: string | null; last7d: number; last30d: number; byProvider30d: Array<{ provider: string; cost: number }> }
 }
 
 type Tone = 'red' | 'amber' | 'green' | 'grey'
@@ -262,7 +264,7 @@ export default function SystemHealthPage() {
           <KpiCard
             title="AI spend, last 30 days"
             value={money(metered(data.totals.last30d))}
-            sub={`Measured at the wire ${money(data.totals.last30d.wire)}, cost log ${money(data.totals.last30d.attributed)}`}
+            sub={`Measured at the wire ${money(data.totals.last30d.wire)}, cost log ${money(data.totals.last30d.attributed)}${data.spendLink && data.spendLink.last30d > 0 ? `, of it on staging ${money(data.spendLink.last30d)}` : ''}`}
           />
           <KpiCard title="Fixed plans, per month" value={money(data.totals.fixedMonthly)} sub="Entered once per service" />
           <KpiCard title="Cost per active clinic" value={perClinic === null ? '—' : money(perClinic)} sub={`${data.totals.activeAccounts} active accounts`} />
@@ -396,6 +398,18 @@ export default function SystemHealthPage() {
             <dd className="font-mono">{data.own.dbConnections ?? '—'}</dd>
             <dt className="text-muted-foreground">Last successful article</dt>
             <dd className="font-mono text-xs">{stamp(data.own.lastArticleOkAt)}</dd>
+            <dt className="text-muted-foreground">Staging server spend</dt>
+            {data.spendLink?.linked ? (
+              <dd
+                className={cn('text-right font-semibold', !data.spendLink.note && data.spendLink.lastReadAt && Date.now() - new Date(data.spendLink.lastReadAt).getTime() < 45 * 60 * 1000 ? 'text-primary' : 'text-red-400')}
+                title={data.spendLink.note ?? `Counted in every balance and spend figure. Newest amount read: ${stamp(data.spendLink.newestAt)}`}
+              >
+                Read {ago(data.spendLink.lastReadAt)}
+                <span className="block text-xs font-normal text-muted-foreground">{data.spendLink.note ?? `${money(data.spendLink.last30d)} in 30 days, counted in the balances`}</span>
+              </dd>
+            ) : (
+              <dd className="text-right text-muted-foreground">Not linked</dd>
+            )}
           </dl>
         </section>
 

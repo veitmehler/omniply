@@ -1441,7 +1441,7 @@ model ProviderSpend {
   calls        Int
   inputTokens  Int      @default(0)
   outputTokens Int      @default(0)
-  kind         String? // newsletter | newsletter-topic | article | social | onboarding | worker | api | unattributed
+  kind         String? // newsletter | newsletter-topic | article | social | onboarding | worker | api | unattributed | staging (read from the other server; its purpose there is the part)
   refId        String? // the piece: Newsletter.id, NewsletterTopic.id, ArticleJob.id, … (no relation: cost rows outlive what they paid for)
   part         String? // the section or stage inside the piece: "letter", "teasers", "cover", a queue or a route
   userId       String? // the account's user where the work knew it (no relation, same reason)
@@ -1500,6 +1500,10 @@ model PlatformSettings {
   opsAlertSmsTo     String?
   opsAlertSmsFrom   String?
   healthCheckAt     DateTime?
+  // The spend link (apps/api/src/lib/system-health/spend-link.ts): when this server last read the other
+  // server's measured spend, and why the last reading failed or what it left out.
+  spendLinkAt       DateTime?
+  spendLinkError    String?
   updatedAt        DateTime @updatedAt
 
   @@map("platform_settings")

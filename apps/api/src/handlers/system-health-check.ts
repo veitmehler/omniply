@@ -16,10 +16,13 @@ import { flushCallStats } from '../lib/net/call-stats'
 import { buildSystemHealth } from '../lib/system-health/service'
 import { shouldAlert, needsSms } from '../lib/system-health/rules'
 import { deliverAlert } from '../lib/system-health/notify'
+import { syncSpendLink } from '../lib/system-health/spend-link'
 
 export async function systemHealthCheckHandler(): Promise<void> {
   // Write this process's last minute first, so the check sees its own calls.
   await flushCallStats().catch(() => {})
+  // Then the other server's spend, where this server reads it: the balances below are worked out with it.
+  await syncSpendLink().catch(() => {})
   const now = new Date()
   const health = await buildSystemHealth(now)
 

@@ -66,7 +66,11 @@ const KIND_LABEL: Record<string, string> = {
   worker: 'Other background jobs',
   api: 'Other web requests',
   unattributed: 'Unattributed',
+  staging: 'Staging server (tests)',
 }
+
+/** Purposes that belong to no piece of this server (the API's NOT_FOR_A_PIECE). */
+const NOT_FOR_A_PIECE = ['worker', 'api', 'unattributed', 'staging']
 
 function Lines({ lines, empty }: { lines: SheetLine[]; empty: string }) {
   if (lines.length === 0) return <p className="px-4 py-3 text-sm text-muted-foreground">{empty}</p>
@@ -150,8 +154,8 @@ export default function CostPerPiecePage() {
     }
   }, [open])
 
-  const forPieces = data ? data.byKind.filter((k) => !['worker', 'api', 'unattributed'].includes(k.kind)).reduce((a, k) => a + k.cost, 0) : 0
-  const notForPieces = data ? data.byKind.filter((k) => ['worker', 'api', 'unattributed'].includes(k.kind)).reduce((a, k) => a + k.cost, 0) : 0
+  const forPieces = data ? data.byKind.filter((k) => !NOT_FOR_A_PIECE.includes(k.kind)).reduce((a, k) => a + k.cost, 0) : 0
+  const notForPieces = data ? data.byKind.filter((k) => NOT_FOR_A_PIECE.includes(k.kind)).reduce((a, k) => a + k.cost, 0) : 0
 
   return (
     <div className="space-y-8">
@@ -192,7 +196,7 @@ export default function CostPerPiecePage() {
             <KpiCard title="One newsletter issue" value={usd(data.averages.newsletter)} sub="Average of finished issues, with their share of topic research" />
             <KpiCard title="One article" value={usd(data.averages.article)} sub="Average of finished articles, all stages" />
             <KpiCard title="Spent on pieces" value={usd(forPieces)} sub={`Last ${data.days} days`} />
-            <KpiCard title="Not for a piece" value={usd(notForPieces)} sub="Background jobs, web requests, unattributed" accent={notForPieces > forPieces && notForPieces > 1 ? 'yellow' : 'default'} />
+            <KpiCard title="Not for a piece" value={usd(notForPieces)} sub="Background jobs, web requests, unattributed, staging server" accent={notForPieces > forPieces && notForPieces > 1 ? 'yellow' : 'default'} />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
@@ -290,7 +294,9 @@ export default function CostPerPiecePage() {
               {data.notForAPiece.map((l) => (
                 <div key={`${l.kind}|${l.part}`} className="flex items-center justify-between px-4 py-2 text-sm">
                   <span className="text-foreground">
-                    {l.part} <span className="text-xs text-muted-foreground">{KIND_LABEL[l.kind] ?? l.kind} · {l.calls} calls</span>
+                    {/* A staging row's part is what the spend was for over there. */}
+                    {l.kind === 'staging' ? KIND_LABEL[l.part] ?? (l.part === 'no section named' ? 'Purpose not recorded' : l.part) : l.part}{' '}
+                    <span className="text-xs text-muted-foreground">{KIND_LABEL[l.kind] ?? l.kind} · {l.calls} calls</span>
                   </span>
                   <span className="font-mono text-foreground">{usd(l.cost)}</span>
                 </div>
