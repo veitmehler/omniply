@@ -137,3 +137,17 @@ export function stripUnsupportedFigureSentences(
     .join('\n')
   return cleaned.replace(/\n{3,}/g, '\n\n').trim()
 }
+
+/**
+ * A post's opening sentence and the rest of it, put back together after the figure gate has read the rest.
+ *
+ * The gate trims what it returns, so the gap that stood between the two was lost whenever the rest held a figure,
+ * and the post went out as "every November.Someone spends Saturday…" (21 of 36 story posts of October 2026).
+ * The gap comes back as it was: a space on the same line, or the line break. Pure.
+ */
+export function joinOpenerAndRest(opener: string, restAsWritten: string, restAfterGate: string): string {
+  const body = restAfterGate.replace(/^\s+/, '')
+  if (!body) return opener
+  const gap = restAsWritten.match(/^\s+/)?.[0] ?? ' '
+  return opener + gap + body
+}

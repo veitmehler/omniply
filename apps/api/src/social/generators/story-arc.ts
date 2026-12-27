@@ -27,6 +27,7 @@ import {
   findUnsupportedFigures,
   LOOP_MARKER_RX,
   fallbackLoopLine,
+  joinOpenerAndRest,
 } from './beat-figure-gate'
 import { listFigures } from '../../article-pipeline/enrichment/consistency-audit'
 import type { LLMAdapter } from '../../article-pipeline/llm/adapter'
@@ -589,7 +590,7 @@ export async function generateStoryArc(opts: {
     if (newOpener === opener && openerBad.length)
       logger.warn({ ...logCtx, beat: i, openerBad }, '[story-arc] hook ladder exhausted — original opener kept for review')
     const strippedRest = stripUnsupportedFigureSentences(rest, figureCorpus, logCtx, 'story_post')
-    let postText = (newOpener + strippedRest).replace(/\n{3,}/g, '\n\n').trim()
+    let postText = joinOpenerAndRest(newOpener, rest, strippedRest).replace(/\n{3,}/g, '\n\n').trim()
     // Loop restoration: a non-final beat must still tease its sequel.
     if (!isFinal && !LOOP_MARKER_RX.test(postText.split('\n').slice(-3).join('\n'))) {
       postText = postText + '\n\n' + fallbackLoopLine(i)
