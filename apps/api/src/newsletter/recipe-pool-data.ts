@@ -1894,7 +1894,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "season": "summer",
   "kind": "dish",
   "title": "Zucchini Noodles with Pesto",
-  "intro": "<h2>Zucchini Noodles with Pesto</h2><p>Tender ribbons of zucchini with fragrant basil pesto, sweet cherry tomatoes and toasted pine nuts. It cooks in one skillet in under five minutes.</p><p>Serves 4. Active time 20 minutes, 20 minutes in all.</p>",
+  "intro": "<h2>Zucchini Noodles with Pesto</h2><p>Tender ribbons of zucchini with fragrant basil pesto, sweet cherry tomatoes and toasted pine nuts. It cooks in one skillet in under ten minutes.</p><p>Serves 4. Active time 20 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>4 medium zucchini</li><li>2 tablespoons pine nuts</li><li>1 tablespoon olive oil</li><li>2 cloves garlic, minced</li><li>1 cup cherry tomatoes, halved</li><li>1/4 teaspoon salt</li><li>1/3 cup basil pesto</li><li>1/4 cup grated Parmesan</li></ul>",
   "instructions": "<ol><li>Cut the zucchini into long, thin strips with a spiralizer or a vegetable peeler.</li><li>Toast the pine nuts in a large dry skillet over medium heat for 2 to 3 minutes, shaking the pan, until golden. Tip them onto a plate.</li><li>Heat the olive oil in the same skillet over medium heat. Stir in the garlic for 30 seconds, then add the tomatoes and cook for 2 minutes, until they begin to soften.</li><li>Add the zucchini and salt and toss for 2 to 3 minutes, until just tender but still with a little bite.</li><li>Take the skillet off the heat and toss the zucchini with the pesto.</li><li>Top with the Parmesan and the pine nuts.</li></ol>",
   "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-48-my0blhm9.jpg"
@@ -2565,7 +2565,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "season": "summer",
   "kind": "dish",
   "title": "Zucchini Noodles with Pesto",
-  "intro": "<h2>Zucchini Noodles with Pesto</h2><p>Tender ribbons of zucchini with fragrant basil pesto, sweet cherry tomatoes and toasted pine nuts. It cooks in one skillet in under five minutes.</p><p>Serves 4. Active time 20 minutes, 20 minutes in all.</p>",
+  "intro": "<h2>Zucchini Noodles with Pesto</h2><p>Tender ribbons of zucchini with fragrant basil pesto, sweet cherry tomatoes and toasted pine nuts. It cooks in one skillet in under ten minutes.</p><p>Serves 4. Active time 20 minutes, 20 minutes in all.</p>",
   "ingredients": "<ul><li>4 medium zucchini</li><li>2 tablespoons pine nuts</li><li>1 tablespoon olive oil</li><li>2 cloves garlic, minced</li><li>1 cup cherry tomatoes, halved</li><li>1/4 teaspoon salt</li><li>1/3 cup basil pesto</li><li>1/4 cup grated Parmesan</li></ul>",
   "instructions": "<ol><li>Cut the zucchini into long, thin strips with a spiralizer or a vegetable peeler.</li><li>Toast the pine nuts in a large dry skillet over medium heat for 2 to 3 minutes, shaking the pan, until golden. Tip them onto a plate.</li><li>Heat the olive oil in the same skillet over medium heat. Stir in the garlic for 30 seconds, then add the tomatoes and cook for 2 minutes, until they begin to soften.</li><li>Add the zucchini and salt and toss for 2 to 3 minutes, until just tender but still with a little bite.</li><li>Take the skillet off the heat and toss the zucchini with the pesto.</li><li>Top with the Parmesan and the pine nuts.</li></ol>",
   "imageUrl": "https://cdn.omniply.io/newsletter/pool/summer-48-my0blhm9.jpg"
@@ -2753,7 +2753,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "kind": "dish",
   "title": "Pea and Mint Risotto",
   "intro": "<h2>Pea and Mint Risotto</h2><p>Creamy rice with sweet peas, Parmesan and a little fresh mint and lemon. It asks for some stirring, and nothing more difficult than that.</p><p>Serves 4. Active time 30 minutes, 35 minutes in all.</p>",
-  "ingredients": "<ul><li>4 cups low-sodium vegetable broth</li><li>2 tablespoons butter, divided</li><li>1 small onion, finely diced</li><li>1 1/2 cups arborio rice</li><li>1 1/2 cups frozen peas</li><li>1/2 cup grated Parmesan</li><li>2 tablespoons chopped fresh mint</li><li>1 tablespoon lemon juice</li><li>1/2 teaspoon salt</li></ul>",
+  "ingredients": "<ul><li>5 cups low-sodium vegetable broth</li><li>2 tablespoons butter, divided</li><li>1 small onion, finely diced</li><li>1 1/2 cups arborio rice</li><li>1 1/2 cups frozen peas</li><li>1/2 cup grated Parmesan</li><li>2 tablespoons chopped fresh mint</li><li>1 tablespoon lemon juice</li><li>1/2 teaspoon salt</li></ul>",
   "instructions": "<ol><li>Warm the broth in a saucepan over low heat.</li><li>Melt 1 tablespoon of the butter in a large, deep skillet over medium heat. Cook the onion for 5 minutes, until soft.</li><li>Add the rice and stir for 1 minute.</li><li>Add the warm broth one ladle at a time, stirring often and waiting each time until it is almost absorbed. This takes 18 to 20 minutes, until the rice is creamy and tender with a slight bite.</li><li>Stir in the peas for the last 3 minutes.</li><li>Take the skillet off the heat and stir in the rest of the butter, the Parmesan, the mint, the lemon juice and the salt.</li></ol>",
   "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-04-my0bmqj8.jpg"
  },
@@ -3435,7 +3435,7 @@ export const RECIPE_POOL: PoolRecipe[] = [
   "kind": "dish",
   "title": "Pea and Mint Risotto",
   "intro": "<h2>Pea and Mint Risotto</h2><p>Creamy rice with sweet peas, Parmesan and a little fresh mint and lemon. It asks for some stirring, and nothing more difficult than that.</p><p>Serves 4. Active time 30 minutes, 35 minutes in all.</p>",
-  "ingredients": "<ul><li>4 cups low-sodium vegetable broth</li><li>2 tablespoons butter, divided</li><li>1 small onion, finely diced</li><li>1 1/2 cups arborio rice</li><li>1 1/2 cups frozen peas</li><li>1/2 cup grated Parmesan</li><li>2 tablespoons chopped fresh mint</li><li>1 tablespoon lemon juice</li><li>1/2 teaspoon salt</li></ul>",
+  "ingredients": "<ul><li>5 cups low-sodium vegetable broth</li><li>2 tablespoons butter, divided</li><li>1 small onion, finely diced</li><li>1 1/2 cups arborio rice</li><li>1 1/2 cups frozen peas</li><li>1/2 cup grated Parmesan</li><li>2 tablespoons chopped fresh mint</li><li>1 tablespoon lemon juice</li><li>1/2 teaspoon salt</li></ul>",
   "instructions": "<ol><li>Warm the broth in a saucepan over low heat.</li><li>Melt 1 tablespoon of the butter in a large, deep skillet over medium heat. Cook the onion for 5 minutes, until soft.</li><li>Add the rice and stir for 1 minute.</li><li>Add the warm broth one ladle at a time, stirring often and waiting each time until it is almost absorbed. This takes 18 to 20 minutes, until the rice is creamy and tender with a slight bite.</li><li>Stir in the peas for the last 3 minutes.</li><li>Take the skillet off the heat and stir in the rest of the butter, the Parmesan, the mint, the lemon juice and the salt.</li></ol>",
   "imageUrl": "https://cdn.omniply.io/newsletter/pool/spring-04-my0bmqj8.jpg"
  },

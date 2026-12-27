@@ -17,7 +17,7 @@
  {"name": "Pea and Mint Risotto", "kind": "dish",
   "intro": "Creamy rice with sweet peas, Parmesan and a little fresh mint and lemon. It asks for some stirring, and nothing more difficult than that.",
   "serves": "Serves 4.", "active": "30 minutes", "total": "35 minutes",
-  "ingredients": ["4 cups low-sodium vegetable broth", "2 tablespoons butter, divided", "1 small onion, finely diced", "1 1/2 cups arborio rice", "1 1/2 cups frozen peas", "1/2 cup grated Parmesan", "2 tablespoons chopped fresh mint", "1 tablespoon lemon juice", "1/2 teaspoon salt"],
+  "ingredients": ["5 cups low-sodium vegetable broth", "2 tablespoons butter, divided", "1 small onion, finely diced", "1 1/2 cups arborio rice", "1 1/2 cups frozen peas", "1/2 cup grated Parmesan", "2 tablespoons chopped fresh mint", "1 tablespoon lemon juice", "1/2 teaspoon salt"],
   "steps": ["Warm the broth in a saucepan over low heat.", "Melt 1 tablespoon of the butter in a large, deep skillet over medium heat. Cook the onion for 5 minutes, until soft.", "Add the rice and stir for 1 minute.", "Add the warm broth one ladle at a time, stirring often and waiting each time until it is almost absorbed. This takes 18 to 20 minutes, until the rice is creamy and tender with a slight bite.", "Stir in the peas for the last 3 minutes.", "Take the skillet off the heat and stir in the rest of the butter, the Parmesan, the mint, the lemon juice and the salt."]},
  {"name": "Maple Soy Salmon with Asparagus", "kind": "dish",
   "intro": "Tender salmon with a glossy, salty-sweet glaze of maple and soy, roasted next to crisp asparagus. Fish and vegetable share one baking sheet.",

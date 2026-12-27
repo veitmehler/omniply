@@ -90,7 +90,7 @@ Creamy rice with sweet peas, Parmesan and a little fresh mint and lemon. It asks
 *Serves 4. Active time 30 minutes, 35 minutes in all.*
 
 **Ingredients**
-- 4 cups low-sodium vegetable broth
+- 5 cups low-sodium vegetable broth
 - 2 tablespoons butter, divided
 - 1 small onion, finely diced
 - 1 1/2 cups arborio rice

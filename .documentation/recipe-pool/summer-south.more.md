@@ -62,7 +62,7 @@ Lemony, garlicky chicken over rice with cool cucumber, tomato and a spoonful of 
 
 ![Zucchini Noodles with Pesto](https://cdn.omniply.io/newsletter/pool/summer-48-my0blhm9.jpg)
 
-Tender ribbons of zucchini with fragrant basil pesto, sweet cherry tomatoes and toasted pine nuts. It cooks in one skillet in under five minutes.
+Tender ribbons of zucchini with fragrant basil pesto, sweet cherry tomatoes and toasted pine nuts. It cooks in one skillet in under ten minutes.
 
 *Serves 4. Active time 20 minutes, 20 minutes in all.*
 
