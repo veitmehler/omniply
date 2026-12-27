@@ -20,7 +20,9 @@ export const PAGE_HEADERS: Record<string, string> = {
   'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; frame-ancestors 'none'",
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'no-referrer',
+  // Not 'no-referrer': under that policy a browser hides where a form was sent from (it sends "Origin: null"),
+  // and our own forms could not be told from a stranger's (found on the first real try, 2026-12-27).
+  'Referrer-Policy': 'same-origin',
 }
 
 const CSS = `

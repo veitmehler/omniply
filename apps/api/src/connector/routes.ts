@@ -68,11 +68,24 @@ function backTo(redirectUri: string, params: Record<string, string | null | unde
   return u.toString()
 }
 
-/** A form on our own pages was sent from our own pages. (The request id in it is a second, unguessable proof.) */
-function fromOurPages(request: FastifyRequest): boolean {
-  const origin = request.headers.origin
-  return origin === undefined || origin === connectorBase()
+/**
+ * A form on our own pages was sent from our own pages.
+ *
+ * Where the browser says so itself (Sec-Fetch-Site), that is taken. Otherwise the Origin must be ours, or hidden:
+ * a browser sends no Origin, or "null", for a form under some privacy settings, and a real person must not be
+ * locked out for that. Two other proofs stand behind this one: the request id in the form is unguessable, and the
+ * remembered-browser cookie is not sent with a form posted from another site.
+ */
+export function fromOurPages(headers: { origin?: string; 'sec-fetch-site'?: string | string[] }): boolean {
+  const site = Array.isArray(headers['sec-fetch-site']) ? headers['sec-fetch-site'][0] : headers['sec-fetch-site']
+  if (site !== undefined) return site === 'same-origin'
+  const origin = headers.origin
+  return origin === undefined || origin === 'null' || origin === connectorBase()
 }
+
+/** A form that did not come from our pages: a plain page, not a raw error. */
+const notOurForm = (reply: FastifyReply) =>
+  page(reply, problemPage({ title: 'This form could not be accepted', text: 'It did not arrive from the Omniply sign-in page.' }), 403)
 
 const resourceMetadataUrl = () => `${connectorBase()}/.well-known/oauth-protected-resource${MCP_PATH}`
 
@@ -211,7 +224,7 @@ export async function connectorRoutes(app: FastifyInstance) {
   const expired = (reply: FastifyReply) => page(reply, problemPage({ title: 'This sign-in has expired', text: 'It was open for more than ten minutes.' }), 400)
 
   app.post<{ Body: Form }>('/signin', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (request, reply) => {
-    if (!fromOurPages(request)) return reply.status(403).send({ error: 'Forbidden' })
+    if (!fromOurPages(request.headers)) return notOurForm(reply)
     const pending = await authRequestFor(one(request.body?.request))
     if (!pending) return expired(reply)
     const email = one(request.body?.email).toLowerCase().slice(0, 254)
@@ -234,7 +247,7 @@ export async function connectorRoutes(app: FastifyInstance) {
   })
 
   app.post<{ Body: Form }>('/signin/code', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (request, reply) => {
-    if (!fromOurPages(request)) return reply.status(403).send({ error: 'Forbidden' })
+    if (!fromOurPages(request.headers)) return notOurForm(reply)
     const pending = await authRequestFor(one(request.body?.request))
     if (!pending) return expired(reply)
     const email = one(request.body?.email).toLowerCase().slice(0, 254)
@@ -249,7 +262,7 @@ export async function connectorRoutes(app: FastifyInstance) {
   })
 
   app.post<{ Body: Form }>('/consent', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (request, reply) => {
-    if (!fromOurPages(request)) return reply.status(403).send({ error: 'Forbidden' })
+    if (!fromOurPages(request.headers)) return notOurForm(reply)
     const pending = await authRequestFor(one(request.body?.request))
     if (!pending) return expired(reply)
     const client = await clientFor(pending.clientId)

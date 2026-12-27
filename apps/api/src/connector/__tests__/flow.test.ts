@@ -13,7 +13,7 @@ vi.mock('../../lib/alerts', () => ({
 }))
 
 import { mem } from './memdb'
-import { connectorRoutes } from '../routes'
+import { connectorRoutes, fromOurPages } from '../routes'
 import { INTERNAL_PREFIX } from '../config'
 import { clientFor, isMetadataClientId, isPrivateAddress, readMetadataDocument } from '../clients'
 
@@ -275,6 +275,40 @@ describe('what the sign-in refuses', () => {
     const { keys } = await connect()
     mem.tables.account[0].aiConnectorEnabled = false
     expect((await rpc(keys.access_token, { jsonrpc: '2.0', id: 1, method: 'ping' })).statusCode).toBe(401)
+  })
+})
+
+describe('a form sent by a real browser', () => {
+  // Found on the first real try (2026-12-27): the phone's browser sent "Origin: null" and the form was refused.
+  it('is accepted when the browser hides where it came from, as browsers do under some privacy settings', async () => {
+    const requestId = hiddenRequest((await get(authorizeUrl(await registered()))).body)
+    const hiddenOrigin = await post('/signin', { request: requestId, email: 'owner@clinic-one.test' }, { origin: 'null' })
+    expect(hiddenOrigin.statusCode).toBe(200)
+    expect(hiddenOrigin.body).toContain('Check your email')
+    const sameOrigin = await post('/signin', { request: requestId, email: 'owner@clinic-one.test' }, { origin: 'null', 'sec-fetch-site': 'same-origin' })
+    expect(sameOrigin.statusCode).toBe(200)
+  })
+
+  it('is refused, with a page and not a raw error, when the browser says it came from another site', async () => {
+    const requestId = hiddenRequest((await get(authorizeUrl(await registered()))).body)
+    const res = await post('/signin', { request: requestId, email: 'owner@clinic-one.test' }, { 'sec-fetch-site': 'cross-site' })
+    expect(res.statusCode).toBe(403)
+    expect(res.body).toContain('This form could not be accepted')
+    expect(sent.mails).toHaveLength(0)
+  })
+
+  it('knows our own forms by what the browser reports', () => {
+    expect(fromOurPages({ 'sec-fetch-site': 'same-origin', origin: 'null' })).toBe(true)
+    expect(fromOurPages({ 'sec-fetch-site': 'same-site', origin: BASE })).toBe(false)
+    expect(fromOurPages({ origin: BASE })).toBe(true)
+    expect(fromOurPages({ origin: 'null' })).toBe(true)
+    expect(fromOurPages({})).toBe(true)
+    expect(fromOurPages({ origin: 'https://evil.example.com' })).toBe(false)
+  })
+
+  it('does not hide the origin of its own forms any more', async () => {
+    const res = await get(authorizeUrl(await registered()))
+    expect(res.headers['referrer-policy']).toBe('same-origin')
   })
 })
 
