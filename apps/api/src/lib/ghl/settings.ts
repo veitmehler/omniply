@@ -2,6 +2,7 @@ import { ghlSettingsForUser } from '@omniply/shared'
 import { decrypt, encrypt } from '@omniply/shared'
 import type { GhlAccountIds } from './types'
 import { registerGhlKeyLocation } from './client'
+import { mayMintFor } from './connection-guard'
 
 type GhlSettingsRow = NonNullable<Awaited<ReturnType<typeof ghlSettingsForUser>>>
 
@@ -19,8 +20,10 @@ async function freshApiKey(row: GhlSettingsRow): Promise<string | null> {
   const nearExpiry =
     row.ghlTokenExpiresAt != null && row.ghlTokenExpiresAt.getTime() - Date.now() < 10 * 60 * 1000
   const oauthWithoutExpiry = row.ghlAuthType === 'oauth' && row.ghlTokenExpiresAt == null
+  // Access is fetched with the agency's rights only for a connection the platform itself made (connection-guard.ts).
+  const managed = mayMintFor(row)
 
-  if (nearExpiry || oauthWithoutExpiry) {
+  if (managed && (nearExpiry || oauthWithoutExpiry)) {
     const { mintLocationToken } = await import('./app-oauth')
     const minted = await mintLocationToken(row.ghlLocationId)
     if (minted) {
@@ -36,7 +39,8 @@ async function freshApiKey(row: GhlSettingsRow): Promise<string | null> {
 
   const apiKey = decrypt(row.ghlApiKey)
   if (!apiKey) return null
-  registerGhlKeyLocation(apiKey, row.ghlLocationId)
+  // Only a managed connection is put down for the retry after a 401: that retry fetches access with the agency grant.
+  if (managed) registerGhlKeyLocation(apiKey, row.ghlLocationId)
   return apiKey
 }
 

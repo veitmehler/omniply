@@ -202,3 +202,52 @@ describe('GET /ghl/accounts', () => {
     await app.close()
   })
 })
+
+describe('PUT /ghl/settings: a connection the platform made cannot be pointed elsewhere by a member', () => {
+  const managedRow = { ghlApiKey: 'stored-token', ghlAuthType: 'oauth', ghlLocationId: 'loc_mine', ghlUserId: 'crm_user', ghlTokenExpiresAt: new Date(), accountIds: {} }
+
+  it('refuses another CRM account id, and writes nothing', async () => {
+    ghlFindUnique.mockResolvedValue(managedRow)
+    const app = await build()
+    const res = await app.inject({ method: 'PUT', url: '/ghl/settings', payload: { ghlLocationId: 'loc_of_another_clinic', ghlUserId: 'crm_user' } })
+    expect(res.statusCode).toBe(403)
+    expect(res.json().error).toMatch(/cannot be changed here/)
+    // White label: the refusal names neither the vendor nor how the connection is made.
+    expect(res.json().error).not.toMatch(/ghl|highlevel|leadconnector|oauth|token/i)
+    expect(ghlUpsert).not.toHaveBeenCalled()
+    await app.close()
+  })
+
+  it('refuses a key typed in on top of a managed connection', async () => {
+    ghlFindUnique.mockResolvedValue(managedRow)
+    const app = await build()
+    const res = await app.inject({ method: 'PUT', url: '/ghl/settings', payload: { ghlLocationId: 'loc_mine', ghlUserId: 'crm_user', ghlApiKey: 'some-other-key' } })
+    expect(res.statusCode).toBe(403)
+    expect(ghlUpsert).not.toHaveBeenCalled()
+    await app.close()
+  })
+
+  it('still saves everything else when the account id comes back unchanged, and leaves the connection managed', async () => {
+    ghlFindUnique.mockResolvedValue(managedRow)
+    ghlUpsert.mockResolvedValue({ ...managedRow, accountIds: { facebook: 'page_1' } })
+    const app = await build()
+    const res = await app.inject({ method: 'PUT', url: '/ghl/settings', payload: { ghlLocationId: 'loc_mine', ghlUserId: 'crm_user', accountIds: { facebook: 'page_1' } } })
+    expect(res.statusCode).toBe(200)
+    const update = ghlUpsert.mock.calls[0][0].update
+    expect(update.ghlLocationId).toBe('loc_mine')
+    expect(update).not.toHaveProperty('ghlAuthType')
+    expect(update).not.toHaveProperty('ghlTokenExpiresAt')
+    await app.close()
+  })
+
+  it('lets a member change their own key-based connection, and keeps it one that is never refreshed with agency rights', async () => {
+    ghlFindUnique.mockResolvedValue({ ghlApiKey: 'enc(old)', ghlAuthType: 'pi', ghlLocationId: 'loc_old', ghlUserId: 'crm_user', ghlTokenExpiresAt: null, accountIds: {} })
+    ghlUpsert.mockResolvedValue({ ghlLocationId: 'loc_new', ghlUserId: 'crm_user', accountIds: {} })
+    const app = await build()
+    const res = await app.inject({ method: 'PUT', url: '/ghl/settings', payload: { ghlLocationId: 'loc_new', ghlUserId: 'crm_user', ghlApiKey: 'their-own-key' } })
+    expect(res.statusCode).toBe(200)
+    const update = ghlUpsert.mock.calls[0][0].update
+    expect(update).toMatchObject({ ghlLocationId: 'loc_new', ghlApiKey: 'enc(their-own-key)', ghlAuthType: 'pi', ghlTokenExpiresAt: null })
+    await app.close()
+  })
+})

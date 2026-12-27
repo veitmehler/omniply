@@ -8,6 +8,7 @@ import { getGhlOAuthStartUrl, listGhlAccounts, listGhlTags } from '../lib/ghl/cl
 import type { GhlAccountIds } from '../lib/ghl/types'
 import { GHL_PLATFORMS } from '../lib/ghl/types'
 import { getGhlCredentials } from '../lib/ghl/settings'
+import { connectionChangeRefused, isManagedConnection } from '../lib/ghl/connection-guard'
 
 export async function ghlRoutes(app: FastifyInstance) {
   // GET /ghl/location-users — ALL users of the client's GHL location (edit-
@@ -124,6 +125,14 @@ export async function ghlRoutes(app: FastifyInstance) {
 
     const existing = await ghlSettingsForUser(user.id)
 
+    // A connection the platform made cannot be pointed at another CRM account by a member (connection-guard.ts).
+    const refused = connectionChangeRefused(existing, body)
+    if (refused) {
+      request.log.warn({ userId: user.id }, '[ghl] a member tried to change a managed CRM connection')
+      return reply.status(403).send({ error: refused })
+    }
+    const managed = isManagedConnection(existing)
+
     // Validate + build promotional-email update (only when the client sends it).
     const promoUpdate: Record<string, unknown> = {}
     if (body.promoEmail !== undefined) {
@@ -187,6 +196,9 @@ export async function ghlRoutes(app: FastifyInstance) {
         ghlApiKey,
         ghlLocationId,
         ghlUserId,
+        // A member's own connection stays one: it never carries an expiry that would have this server fetch
+        // access for it with the agency's rights.
+        ...(managed ? {} : { ghlAuthType: 'pi', ghlTokenExpiresAt: null }),
         ...(body.accountIds !== undefined ? { accountIds } : {}),
         ...promoUpdate,
       },

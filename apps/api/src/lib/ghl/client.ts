@@ -8,6 +8,7 @@ import {
   type GhlTag,
 } from './types'
 import { logger } from '../logger'
+import { MANAGED_AUTH_TYPE } from './connection-guard'
 
 export interface GhlRequestOptions {
   method?: string
@@ -36,12 +37,19 @@ async function refreshLocationKey(locationId: string): Promise<string | null> {
   if (existing) return existing
   const p = (async () => {
     try {
+      const { prisma, encrypt } = await import('@omniply/shared')
+      // Second lock (connection-guard.ts): access is fetched with the agency grant only where a connection the
+      // platform itself made points at this CRM account, whatever was put down for the retry.
+      const managed = await prisma.ghlSettings.count({ where: { ghlLocationId: locationId, ghlAuthType: MANAGED_AUTH_TYPE } })
+      if (managed === 0) {
+        logger.warn({ locationId }, '[ghl] no managed connection for this CRM account; access not fetched')
+        return null
+      }
       const { mintLocationToken } = await import('./app-oauth')
       const minted = await mintLocationToken(locationId)
       if (!minted) return null
-      const { prisma, encrypt } = await import('@omniply/shared')
       await prisma.ghlSettings.updateMany({
-        where: { ghlLocationId: locationId },
+        where: { ghlLocationId: locationId, ghlAuthType: MANAGED_AUTH_TYPE },
         data: {
           ghlApiKey: encrypt(minted.token),
           ghlTokenExpiresAt: minted.expiresAt,
