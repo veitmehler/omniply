@@ -9,6 +9,7 @@ import { recordLLMUsage } from '../../lib/llm-usage'
 import { PLATFORM_CHAR_LIMITS } from '../automation/captions'
 import type { AutomationLogContext } from '../automation/log-context'
 import { PLATFORM_TONE, CAPTION_SYSTEM_PROMPT } from './platform-caption'
+import { batchedCaptionsMaxTokens } from './token-limits'
 
 /**
  * Batched captions: ONE LLM call per platform produces the captions for ALL
@@ -132,12 +133,12 @@ ${BATCH_RULES.replace(/\{\{charLimit\}\}/g, String(charLimit)).replace(/\{\{plat
     userPrompt,
     model,
     temperature: 0.6,
-    maxTokens: 512 * slots.length,
+    maxTokens: batchedCaptionsMaxTokens(slots.length),
   })
   await recordLLMUsage(logCtx.userId, 'social_caption', run)
 
   const parsed = extractJsonObject(run.content)
-  if (!parsed) throw new Error('Batched captions: response is not a JSON object')
+  if (!parsed) throw new Error(`Batched captions: response is not a JSON object${run.finishReason === 'length' ? ' (the answer ran into its token limit)' : ''}`)
 
   const out: Record<string, string> = {}
   for (const s of slots) {

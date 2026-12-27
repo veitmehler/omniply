@@ -20,6 +20,7 @@ import {
   type AuthorityType,
 } from './authority-rotation'
 import { arcRegisterDirective } from './authority-registers'
+import { storyArcMaxTokens } from './token-limits'
 import {
   buildFigureCorpus,
   stripUnsupportedFigureSentences,
@@ -353,7 +354,7 @@ export async function generateStoryArc(opts: {
     userPrompt,
     model,
     temperature: 0.7,
-    maxTokens: 2000 * beatCount,
+    maxTokens: storyArcMaxTokens(beatCount),
   })
   await recordLLMUsage(userId, 'story_arc', run)
 
@@ -363,15 +364,18 @@ export async function generateStoryArc(opts: {
     // Log head+tail of the raw output: the Lead Magnets article failed 4x
     // with zero diagnostics (sweep 2026-09-07). Retry gets more headroom.
     logger.warn(
-      { ...logCtx, rawLen: run.content.length, rawHead: run.content.slice(0, 300), rawTail: run.content.slice(-300) },
+      { ...logCtx, finishReason: run.finishReason, rawLen: run.content.length, rawHead: run.content.slice(0, 300), rawTail: run.content.slice(-300) },
       '[story-arc] unparseable output — retrying once',
     )
+    // The retry writes without thinking first: whatever stopped the first answer, the thinking cannot take the
+    // room from the text a second time (2026-12-27: on Sonnet 5.5 both calls ran into the limit and the arc was lost).
     const retry = await adapter.call({
       systemPrompt,
       userPrompt,
       model,
       temperature: 0.6,
-      maxTokens: 2500 * beatCount,
+      maxTokens: storyArcMaxTokens(beatCount),
+      thinking: 'off',
     })
     await recordLLMUsage(userId, 'story_arc', retry)
     parsed = extractJsonArray(retry.content)

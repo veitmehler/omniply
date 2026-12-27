@@ -3,6 +3,7 @@ import { cleanAndParseJSON, cleanTextOutput } from '../../article-pipeline/outpu
 import { loadPromptTemplate } from '../../article-pipeline/enrichment/prompt-template'
 import { sanitizeDashesText } from '../../lib/text/dash-sanitizer'
 import { recordLLMUsage } from '../../lib/llm-usage'
+import { REEL_BULLETS_MAX_TOKENS } from './token-limits'
 
 export interface ReelBulletsResult {
   headline: string
@@ -66,7 +67,7 @@ export async function extractReelBullets(opts: {
     userPrompt,
     model,
     temperature: 0.35,
-    maxTokens: 2048,
+    maxTokens: REEL_BULLETS_MAX_TOKENS,
     jsonMode: true,
   })
   await recordLLMUsage(opts.userId ?? null, 'social_reel_bullets', run)
