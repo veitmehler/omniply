@@ -223,7 +223,7 @@ async function checkItem(item: Item): Promise<'ready' | 'flagged' | 'failed' | n
       return !!check && check.passed === false && !check.resolvedBy
     }
     if (nl.status === 'ready_for_review' && (open(nl.featureArticle) || open(nl.secondaryArticle))) return 'flagged'
-    if (nl.status === 'ready_for_review' || nl.status === 'approved' || nl.status === 'scheduled') return 'ready'
+    if (nl.status === 'ready_for_review' || nl.status === 'approved' || nl.status === 'scheduled' || nl.status === 'sent') return 'ready'
     if (nl.status === 'failed') return 'failed'
     return null
   }
