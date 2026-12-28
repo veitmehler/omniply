@@ -1440,28 +1440,69 @@ export async function searchGhlConversations(apiKey: string, locationId: string,
     }))
 }
 
+/** A message as the connector reads it: with its id, and for an email the ids of the emails it stands for and their subject. */
+export interface GhlConversationMessage extends GhlThreadMessage {
+  id: string | null
+  /** An email entry stands for one or more emails of a thread; the last id is the newest (CRM: meta.email.messageIds). */
+  emailMessageIds: string[]
+  subject: string | null
+}
+
 /** The messages of one conversation, oldest first. */
-export async function listGhlConversationMessages(apiKey: string, conversationId: string, limit = 30): Promise<GhlThreadMessage[]> {
+export async function listGhlConversationMessages(apiKey: string, conversationId: string, limit = 30): Promise<GhlConversationMessage[]> {
   const data = await ghlRequest<{ messages?: { messages?: unknown[] } | unknown[] }>(apiKey, `/conversations/${encodeURIComponent(conversationId)}/messages?limit=${Math.min(100, Math.max(1, limit))}`)
   const raw = Array.isArray(data.messages) ? data.messages : (data.messages?.messages ?? [])
-  const out: GhlThreadMessage[] = []
+  const out: GhlConversationMessage[] = []
   for (const m of raw) {
     if (!m || typeof m !== 'object') continue
     const r = m as Record<string, unknown>
+    const email = ((r.meta as { email?: { messageIds?: unknown; subject?: unknown } } | undefined)?.email ?? {}) as { messageIds?: unknown; subject?: unknown }
     out.push({
+      id: typeof r.id === 'string' ? r.id : null,
       direction: typeof r.direction === 'string' ? r.direction : null,
       body: typeof r.body === 'string' ? r.body : null,
       dateAdded: typeof r.dateAdded === 'string' ? r.dateAdded : null,
       messageType: typeof r.messageType === 'string' ? r.messageType : typeof r.type === 'string' ? r.type : null,
       source: typeof r.source === 'string' ? r.source : null,
       status: typeof r.status === 'string' ? r.status : null,
+      emailMessageIds: Array.isArray(email.messageIds) ? email.messageIds.filter((x): x is string => typeof x === 'string') : [],
+      subject: typeof r.subject === 'string' && r.subject.trim() ? r.subject.trim() : typeof email.subject === 'string' && email.subject.trim() ? email.subject.trim() : null,
     })
   }
   return out.reverse()
+}
+
+/**
+ * One email of a conversation: its subject, its text and the thread it belongs to. The interface description
+ * names the call and that it answers with "emailMessage"; the fields inside are read defensively, because they
+ * could not be read from the description (2026-12-28: to be confirmed on the first live account).
+ */
+export async function getGhlEmailMessage(apiKey: string, emailMessageId: string): Promise<{ subject: string | null; html: string | null; threadId: string | null; direction: string | null }> {
+  const data = await ghlRequest<{ emailMessage?: Record<string, unknown> } & Record<string, unknown>>(apiKey, `/conversations/messages/email/${encodeURIComponent(emailMessageId)}`)
+  const e = (data.emailMessage ?? data) as Record<string, unknown>
+  const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null)
+  return { subject: text(e.subject)?.trim() ?? null, html: text(e.body) ?? text(e.html), threadId: text(e.threadId)?.trim() ?? null, direction: text(e.direction)?.trim() ?? null }
 }
 
 /** Send a message to a contact on one channel. `type` is the CRM's send type (SMS, WhatsApp, IG, FB, Live_Chat, …). */
 export async function sendGhlReply(apiKey: string, input: { type: string; contactId: string; message: string }): Promise<{ messageId: string | null }> {
   const data = await ghlRequest<{ messageId?: string }>(apiKey, '/conversations/messages', { method: 'POST', body: { type: input.type, contactId: input.contactId, message: input.message } })
   return { messageId: typeof data?.messageId === 'string' ? data.messageId : null }
+}
+
+/** Reply to an email in its thread. Fields as the CRM's interface description lists them for an email (2026-12-28). */
+export async function sendGhlEmailReply(apiKey: string, input: { contactId: string; subject: string; html: string; replyMessageId?: string | null; threadId?: string | null }): Promise<{ messageId: string | null }> {
+  const data = await ghlRequest<{ messageId?: string; emailMessageId?: string }>(apiKey, '/conversations/messages', {
+    method: 'POST',
+    body: {
+      type: 'Email',
+      contactId: input.contactId,
+      subject: input.subject,
+      html: input.html,
+      emailReplyMode: 'reply',
+      ...(input.replyMessageId ? { replyMessageId: input.replyMessageId } : {}),
+      ...(input.threadId ? { threadId: input.threadId } : {}),
+    },
+  })
+  return { messageId: typeof data?.emailMessageId === 'string' ? data.emailMessageId : typeof data?.messageId === 'string' ? data.messageId : null }
 }

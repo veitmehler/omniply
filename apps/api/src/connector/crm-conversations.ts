@@ -7,8 +7,10 @@
  * The rules:
  *  - Only the CRM account connected to the caller's own Omniply account is ever read or written. A conversation
  *    is looked up inside that account before anything is done with it.
- *  - A reply goes out on the channel the person last wrote on, and only on channels where a plain text message
- *    can be sent. The chat tool asks the account holder before it sends (Veit: "May I send this is enough").
+ *  - A reply goes out on the channel the person last wrote on. An email is answered in its own thread, under the
+ *    subject of the email it answers, as properly formed paragraphs (Veit, 2026-12-28: "email replies should be
+ *    possible"). No tool starts a conversation (same ruling). The chat tool asks the account holder before it
+ *    sends (Veit: "May I send this is enough").
  *  - Nothing that was READ is kept by us. The record of actions keeps that a reply was sent and its text, not the
  *    contact's name and not their messages (plan section 8).
  *  - The CRM vendor is never named: everything leaving here passes the scrubber in protocol.ts, and a refusal by
@@ -20,7 +22,7 @@ import type { Caller } from './store'
 import type { ConnectorTool, ToolResult } from './tools'
 import { crmConnectionIsDown } from './messages'
 import { getGhlCredentials } from '../lib/ghl/settings'
-import { listGhlConversationMessages, searchGhlConversations, sendGhlReply, type GhlConversationSummary } from '../lib/ghl/client'
+import { getGhlEmailMessage, listGhlConversationMessages, searchGhlConversations, sendGhlEmailReply, sendGhlReply, type GhlConversationMessage, type GhlConversationSummary } from '../lib/ghl/client'
 
 const refuse = (message: string, more: Record<string, unknown> = {}): ToolResult => ({ structured: { error: message, ...more }, isError: true })
 
@@ -56,7 +58,8 @@ const CHANNELS: Record<string, { words: string; send: string | null }> = {
   TYPE_LIVE_CHAT: { words: 'website chat', send: 'Live_Chat' },
   TYPE_WEBCHAT: { words: 'website chat', send: 'Live_Chat' },
   TYPE_GMB: { words: 'Google Business message', send: null },
-  TYPE_EMAIL: { words: 'email', send: null },
+  TYPE_EMAIL: { words: 'email', send: 'Email' },
+  TYPE_CUSTOM_EMAIL: { words: 'email', send: 'Email' },
   TYPE_CALL: { words: 'phone call', send: null },
   TYPE_IVR_CALL: { words: 'phone call', send: null },
   TYPE_FACEBOOK_COMMENT: { words: 'Facebook comment', send: null },
@@ -68,6 +71,27 @@ export function channelOf(type: string | null | undefined): { words: string; sen
   const t = String(type ?? '').toUpperCase()
   return CHANNELS[t] ?? CHANNELS[`TYPE_${t}`] ?? { words: 'other entry', send: null }
 }
+
+/** The subject of a reply: the subject of the email it answers, marked as a reply once. Pure. */
+export function replySubject(subject: string | null | undefined): string {
+  const s = String(subject ?? '').replace(/\s+/g, ' ').trim()
+  if (!s) return 'Re: your message'
+  return /^re\s*:/i.test(s) ? s : `Re: ${s}`
+}
+
+/** Plain text as the body of an email: one paragraph per block, line breaks kept, nothing of the text read as markup. Pure. */
+export function emailHtml(text: string): string {
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string)
+  return text
+    .split(/\n{2,}/)
+    .map((block) => block.trim())
+    .filter(Boolean)
+    .map((block) => `<p>${esc(block).replace(/\n/g, '<br>')}</p>`)
+    .join('\n')
+}
+
+/** The newest email an entry of the conversation stands for. */
+const newestEmailId = (m: GhlConversationMessage): string | null => m.emailMessageIds[m.emailMessageIds.length - 1] ?? null
 
 const clip = (s: string | null, n: number): string | null => (s ? (s.length > n ? `${s.slice(0, n - 1)}…` : s) : null)
 const plain = (s: string | null): string | null => (s ? s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || null : null)
@@ -134,7 +158,18 @@ const getConversation: ConnectorTool = {
     const limit = Math.min(60, Math.max(1, Number.isInteger(args.limit) ? (args.limit as number) : 30))
     const read = await withCrm(async () => {
       const conversation = await conversationOf(crm, args.id)
-      return conversation ? { conversation, messages: await listGhlConversationMessages(crm.apiKey, conversation.id, limit) } : null
+      if (!conversation) return null
+      const messages = await listGhlConversationMessages(crm.apiKey, conversation.id, limit)
+      // An email's own words and subject are kept apart from the list: the newest few are read one by one.
+      const emails = messages.filter((m) => channelOf(m.messageType).words === 'email' && newestEmailId(m)).slice(-5)
+      await Promise.all(
+        emails.map(async (m) => {
+          const email = await getGhlEmailMessage(crm.apiKey, newestEmailId(m)!).catch(() => null)
+          if (email?.subject) m.subject = email.subject
+          if (email?.html && !plain(m.body)) m.body = email.html
+        }),
+      )
+      return { conversation, messages }
     })
     if (isRefusal(read)) return read
     if (!read) return refuse(NO_SUCH_CONVERSATION)
@@ -149,26 +184,27 @@ const getConversation: ConnectorTool = {
         ...(channel.send ? {} : { whyNot: `A reply by ${channel.words} cannot be sent through this connection. The account holder answers it in the Omniply CRM.` }),
         messages: read.messages
           .filter((m) => plain(m.body))
-          .map((m) => ({ from: who(m.direction), text: clip(plain(m.body), 2000), at: m.dateAdded, by: channelOf(m.messageType).words, ...(m.status === 'failed' ? { note: 'This message was not delivered.' } : {}) })),
+          .map((m) => ({ from: who(m.direction), ...(m.subject ? { subject: m.subject } : {}), text: clip(plain(m.body), 2000), at: m.dateAdded, by: channelOf(m.messageType).words, ...(m.status === 'failed' ? { note: 'This message was not delivered.' } : {}) })),
       },
     }
   },
 }
 
-/** A reply is one plain message: no markup, and short enough for every channel. */
+/** A reply is one plain message: no markup, and short enough for every message channel. An email may be longer. */
 const MAX_REPLY = 1600
+const MAX_EMAIL = 6000
 
 const sendReply: ConnectorTool = {
   name: 'send_reply',
   title: 'Send a reply',
   description:
-    'Sends one plain text reply in an existing conversation of the practice’s Omniply CRM, on the channel the person last wrote on (text message, WhatsApp, Facebook, Instagram or website chat). The message goes to a real person and cannot be taken back. Before you call this, show the account holder the exact text and who it goes to, and send only after they say yes. It cannot start a new conversation, and it cannot send email.',
+    'Sends one reply in an existing conversation of the practice’s Omniply CRM, on the channel the person last wrote on (text message, WhatsApp, Facebook, Instagram, website chat or email). An email is answered in its thread under the subject of the email it answers; write the text as plain paragraphs, the formatting is done for you. The message goes to a real person and cannot be taken back. Before you call this, show the account holder the exact text and who it goes to, and send only after they say yes. It cannot start a new conversation.',
   scope: 'conversations',
   kind: 'change',
   reachesOutside: true,
   inputSchema: {
     type: 'object',
-    properties: { id: { type: 'string', description: 'The conversation’s id from list_conversations.' }, message: { type: 'string', description: 'The exact text to send, as the account holder confirmed it. Plain text, at most 1,600 characters.' } },
+    properties: { id: { type: 'string', description: 'The conversation’s id from list_conversations.' }, message: { type: 'string', description: 'The exact text to send, as the account holder confirmed it. Plain text; at most 1,600 characters for a message, 6,000 for an email.' } },
     required: ['id', 'message'],
     additionalProperties: false,
   },
@@ -177,7 +213,7 @@ const sendReply: ConnectorTool = {
     if (isRefusal(crm)) return crm
     const message = typeof args.message === 'string' ? args.message.replace(/<[^>]+>/g, '').replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim() : ''
     if (!message) return refuse('The message is empty. Nothing was sent.')
-    if (message.length > MAX_REPLY) return refuse(`The message is too long (${message.length} characters; at most ${MAX_REPLY}). Nothing was sent.`)
+    if (message.length > MAX_EMAIL) return refuse(`The message is too long (${message.length} characters). Nothing was sent.`)
 
     const out = await withCrm(async () => {
       const conversation = await conversationOf(crm, args.id)
@@ -189,12 +225,21 @@ const sendReply: ConnectorTool = {
       if (!lastInbound) return refuse('The person has not written in this conversation, so there is nothing to reply to. Nothing was sent.')
       const channel = channelOf(lastInbound.messageType ?? conversation.lastMessageType ?? conversation.type)
       if (!channel.send) return refuse(`A reply by ${channel.words} cannot be sent through this connection. Nothing was sent. The account holder answers it in the Omniply CRM.`)
+      if (channel.send === 'Email') {
+        // In the thread of the email it answers, under that email's subject.
+        const answered = newestEmailId(lastInbound)
+        const email = answered ? await getGhlEmailMessage(crm.apiKey, answered).catch(() => null) : null
+        const subject = replySubject(email?.subject ?? lastInbound.subject)
+        await sendGhlEmailReply(crm.apiKey, { contactId: conversation.contactId, subject, html: emailHtml(message), replyMessageId: answered, threadId: email?.threadId ?? lastInbound.id })
+        return { conversation, channel, subject }
+      }
+      if (message.length > MAX_REPLY) return refuse(`The message is too long for a ${channel.words} (${message.length} characters; at most ${MAX_REPLY}). Nothing was sent.`)
       await sendGhlReply(crm.apiKey, { type: channel.send, contactId: conversation.contactId, message })
-      return { conversation, channel }
+      return { conversation, channel, subject: null }
     })
     if (isRefusal(out)) return out
     return {
-      structured: { sent: true, to: out.conversation.name ?? 'the contact', by: out.channel.words, text: message },
+      structured: { sent: true, to: out.conversation.name ?? 'the contact', by: out.channel.words, ...(out.subject ? { subject: out.subject } : {}), text: message },
       // What was sent is kept; who it went to and what they wrote is not.
       note: { summary: `Sent a reply in a conversation by ${out.channel.words}`, targetKind: 'conversation', targetId: out.conversation.id, after: message },
     }

@@ -6,13 +6,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 // names the CRM vendor.
 vi.mock('@omniply/shared', async () => ({ prisma: (await import('./memdb')).mem.prisma, brandSettingsForUser: vi.fn(async () => null), ghlSettingsForUser: vi.fn(async () => null) }))
 vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }))
-const crm = vi.hoisted(() => ({ creds: vi.fn(), search: vi.fn(), messages: vi.fn(), send: vi.fn() }))
+const crm = vi.hoisted(() => ({ creds: vi.fn(), search: vi.fn(), messages: vi.fn(), send: vi.fn(), email: vi.fn(), sendEmail: vi.fn() }))
 vi.mock('../../lib/ghl/settings', () => ({ getGhlCredentials: (...a: unknown[]) => crm.creds(...a), getNewsletterEmailConfig: vi.fn(async () => null) }))
 vi.mock('../../lib/ghl/client', async (orig) => ({
   ...(await orig<typeof import('../../lib/ghl/client')>()),
   searchGhlConversations: (...a: unknown[]) => crm.search(...a),
   listGhlConversationMessages: (...a: unknown[]) => crm.messages(...a),
   sendGhlReply: (...a: unknown[]) => crm.send(...a),
+  getGhlEmailMessage: (...a: unknown[]) => crm.email(...a),
+  sendGhlEmailReply: (...a: unknown[]) => crm.sendEmail(...a),
 }))
 
 import { mem } from './memdb'
@@ -20,7 +22,7 @@ import { answerMcp } from '../protocol'
 import { TOOLS, describeTool, toolsFor } from '../tools'
 import { SCOPES } from '../scopes'
 import { TRY_AGAIN, VENDOR_NAMES } from '../messages'
-import { CRM_DOWN, CRM_NOT_CONNECTED, channelOf } from '../crm-conversations'
+import { CRM_DOWN, CRM_NOT_CONNECTED, channelOf, emailHtml, replySubject } from '../crm-conversations'
 import type { Caller } from '../store'
 
 const one: Caller = { connectionId: 'con1', userId: 'u1', accountId: 'acc1', clientName: 'Chat Tool', scopes: [...SCOPES] }
@@ -32,9 +34,9 @@ async function call(name: string, args: Record<string, unknown>, caller: Caller 
 
 const CONV = { id: 'convAAAA1111', contactId: 'contact1', name: 'Jamie Rivers', lastMessageBody: 'Can I come in on Friday?', lastMessageDate: Date.UTC(2027, 0, 5, 14, 30), lastMessageDirection: 'inbound', lastMessageType: 'TYPE_SMS', type: 'TYPE_PHONE', unreadCount: 2 }
 const THREAD = [
-  { direction: 'outbound', body: 'Hi Jamie, this is Clinic One.', dateAdded: '2027-01-04T10:00:00Z', messageType: 'TYPE_SMS', source: 'app', status: 'delivered' },
-  { direction: 'inbound', body: 'Can I come in on Friday?', dateAdded: '2027-01-05T14:30:00Z', messageType: 'TYPE_SMS', source: null, status: null },
-  { direction: null, body: null, dateAdded: '2027-01-05T14:31:00Z', messageType: 'TYPE_ACTIVITY_APPOINTMENT', source: null, status: null },
+  { id: 'm1', direction: 'outbound', body: 'Hi Jamie, this is Clinic One.', dateAdded: '2027-01-04T10:00:00Z', messageType: 'TYPE_SMS', source: 'app', status: 'delivered', emailMessageIds: [], subject: null },
+  { id: 'm2', direction: 'inbound', body: 'Can I come in on Friday?', dateAdded: '2027-01-05T14:30:00Z', messageType: 'TYPE_SMS', source: null, status: null, emailMessageIds: [], subject: null },
+  { id: 'm3', direction: null, body: null, dateAdded: '2027-01-05T14:31:00Z', messageType: 'TYPE_ACTIVITY_APPOINTMENT', source: null, status: null, emailMessageIds: [], subject: null },
 ]
 
 beforeEach(() => {
@@ -46,6 +48,8 @@ beforeEach(() => {
   crm.search.mockImplementation(async (_key: string, _loc: string, opts: { id?: string }) => (opts?.id ? (opts.id === CONV.id ? [CONV] : []) : [CONV]))
   crm.messages.mockResolvedValue(THREAD)
   crm.send.mockResolvedValue({ messageId: 'm1' })
+  crm.sendEmail.mockResolvedValue({ messageId: 'e9' })
+  crm.email.mockResolvedValue({ subject: 'Question about my appointment', html: '<div>Hello,<br>can I bring my <b>daughter</b> along?</div>', threadId: 'thread7', direction: 'inbound' })
 })
 
 describe('the conversation tools a connection is shown', () => {
@@ -113,18 +117,61 @@ describe('sending a reply', () => {
     expect(['TYPE_FACEBOOK', 'TYPE_INSTAGRAM', 'TYPE_LIVE_CHAT', 'TYPE_SMS', 'sms'].map((t) => channelOf(t).send)).toEqual(['FB', 'IG', 'Live_Chat', 'SMS', 'SMS'])
   })
 
-  it('sends nothing where a plain reply is not possible: email, a call, nobody wrote, no text, too long', async () => {
-    crm.messages.mockResolvedValueOnce([{ direction: 'inbound', body: 'An email', dateAdded: '2027-01-06T09:00:00Z', messageType: 'TYPE_EMAIL', source: null, status: null }])
-    expect(String((await call('send_reply', { id: CONV.id, message: 'Hello' })).structuredContent.error)).toContain('A reply by email cannot be sent through this connection')
+  it('sends nothing where a reply is not possible: a call, nobody wrote, no text, too long', async () => {
     crm.messages.mockResolvedValueOnce([{ direction: 'inbound', body: 'Missed call', dateAdded: '2027-01-06T09:00:00Z', messageType: 'TYPE_CALL', source: null, status: null }])
     expect(String((await call('send_reply', { id: CONV.id, message: 'Hello' })).structuredContent.error)).toContain('phone call')
     crm.messages.mockResolvedValueOnce([THREAD[0]])
     expect(String((await call('send_reply', { id: CONV.id, message: 'Hello' })).structuredContent.error)).toContain('has not written in this conversation')
     expect((await call('send_reply', { id: CONV.id, message: ' <p> </p> ' })).isError).toBe(true)
-    expect(String((await call('send_reply', { id: CONV.id, message: 'x'.repeat(1601) })).structuredContent.error)).toContain('too long')
+    expect(String((await call('send_reply', { id: CONV.id, message: 'x'.repeat(1601) })).structuredContent.error)).toContain('too long for a text message')
+    expect(String((await call('send_reply', { id: CONV.id, message: 'x'.repeat(6001) })).structuredContent.error)).toContain('too long')
     expect((await call('send_reply', { id: CONV.id })).isError).toBe(true)
     expect(crm.send).not.toHaveBeenCalled()
     expect(channelOf('TYPE_ACTIVITY_APPOINTMENT')).toEqual({ words: 'other entry', send: null })
+  })
+})
+
+describe('answering an email', () => {
+  const EMAIL_THREAD = [
+    ...THREAD,
+    { id: 'mail-entry-1', direction: 'inbound', body: '', dateAdded: '2027-01-06T09:00:00Z', messageType: 'TYPE_EMAIL', source: null, status: null, emailMessageIds: ['email-old', 'email-new'], subject: null },
+  ]
+
+  it('shows an email with its subject and its text', async () => {
+    crm.messages.mockResolvedValue(EMAIL_THREAD.map((m) => ({ ...m })))
+    const out = (await call('get_conversation', { id: CONV.id })).structuredContent as { channel: string; canReplyHere: boolean; messages: Array<{ subject?: string; text: string; by: string }> }
+    expect(out).toMatchObject({ channel: 'email', canReplyHere: true })
+    expect(crm.email).toHaveBeenCalledWith('key-of-clinic-one', 'email-new')
+    expect(out.messages.at(-1)).toMatchObject({ subject: 'Question about my appointment', text: 'Hello, can I bring my daughter along?', by: 'email' })
+  })
+
+  it('replies in the thread of the email it answers, under its subject, as properly formed paragraphs', async () => {
+    crm.messages.mockResolvedValue(EMAIL_THREAD.map((m) => ({ ...m })))
+    const out = await call('send_reply', { id: CONV.id, message: 'Hi Jamie,\n\nyes, of course. <She> is welcome & so are you.\nSee you Friday.\n\nDr. One' })
+    expect(out.isError).toBe(false)
+    expect(crm.sendEmail).toHaveBeenCalledWith('key-of-clinic-one', {
+      contactId: 'contact1',
+      subject: 'Re: Question about my appointment',
+      html: '<p>Hi Jamie,</p>\n<p>yes, of course. is welcome &amp; so are you.<br>See you Friday.</p>\n<p>Dr. One</p>',
+      replyMessageId: 'email-new',
+      threadId: 'thread7',
+    })
+    expect(crm.send).not.toHaveBeenCalled()
+    expect(out.structuredContent).toMatchObject({ sent: true, by: 'email', subject: 'Re: Question about my appointment' })
+    expect(mem.tables.connectorAction.at(-1)).toMatchObject({ tool: 'send_reply', summary: 'Sent a reply in a conversation by email', targetId: CONV.id })
+    expect(JSON.stringify(mem.tables.connectorAction)).not.toContain('Question about my appointment')
+  })
+
+  it('marks a subject as a reply once, and falls back where the email cannot be read', async () => {
+    expect(replySubject('Question')).toBe('Re: Question')
+    expect(replySubject('RE: Question')).toBe('RE: Question')
+    expect(replySubject('re : Question')).toBe('re : Question')
+    expect(replySubject('  ')).toBe('Re: your message')
+    expect(emailHtml('One & <two>\n\n\nThree\nFour')).toBe('<p>One &amp; &lt;two&gt;</p>\n<p>Three<br>Four</p>')
+    crm.messages.mockResolvedValue(EMAIL_THREAD.map((m) => ({ ...m })))
+    crm.email.mockRejectedValue(new Error('not found'))
+    await call('send_reply', { id: CONV.id, message: 'Thank you.' })
+    expect(crm.sendEmail).toHaveBeenCalledWith('key-of-clinic-one', { contactId: 'contact1', subject: 'Re: your message', html: '<p>Thank you.</p>', replyMessageId: 'email-new', threadId: 'mail-entry-1' })
   })
 })
 
