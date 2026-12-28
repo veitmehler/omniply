@@ -1342,13 +1342,14 @@ async function regenerateSection(newsletterId: string, section: NewsletterSectio
           const heldTrivia = (stored?.fun as { triviaAnswer?: string | null } | null)?.triviaAnswer
           const secret = triviaFact(pooledFacts(pieceFacts(stored?.featureArticle), pieceFacts(stored?.secondaryArticle)), heldTrivia)
           // The new facts first; where fewer than four passed, the ones the client has fill the section up.
-          quick.facts = fillFacts(withoutSpoilers(known.facts, secret).kept, old?.facts ?? [])
+          // The facts the client had fill the section up, but never one that gives the trivia away.
+          quick.facts = fillFacts(withoutSpoilers(known.facts, secret).kept, withoutSpoilers(old?.facts ?? [], secret).kept)
         }
         if (ctx.knownTips) {
           const storedFun = stored?.fun as { triviaQuestion?: string | null; triviaAnswer?: string | null } | null
           const tips = await knownTipsFor(ctx, stored?.featureArticle, quick.facts, undefined, { question: storedFun?.triviaQuestion ?? null, answer: storedFun?.triviaAnswer ?? null })
-          // The same for the tips: no new ones, so the ones the client has stay.
-          quick.tips = tips?.length ? tips : (old?.tips ?? [])
+          // The same for the tips: no new ones, so the ones the client has stay, except one that gives the trivia away.
+          quick.tips = tips?.length ? tips : withoutSpoilers(old?.tips ?? [], triviaFact(pooledFacts(pieceFacts(stored?.featureArticle), pieceFacts(stored?.secondaryArticle)), storedFun?.triviaAnswer)).kept
         }
       }
       data.quickHits = J(quick)

@@ -283,6 +283,31 @@ describe('regenerating the small sections', () => {
     expect(saved()[0].quickHits).toMatchObject({ facts: ['Fact one.', 'old fact'] })
   })
 
+  // Nothing in an issue gives the trivia away (Veit, 2026-12-28): the trivia the issue holds stays on a
+  // regeneration of the facts and tips, so neither a new item nor an old one put back may state what it asks for.
+  it('lets no fact and no tip state what the held trivia asks for, new or put back', async () => {
+    const KIDNEYS = 'Healthy kidneys filter about half a cup of blood every minute to remove wastes and extra water.'
+    const { prisma } = await import('@omniply/shared')
+    const find = vi.mocked(prisma.newsletter.findUnique)
+    const usual = find.getMockImplementation()!
+    find.mockImplementation((async () => ({
+      ...(await (usual as unknown as () => Promise<Record<string, unknown>>)()),
+      featureArticle: { title: 'T', teaser: 'tz', body: 'x'.repeat(300), research: `FACT: ${KIDNEYS}` },
+      quickHits: { tips: [`Remember: ${KIDNEYS.toLowerCase()}`, 'old tip'], facts: [`${KIDNEYS} They work all day.`, 'old fact'] },
+      fun: { triviaQuestion: 'How much blood do your kidneys filter a minute?', triviaAnswer: `Half a cup. ${KIDNEYS}`, joke: null },
+    })) as never)
+    try {
+      known.mockResolvedValue({ facts: [`${KIDNEYS.replace('.', ',')} all day long.`, 'Fact two.'], triviaQuestion: null, triviaAnswer: null })
+      tips.mockRejectedValue(new Error('no new tips'))
+      await regenerateNewsletterSection('n1', 'quickHits')
+      expect(saved()[0].quickHits).toEqual({ tips: ['old tip'], facts: ['Fact two.', 'old fact'] })
+      // The trivia's fact was also kept from the research the tips were to be written from.
+      expect((tips.mock.calls[0][0] as { research: string }).research).not.toContain('half a cup')
+    } finally {
+      find.mockImplementation(usual)
+    }
+  })
+
   it('writes a new trivia question from the research and keeps the old one when none can be written', async () => {
     await regenerateNewsletterSection('n1', 'fun')
     expect(saved()[0].fun).toMatchObject({ triviaQuestion: 'Which muscles react first?' })
