@@ -13,6 +13,7 @@ import type { Caller } from './store'
 import { SCOPE_LABELS, type Scope } from './scopes'
 import type { ActionNote } from './actions'
 import { memberIds } from './members'
+import { sendSettingsFor, sendsLine } from './send-time'
 import { CONTENT_TOOLS, articleState, newsletterState } from './content-tools'
 
 export interface ToolResult {
@@ -76,12 +77,13 @@ const listContent: ConnectorTool = {
   run: async (caller, args) => {
     const limit = Math.min(50, Math.max(1, Number.isInteger(args.limit) ? (args.limit as number) : 20))
     const users = await memberIds(caller.accountId)
+    const settings = await sendSettingsFor(caller.userId)
     const [newsletters, articles] = await Promise.all([
       prisma.newsletter.findMany({
         where: { userId: { in: users } },
         orderBy: { createdAt: 'desc' },
         take: limit,
-        select: { id: true, status: true, subjectLine: true, scheduledFor: true, topic: { select: { topic: true, date: true } } },
+        select: { id: true, status: true, subjectLine: true, scheduledFor: true, sentAt: true, topic: { select: { topic: true, date: true } } },
       }),
       prisma.articleJob.findMany({
         where: { userId: { in: users } },
@@ -98,7 +100,8 @@ const listContent: ConnectorTool = {
           subjectLine: n.subjectLine ?? null,
           issueDate: n.topic.date.toISOString().slice(0, 10),
           state: newsletterState(n.status),
-          sendsAt: n.scheduledFor ? n.scheduledFor.toISOString() : null,
+          // When it goes out, in words: an issue in review has no fixed time yet, but a planned one (send-time.ts).
+          sends: sendsLine({ status: n.status, scheduledFor: n.scheduledFor, sentAt: n.sentAt, issueDate: n.topic.date }, settings),
         })),
         articles: articles.map((a) => ({
           id: a.id,

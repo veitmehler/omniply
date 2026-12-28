@@ -32,3 +32,13 @@ export function scrubbed<T>(value: T): T {
 /** What a client's assistant is told when a tool could not do its work. Never the reason from inside. */
 export const TRY_AGAIN = 'Omniply could not do this just now. Please try again in a moment.'
 export const ALLOWANCE_USED = 'This account has used its allowance of rewrites and fixes for today. It starts again tomorrow. Reading and editing by hand still work.'
+
+/**
+ * The CRM refused our key (Veit, 2026-12-28, after a sign-off failed on a dead connection and the page said "try
+ * again in a moment"): trying again does not help, so the client is told to contact us. Read from the error's own
+ * words, because the CRM layer reports a refusal as a plain message. Pure.
+ */
+export function crmConnectionIsDown(message: string | null | undefined): boolean {
+  return /invalid (private integration )?token|invalid jwt|unauthori[sz]ed|not authori[sz]ed|token (has |is )?(expired|invalid|revoked)|api error \(40[13]\)/i.test(String(message ?? ''))
+}
+export const CRM_DOWN_NEWSLETTER = 'Your Omniply CRM connection is not working, so the newsletter could not be scheduled. Nothing was sent. Please contact support.'

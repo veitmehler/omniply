@@ -6,7 +6,8 @@ import Fastify, { type FastifyInstance } from 'fastify'
 // page, change what is published or sent, reach another account's content, get around our check, or make our
 // own writer work (Veit, 2026-12-28: no rewriting through the connector).
 const brand = vi.hoisted(() => ({ value: { industry: 'Chiropractor', specialization: 'family care', addressCountryName: 'Australia', organizationCountryCode: 'AU' } as Record<string, string> | null }))
-vi.mock('@omniply/shared', async () => ({ prisma: (await import('./memdb')).mem.prisma, brandSettingsForUser: vi.fn(async () => brand.value) }))
+const delivery = vi.hoisted(() => ({ row: { newsletterSendTime: '09:00', newsletterTimezone: 'America/New_York' } as Record<string, string> | null }))
+vi.mock('@omniply/shared', async () => ({ prisma: (await import('./memdb')).mem.prisma, brandSettingsForUser: vi.fn(async () => brand.value), ghlSettingsForUser: vi.fn(async () => delivery.row) }))
 vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }))
 const sent = vi.hoisted(() => ({ mails: [] as Array<{ to: string; subject: string; text: string }> }))
 vi.mock('../../lib/alerts', () => ({
@@ -36,12 +37,16 @@ vi.mock('../../article-pipeline/publish-service', () => ({
   publishPlanFor: vi.fn(async () => ({ website: 'wordpress', siteUrl: 'https://clinic-one.test/', promoEmail: true, socialPosts: true, publishingDate: new Date('2027-03-02T00:00:00Z') })),
 }))
 vi.mock('../../lib/ghl/settings', () => ({ getNewsletterEmailConfig: vi.fn(async () => work.delivery.value) }))
-vi.mock('../../handlers/promo-email-generate', () => ({ computeSendAt: () => new Date('2027-01-12T14:00:00Z') }))
+// The approval's own clock function: here it answers with the planned moment unless that lies before the "now" it is asked for.
+vi.mock('../../handlers/promo-email-generate', () => ({ computeSendAt: (_d: Date, _t: string, _z: string, now: Date = new Date()) => (now.getTime() > Date.parse('2027-01-12T14:00:00Z') ? new Date(now.getTime() + 600_000) : new Date('2027-01-12T14:00:00Z')) }))
 
 import { mem } from './memdb'
 import { connectorRoutes } from '../routes'
 import { INTERNAL_PREFIX } from '../config'
 import { INSTRUCTIONS, answerMcp } from '../protocol'
+import { plannedSend, sendsLine } from '../send-time'
+import { CRM_DOWN_NEWSLETTER, crmConnectionIsDown } from '../messages'
+import { partInWords, putBackInWords } from '../content-tools'
 import { articleChecked, newsletterChecked, practiceLine } from '../review-notes'
 import { TOOLS, toolsFor, describeTool } from '../tools'
 import { SCOPES } from '../scopes'
@@ -80,6 +85,7 @@ beforeEach(() => {
   sent.mails.length = 0
   vi.clearAllMocks()
   brand.value = { industry: 'Chiropractor', specialization: 'family care', addressCountryName: 'Australia', organizationCountryCode: 'AU' }
+  delivery.row = { newsletterSendTime: '09:00', newsletterTimezone: 'America/New_York' }
   work.delivery.value = { tagIds: ['tag1'], tagName: 'newsletter-subscriber', sendTime: '09:00', timezone: 'America/New_York', fromName: 'Clinic One', fromEmail: 'hello@clinic-one.test' }
   work.writer.mockImplementation(async (id: string, section: string) => {
     const nl = row<{ featureArticle: Record<string, unknown>; previewText: string }>('newsletter', id)
@@ -213,7 +219,7 @@ describe('the notes from Omniply that come with a piece', () => {
     const notes = ((await call('get_newsletter', { id: 'n1' })).structuredContent as { notesFromOmniply: { practice: string; checkedByOmniply: string; writtenThisWayOnPurpose: string[] } }).notesFromOmniply
     expect(notes.checkedByOmniply).toBe('Omniply’s check of the facts, numbers and claims. The letter: points still open (see pointsStillOpen). The second article: passed.')
     expect(notes.practice).toContain('Australia')
-    for (const s of ['never sell anything', 'No price is ever printed', 'links to any one website only once', 'conversational letter', 'The sites are a deliberate choice', 'base it on what the linked article itself says', 'has no send time yet, on purpose', 'permitted to promote their own products on the pages the teasers link to', 'some promotion is always there, and that is accepted']) expect(notes.writtenThisWayOnPurpose.join(' '), s).toContain(s)
+    for (const s of ['never sell anything', 'No price is ever printed', 'links to any one website only once', 'conversational letter', 'The sites are a deliberate choice', 'base it on what the linked article itself says', 'The send time of an issue that is waiting for review is the planned one', 'permitted to promote their own products on the pages the teasers link to', 'some promotion is always there, and that is accepted']) expect(notes.writtenThisWayOnPurpose.join(' '), s).toContain(s)
     expect(newsletterChecked({ featureArticle: { check: { passed: true, errors: [], attempts: 2, repaired: [{ check: 'claim', quote: 'q', why: 'w' }] } } })).toContain('The letter: passed, after Omniply corrected 1 point.')
     expect(newsletterChecked({ featureArticle: { check: { passed: false, errors: [], attempts: 2, resolvedBy: 'owner' } }, secondaryArticle: { body: 'x' } })).toBe('Omniply’s check of the facts, numbers and claims. The letter: was flagged; the account holder confirmed it as correct as written. The second article: no record of a check.')
   })
@@ -225,10 +231,41 @@ describe('the notes from Omniply that come with a piece', () => {
     expect(practiceLine({})).toBeNull()
   })
 
+  it('says when an issue goes out, also while it waits for review', async () => {
+    // In review: the planned time, the issue's date at the practice's usual send time.
+    const list = (await call('list_content', {})).structuredContent as { newsletters: Array<{ id: string; sends: string; state: string }> }
+    const inReview = list.newsletters.find((n) => n.id === 'n1')!
+    expect(inReview.sends).toMatch(/Tuesday, January 12, 2027 at 9:00 AM EST/)
+    expect(JSON.stringify(list)).not.toContain('sendsAt')
+    expect(((await call('get_newsletter', { id: 'n1' })).structuredContent as { sends: string }).sends).toBe(inReview.sends)
+    const settings = { sendTime: '09:00', timezone: 'America/New_York' }
+    const issue = { status: 'ready_for_review', issueDate: new Date('2027-01-12T00:00:00Z') }
+    expect(sendsLine(issue, settings, new Date('2027-01-05T12:00:00Z'))).toBe('Planned for Tuesday, January 12, 2027 at 9:00 AM EST. The time becomes final when the account holder approves.')
+    expect(sendsLine(issue, settings, new Date('2027-01-20T12:00:00Z'))).toBe('Its planned send time, Tuesday, January 12, 2027 at 9:00 AM EST, has passed. If it is approved now, it goes out within minutes.')
+    expect(plannedSend(issue.issueDate, settings, new Date('2027-01-20T12:00:00Z')).passed).toBe(true)
+    // Approved, sent, not ready, and an account without delivery settings.
+    expect(sendsLine({ status: 'scheduled', scheduledFor: new Date('2027-01-12T14:00:00Z'), issueDate: issue.issueDate }, settings)).toBe('Approved. Scheduled to send on Tuesday, January 12, 2027 at 9:00 AM EST.')
+    expect(sendsLine({ status: 'sent', sentAt: new Date('2027-01-12T14:00:00Z'), issueDate: issue.issueDate }, settings)).toBe('Sent on Tuesday, January 12, 2027 at 9:00 AM EST.')
+    expect(sendsLine({ status: 'generating', issueDate: issue.issueDate }, settings)).toContain('Not known yet')
+    expect(sendsLine(issue, null)).toBe('Not set: newsletter delivery is not set up for this account yet.')
+    delivery.row = null
+    expect(((await call('get_newsletter', { id: 'n1' })).structuredContent as { sends: string }).sends).toContain('Not set')
+  })
+
+  it('names a change in the client’s words, and an undo as putting that change back', async () => {
+    expect(['subject_line', 'preview_text', 'letter.body', 'second_article.title', 'teaser_2.cta', 'tip_3', 'fact_1', 'trivia.answer', 'joke'].map(partInWords)).toEqual(['the subject line', 'the preview text', 'the letter', 'the second article', 'a teaser', 'a tip', 'a fact', 'the trivia', 'the joke'])
+    await call('edit_newsletter', { id: 'n1', part: 'subject_line', replace_with: 'Look up from your phone' })
+    await call('undo_last_edit', { kind: 'newsletter', id: 'n1' })
+    expect(mem.tables.connectorAction.map((a) => a.summary)).toEqual(['Changed the subject line of the newsletter “Your neck and your phone”', 'Put back the change to the subject line of the newsletter “Your neck and your phone”'])
+    expect(putBackInWords('Changed the text of the article “A”', 'article')).toBe('Put back the change to the text of the article “A”')
+    expect(putBackInWords(null, 'newsletter')).toBe('Put back the last change to the newsletter')
+  })
+
   it('carries the standing rules for a review in the connection’s own instructions', () => {
-    for (const s of ['Read the notes from Omniply that come with it first', 'Separate what you think must be fixed from what is optional', 'Say what you could not verify', 'not the practice’s legal adviser', 'only on the account holder’s word, one point at a time', 'Never add a price to an article or a newsletter', 'Change only what is waiting for review'.toLowerCase()]) expect(INSTRUCTIONS.toLowerCase(), s).toContain(s.toLowerCase())
+    for (const s of ['Read the notes from Omniply that come with it first', 'Separate what you think must be fixed from what is optional', 'Say what you could not verify', 'not the practice’s legal adviser', 'only on the account holder’s word, one point at a time', 'Never add a price to an article or a newsletter', 'show them your wording first and save it only after they confirm it', 'Change only what is waiting for review'.toLowerCase()]) expect(INSTRUCTIONS.toLowerCase(), s).toContain(s.toLowerCase())
     expect(INSTRUCTIONS.match(VENDOR_NAMES)).toBeNull()
     expect(TOOLS.find((t) => t.name === 'edit_article')!.description).toContain('Change a main heading only when the account holder asks for it.')
+    for (const tool of ['edit_article', 'edit_newsletter']) expect(TOOLS.find((t) => t.name === tool)!.description, tool).toContain('show them your wording first and save it only after they confirm it')
   })
 })
 
@@ -345,7 +382,9 @@ describe('reading and editing a newsletter', () => {
     expect(out.isError).toBe(false)
     expect(row<{ secondaryArticle: { body: string; research: string } }>('newsletter', 'n1').secondaryArticle).toMatchObject({ body: '<p>A dark, <em>cool</em> room helps.</p>', research: 'FACT: two.' })
     expect(mem.tables.contentVersion).toHaveLength(2)
-    expect(mem.tables.connectorAction[1]).toMatchObject({ tool: 'edit_newsletter', targetKind: 'newsletter', targetId: 'n1', before: 'A dark room' })
+    expect(mem.tables.connectorAction[1]).toMatchObject({ tool: 'edit_newsletter', targetKind: 'newsletter', targetId: 'n1', before: 'A dark room', summary: 'Changed the second article of the newsletter “Your neck and your phone”' })
+    // The record names what was changed in the client's words, never by our own field names.
+    expect(JSON.stringify(mem.tables.connectorAction.map((a) => a.summary))).not.toMatch(/tip_2|second_article|\.body/)
   })
 
   it('refuses a part that does not exist, a link, an empty text, and anything on an issue that is scheduled', async () => {
@@ -524,7 +563,7 @@ describe('the sign-off page', () => {
     expect(page.statusCode).toBe(200)
     expect(page.headers['content-security-policy']).toContain("frame-src 'self'")
     expect(page.headers['content-security-policy']).toContain("frame-ancestors 'none'")
-    for (const s of ['Approve this newsletter?', 'Your neck and your phone', 'Signed in as owner@clinic-one.test for Clinic One', 'Tuesday, January 12, 2027 at 9:00 AM EST', 'the tag “newsletter-subscriber”', 'Clinic One (hello@clinic-one.test)', 'Changed “tip_1” in the newsletter', 'Approve and schedule this newsletter', 'Nothing has been approved yet']) expect(page.body, s).toContain(s)
+    for (const s of ['Approve this newsletter?', 'Your neck and your phone', 'Signed in as owner@clinic-one.test for Clinic One', 'Tuesday, January 12, 2027 at 9:00 AM EST', 'the tag “newsletter-subscriber”', 'Clinic One (hello@clinic-one.test)', 'Changed a tip of the newsletter', 'Approve and schedule this newsletter', 'Nothing has been approved yet']) expect(page.body, s).toContain(s)
     expect(page.body).toContain(`<iframe class="piece" sandbox title="The newsletter as it stands now" src="${path}/preview">`)
     const preview = await get(`${path}/preview`, { cookie })
     expect(preview.body).toContain('The issue as it would be sent.')
@@ -596,6 +635,20 @@ describe('the sign-off page', () => {
     expect(late.body).toContain('works once and for 24 hours')
     expect((await get('/approve/omp_' + 'x'.repeat(43), { cookie })).body).toContain('works once and for 24 hours')
     expect(work.approve).not.toHaveBeenCalled()
+  })
+
+  it('tells the client to contact us when the CRM refuses our connection, because trying again will not help', async () => {
+    const path = await link('newsletter', 'n1')
+    const cookie = await signIn(path, 'owner@clinic-one.test')
+    work.approve.mockRejectedValueOnce(new Error('Invalid Private Integration token'))
+    const failed = await post(path, { decision: 'approve' }, { cookie })
+    expect(failed.body).toContain('Your Omniply CRM connection is not working, so the newsletter could not be scheduled. Nothing was sent. Please contact support.')
+    expect(failed.body).not.toContain('try again')
+    expect(failed.body.match(VENDOR_NAMES)).toBeNull()
+    expect(row<{ status: string }>('newsletter', 'n1').status).toBe('ready_for_review')
+    for (const refusal of ['Invalid Private Integration token', 'Unauthorized', 'The token is expired', 'Invalid JWT', 'GHL API error (401)', 'GHL API error (403)']) expect(crmConnectionIsDown(refusal), refusal).toBe(true)
+    for (const other of ['GHL API error (422)', 'GHL API error (500)', 'fetch failed', 'Tag not found', '']) expect(crmConnectionIsDown(other), other).toBe(false)
+    expect(CRM_DOWN_NEWSLETTER.match(VENDOR_NAMES)).toBeNull()
   })
 
   it('keeps the link usable when the approval itself does not go through, and says so without internals', async () => {

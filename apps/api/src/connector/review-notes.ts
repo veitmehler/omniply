@@ -84,6 +84,6 @@ export const NEWSLETTER_ON_PURPOSE: string[] = [
   'No price is ever printed in a newsletter, on purpose.',
   'The teasers point to outside articles on purpose, and an issue links to any one website only once. The sites are a deliberate choice for this practice’s readers. If you have a concern about a link, base it on what the linked article itself says. Teaser links, recipes and the video cannot be changed through this connection.',
   'The sites are permitted to promote their own products on the pages the teasers link to. The pages are screened before they are used, but some promotion is always there, and that is accepted.',
-  'An issue that is waiting for review has no send time yet, on purpose: it is set when the account holder approves, and the sign-off page shows it before they confirm.',
+  'The send time of an issue that is waiting for review is the planned one: its issue date at the practice’s usual send time. It becomes final when the account holder approves, and the sign-off page shows it before they confirm.',
   'The trivia and the joke are there for fun.',
 ]

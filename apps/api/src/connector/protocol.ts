@@ -23,7 +23,7 @@ export const MODERN_VERSION = '2026-07-28'
 export const LEGACY_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 export const SUPPORTED_VERSIONS = [MODERN_VERSION, ...LEGACY_VERSIONS]
 
-export const SERVER_INFO = { name: 'omniply', title: 'Omniply', version: '0.3.0' }
+export const SERVER_INFO = { name: 'omniply', title: 'Omniply', version: '0.4.0' }
 
 /** What an assistant is told about this connection as a whole. Never names the CRM vendor. */
 export const INSTRUCTIONS = [
@@ -38,6 +38,7 @@ export const INSTRUCTIONS = [
   '- Say what you could not verify, for example a link you could not open.',
   '- You are not the practice’s legal adviser. Name a possible problem with local advertising rules as a concern for the account holder to decide, not as a ruling.',
   '- Propose changes first. Make them only on the account holder’s word, one point at a time.',
+  '- Where the account holder asks for a change without giving the exact wording ("make the subject line shorter"), show them your wording first and save it only after they confirm it.',
   '- Never add a price to an article or a newsletter.',
   'Refer to the CRM as "your Omniply CRM".',
 ].join('\n')

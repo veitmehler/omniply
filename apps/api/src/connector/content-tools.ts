@@ -24,6 +24,7 @@ import { prisma } from '@omniply/shared'
 import type { Caller } from './store'
 import type { ConnectorTool, ToolResult } from './tools'
 import { memberIds } from './members'
+import { sendSettingsFor, sendsLine } from './send-time'
 import { ARTICLE_ON_PURPOSE, NEWSLETTER_ON_PURPOSE, NOT_VERIFIED, articleChecked, newsletterChecked, practiceLineFor } from './review-notes'
 import { newApproval, approvalLink, APPROVAL_HOURS } from './approvals'
 import { logger } from '../lib/logger'
@@ -184,7 +185,7 @@ const editArticle: ConnectorTool = {
   name: 'edit_article',
   title: 'Edit an article',
   description:
-    'Changes an article that is waiting for review. To change the text, give "find" (a passage copied exactly from get_article, including its HTML tags, that stands in the article once) and "replace_with" (the new HTML for it). You can also set the title, the search description or the excerpt. It does not publish anything; the previous version is kept and undo_last_edit puts it back. Only make changes the account holder asked for. Change a main heading only when the account holder asks for it.',
+    'Changes an article that is waiting for review. To change the text, give "find" (a passage copied exactly from get_article, including its HTML tags, that stands in the article once) and "replace_with" (the new HTML for it). You can also set the title, the search description or the excerpt. It does not publish anything; the previous version is kept and undo_last_edit puts it back. Only make changes the account holder asked for. Where they asked for a change without giving the exact wording, show them your wording first and save it only after they confirm it. Change a main heading only when the account holder asks for it.',
   scope: 'content:write',
   kind: 'change',
   inputSchema: {
@@ -326,6 +327,26 @@ export function newsletterParts(nl: { subjectLine?: unknown; previewText?: unkno
   return out
 }
 
+/** A part in the client's words, without our own field names ("subject_line", "letter.body"). Pure. */
+export function partInWords(part: string): string {
+  if (part === 'subject_line') return 'the subject line'
+  if (part === 'preview_text') return 'the preview text'
+  if (part.startsWith('letter.')) return 'the letter'
+  if (part.startsWith('second_article.')) return 'the second article'
+  if (part.startsWith('teaser_')) return 'a teaser'
+  if (part.startsWith('tip_')) return 'a tip'
+  if (part.startsWith('fact_')) return 'a fact'
+  if (part.startsWith('trivia.')) return 'the trivia'
+  if (part === 'joke') return 'the joke'
+  return 'a text'
+}
+
+/** What an undo is called in the record: "Changed the subject line of …" becomes "Put back the change to the subject line of …". Pure. */
+export function putBackInWords(summary: string | null | undefined, kind: 'article' | 'newsletter'): string {
+  const s = String(summary ?? '').trim()
+  return /^Changed /.test(s) ? s.replace(/^Changed /, 'Put back the change to ') : `Put back the last change to the ${kind}`
+}
+
 /** A copy of a column's JSON with one text set. Pure. */
 function withPart(column: unknown, path: Array<string | number>, value: string): unknown {
   if (!path.length) return value
@@ -429,7 +450,7 @@ const getNewsletter: ConnectorTool = {
         state: newsletterState(nl.status),
         canBeEdited: inReview,
         ...(inReview ? {} : { whyNot: 'Only a newsletter that is waiting for review can be changed through this connection.' }),
-        sendsAt: nl.scheduledFor ? nl.scheduledFor.toISOString() : null,
+        sends: sendsLine({ status: nl.status, scheduledFor: nl.scheduledFor, sentAt: nl.sentAt, issueDate: nl.topic.date }, await sendSettingsFor(caller.userId)),
         text: Object.fromEntries(parts.map((p) => [p.part, p.value])),
         cannotBeChangedHere: {
           teaserLinks: teasers.map((t) => text(t.link)).filter(Boolean),
@@ -453,7 +474,7 @@ const editNewsletter: ConnectorTool = {
   name: 'edit_newsletter',
   title: 'Edit a newsletter',
   description:
-    'Changes one piece of text in a newsletter that is waiting for review. "part" is a name from get_newsletter (for example "subject_line", "letter.body", "teaser_2.cta", "fact_3"). Give "replace_with" alone to replace the whole part, or add "find" (a passage copied exactly from that part, standing in it once) to replace only that passage. It does not send anything; the previous version is kept and undo_last_edit puts it back. Only make changes the account holder asked for.',
+    'Changes one piece of text in a newsletter that is waiting for review. "part" is a name from get_newsletter (for example "subject_line", "letter.body", "teaser_2.cta", "fact_3"). Give "replace_with" alone to replace the whole part, or add "find" (a passage copied exactly from that part, standing in it once) to replace only that passage. It does not send anything; the previous version is kept and undo_last_edit puts it back. Only make changes the account holder asked for. Where they asked for a change without giving the exact wording, show them your wording first and save it only after they confirm it.',
   scope: 'content:write',
   kind: 'change',
   inputSchema: {
@@ -497,7 +518,7 @@ const editNewsletter: ConnectorTool = {
     const column = part.column
     let value: unknown = withPart(nl[column], part.path, next)
     if (column === 'featureArticle' || column === 'secondaryArticle') value = afterConnectorEdit(nl[column], value)
-    const summary = `Changed “${part.part}” in the newsletter “${nl.subjectLine || nl.topic.topic}”`
+    const summary = `Changed ${partInWords(part.part)} of the newsletter “${nl.subjectLine || nl.topic.topic}”`
     await changingNewsletter(nl.id, caller, summary, async () => {
       await prisma.newsletter.update({ where: { id: nl.id }, data: { [column]: value as Prisma.InputJsonValue } })
       await renderAndSave(nl.id)
@@ -541,7 +562,7 @@ const undoLastEdit: ConnectorTool = {
         data: { bodyHtml: b.bodyHtml as string | null, title: text(b.title) || job.sitePage.title, seoTitle: b.seoTitle as string | null, seoDescription: b.seoDescription as string | null, excerpt: b.excerpt as string | null, readingTime: b.readingTime as number | null },
       })
       await markUndone(look.version.id)
-      const summary = `Put back: ${look.version.summary ?? 'the last change to the article'}`
+      const summary = putBackInWords(look.version.summary, 'article')
       return { structured: { putBack: true, whatWasUndone: look.version.summary }, note: { summary, targetKind: 'article', targetId: job.id } }
     }
     if (args.kind === 'newsletter') {
@@ -554,7 +575,7 @@ const undoLastEdit: ConnectorTool = {
       await restoreNewsletter(nl.id, look.version.before, current)
       await renderAndSave(nl.id)
       await markUndone(look.version.id)
-      const summary = `Put back: ${look.version.summary ?? 'the last change to the newsletter'}`
+      const summary = putBackInWords(look.version.summary, 'newsletter')
       return { structured: { putBack: true, whatWasUndone: look.version.summary }, note: { summary, targetKind: 'newsletter', targetId: nl.id } }
     }
     return refuse('"kind" must be "article" or "newsletter".')

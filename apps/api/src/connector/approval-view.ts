@@ -12,7 +12,8 @@ import { prisma } from '@omniply/shared'
 import type { Approval } from './approvals'
 import type { Seat } from './store'
 import { memberIds } from './members'
-import { withoutVendor } from './messages'
+import { CRM_DOWN_NEWSLETTER, crmConnectionIsDown, withoutVendor } from './messages'
+import { when } from './send-time'
 import { ARTICLE_IN_REVIEW, NEWSLETTER_IN_REVIEW, articleState, newsletterState, openPointsOf, type OpenPoint } from './content-tools'
 import { logger } from '../lib/logger'
 import { withoutToc } from '../content/article-edit'
@@ -35,8 +36,6 @@ export interface ApprovalView {
   button: string
 }
 
-const when = (d: Date, timeZone: string): string =>
-  new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(d)
 const day = (d: Date): string => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(d)
 
 async function changesTo(accountId: string, kind: string, id: string): Promise<ApprovalView['changes']> {
@@ -140,7 +139,10 @@ export async function runSignOff(approval: Approval, seat: Seat): Promise<SignOf
       logger.error({ err, newsletterId: nl.id }, '[connector] a newsletter sign-off did not go through')
       const message = err instanceof Error ? err.message : ''
       // Our own sentences (a point still open) are passed on; anything else stays in the log.
-      return { ok: false, why: /^This newsletter cannot be approved yet/.test(message) ? withoutVendor(message) : 'The newsletter could not be scheduled just now. Nothing was sent. Please try again in a moment.' }
+      if (/^This newsletter cannot be approved yet/.test(message)) return { ok: false, why: withoutVendor(message) }
+      // A connection the CRM refuses will not work on a second try either: the client is told to contact us.
+      if (crmConnectionIsDown(message)) return { ok: false, why: CRM_DOWN_NEWSLETTER }
+      return { ok: false, why: 'The newsletter could not be scheduled just now. Nothing was sent. Please try again in a moment.' }
     }
   }
   const result = await publishArticleJob(approval.targetId, seat.userId)
