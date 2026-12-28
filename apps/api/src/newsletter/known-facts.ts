@@ -25,6 +25,7 @@ import { logger } from '../lib/logger'
 import type { UsageRecorder, VoiceVars } from './article'
 import { runNewsletterWriterJson } from './llm'
 import { advertisingRules, checkNotes, checkOn, checkOnce, errorsInWords, plainText, writeChecked, type CheckError, type CheckSources, type PieceCheck } from './piece-check'
+import { researchNobodyTells, tells, triviaFact, withoutSpoilers } from './trivia-guard'
 
 export const KNOWN_FACTS_SYSTEM_KEY = 'nl_known_facts_system'
 export const KNOWN_FACTS_USER_KEY = 'nl_known_facts_user'
@@ -38,6 +39,9 @@ export const TASK_BOTH = 'Write the two sections.'
 /** The brief for replacements: `n` more items and no trivia. Pure. */
 export const topUpTask = (n: number): string =>
   `Write ${n} more 'Did You Know?' item${n === 1 ? '' : 's'} and nothing else. ${n === 1 ? 'It rests' : 'Each rests'} on a fact from RESEARCH that nothing under ALREADY IN THIS ISSUE uses. Leave trivia_question and trivia_answer empty.`
+
+/** The brief for a new trivia alone, when the first one's fact already stands elsewhere in the issue. */
+export const TASK_TRIVIA_AGAIN = "Write only the trivia question and its answer, on a fact from RESEARCH that nothing under ALREADY IN THIS ISSUE states. Return \"facts\" as an empty list."
 
 export const KNOWN_FACTS_SYSTEM_PROMPT = `You write two small sections of this week's email newsletter from {{practice}}, a business in the {{industry}} field, for these readers: {{who}}. The sections are 'Did You Know?' and the trivia question.
 
@@ -124,6 +128,12 @@ export interface KnownFactsInput {
    * it found none). Called at most once, and only when the issue's research is too thin for four facts.
    */
   moreResearch?: (alreadyHave: string) => Promise<string>
+  /**
+   * Other texts of the issue that stay as they are (teasers; on a regeneration, the facts and tips the issue
+   * holds). Like the letter and the second piece, none of them may state the fact the trivia asks for
+   * (trivia-guard.ts).
+   */
+  mustNotTell?: string[]
 }
 
 export const ON_TOPIC = "ON THIS WEEK'S TOPIC (build on these):"
@@ -215,14 +225,14 @@ export async function generateKnownFacts(input: KnownFactsInput, voice: VoiceVar
 
   const rules = await advertisingRules(voice.industry)
   const saidByPieces = input.alreadySaid.map((t) => plainText(t)).filter(Boolean)
-  const write = async (notes: string, task = TASK_BOTH, alsoSaid: string[] = []) => {
+  const write = async (notes: string, task = TASK_BOTH, alsoSaid: string[] = [], from: string = research) => {
     const out = await runNewsletterWriterJson<{ facts?: unknown; trivia_question?: string; trivia_answer?: string }>(KNOWN_FACTS_SYSTEM_KEY, KNOWN_FACTS_USER_KEY, {
       practice: input.practice,
       industry: voice.industry,
       who: voice.targetAudience,
       spelling: input.spelling,
       topic: input.topic,
-      research,
+      research: from,
       alreadySaid: [...saidByPieces, ...alsoSaid].filter(Boolean).join('\n\n').slice(0, 9000) || '(nothing yet)',
       restrictions: rules || '(none on record)',
       checkNotes: notes,
@@ -244,7 +254,11 @@ export async function generateKnownFacts(input: KnownFactsInput, voice: VoiceVar
   })
   if (!(await checkOn())) {
     const piece = await write('')
-    return result(piece.facts, piece.question, piece.answer)
+    // Without the check the guard still holds: no item states the trivia's fact, and a trivia the issue already
+    // gives away is left out (trivia-guard.ts).
+    const fact = piece.question && piece.answer ? triviaFact(research, piece.answer) : null
+    const given = !!fact && [...saidByPieces, ...(input.mustNotTell ?? []).map((t) => plainText(t))].some((t) => tells(t, fact))
+    return given ? result(piece.facts, '', '') : result(withoutSpoilers(piece.facts, fact).kept, piece.question, piece.answer)
   }
   const sources = (): CheckSources => ({
     pieceKind: "the 'Did You Know?' items and one trivia question with its answer, for the practice's email newsletter; each may state only what RESEARCH states, and nothing about the practice",
@@ -268,6 +282,40 @@ export async function generateKnownFacts(input: KnownFactsInput, voice: VoiceVar
   const kept = { ...passed, facts: fillFacts(passed.facts, []) }
   const turnedDown: CheckError[] = [...(check.turnedDown ?? []), ...(check.passed ? [] : check.errors)]
 
+  // Nothing in the issue gives the trivia away (trivia-guard.ts). Where the letter, the second piece or another
+  // text that stays already states the trivia's fact, the trivia is written once more on a fact nobody states,
+  // and left out if that does not work either.
+  const others = [...saidByPieces, ...(input.mustNotTell ?? []).map((t) => plainText(t)).filter(Boolean)]
+  let secret = kept.question && kept.answer ? triviaFact(research, kept.answer) : null
+  if (secret && others.some((t) => tells(t, secret!))) {
+    logger.info({ topic: input.topic, fact: secret.slice(0, 160) }, '[newsletter/known-facts] the trivia\'s fact already stands in the issue: one new trivia')
+    kept.question = ''
+    kept.answer = ''
+    secret = null
+    const free = researchNobodyTells(research, others, kept.facts)
+    if (countFacts(free) > 0) {
+      try {
+        const again = await write(checkNotes(turnedDown), TASK_TRIVIA_AGAIN, kept.facts, free)
+        const candidate = again.question && again.answer ? triviaFact(free, again.answer) : null
+        if (candidate && !others.some((t) => tells(t, candidate))) {
+          const verdict = await checkOnce({ title: '', teaser: '', body: asList([], again.question, again.answer) }, sources(), usage)
+          if (!verdict.problem && !verdict.errors.length) {
+            kept.question = again.question
+            kept.answer = again.answer
+            secret = candidate
+          } else turnedDown.push(...verdict.errors)
+        }
+      } catch (err) {
+        logger.warn({ err, topic: input.topic }, '[newsletter/known-facts] the writer gave no second trivia')
+      }
+    }
+  }
+  // A 'Did You Know?' item that states the trivia's fact goes; the top-ups below fill its place from other facts.
+  const spoilers = withoutSpoilers(kept.facts, secret)
+  if (spoilers.out.length) logger.info({ topic: input.topic, items: spoilers.out.length }, '[newsletter/known-facts] an item that gave the trivia away was taken out')
+  kept.facts = spoilers.kept
+  const withoutSecret = (): string => (secret ? researchNobodyTells(research, [], [secret]) : research)
+
   // Replacements for what is missing, each through the check, until there are four.
   let facts = kept.facts
   let rounds = 0
@@ -278,12 +326,12 @@ export async function generateKnownFacts(input: KnownFactsInput, voice: VoiceVar
     const need = FACTS_WANTED - facts.length
     let more: Awaited<ReturnType<typeof write>>
     try {
-      more = await write(checkNotes(turnedDown), topUpTask(need), [...facts, kept.question, kept.answer])
+      more = await write(checkNotes(turnedDown), topUpTask(need), [...facts, kept.question, kept.answer], withoutSecret())
     } catch (err) {
       logger.warn({ err, topic: input.topic }, '[newsletter/known-facts] the writer gave no replacement facts')
       break
     }
-    const fresh = fillFacts(facts, more.facts, FACTS_WANTED).slice(facts.length)
+    const fresh = withoutSpoilers(fillFacts(facts, more.facts, FACTS_WANTED).slice(facts.length), secret).kept
     if (!fresh.length) continue
     const verdict = await checkOnce({ title: '', teaser: '', body: asList(fresh, '', '') }, sources(), usage)
     if (verdict.problem) break

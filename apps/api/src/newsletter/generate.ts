@@ -22,6 +22,7 @@ import { ISSUE_FACTS, factsOnly, generateLetter, letterModeOn, letterSources, le
 import { FACTS_WANTED, fillFacts, generateKnownFacts, knownFactsOn, pooledFacts } from './known-facts'
 import { generateKnownTips, knownTipsOn } from './known-tips'
 import { withoutFactBehind, withoutOwnTreatment } from './own-treatment'
+import { triviaFact, withoutSpoilers } from './trivia-guard'
 import { JOKE_AGAIN, JOKE_LEFT_OUT, JOKE_SYSTEM_KEY, JOKE_USER_KEY, speaksAsClinician } from './joke'
 import { loadLetterInputs, type LetterInputs } from './letter-inputs'
 import { generateShortPiece, shortPieceOn, shortPieceSources } from './short-piece'
@@ -760,6 +761,8 @@ async function knownFactsFor(
    * and the topic is not searched once more (Veit, 2026-12-18: research reuse "needs to apply to all generations").
    */
   mayResearch = true,
+  /** Other texts of the issue that stay as they are; none may state the fact the trivia asks for (trivia-guard.ts). */
+  mustNotTell: string[] = [],
 ): Promise<{ facts: string[]; triviaQuestion: string | null; triviaAnswer: string | null }> {
   try {
     const k = await generateKnownFacts(
@@ -774,6 +777,7 @@ async function knownFactsFor(
         alreadySaid: [(feature as NewsletterArticle | null)?.body ?? '', (second as NewsletterArticle | null)?.body ?? ''],
         practice: ctx.letter?.practice ?? '',
         spelling: ctx.letter?.spelling ?? 'American',
+        mustNotTell,
         // Where the issue's research is too thin for four facts, the newsletter's topic is searched once more.
         ...(mayResearch ? { moreResearch: async (alreadyHave: string) => forSmallSections(ctx, (await pieceResearch(ctx.topic.topic, ctx.bullets, ctx.voice, ctx.usage, alreadyHave)).facts) } : {}),
       },
@@ -817,6 +821,10 @@ async function knownTipsFor(ctx: GenContext, feature: unknown, facts: string[], 
       ctx.voice,
       ctx.usage,
     )
+    // The last word is the code's: a tip that states the trivia's fact goes, whatever the writer was told.
+    const clean = withoutSpoilers(k.tips, triviaFact(pooledFacts(pieceFacts(feature)), trivia?.answer))
+    if (clean.out.length) logger.info({ topicId: ctx.topic.id, tips: clean.out.length }, '[newsletter/generate] a tip that gave the trivia away was taken out')
+    k.tips = clean.kept
     if (k.tips.length < 2) noteDropped(dropped, 'tips', k.check && !k.check.passed ? `left out after the check: ${errorsInWords(k.check.errors)}` : `the writer gave ${k.tips.length} usable tip${k.tips.length === 1 ? '' : 's'}`)
     return k.tips
   } catch (err) {
@@ -1138,7 +1146,9 @@ async function writeIssue(newsletterId: string, userId: string, topicId: string,
     withCostPart(SECTION_COST_PART.fun, () => generateFun(topicVars, voice, usage, dropped, !ctx.knownFacts, plan)),
   ])
   if (ctx.knownFacts) {
-    const known = await withCostPart(SECTION_COST_PART.quickHits, () => knownFactsFor(ctx, featureArticle, secondaryArticle, dropped))
+    // The teasers and the joke are written already and stay: the trivia may not ask for something they state.
+    const written = [...(teasers ?? []).map((t) => [t.title, t.body, t.cta].join(' ')), fun.joke ?? '']
+    const known = await withCostPart(SECTION_COST_PART.quickHits, () => knownFactsFor(ctx, featureArticle, secondaryArticle, dropped, true, written))
     quickHits.facts = known.facts
     fun.triviaQuestion = known.triviaQuestion
     fun.triviaAnswer = known.triviaAnswer
@@ -1328,8 +1338,11 @@ async function regenerateSection(newsletterId: string, section: NewsletterSectio
         const old = stored?.quickHits as QuickHits | null
         if (ctx.knownFacts) {
           const known = await knownFactsFor(ctx, stored?.featureArticle, stored?.secondaryArticle, undefined, false)
+          // The trivia the issue holds stays, so no new fact may state what it asks for (trivia-guard.ts).
+          const heldTrivia = (stored?.fun as { triviaAnswer?: string | null } | null)?.triviaAnswer
+          const secret = triviaFact(pooledFacts(pieceFacts(stored?.featureArticle), pieceFacts(stored?.secondaryArticle)), heldTrivia)
           // The new facts first; where fewer than four passed, the ones the client has fill the section up.
-          quick.facts = fillFacts(known.facts, old?.facts ?? [])
+          quick.facts = fillFacts(withoutSpoilers(known.facts, secret).kept, old?.facts ?? [])
         }
         if (ctx.knownTips) {
           const storedFun = stored?.fun as { triviaQuestion?: string | null; triviaAnswer?: string | null } | null
@@ -1344,8 +1357,10 @@ async function regenerateSection(newsletterId: string, section: NewsletterSectio
     case 'fun': {
       const fun = await generateFun(topicVars, voice, usage, undefined, !ctx.knownFacts, ctx.plan)
       if (ctx.knownFacts) {
-        const stored = await prisma.newsletter.findUnique({ where: { id: newsletterId }, select: { featureArticle: true, secondaryArticle: true, fun: true } })
-        const known = await knownFactsFor(ctx, stored?.featureArticle, stored?.secondaryArticle, undefined, false)
+        const stored = await prisma.newsletter.findUnique({ where: { id: newsletterId }, select: { featureArticle: true, secondaryArticle: true, fun: true, quickHits: true } })
+        // The facts and tips the issue holds stay, so the new trivia may not ask for something they state.
+        const held = stored?.quickHits as QuickHits | null
+        const known = await knownFactsFor(ctx, stored?.featureArticle, stored?.secondaryArticle, undefined, false, [...(held?.facts ?? []), ...(held?.tips ?? [])])
         const old = stored?.fun as Fun | null
         fun.triviaQuestion = known.triviaQuestion ?? old?.triviaQuestion ?? null
         fun.triviaAnswer = known.triviaQuestion ? known.triviaAnswer : (old?.triviaAnswer ?? null)

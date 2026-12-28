@@ -14,7 +14,7 @@ vi.mock('../../article-pipeline/enrichment/plain-language', () => ({ loadPlainLa
 vi.mock('../../lib/text/dash-sanitizer', () => ({ sanitizeDashesText: vi.fn(async (t: string) => t) }))
 
 import type { CheckError } from '../piece-check'
-import { FACTS_WANTED, KNOWN_FACTS_SYSTEM_PROMPT, KNOWN_FACTS_USER_PROMPT, MAX_TOP_UPS, OFF_TOPIC, ON_TOPIC, TASK_BOTH, countFacts, fillFacts, generateKnownFacts, pooledFacts, researchInParts, sameFact, topUpTask, withoutObjected } from '../known-facts'
+import { FACTS_WANTED, KNOWN_FACTS_SYSTEM_PROMPT, KNOWN_FACTS_USER_PROMPT, MAX_TOP_UPS, OFF_TOPIC, ON_TOPIC, TASK_BOTH, TASK_TRIVIA_AGAIN, countFacts, fillFacts, generateKnownFacts, pooledFacts, researchInParts, sameFact, topUpTask, withoutObjected } from '../known-facts'
 
 const usage = { record: vi.fn(async () => {}) }
 const voice = { writingStyle: '', targetAudience: 'desk workers', industry: 'Chiropractor', specialization: 'Family care' }
@@ -194,5 +194,55 @@ describe('writing the facts', () => {
   it('gives nothing when there is no research at all, even after the second search', async () => {
     await expect(generateKnownFacts(input({ research: '', moreResearch: async () => '' }), voice, usage)).rejects.toThrow('the research of this issue found no fact that holds, so none is printed')
     expect(writer).not.toHaveBeenCalled()
+  })
+})
+
+// Nothing in an issue gives the trivia away (Veit, 2026-12-28). From the second test issue of that day.
+describe('the trivia is not given away', () => {
+  const KIDNEYS = 'Healthy kidneys filter about half a cup of blood every minute to remove wastes and extra water.'
+  const RESEARCH = [`- ${KIDNEYS}`, '- Drinking lots of liquids helps to prevent or relieve kidney infections.', '- Mindful eating encourages you to pay attention to your food moment by moment.', '- Gentle stretching after a long sit eases stiffness in the lower back.', '- A short walk after a meal helps the body settle its blood sugar.', '- Adults need seven to nine hours of sleep a night to recover well.'].join('\n')
+  const Q = 'About how much blood do healthy kidneys filter every minute?'
+  const A = `Half a cup. ${KIDNEYS} A good reason to keep water handy.`
+  const spoiler = `${KIDNEYS} They work quietly all day.`
+
+  it('takes out a fact that states what the trivia asks for, and fills its place from the other facts', async () => {
+    writer
+      .mockResolvedValueOnce(wrote([spoiler, 'Drinking lots of liquids helps to prevent kidney infections.', 'Mindful eating means paying attention to your food.', 'Gentle stretching after a long sit eases stiffness.'], Q, A))
+      .mockResolvedValueOnce(wrote(['A short walk after a meal helps the body settle its blood sugar.'], '', ''))
+    jsonPrompt.mockResolvedValue(checked([]))
+    const out = await generateKnownFacts(input({ topic: 'Boxing Day recovery', research: RESEARCH }), voice, usage)
+    expect(out.triviaQuestion).toBe(Q)
+    expect(out.facts).toHaveLength(4)
+    expect(out.facts.some((f) => f.includes('half a cup'))).toBe(false)
+    expect(out.facts[3]).toContain('short walk')
+    // The replacement was written from research that no longer held the trivia's fact.
+    expect(vars(1).research).not.toContain('half a cup')
+    expect(vars(1).task).toBe(topUpTask(1))
+  })
+
+  it('writes a new trivia when the letter already states its fact, from facts nobody states', async () => {
+    const letter = `<p>Here is one for the table: ${KIDNEYS.toLowerCase()}</p>`
+    writer
+      .mockResolvedValueOnce(wrote(['Drinking lots of liquids helps to prevent kidney infections.', 'Mindful eating means paying attention to your food.', 'Gentle stretching after a long sit eases stiffness.', 'A short walk after a meal helps the body settle its blood sugar.'], Q, A))
+      .mockResolvedValueOnce(wrote([], 'How many hours of sleep does an adult need a night?', 'Seven to nine. Adults need seven to nine hours of sleep a night to recover well. Worth guarding.'))
+    jsonPrompt.mockResolvedValue(checked([]))
+    const out = await generateKnownFacts(input({ topic: 'Boxing Day recovery', research: RESEARCH, alreadySaid: [letter] }), voice, usage)
+    expect(out.triviaQuestion).toBe('How many hours of sleep does an adult need a night?')
+    expect(vars(1).task).toBe(TASK_TRIVIA_AGAIN)
+    // What the second trivia could be built on: no fact the letter states, none an item already uses.
+    expect(vars(1).research).toBe('- Adults need seven to nine hours of sleep a night to recover well.')
+    expect(out.facts).toHaveLength(4)
+  })
+
+  it('leaves the trivia out when the second one is given away as well, and counts texts that stay', async () => {
+    const tip = 'Remember: healthy kidneys filter about half a cup of blood every minute to remove wastes and extra water.'
+    writer
+      .mockResolvedValueOnce(wrote(['Drinking lots of liquids helps to prevent kidney infections.', 'Mindful eating means paying attention to your food.', 'Gentle stretching after a long sit eases stiffness.', 'A short walk after a meal helps the body settle its blood sugar.'], Q, A))
+      .mockResolvedValueOnce(wrote([], Q, A))
+    jsonPrompt.mockResolvedValue(checked([]))
+    const out = await generateKnownFacts(input({ topic: 'Boxing Day recovery', research: RESEARCH, mustNotTell: [tip] }), voice, usage)
+    expect(out.triviaQuestion).toBeNull()
+    expect(out.triviaAnswer).toBeNull()
+    expect(out.facts).toHaveLength(4)
   })
 })
