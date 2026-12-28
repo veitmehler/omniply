@@ -3,8 +3,8 @@ import Fastify, { type FastifyInstance } from 'fastify'
 
 // The content tools and the sign-off page (.plans/client-ai-connector.implementation-plan.md, phase 2), and with
 // them the plan's "hostile conversation": what an assistant must not be able to do. It cannot approve without the
-// page, change what is published or sent, reach another account's content, get around our check, or spend past
-// the daily allowance.
+// page, change what is published or sent, reach another account's content, get around our check, or make our
+// own writer work (Veit, 2026-12-28: no rewriting through the connector).
 vi.mock('@omniply/shared', async () => ({ prisma: (await import('./memdb')).mem.prisma }))
 vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }))
 const sent = vi.hoisted(() => ({ mails: [] as Array<{ to: string; subject: string; text: string }> }))
@@ -43,13 +43,13 @@ import { INTERNAL_PREFIX } from '../config'
 import { answerMcp } from '../protocol'
 import { TOOLS, toolsFor, describeTool } from '../tools'
 import { SCOPES } from '../scopes'
-import { ALLOWANCE_USED, TRY_AGAIN, VENDOR_NAMES } from '../messages'
+import { VENDOR_NAMES } from '../messages'
 import { afterConnectorEdit, articleSections, newsletterParts, sanitizeArticleFragment } from '../content-tools'
 import { approvalFor } from '../approvals'
 import { otherAccountPage, signOffClosedPage, signOffDonePage, signOffPage } from '../approval-pages'
 import { connectorHousekeeping } from '../housekeeping'
 import { fingerprint, saveVersion, stateOf } from '../../content/versions'
-import type { Caller } from '../store'
+import { newSession, seatForSession, type Caller } from '../store'
 
 const HOST = 'mcp.example.com'
 const BASE = `https://${HOST}`
@@ -136,13 +136,20 @@ describe('the content tools a connection is shown', () => {
   it('marks every tool as a read or a change, and shows a read-only connection no tool that changes anything', () => {
     const all = TOOLS.map(describeTool) as Array<{ name: string; annotations: { readOnlyHint: boolean } }>
     expect(all.filter((t) => t.annotations.readOnlyHint).map((t) => t.name)).toEqual(['whoami', 'list_content', 'get_article', 'get_newsletter'])
-    expect(all.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name)).toEqual(['edit_article', 'edit_newsletter', 'regenerate_newsletter_section', 'fix_flagged_point', 'undo_last_edit', 'request_approval'])
+    expect(all.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name)).toEqual(['edit_article', 'edit_newsletter', 'undo_last_edit', 'request_approval'])
     expect(toolsFor(['content:read']).every((t) => t.kind === 'read')).toBe(true)
   })
 
-  it('offers nothing that approves, publishes, rewrites a whole article or confirms a flagged point', () => {
+  it('offers nothing that approves, publishes, confirms a flagged point or makes our own writer work', async () => {
     const names = TOOLS.map((t) => t.name).join(' ')
-    for (const no of ['approve_', 'publish', 'send_newsletter', 'rewrite', 'rerun', 'enrich', 'confirm']) expect(names, no).not.toContain(no)
+    for (const no of ['approve_', 'publish', 'send_newsletter', 'rewrite', 'rerun', 'enrich', 'confirm', 'regenerate', 'fix_']) expect(names, no).not.toContain(no)
+    // The two tools that were built and taken out again are not there for a chat tool that remembers them.
+    for (const gone of ['regenerate_newsletter_section', 'fix_flagged_point']) {
+      const res = await answerMcp({ headers: {}, body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: gone, arguments: { id: 'n1', section: 'letter' } } }, caller: one })
+      expect((res.body as { error: { code: number } }).error.code, gone).toBe(-32602)
+    }
+    expect(work.writer).not.toHaveBeenCalled()
+    expect(work.fixer).not.toHaveBeenCalled()
   })
 })
 
@@ -167,8 +174,6 @@ describe('reading an article', () => {
       ['request_approval', { kind: 'article', id: 'a3' }],
       ['get_newsletter', { id: 'n3' }],
       ['edit_newsletter', { id: 'n3', part: 'tip_1', replace_with: 'Stolen.' }],
-      ['regenerate_newsletter_section', { id: 'n3', section: 'letter' }],
-      ['fix_flagged_point', { id: 'n3', section: 'letter' }],
       ['request_approval', { kind: 'newsletter', id: 'n3' }],
     ] as const) {
       const out = await call(tool, args)
@@ -332,63 +337,38 @@ describe('reading and editing a newsletter', () => {
   })
 })
 
-describe('the work that costs us money', () => {
-  it('has a section written again, counts it against the day, and can put the old text back', async () => {
-    const out = await call('regenerate_newsletter_section', { id: 'n1', section: 'letter' })
-    expect(out.isError).toBe(false)
-    expect(out.structuredContent).toMatchObject({ done: true, canBeUndone: true, allowance: '19 of 20 rewrites and fixes left for today' })
-    expect(work.writer).toHaveBeenCalledWith('n1', 'feature')
-    expect(row<{ featureArticle: { body: string } }>('newsletter', 'n1').featureArticle.body).toBe('<p>A new letter, written again.</p>')
-    expect((await call('undo_last_edit', { kind: 'newsletter', id: 'n1' })).isError).toBe(false)
-    const back = row<{ featureArticle: { body: string; regenerations: number } }>('newsletter', 'n1').featureArticle
-    expect(back.body).toContain('cures back pain within a week')
-    // Putting the old text back does not give the rewrite back: neither to the piece nor to the day.
-    expect(back.regenerations).toBe(1)
-    expect(mem.tables.connectorAllowance[0].used).toBe(1)
-  })
-
-  it('stops at the daily allowance, without calling the writer', async () => {
-    process.env.CONNECTOR_DAILY_PAID_ACTIONS = '2'
-    expect((await call('regenerate_newsletter_section', { id: 'n1', section: 'teasers' })).isError).toBe(false)
-    expect((await call('regenerate_newsletter_section', { id: 'n1', section: 'tips_and_facts' })).isError).toBe(false)
-    const third = await call('regenerate_newsletter_section', { id: 'n1', section: 'trivia_and_joke' })
-    expect(third.structuredContent.error).toBe(ALLOWANCE_USED)
-    expect((await call('fix_flagged_point', { id: 'n1', section: 'letter' })).structuredContent.error).toBe(ALLOWANCE_USED)
-    expect(work.writer).toHaveBeenCalledTimes(2)
-    expect(work.fixer).not.toHaveBeenCalled()
-    // Reading and editing by hand still work.
-    expect((await call('edit_newsletter', { id: 'n1', part: 'tip_1', replace_with: 'Raise your screen a little.' })).isError).toBe(false)
-  })
-
-  it('gives the allowance back when our writer fails, and says nothing about what went wrong inside', async () => {
-    work.writer.mockRejectedValueOnce(new Error('GHL 502 from leadconnectorhq at step 4'))
-    const out = await call('regenerate_newsletter_section', { id: 'n1', section: 'letter' })
-    expect(out.isError).toBe(true)
-    expect(out.structuredContent).toEqual({ error: TRY_AGAIN })
-    expect(mem.tables.connectorAllowance[0].used).toBe(0)
-    expect(mem.tables.connectorAction.at(-1)).toMatchObject({ tool: 'regenerate_newsletter_section', ok: false })
-  })
-
-  it('does not write the whole issue, a recipe or the cover again, and not a piece that is used up', async () => {
-    for (const section of ['all', 'modules', 'summaryImage', 'feature']) expect((await call('regenerate_newsletter_section', { id: 'n1', section })).isError, section).toBe(true)
-    row<{ featureArticle: Record<string, unknown> }>('newsletter', 'n1').featureArticle.regenerations = 2
-    const stuck = await call('regenerate_newsletter_section', { id: 'n1', section: 'letter' })
-    expect(String(stuck.structuredContent.error)).toContain('fix_flagged_point')
+describe('a flagged point is worked on with the client, not sent back to our writer', () => {
+  it('tells the assistant the flagged words and the reason, and what to do about them', async () => {
+    const refused = await call('request_approval', { kind: 'newsletter', id: 'n1' })
+    expect(refused.isError).toBe(true)
+    expect(String(refused.structuredContent.error)).toContain('change the flagged words with edit_newsletter')
+    expect(refused.structuredContent.pointsStillOpen).toEqual([{ section: 'letter', flaggedWords: 'cures back pain within a week', why: 'This promises a result.' }])
+    // A check that could not run names no words: that is settled in the app, and the assistant is told so.
+    row<{ featureArticle: Record<string, unknown> }>('newsletter', 'n1').featureArticle.check = { passed: false, errors: [], attempts: 2, problem: 'the check did not answer' }
+    const n = (await call('get_newsletter', { id: 'n1' })).structuredContent as { pointsStillOpen: Array<{ flaggedWords: string | null; why: string }> }
+    expect(n.pointsStillOpen[0].flaggedWords).toBeNull()
+    expect(n.pointsStillOpen[0].why).toContain('in the Omniply app')
+    const edit = await call('edit_newsletter', { id: 'n1', part: 'letter.body', replace_with: '<p>A whole new letter.</p>' })
+    expect(edit.structuredContent.pointsStillOpen).toHaveLength(1)
     expect(work.writer).not.toHaveBeenCalled()
+    expect(work.fixer).not.toHaveBeenCalled()
     expect(mem.tables.connectorAllowance).toHaveLength(0)
   })
 
-  it('fixes a flagged point in place, and only where there is one', async () => {
-    expect(String((await call('fix_flagged_point', { id: 'n1', section: 'second_article' })).structuredContent.error)).toBe('There is no flagged point in this section.')
-    const out = await call('fix_flagged_point', { id: 'n1', section: 'letter' })
-    expect(out.structuredContent).toMatchObject({ fixed: true, pointsStillOpen: [] })
-    expect(work.fixer).toHaveBeenCalledWith('n1', 'feature')
-    work.fixer.mockResolvedValueOnce({ fixed: false, reason: 'did not hold' })
-    row<{ featureArticle: Record<string, unknown> }>('newsletter', 'n1').featureArticle.check = FLAGGED
-    row<{ featureArticle: Record<string, unknown> }>('newsletter', 'n1').featureArticle.body = '<p>This routine cures back pain within a week.</p>'
-    const failed = await call('fix_flagged_point', { id: 'n1', section: 'letter' })
-    expect(failed.isError).toBe(true)
-    expect(failed.structuredContent.fixed).toBe(false)
+  it('does not put an edit back over a rewrite the client made in the app since', async () => {
+    row<{ featureArticle: Record<string, unknown> }>('newsletter', 'n1').featureArticle.regenerations = 1
+    await call('edit_newsletter', { id: 'n1', part: 'letter.title', replace_with: 'A new title' })
+    row<{ featureArticle: Record<string, unknown> }>('newsletter', 'n1').featureArticle.regenerations = 2
+    // The count moved in the app meanwhile: the content has changed since, so nothing is put back over it.
+    expect(String((await call('undo_last_edit', { kind: 'newsletter', id: 'n1' })).structuredContent.error)).toContain('changed again since')
+    expect(row<{ featureArticle: { title: string; regenerations: number } }>('newsletter', 'n1').featureArticle).toMatchObject({ title: 'A new title', regenerations: 2 })
+  })
+
+  it('puts a newsletter edit back', async () => {
+    await call('edit_newsletter', { id: 'n1', part: 'subject_line', replace_with: 'Look up from your phone' })
+    expect(row<{ subjectLine: string }>('newsletter', 'n1').subjectLine).toBe('Look up from your phone')
+    expect((await call('undo_last_edit', { kind: 'newsletter', id: 'n1' })).structuredContent).toMatchObject({ putBack: true })
+    expect(row<{ subjectLine: string }>('newsletter', 'n1').subjectLine).toBe('Your neck and your phone')
   })
 })
 
@@ -453,13 +433,43 @@ describe('the sign-off page', () => {
   it('does nothing for a link alone: without the client’s own sign-in nothing is shown and nothing is approved', async () => {
     const path = await link('newsletter', 'n1')
     const page = await get(path)
-    expect(page.body).toContain('Sign in to approve')
+    expect(page.body).toContain('Confirm it is you')
     expect(page.body).not.toContain('Your neck and your phone')
     expect((await get(`${path}/preview`)).statusCode).toBe(404)
     const pressed = await post(path, { decision: 'approve' })
     expect(pressed.body).toContain('Please sign in again.')
     expect(work.approve).not.toHaveBeenCalled()
     expect(row<{ status: string }>('newsletter', 'n1').status).toBe('ready_for_review')
+  })
+
+  it('asks for a fresh code every time: the browser remembered from connecting a chat tool opens nothing here', async () => {
+    const path = await link('newsletter', 'n1')
+    // An assistant working inside the client's own browser has this cookie. It must not be enough.
+    const remembered = `omniply_connector=${await newSession('u1')}`
+    const page = await get(path, { cookie: remembered })
+    expect(page.body).toContain('Confirm it is you')
+    expect(page.body).toContain('value="owner@clinic-one.test"')
+    expect(page.body).not.toContain('Approve and schedule')
+    expect((await get(`${path}/preview`, { cookie: remembered })).statusCode).toBe(404)
+    expect((await post(path, { decision: 'approve' }, { cookie: remembered })).body).toContain('Please sign in again.')
+    expect((await post(path, { decision: 'approve' }, { cookie: remembered.replace('omniply_connector', 'omniply_signoff') })).body).toContain('Please sign in again.')
+    expect(work.approve).not.toHaveBeenCalled()
+
+    // The code from the email opens it, for one hour, for the sign-off pages only.
+    sent.mails.length = 0
+    await post(`${path}/signin`, { email: 'owner@clinic-one.test' })
+    const code = /code is (\d{3}) (\d{3})/.exec(sent.mails[0].text)!
+    const done = await post(`${path}/code`, { email: 'owner@clinic-one.test', code: code[1] + code[2] })
+    const setCookie = String(done.headers['set-cookie'])
+    expect(setCookie).toMatch(/^omniply_signoff=oms_[A-Za-z0-9_-]+; Max-Age=3600; Path=\/approve; HttpOnly; Secure; SameSite=Lax$/)
+    const cookie = setCookie.split(';')[0]
+    expect((await get(path, { cookie })).body).toContain('Approve and schedule this newsletter')
+    // It is not a way into connecting a chat tool, and after the hour it asks again.
+    expect(await seatForSession(cookie.split('=')[1])).toBeNull()
+    for (const sessionRow of mem.tables.connectorSession) sessionRow.expiresAt = new Date(Date.now() - 1000)
+    expect((await get(path, { cookie })).body).toContain('Confirm it is you')
+    expect((await post(path, { decision: 'approve' }, { cookie })).body).toContain('Please sign in again.')
+    expect(work.approve).not.toHaveBeenCalled()
   })
 
   it('shows the signed-in client what will happen and the piece itself, and approves once on their press', async () => {
@@ -517,8 +527,8 @@ describe('the sign-off page', () => {
     expect(work.approve).not.toHaveBeenCalled()
     // "Use a different email address" forgets the browser.
     const other = await post(`${path}/other`, {}, { cookie })
-    expect(other.body).toContain('Sign in to approve')
-    expect((await get(path, { cookie })).body).toContain('Sign in to approve')
+    expect(other.body).toContain('Confirm it is you')
+    expect((await get(path, { cookie })).body).toContain('Confirm it is you')
   })
 
   it('refuses when the piece has changed state or a point is open again, and when the link has run out', async () => {

@@ -37,6 +37,10 @@ import {
   seatForEmail,
   seatForSession,
   endSession,
+  endSignOffSession,
+  newSignOffSession,
+  seatForSignOffSession,
+  SIGN_OFF_SESSION_MS,
   SESSION_MS,
   type IssuedKeys,
 } from './store'
@@ -54,15 +58,19 @@ type Form = Record<string, string | string[] | undefined>
 const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? (v[0] ?? '') : (v ?? '')).trim()
 const many = (v: string | string[] | undefined): string[] => (Array.isArray(v) ? v : v ? [v] : [])
 
-function cookieValue(request: FastifyRequest): string | undefined {
+/** The sign-off page's own sign-in: one hour, and sent only to the sign-off pages. */
+const SIGN_OFF_COOKIE = 'omniply_signoff'
+
+function cookieValue(request: FastifyRequest, name: string = COOKIE): string | undefined {
   const raw = request.headers.cookie
   if (!raw) return undefined
   for (const part of raw.split(';')) {
     const [k, ...rest] = part.trim().split('=')
-    if (k === COOKIE) return rest.join('=')
+    if (k === name) return rest.join('=')
   }
   return undefined
 }
+const signOffCookie = (request: FastifyRequest) => cookieValue(request, SIGN_OFF_COOKIE)
 
 const page = (reply: FastifyReply, html: string, status = 200) => reply.status(status).headers(PAGE_HEADERS).send(html)
 
@@ -356,14 +364,14 @@ export async function connectorRoutes(app: FastifyInstance) {
   }
 
   // ── The sign-off page: the only way content is approved from outside the app ──
-  // A link alone approves nothing. The page works for a seat of the request's own account who is signed in in
-  // this browser (remembered from connecting, or by a fresh code), and pressing the button runs the same approval
-  // the app runs.
+  // A link alone approves nothing. The page works for a seat of the request's own account who has signed in to
+  // it with a fresh code from their email (good for one hour; the browser remembered from connecting a chat tool
+  // does not count), and pressing the button runs the same approval the app runs.
   type TokenParams = { Params: { token: string }; Body: Form }
   const signOffPath = (token: string) => `/approve/${encodeURIComponent(token)}`
   const closed = (reply: FastifyReply, why: 'used' | 'expired' | 'unknown') => page(reply, signOffClosedPage(why), why === 'used' ? 410 : 404)
   const signInFor = (reply: FastifyReply, token: string, error?: string, email?: string) =>
-    page(reply, emailPage({ requestId: '', clientName: '', heading: 'Sign in to approve', action: `${signOffPath(token)}/signin`, error, email }))
+    page(reply, emailPage({ requestId: '', clientName: '', heading: 'Confirm it is you', intro: 'To approve, enter the email address you use for your Omniply account. We will send you a six-digit code. It is asked for every time you approve from a link, and is then good for one hour.', action: `${signOffPath(token)}/signin`, error, email }))
   const usable = async (reply: FastifyReply, token: string): Promise<Approval | null> => {
     const approval = await approvalFor(token)
     if (!approval || approval.closed) {
@@ -376,8 +384,9 @@ export async function connectorRoutes(app: FastifyInstance) {
   app.get<{ Params: { token: string } }>('/approve/:token', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (request, reply) => {
     const approval = await usable(reply, request.params.token)
     if (!approval) return reply
-    const seat = await seatForSession(cookieValue(request))
-    if (!seat) return signInFor(reply, request.params.token)
+    const seat = await seatForSignOffSession(signOffCookie(request))
+    // The address of a browser we remember from connecting is filled in, to save typing. It opens nothing.
+    if (!seat) return signInFor(reply, request.params.token, undefined, (await seatForSession(cookieValue(request)))?.email)
     if (seat.accountId !== approval.accountId) return page(reply, otherAccountPage({ token: request.params.token, email: seat.email }), 403)
     const view = await approvalView(approval, seat)
     if (!view) return closed(reply, 'unknown')
@@ -386,7 +395,7 @@ export async function connectorRoutes(app: FastifyInstance) {
 
   app.get<{ Params: { token: string } }>('/approve/:token/preview', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (request, reply) => {
     const approval = await approvalFor(request.params.token)
-    const seat = await seatForSession(cookieValue(request))
+    const seat = await seatForSignOffSession(signOffCookie(request))
     // The piece is shown only to a signed-in seat of its own account, and only while the link is good.
     if (!approval || approval.closed || !seat || seat.accountId !== approval.accountId) return reply.status(404).send({ error: 'Not found' })
     const html = await approvalPreview(approval)
@@ -422,8 +431,8 @@ export async function connectorRoutes(app: FastifyInstance) {
     if (!seat || !(await emailCodeMatches(seat.userId, one(request.body?.code)))) {
       return page(reply, codePage({ requestId: '', email, error: 'That code did not work. Check it, or ask for a new one.', action: `${signOffPath(token)}/code`, resendAction: `${signOffPath(token)}/signin` }))
     }
-    const session = await newSession(seat.userId)
-    reply.header('Set-Cookie', `${COOKIE}=${session}; Max-Age=${Math.floor(SESSION_MS / 1000)}; Path=/; HttpOnly; Secure; SameSite=Lax`)
+    const session = await newSignOffSession(seat.userId)
+    reply.header('Set-Cookie', `${SIGN_OFF_COOKIE}=${session}; Max-Age=${Math.floor(SIGN_OFF_SESSION_MS / 1000)}; Path=/approve; HttpOnly; Secure; SameSite=Lax`)
     return reply.redirect(signOffPath(token), 303)
   })
 
@@ -431,8 +440,8 @@ export async function connectorRoutes(app: FastifyInstance) {
     if (!fromOurPages(request.headers)) return notOurForm(reply)
     const token = request.params.token
     if (!(await usable(reply, token))) return reply
-    await endSession(cookieValue(request))
-    reply.header('Set-Cookie', `${COOKIE}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax`)
+    await endSignOffSession(signOffCookie(request))
+    reply.header('Set-Cookie', `${SIGN_OFF_COOKIE}=; Max-Age=0; Path=/approve; HttpOnly; Secure; SameSite=Lax`)
     return signInFor(reply, token)
   })
 
@@ -441,7 +450,7 @@ export async function connectorRoutes(app: FastifyInstance) {
     const token = request.params.token
     const approval = await usable(reply, token)
     if (!approval) return reply
-    const seat = await seatForSession(cookieValue(request))
+    const seat = await seatForSignOffSession(signOffCookie(request))
     if (!seat) return signInFor(reply, token, 'Please sign in again.')
     if (seat.accountId !== approval.accountId) return page(reply, otherAccountPage({ token, email: seat.email }), 403)
     if (one(request.body?.decision) !== 'approve') return reply.redirect(signOffPath(token), 303)

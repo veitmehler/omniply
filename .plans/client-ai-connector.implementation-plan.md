@@ -3,6 +3,12 @@
 Status: IN BUILD. Plan agreed 2026-12-27, Veit has ruled on every decision (section 12).
 - Phase 0 (trial) and phase 1 (foundations): built, on staging, passed Veit's own tests with the real Claude app (2026-12-27 and 2026-12-28).
 - Phase 2 (content tools, versions and undo, sign-off page): built and on staging 2026-12-28; awaiting Veit's test.
+
+Veit's rulings of 2026-12-28, after the phase 1 and 2 hand-overs. They replace what the sections below say:
+- The wording of the Settings card and the sign-in pages is approved as built.
+- NO rewriting through the connector. `regenerate_newsletter_section` and `fix_flagged_point` (section 4) were built and taken out again: an assistant would too easily tell a client "let's have that written again". The assistant is shown the flagged words with the reason and edits them with the client. Regenerating a section stays a button in the app. With that, no tool costs us anything, and the daily allowance (section 7) has nothing to count; its code is kept, unused.
+- The sign-off page (section 6) asks for a FRESH code by email every time, good for one hour. The browser remembered for 30 days from connecting a chat tool does not open it: an assistant working inside the client's own browser would otherwise be taken for the client and could press the button.
+- The live hostile conversation (section 10, phase 2) runs on staging against the bench clinic account.
 - Phases 3 and 4: not started. Production: nothing of the connector is live yet.
 
 Decided while building phase 2 (for Veit's review, each is the stricter choice):
@@ -10,7 +16,7 @@ Decided while building phase 2 (for Veit's review, each is the stricter choice):
 - Undo through the connector puts back only changes made through the connector, and only while nothing has changed since.
 - An article edit may not remove more than about 40% of the article's words in one step.
 - `get_article` passes on the verdict of our quality review, not its internal notes.
-- Not offered through the connector, beyond the plan's list: regenerating the cover picture, a recipe or the whole issue; changing a teaser's link.
+- Not offered through the connector, beyond the plan's list: changing a teaser's link, a recipe or the video.
 - The sign-off page names the audience by its tag. The number of contacts (plan section 6) is not shown yet: it needs a CRM call we do not have, and comes with the CRM work in phase 3.
 
 ## 1. What this is

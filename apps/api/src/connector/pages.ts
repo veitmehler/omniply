@@ -65,11 +65,11 @@ export function page(title: string, body: string, wide = false): string {
 export const hidden = (name: string, value: string): string => `<input type="hidden" name="${esc(name)}" value="${esc(value)}">`
 
 /** Step 1: which seat is signing in. */
-export function emailPage(input: { requestId: string; clientName: string; error?: string; email?: string; action?: string; heading?: string }): string {
+export function emailPage(input: { requestId: string; clientName: string; error?: string; email?: string; action?: string; heading?: string; intro?: string }): string {
   return page(
     'Sign in to Omniply',
     `<h1>${esc(input.heading ?? `Connect ${input.clientName} to Omniply`)}</h1>
-<p>Enter the email address you use for your Omniply account. We will send you a six-digit code to confirm it is you.</p>
+<p>${esc(input.intro ?? 'Enter the email address you use for your Omniply account. We will send you a six-digit code to confirm it is you.')}</p>
 ${input.error ? `<p class="err">${esc(input.error)}</p>` : ''}
 <form method="post" action="${esc(input.action ?? '/signin')}">${hidden('request', input.requestId)}
 <label for="email">Email address</label>

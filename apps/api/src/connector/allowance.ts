@@ -4,6 +4,9 @@
  * Reading and editing by hand cost us nothing: the client's chat tool pays for its own thinking. A few tools make
  * OUR writer or checker work (regenerating a newsletter section, "fix this point"). Those are counted per account
  * and day, so an assistant in a loop cannot run up a bill. The day is the UTC day.
+ *
+ * NOT IN USE since 2026-12-28: Veit ruled that the connector offers no tool that makes our writer work (an
+ * assistant edits the flagged words with the client instead). Kept for the day a paid tool is offered again.
  */
 import { prisma } from '@omniply/shared'
 

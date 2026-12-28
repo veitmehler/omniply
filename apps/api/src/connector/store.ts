@@ -199,6 +199,34 @@ export async function endSession(cookieValue: string | undefined): Promise<void>
   if (cookieValue) await prisma.connectorSession.deleteMany({ where: { sessionHash: sha256(cookieValue) } })
 }
 
+/**
+ * The sign-off page has a sign-in of its own (Veit, 2026-12-28): a fresh code by email, good for one hour, so
+ * several pieces can be approved in one sitting. The browser that is remembered for 30 days from connecting a
+ * chat tool does NOT open it: an assistant that works inside the client's own browser would otherwise be
+ * recognized as the client and could press the button itself.
+ *
+ * Kept in the same table under a fingerprint of its own, so neither kind of sign-in is ever taken for the other.
+ */
+export const SIGN_OFF_SESSION_MS = 60 * MINUTE
+const signOffHash = (value: string): string => sha256(`sign-off:${value}`)
+
+export async function newSignOffSession(userId: string, now: Date = new Date()): Promise<string> {
+  const value = newSecret('oms')
+  await prisma.connectorSession.create({ data: { sessionHash: signOffHash(value), userId, expiresAt: new Date(now.getTime() + SIGN_OFF_SESSION_MS) } })
+  return value
+}
+
+export async function seatForSignOffSession(cookieValue: string | undefined, now: Date = new Date()): Promise<Seat | null> {
+  if (!cookieValue || !/^oms_[A-Za-z0-9_-]{20,80}$/.test(cookieValue)) return null
+  const row = await prisma.connectorSession.findUnique({ where: { sessionHash: signOffHash(cookieValue) } })
+  if (!row || row.expiresAt <= now) return null
+  return seatForUser(row.userId)
+}
+
+export async function endSignOffSession(cookieValue: string | undefined): Promise<void> {
+  if (cookieValue) await prisma.connectorSession.deleteMany({ where: { sessionHash: signOffHash(cookieValue) } })
+}
+
 // ── Codes and keys ────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The client agreed: the one-time code the chat tool gets back through its redirect address. */

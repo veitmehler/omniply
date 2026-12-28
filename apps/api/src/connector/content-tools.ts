@@ -2,17 +2,20 @@
  * Client AI connector: the content tools (.plans/client-ai-connector.implementation-plan.md, sections 4 and 7).
  *
  * What a client's assistant can do with the account's articles and newsletters: read one in full, change a passage,
- * have a newsletter section written again, have a flagged point fixed, put the last change back, and ask for the
- * account holder's sign-off. It cannot approve, publish or send: that happens on our own page (approvals.ts).
+ * put its last change back, and ask for the account holder's sign-off. It cannot approve, publish or send: that
+ * happens on our own page (approvals.ts).
  *
  * The rules every tool here keeps:
  *  - Only the content of the caller's own account is ever found.
  *  - Only what is waiting for review can be changed. Anything approved, scheduled, sent or published is read-only.
  *  - Every change keeps what stood there before (content/versions.ts), so it can be put back.
- *  - The tools that make OUR writer work take from the account's daily allowance (allowance.ts).
+ *  - Nothing here makes OUR writer or checker work (Veit, 2026-12-28: an assistant would too easily tell a client
+ *    "let's have that written again"). The assistant sees the flagged words and edits them with the client;
+ *    writing a section again stays a button in the app.
  *  - An edit is no way around our check: a flagged piece counts as dealt with only when the flagged words are gone.
- *  - Not offered: rewriting a whole article, restarting the pipeline, re-enriching, approving everything at once,
- *    confirming a flagged point as correct, changing the video or a recipe. Those stay deliberate actions in the app.
+ *  - Not offered: rewriting a whole article, regenerating a newsletter section, restarting the pipeline,
+ *    re-enriching, approving everything at once, confirming a flagged point as correct, changing the video or a
+ *    recipe. Those stay deliberate actions in the app.
  *
  * WORDING: every sentence an assistant is given here is a draft for Veit's review. Never names the CRM vendor.
  */
@@ -21,26 +24,13 @@ import { prisma } from '@omniply/shared'
 import type { Caller } from './store'
 import type { ConnectorTool, ToolResult } from './tools'
 import { memberIds } from './members'
-import { ALLOWANCE_USED } from './messages'
-import { allowanceToday, returnToAllowance, takeFromAllowance } from './allowance'
 import { newApproval, approvalLink, APPROVAL_HOURS } from './approvals'
 import { logger } from '../lib/logger'
 import { saveArticleEdit, withoutToc, type ArticleEditFields } from '../content/article-edit'
 import { NEWSLETTER_FIELDS, markUndone, readState, saveVersion, undoableNow, type ContentState } from '../content/versions'
 import { sanitizeEditedHtml } from '../newsletter/sanitize'
 import { keepQuoted, plainText, stillOpen, type CheckablePiece, type PieceCheck } from '../newsletter/piece-check'
-import {
-  fixNewsletterSection,
-  notFixable,
-  notYetApprovable,
-  openChecks,
-  regenerateNewsletterSection,
-  regenerateRefused,
-  regenerationsOf,
-  renderAndSave,
-  withServerCheck,
-  type NewsletterSection,
-} from '../newsletter/generate'
+import { openChecks, regenerationsOf, renderAndSave, withServerCheck } from '../newsletter/generate'
 import { getNewsletterEmailConfig } from '../lib/ghl/settings'
 
 const refuse = (message: string, more: Record<string, unknown> = {}): ToolResult => ({ structured: { error: message, ...more }, isError: true })
@@ -371,7 +361,7 @@ export function openPointsOf(nl: { featureArticle?: unknown; secondaryArticle?: 
   return openChecks(nl).flatMap((o): OpenPoint[] =>
     o.errors.length
       ? o.errors.map((e) => ({ section: SECTION_NAMES[o.section], flaggedWords: e.quote, why: e.why }))
-      : [{ section: SECTION_NAMES[o.section], flaggedWords: null, why: 'Our check could not be completed for this section. Have it written again, or edit it in the app.' }],
+      : [{ section: SECTION_NAMES[o.section], flaggedWords: null, why: 'Our check could not be completed for this section. That cannot be settled through this connection: the account holder regenerates the section in the Omniply app.' }],
   )
 }
 
@@ -391,20 +381,17 @@ async function restoreNewsletter(id: string, before: ContentState, current: Cont
   await prisma.newsletter.update({ where: { id }, data })
 }
 
-/**
- * Run a change to a newsletter and keep what stood there before. `mustBeUndoable`: an edit that cannot be put back
- * is not made; paid work (a rewrite, a fix) is kept even where the version could not be saved, and says so.
- */
-async function changingNewsletter<T>(id: string, caller: Caller, summary: string, mustBeUndoable: boolean, change: () => Promise<T>): Promise<{ out: T; canBeUndone: boolean }> {
+/** Run a change to a newsletter and keep what stood there before. A change that cannot be put back is not made. */
+async function changingNewsletter(id: string, caller: Caller, summary: string, change: () => Promise<void>): Promise<void> {
   const before = await readState('newsletter', id)
-  const out = await change()
+  if (!before) throw new Error('the newsletter could not be read before the change')
+  await change()
   try {
     const after = await readState('newsletter', id)
-    if (before && after) await saveVersion('newsletter', id, before, after, { source: 'connector', userId: caller.userId, connectionId: caller.connectionId, summary })
-    return { out, canBeUndone: !!(before && after) }
+    if (!after) throw new Error('the newsletter could not be read after the change')
+    await saveVersion('newsletter', id, before, after, { source: 'connector', userId: caller.userId, connectionId: caller.connectionId, summary })
   } catch (err) {
     logger.error({ err, newsletterId: id }, '[connector] the version before a newsletter change could not be saved')
-    if (!mustBeUndoable || !before) return { out, canBeUndone: false }
     await restoreNewsletter(id, before, before)
     await renderAndSave(id).catch(() => {})
     throw err
@@ -415,7 +402,7 @@ const getNewsletter: ConnectorTool = {
   name: 'get_newsletter',
   title: 'Read a newsletter',
   description:
-    'Returns one newsletter issue in full: its state, send time, and every piece of text under the name edit_newsletter uses for it (for example "subject_line", "letter.body", "teaser_1.body", "tip_2"). It also lists any points our check flagged that still stand in the way of approval. Use the id from list_content.',
+    'Returns one newsletter issue in full: its state, send time, and every piece of text under the name edit_newsletter uses for it (for example "subject_line", "letter.body", "teaser_1.body", "tip_2"). It also lists any points Omniply’s check flagged that still stand in the way of approval, each with the flagged words and the reason: go through those with the account holder and change the flagged words with edit_newsletter. Use the id from list_content.',
   scope: 'content:read',
   kind: 'read',
   inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'The newsletter’s id from list_content.' } }, required: ['id'], additionalProperties: false },
@@ -499,7 +486,7 @@ const editNewsletter: ConnectorTool = {
     let value: unknown = withPart(nl[column], part.path, next)
     if (column === 'featureArticle' || column === 'secondaryArticle') value = afterConnectorEdit(nl[column], value)
     const summary = `Changed “${part.part}” in the newsletter “${nl.subjectLine || nl.topic.topic}”`
-    await changingNewsletter(nl.id, caller, summary, true, async () => {
+    await changingNewsletter(nl.id, caller, summary, async () => {
       await prisma.newsletter.update({ where: { id: nl.id }, data: { [column]: value as Prisma.InputJsonValue } })
       await renderAndSave(nl.id)
     })
@@ -507,123 +494,6 @@ const editNewsletter: ConnectorTool = {
     return {
       structured: { saved: true, part: part.part, canBeUndone: true, pointsStillOpen: now ? openPointsOf(now) : [], note: 'Nothing is sent. The account holder approves on an Omniply page (request_approval).' },
       note: { summary, targetKind: 'newsletter', targetId: nl.id, before, after: typeof args.find === 'string' ? (part.html ? sanitizeEditedHtml(args.replace_with) : args.replace_with) : next },
-    }
-  },
-}
-
-/** The sections an assistant can have written again, and the generator each one maps to. */
-const REWRITABLE: Record<string, { section: NewsletterSection; label: string }> = {
-  letter: { section: 'feature', label: 'the letter' },
-  second_article: { section: 'secondary', label: 'the second article' },
-  teasers: { section: 'teasers', label: 'the teasers' },
-  tips_and_facts: { section: 'quickHits', label: 'the tips and facts' },
-  trivia_and_joke: { section: 'fun', label: 'the trivia and the joke' },
-  subject_line: { section: 'subject', label: 'the subject line and preview text' },
-}
-
-async function allowanceLine(accountId: string): Promise<string> {
-  const { used, limit } = await allowanceToday(accountId)
-  return `${Math.max(0, limit - used)} of ${limit} rewrites and fixes left for today`
-}
-
-const regenerateSection: ConnectorTool = {
-  name: 'regenerate_newsletter_section',
-  title: 'Have a newsletter section written again',
-  description:
-    'Has Omniply’s own writer write one section of a newsletter again, from the same research. Sections: letter, second_article, teasers, tips_and_facts, trivia_and_joke, subject_line. It replaces the section’s current text (undo_last_edit puts the old one back), can take a minute or two, and counts against the account’s daily allowance. Use it only when the account holder asks for a new version; for a small change use edit_newsletter instead.',
-  scope: 'content:write',
-  kind: 'change',
-  inputSchema: {
-    type: 'object',
-    properties: {
-      id: { type: 'string', description: 'The newsletter’s id from list_content.' },
-      section: { type: 'string', enum: Object.keys(REWRITABLE), description: 'Which section to write again.' },
-    },
-    required: ['id', 'section'],
-    additionalProperties: false,
-  },
-  run: async (caller, args) => {
-    const nl = await newsletterOf(caller, args.id)
-    if (!nl) return refuse(NOT_FOUND)
-    if (nl.status !== NEWSLETTER_IN_REVIEW) return refuse(`This newsletter is ${newsletterState(nl.status)}. Only a newsletter that is waiting for review can be changed through this connection.`)
-    const target = REWRITABLE[text(args.section)]
-    if (!target) return refuse('There is no such section.', { sections: Object.keys(REWRITABLE) })
-    if (target.section === 'secondary' && !nl.secondaryArticle) return refuse('This newsletter has no second article.')
-    const stuck = regenerateRefused(nl, target.section)
-    if (stuck) return refuse(`${target.label[0].toUpperCase()}${target.label.slice(1)} has been written again as often as is possible while our check still finds a point in it. Use fix_flagged_point, or change the flagged words with edit_newsletter.`)
-    if (!(await takeFromAllowance(caller.accountId))) return refuse(ALLOWANCE_USED)
-
-    const summary = `Had ${target.label} of the newsletter “${nl.subjectLine || nl.topic.topic}” written again`
-    let done: { canBeUndone: boolean }
-    try {
-      done = await changingNewsletter(nl.id, caller, summary, false, () => regenerateNewsletterSection(nl.id, target.section))
-    } catch (err) {
-      // The writer did not deliver: the allowance is given back.
-      await returnToAllowance(caller.accountId)
-      throw err
-    }
-    const now = await prisma.newsletter.findUnique({ where: { id: nl.id }, select: { featureArticle: true, secondaryArticle: true, sectionsDisabled: true } })
-    return {
-      structured: {
-        done: true,
-        section: text(args.section),
-        canBeUndone: done.canBeUndone,
-        pointsStillOpen: now ? openPointsOf(now) : [],
-        allowance: await allowanceLine(caller.accountId),
-        note: 'Read the new version with get_newsletter before describing it.',
-      },
-      note: { summary, targetKind: 'newsletter', targetId: nl.id },
-    }
-  },
-}
-
-const fixFlaggedPoint: ConnectorTool = {
-  name: 'fix_flagged_point',
-  title: 'Fix a flagged point in a newsletter',
-  description:
-    'Has Omniply fix the points its own check flagged in the letter or the second article of a newsletter: only the flagged sentence is replaced or cut, everything else stays word for word, and the piece is checked again. Use it when get_newsletter lists pointsStillOpen for that section. Counts against the account’s daily allowance. Where the fix does not hold, nothing is changed.',
-  scope: 'content:write',
-  kind: 'change',
-  inputSchema: {
-    type: 'object',
-    properties: {
-      id: { type: 'string', description: 'The newsletter’s id from list_content.' },
-      section: { type: 'string', enum: ['letter', 'second_article'], description: 'The section with the flagged point.' },
-    },
-    required: ['id', 'section'],
-    additionalProperties: false,
-  },
-  run: async (caller, args) => {
-    const nl = await newsletterOf(caller, args.id)
-    if (!nl) return refuse(NOT_FOUND)
-    if (nl.status !== NEWSLETTER_IN_REVIEW) return refuse(`This newsletter is ${newsletterState(nl.status)}. Only a newsletter that is waiting for review can be changed through this connection.`)
-    const section = args.section === 'letter' ? 'feature' : args.section === 'second_article' ? 'secondary' : null
-    if (!section) return refuse('The section must be "letter" or "second_article".')
-    const stored = section === 'feature' ? nl.featureArticle : nl.secondaryArticle
-    if (!stillOpen((stored as { check?: PieceCheck } | null)?.check)) return refuse('There is no flagged point in this section.')
-    if (notFixable(stored)) return refuse('These points cannot be fixed one by one. Have the section written again, or change the flagged words with edit_newsletter.')
-    if (!(await takeFromAllowance(caller.accountId))) return refuse(ALLOWANCE_USED)
-
-    const label = section === 'feature' ? 'the letter' : 'the second article'
-    const summary = `Had the flagged points in ${label} of the newsletter “${nl.subjectLine || nl.topic.topic}” fixed`
-    let done: { out: { fixed: boolean; reason?: string }; canBeUndone: boolean }
-    try {
-      done = await changingNewsletter(nl.id, caller, summary, false, () => fixNewsletterSection(nl.id, section))
-    } catch (err) {
-      await returnToAllowance(caller.accountId)
-      throw err
-    }
-    const now = await prisma.newsletter.findUnique({ where: { id: nl.id }, select: { featureArticle: true, secondaryArticle: true, sectionsDisabled: true } })
-    if (!done.out.fixed) {
-      return {
-        structured: { fixed: false, error: 'The point could not be fixed on its own, so nothing was changed. Have the section written again, or change the flagged words with edit_newsletter.', pointsStillOpen: now ? openPointsOf(now) : [], allowance: await allowanceLine(caller.accountId) },
-        isError: true,
-        note: { summary: `Tried to fix the flagged points in ${label}; nothing was changed`, targetKind: 'newsletter', targetId: nl.id },
-      }
-    }
-    return {
-      structured: { fixed: true, section: text(args.section), canBeUndone: done.canBeUndone, pointsStillOpen: now ? openPointsOf(now) : [], allowance: await allowanceLine(caller.accountId), note: 'Read the section again with get_newsletter before describing it.' },
-      note: { summary, targetKind: 'newsletter', targetId: nl.id },
     }
   },
 }
@@ -642,7 +512,7 @@ const undoLastEdit: ConnectorTool = {
   name: 'undo_last_edit',
   title: 'Put the last change back',
   description:
-    'Puts an article or a newsletter back to how it stood before the last change made through this connection (an edit, a rewrite or a fix). Works only while it is still waiting for review and nothing has changed since. Call it again to go back one more step.',
+    'Puts an article or a newsletter back to how it stood before the last edit made through this connection. Works only while it is still waiting for review and nothing has changed since. Call it again to go back one more step.',
   scope: 'content:write',
   kind: 'change',
   inputSchema: { type: 'object', properties: { kind: KIND, id: { type: 'string', description: 'The id from list_content.' } }, required: ['kind', 'id'], additionalProperties: false },
@@ -703,7 +573,12 @@ const requestApproval: ConnectorTool = {
       if (!nl) return refuse(NOT_FOUND)
       if (nl.status !== NEWSLETTER_IN_REVIEW) return refuse(`This newsletter is ${newsletterState(nl.status)}. Only a newsletter that is waiting for review can be signed off.`)
       const open = openChecks(nl)
-      if (open.length) return refuse(notYetApprovable(open).replace(/ or confirm that it is correct as written, then approve\.$/, ', then ask again. (Confirming a flagged point as correct is done in the app.)'), { pointsStillOpen: openPointsOf(nl) })
+      if (open.length) {
+        return refuse(
+          `This newsletter cannot be approved yet: Omniply’s check found points in ${open.map((o) => o.label).join(' and ')} that are still open. Go through them with the account holder and change the flagged words with edit_newsletter, then ask again. Regenerating a section, or confirming a point as correct as written, is done in the Omniply app.`,
+          { pointsStillOpen: openPointsOf(nl) },
+        )
+      }
       if (!(await getNewsletterEmailConfig(nl.userId))) return refuse('Newsletter delivery is not set up for this account yet: the audience and the sender address are set in the newsletter settings of the app.')
       title = nl.subjectLine || nl.topic.topic
       id = nl.id
@@ -723,4 +598,4 @@ const requestApproval: ConnectorTool = {
   },
 }
 
-export const CONTENT_TOOLS: ConnectorTool[] = [getArticle, getNewsletter, editArticle, editNewsletter, regenerateSection, fixFlaggedPoint, undoLastEdit, requestApproval]
+export const CONTENT_TOOLS: ConnectorTool[] = [getArticle, getNewsletter, editArticle, editNewsletter, undoLastEdit, requestApproval]
