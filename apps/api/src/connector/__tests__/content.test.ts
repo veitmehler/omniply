@@ -213,7 +213,7 @@ describe('the notes from Omniply that come with a piece', () => {
     const notes = ((await call('get_newsletter', { id: 'n1' })).structuredContent as { notesFromOmniply: { practice: string; checkedByOmniply: string; writtenThisWayOnPurpose: string[] } }).notesFromOmniply
     expect(notes.checkedByOmniply).toBe('Omniply’s check of the facts, numbers and claims. The letter: points still open (see pointsStillOpen). The second article: passed.')
     expect(notes.practice).toContain('Australia')
-    for (const s of ['never sell anything', 'No price is ever printed', 'links to any one website only once', 'conversational letter']) expect(notes.writtenThisWayOnPurpose.join(' '), s).toContain(s)
+    for (const s of ['never sell anything', 'No price is ever printed', 'links to any one website only once', 'conversational letter', 'The sites are a deliberate choice', 'base it on what the linked article itself says', 'has no send time yet, on purpose']) expect(notes.writtenThisWayOnPurpose.join(' '), s).toContain(s)
     expect(newsletterChecked({ featureArticle: { check: { passed: true, errors: [], attempts: 2, repaired: [{ check: 'claim', quote: 'q', why: 'w' }] } } })).toContain('The letter: passed, after Omniply corrected 1 point.')
     expect(newsletterChecked({ featureArticle: { check: { passed: false, errors: [], attempts: 2, resolvedBy: 'owner' } }, secondaryArticle: { body: 'x' } })).toBe('Omniply’s check of the facts, numbers and claims. The letter: was flagged; the account holder confirmed it as correct as written. The second article: no record of a check.')
   })

@@ -12,8 +12,8 @@
  *  - We do not record which story went into which article, so the note on stories stays general.
  *  - Where a check left no record on a piece, the note says so instead of implying it ran.
  *
- * WORDING: approved by Veit 2026-12-28 for the article notes and the standing rules; the newsletter notes are a
- * draft from his standing newsletter rules, for his review. Never names the CRM vendor. American English.
+ * WORDING: approved by Veit 2026-12-28 (article notes, standing rules, newsletter notes). Added the same day on his
+ * word after the first review of current output raised two false alarms: the send time, and the outside sites. Never names the CRM vendor. American English.
  */
 import { brandSettingsForUser } from '@omniply/shared'
 import { spellingFor } from '../newsletter/letter-inputs'
@@ -80,6 +80,7 @@ export const NEWSLETTER_ON_PURPOSE: string[] = [
   'The letter is a personal, conversational letter from the practice on purpose. It is meant to be easy to read, not to read like a research article.',
   'The tips and facts are short and never sell anything, on purpose.',
   'No price is ever printed in a newsletter, on purpose.',
-  'The teasers point to outside articles on purpose, and an issue links to any one website only once. Teaser links, recipes and the video cannot be changed through this connection.',
+  'The teasers point to outside articles on purpose, and an issue links to any one website only once. The sites are a deliberate choice for this practice’s readers. If you have a concern about a link, base it on what the linked article itself says. Teaser links, recipes and the video cannot be changed through this connection.',
+  'An issue that is waiting for review has no send time yet, on purpose: it is set when the account holder approves, and the sign-off page shows it before they confirm.',
   'The trivia and the joke are there for fun.',
 ]
