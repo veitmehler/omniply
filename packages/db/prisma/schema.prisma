@@ -327,6 +327,45 @@ model ConnectorAllowance {
   @@map("connector_allowances")
 }
 
+/// One saved state of an article or a newsletter from before a change, so the change can be put back
+/// (client AI connector, plan section 7). Written for edits from the app and from the connector.
+model ContentVersion {
+  id           String    @id @default(cuid())
+  targetKind   String // article | newsletter
+  targetId     String // article job id | newsletter id
+  source       String // app | connector
+  userId       String // the seat who made the change
+  connectionId String? // the chat tool's connection, for a change through the connector
+  summary      String? // one plain line: what the change was
+  before       Json // the editable fields as they were before the change
+  afterHash    String // fingerprint of the editable fields after it: undo only while nothing has changed since
+  undoneAt     DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([targetKind, targetId, createdAt])
+  @@map("content_versions")
+}
+
+/// A request for the account holder's own sign-off on an Omniply page (plan section 6). The assistant can only
+/// ask; the page behind the link, opened by a signed-in seat, approves. Only a fingerprint of the link is kept.
+model ConnectorApproval {
+  tokenHash    String    @id
+  accountId    String
+  userId       String // the seat whose connection asked
+  connectionId String
+  clientName   String // the chat tool, as it named itself
+  targetKind   String // article | newsletter
+  targetId     String
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime
+  usedAt       DateTime?
+  usedByUserId String?
+
+  @@index([accountId, createdAt])
+  @@index([targetKind, targetId])
+  @@map("connector_approvals")
+}
+
 /// A browser that is remembered after a sign-in by email code (30 days).
 model ConnectorSession {
   sessionHash String    @id

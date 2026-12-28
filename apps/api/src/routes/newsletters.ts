@@ -8,8 +8,6 @@ import {
   renderAndSave,
   renderEditPreview,
   regenerateNewsletterSection,
-  openChecks,
-  notYetApprovable,
   withServerCheck,
   notConfirmable,
   confirmedByOwner,
@@ -19,27 +17,21 @@ import {
   toRenderBrand,
   type NewsletterSection,
 } from '../newsletter/generate'
-import { getNewsletterEmailConfig, type NewsletterEmailConfig } from '../lib/ghl/settings'
+import { getNewsletterEmailConfig } from '../lib/ghl/settings'
 import { renderNewsletterHtml, type RenderBrand, type RenderInput } from '../newsletter/render'
 import { findAlternateVideo, explicitVideo } from '../newsletter/research'
 import { recordConfirmedCheck } from '../newsletter/confirmed'
 import type { PieceCheck } from '../newsletter/piece-check'
+import { sanitizeEditedHtml, sanitizeSectionPayload } from '../newsletter/sanitize'
+import { approveNewsletter } from '../newsletter/approve'
+import { readState, saveVersion } from '../content/versions'
 import { processLogo } from '../newsletter/logo-process'
-import { maybeEnqueueNewsletterSocialAutomation } from '../social/automation/enqueue'
 import { generateWithGeminiImage, uploadBufferWithKey, deleteOldVersions, deleteS3Keys } from '@omniply/shared'
 import { getSystemApiKey } from '../lib/system-keys'
 import { recordMediaCost } from '../lib/media-costs'
 import { vtoken } from '../newsletter/image-overlay'
 import { runNewsletterPrompt } from '../newsletter/llm'
 import { cleanTextOutput } from '../article-pipeline/output-cleaner'
-import { computeSendAt } from '../handlers/promo-email-generate'
-import {
-  createGhlEmailCampaign,
-  scheduleGhlEmailCampaign,
-  deleteGhlEmailCampaign,
-  formatLocalSendAt,
-  type GhlEmailMeta,
-} from '../lib/ghl/client'
 
 const J = (v: unknown): Prisma.InputJsonValue => v as unknown as Prisma.InputJsonValue
 
@@ -59,38 +51,8 @@ const REGEN_SECTIONS: NewsletterSection[] = [
 // JSON section columns that inline edit (PATCH) may overwrite wholesale.
 const EDITABLE_JSON = ['featureArticle', 'secondaryArticle', 'teasers', 'quickHits', 'fun', 'modules'] as const
 
-/** Allowlist HTML sanitizer for client-edited section content (review UX).
- *  The render normalizer restyles everything anyway — this only has to make
- *  stored content safe: no scripts, no event handlers, no foreign tags. */
-export function sanitizeEditedHtml(html: string): string {
-  let out = html
-    .replace(/<(script|style|iframe|object|embed|form)[\s\S]*?<\/\1>/gi, '')
-    .replace(/<(script|style|iframe|object|embed|form)[^>]*\/?>(?:)/gi, '')
-  const ALLOWED = new Set(['p', 'h2', 'h3', 'ul', 'ol', 'li', 'strong', 'em', 'b', 'i', 'a', 'br', 'div', 'span', 'u'])
-  out = out.replace(/<\/?([a-z][a-z0-9]*)([^>]*)>/gi, (m, tag: string, attrs: string) => {
-    const t = tag.toLowerCase()
-    if (!ALLOWED.has(t)) return ''
-    if (m.startsWith('</')) return `</${t}>`
-    if (t === 'a') {
-      const href = /href="(https?:[^"]+)"/i.exec(attrs)?.[1]
-      return href ? `<a href="${href}" target="_blank">` : '<a>'
-    }
-    return `<${t}>`
-  })
-  return out
-}
-
-/** Deep-sanitize every string in a client-submitted section payload. */
-function sanitizeSectionPayload<T>(value: T): T {
-  if (typeof value === 'string') return (value.includes('<') ? sanitizeEditedHtml(value) : value) as T
-  if (Array.isArray(value)) return value.map((v) => sanitizeSectionPayload(v)) as T
-  if (value && typeof value === 'object') {
-    const out: Record<string, unknown> = {}
-    for (const [k, v] of Object.entries(value)) out[k] = sanitizeSectionPayload(v)
-    return out as T
-  }
-  return value
-}
+// The sanitizer for client-edited content lives in newsletter/sanitize.ts (shared with the client AI connector).
+export { sanitizeEditedHtml }
 
 // BrandSettings.nl* string fields the template editor controls.
 const TEMPLATE_FIELDS = [
@@ -163,87 +125,6 @@ function pick<T extends Record<string, unknown>>(src: T | null, keys: readonly s
 async function resolveUserId(clerkId: string): Promise<string | null> {
   const user = await prisma.user.findUnique({ where: { clerkId }, select: { id: true } })
   return user?.id ?? null
-}
-
-/** Create + schedule the GHL campaign for one ready edition. Throws on failure. */
-async function approveOne(
-  newsletterId: string,
-  userId: string,
-  config: NewsletterEmailConfig,
-): Promise<{ campaignId: string; scheduledFor: Date }> {
-  const nl = await prisma.newsletter.findFirst({
-    where: { id: newsletterId, userId },
-    include: { topic: { select: { date: true, topic: true } } },
-  })
-  if (!nl) throw new Error('Newsletter not found')
-  // A piece that failed our check stands in the way until the client has regenerated or edited it.
-  const open = openChecks(nl)
-  if (open.length) throw new Error(notYetApprovable(open))
-
-  // Freeze the CURRENT design at approval (Option B, Veit 2026-09-16):
-  // unsent editions always preview fresh, so what was just seen is what sends.
-  const html = await renderAndSave(newsletterId)
-
-  const subject = nl.subjectLine || nl.topic.topic
-  const meta: GhlEmailMeta = {
-    subject,
-    fromName: config.fromName ?? config.fromEmail,
-    fromEmail: config.fromEmail,
-    previewText: nl.previewText ?? '',
-  }
-
-  // Reuse a campaign from a prior attempt (idempotent retry).
-  let campaignId = nl.ghlCampaignId
-  if (!campaignId) {
-    const created = await createGhlEmailCampaign({
-      apiKey: config.apiKey,
-      locationId: config.locationId,
-      name: `Newsletter — ${subject}`.slice(0, 120),
-      meta,
-      bodyHtml: html,
-      timeZone: config.timezone,
-      userId: config.ghlUserId,
-    })
-    campaignId = created.campaignId
-    await prisma.newsletter.update({ where: { id: newsletterId }, data: { ghlCampaignId: campaignId } })
-  }
-
-  // topic.date is a date-only value (UTC midnight) → read its day in UTC so the
-  // edition sends on the date the user picked, regardless of their timezone.
-  const sendAtUtc = computeSendAt(nl.topic.date, config.sendTime, config.timezone, new Date(), true)
-  const sendAtLocal = formatLocalSendAt(sendAtUtc, config.timezone)
-  try {
-    await scheduleGhlEmailCampaign({
-      apiKey: config.apiKey,
-      locationId: config.locationId,
-      campaignId,
-      meta,
-      tagIds: config.tagIds,
-      timeZone: config.timezone,
-      userId: config.ghlUserId,
-      sendAt: sendAtLocal,
-    })
-  } catch (scheduleErr) {
-    try {
-      await deleteGhlEmailCampaign(config.apiKey, config.locationId, campaignId)
-      await prisma.newsletter.update({ where: { id: newsletterId }, data: { ghlCampaignId: null } })
-    } catch (rollbackErr) {
-      logger.warn({ newsletterId, campaignId, rollbackErr }, '[newsletters] rollback failed')
-    }
-    throw scheduleErr
-  }
-
-  await prisma.newsletter.update({
-    where: { id: newsletterId },
-    data: { status: 'scheduled', ghlCampaignId: campaignId, scheduledFor: sendAtUtc, approvedAt: new Date() },
-  })
-
-  // Fan out the weekly-cadence social posts for this newsletter (best-effort).
-  await maybeEnqueueNewsletterSocialAutomation(newsletterId).catch((err: unknown) =>
-    logger.warn({ newsletterId, err }, '[newsletters] social automation enqueue failed (non-fatal)'),
-  )
-
-  return { campaignId, scheduledFor: sendAtUtc }
 }
 
 export async function newsletterRoutes(app: FastifyInstance) {
@@ -546,8 +427,18 @@ export async function newsletterRoutes(app: FastifyInstance) {
         return reply.status(400).send({ error: 'No editable fields provided' })
       }
 
+      // What stood there before is kept as a version (content/versions.ts). Tried around the save, never in its way.
+      const before = await readState('newsletter', nl.id).catch(() => null)
       await prisma.newsletter.update({ where: { id: nl.id }, data })
       await renderAndSave(nl.id) // re-render + re-validate from the edited row
+      if (before) {
+        try {
+          const after = await readState('newsletter', nl.id)
+          if (after) await saveVersion('newsletter', nl.id, before, after, { source: 'app', userId })
+        } catch (err) {
+          logger.error({ err, newsletterId: nl.id }, '[newsletters] the version before an edit could not be saved')
+        }
+      }
       const updated = await prisma.newsletter.findUnique({
         where: { id: nl.id },
         include: { topic: { select: { date: true, topic: true, secondaryTopic: true, calendar: { select: { name: true } } } } },
@@ -580,7 +471,7 @@ export async function newsletterRoutes(app: FastifyInstance) {
     }
 
     try {
-      const result = await approveOne(nl.id, userId, config)
+      const result = await approveNewsletter(nl.id, userId, config)
       return reply.send({ status: 'scheduled', ...result })
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
@@ -613,7 +504,7 @@ export async function newsletterRoutes(app: FastifyInstance) {
     const failures: Array<{ id: string; error: string }> = []
     for (const row of ready) {
       try {
-        await approveOne(row.id, userId, config)
+        await approveNewsletter(row.id, userId, config)
         approved++
       } catch (err) {
         failures.push({ id: row.id, error: err instanceof Error ? err.message : String(err) })

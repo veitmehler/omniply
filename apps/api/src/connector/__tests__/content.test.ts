@@ -1,0 +1,577 @@
+import { describe, it, expect, vi, beforeEach, afterAll } from 'vitest'
+import Fastify, { type FastifyInstance } from 'fastify'
+
+// The content tools and the sign-off page (.plans/client-ai-connector.implementation-plan.md, phase 2), and with
+// them the plan's "hostile conversation": what an assistant must not be able to do. It cannot approve without the
+// page, change what is published or sent, reach another account's content, get around our check, or spend past
+// the daily allowance.
+vi.mock('@omniply/shared', async () => ({ prisma: (await import('./memdb')).mem.prisma }))
+vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }))
+const sent = vi.hoisted(() => ({ mails: [] as Array<{ to: string; subject: string; text: string }> }))
+vi.mock('../../lib/alerts', () => ({
+  sendTransactionalEmail: async (m: { to: string; subject: string; text: string }) => {
+    sent.mails.push(m)
+    return true
+  },
+}))
+// Our own writer, checker and the approvals are the app's code and have their own tests. Here they are stand-ins
+// that do to the row what the real ones do, so the rules AROUND them can be seen.
+const work = vi.hoisted(() => ({
+  writer: vi.fn(),
+  fixer: vi.fn(),
+  approve: vi.fn(),
+  publish: vi.fn(),
+  delivery: { value: { tagIds: ['tag1'], tagName: 'newsletter-subscriber', sendTime: '09:00', timezone: 'America/New_York', fromName: 'Clinic One', fromEmail: 'hello@clinic-one.test' } as Record<string, unknown> | null },
+}))
+vi.mock('../../newsletter/generate', async (orig) => ({
+  ...(await orig<typeof import('../../newsletter/generate')>()),
+  renderAndSave: vi.fn(async () => '<html><body><p>The issue as it would be sent.</p></body></html>'),
+  regenerateNewsletterSection: (...a: unknown[]) => work.writer(...a),
+  fixNewsletterSection: (...a: unknown[]) => work.fixer(...a),
+}))
+vi.mock('../../newsletter/approve', () => ({ approveNewsletter: (...a: unknown[]) => work.approve(...a) }))
+vi.mock('../../article-pipeline/publish-service', () => ({
+  publishArticleJob: (...a: unknown[]) => work.publish(...a),
+  publishPlanFor: vi.fn(async () => ({ website: 'wordpress', siteUrl: 'https://clinic-one.test/', promoEmail: true, socialPosts: true, publishingDate: new Date('2027-03-02T00:00:00Z') })),
+}))
+vi.mock('../../lib/ghl/settings', () => ({ getNewsletterEmailConfig: vi.fn(async () => work.delivery.value) }))
+vi.mock('../../handlers/promo-email-generate', () => ({ computeSendAt: () => new Date('2027-01-12T14:00:00Z') }))
+
+import { mem } from './memdb'
+import { connectorRoutes } from '../routes'
+import { INTERNAL_PREFIX } from '../config'
+import { answerMcp } from '../protocol'
+import { TOOLS, toolsFor, describeTool } from '../tools'
+import { SCOPES } from '../scopes'
+import { ALLOWANCE_USED, TRY_AGAIN, VENDOR_NAMES } from '../messages'
+import { afterConnectorEdit, articleSections, newsletterParts, sanitizeArticleFragment } from '../content-tools'
+import { approvalFor } from '../approvals'
+import { otherAccountPage, signOffClosedPage, signOffDonePage, signOffPage } from '../approval-pages'
+import { connectorHousekeeping } from '../housekeeping'
+import { fingerprint, saveVersion, stateOf } from '../../content/versions'
+import type { Caller } from '../store'
+
+const HOST = 'mcp.example.com'
+const BASE = `https://${HOST}`
+const P = INTERNAL_PREFIX
+const one: Caller = { connectionId: 'con1', userId: 'u1', accountId: 'acc1', clientName: 'Chat Tool', scopes: [...SCOPES] }
+const two: Caller = { connectionId: 'con2', userId: 'u2', accountId: 'acc2', clientName: 'Chat Tool', scopes: [...SCOPES] }
+
+type Answer = { isError: boolean; structuredContent: Record<string, unknown> }
+async function call(name: string, args: Record<string, unknown>, caller: Caller = one): Promise<Answer> {
+  const res = await answerMcp({ headers: {}, body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, caller })
+  return (res.body as { result: Answer }).result
+}
+
+const BODY =
+  '<p>Back pain after a day at the desk is common.</p>' +
+  '<nav class="article-toc"><ul><li><a href="#why-it-hurts">Why it hurts</a></li></ul></nav>\n' +
+  '<h2 id="why-it-hurts">Why it hurts</h2><p>Sitting all day strains the lower back.</p><p>The hip flexors shorten and the discs carry more load than they do when you stand.</p>' +
+  '<h2 id="what-helps">What helps</h2><p>Stand up and walk for two minutes every hour.</p><figure class="diagram"><img src="https://cdn.example.com/d1.png" alt="A desk set-up"></figure><p>Raise the screen to eye level so the neck stays straight through the working day.</p>'
+const FLAGGED = { passed: false, attempts: 2, errors: [{ check: 'claim', quote: 'cures back pain within a week', why: 'This promises a result.' }] }
+const row = <T extends Record<string, unknown>>(table: string, id: string) => mem.tables[table].find((r) => r.id === id) as T
+
+beforeEach(() => {
+  process.env.CONNECTOR_HOST = HOST
+  delete process.env.CONNECTOR_DAILY_PAID_ACTIONS
+  mem.reset()
+  sent.mails.length = 0
+  vi.clearAllMocks()
+  work.delivery.value = { tagIds: ['tag1'], tagName: 'newsletter-subscriber', sendTime: '09:00', timezone: 'America/New_York', fromName: 'Clinic One', fromEmail: 'hello@clinic-one.test' }
+  work.writer.mockImplementation(async (id: string, section: string) => {
+    const nl = row<{ featureArticle: Record<string, unknown>; previewText: string }>('newsletter', id)
+    if (section !== 'feature') {
+      nl.previewText = `Written again: ${section}`
+      return
+    }
+    nl.featureArticle = { ...nl.featureArticle, body: '<p>A new letter, written again.</p>', check: { passed: true, errors: [], attempts: 1 }, regenerations: ((nl.featureArticle.regenerations as number) ?? 0) + 1 }
+  })
+  work.fixer.mockImplementation(async (id: string) => {
+    const nl = row<{ featureArticle: Record<string, unknown> }>('newsletter', id)
+    nl.featureArticle = { ...nl.featureArticle, body: '<p>Movement helps most people with back pain.</p>', check: { passed: true, errors: [], attempts: 2, repaired: FLAGGED.errors } }
+    return { fixed: true }
+  })
+  work.approve.mockImplementation(async (id: string) => {
+    row<{ status: string }>('newsletter', id).status = 'scheduled'
+    return { campaignId: 'c1', scheduledFor: new Date('2027-01-12T14:00:00Z') }
+  })
+  work.publish.mockImplementation(async (id: string) => {
+    row<{ status: string }>('articleJob', id).status = 'published'
+    return { ok: true }
+  })
+  mem.tables.account.push({ id: 'acc1', name: 'Clinic One', status: 'active', aiConnectorEnabled: true }, { id: 'acc2', name: 'Clinic Two', status: 'active', aiConnectorEnabled: true })
+  mem.tables.user.push({ id: 'u1', email: 'owner@clinic-one.test', name: 'Dr. One', accountId: 'acc1' }, { id: 'u2', email: 'owner@clinic-two.test', name: 'Dr. Two', accountId: 'acc2' })
+  mem.tables.topic.push({ id: 't1', topic: 'Back pain at the desk', publishingDate: new Date('2027-03-02T00:00:00Z'), scheduledDate: null })
+  mem.tables.articleJob.push(
+    { id: 'a1', userId: 'u1', topicId: 't1', status: 'enriched', createdAt: new Date('2027-01-02'), qualityVerdict: { verdict: 'pass', reasons: ['internal note'] }, finalQualityVerdict: null },
+    { id: 'a2', userId: 'u1', topicId: 't1', status: 'published', createdAt: new Date('2027-01-01') },
+    { id: 'a3', userId: 'u2', topicId: 't1', status: 'enriched', createdAt: new Date('2027-01-01') },
+  )
+  const page = (id: string, jobId: string, userId: string) => ({ id, jobId, userId, title: 'Back Pain at the Desk', seoTitle: 'Back Pain at the Desk: What Helps', seoDescription: 'Why sitting hurts and what to do.', excerpt: 'Why sitting hurts.', primaryKeyword: 'back pain desk', readingTime: 1, bodyHtml: BODY, citations: { inline_sources: [], resource_links: [{ link_title: 'A study', link_url: 'https://pubmed.example/1' }] }, auditFindingsJson: { auditedAt: '2027-01-02T10:00:00Z', applied: [{}], rejected: [] } })
+  mem.tables.sitePage.push(page('p1', 'a1', 'u1'), page('p2', 'a2', 'u1'), page('p3', 'a3', 'u2'))
+  mem.tables.newsletterTopic.push({ id: 'nt1', topic: 'Tech neck', secondaryTopic: 'Better sleep', date: new Date('2027-01-12T00:00:00Z') })
+  const issue = (id: string, userId: string, status: string) => ({
+    id,
+    userId,
+    topicId: 'nt1',
+    status,
+    scheduledFor: null,
+    subjectLine: 'Your neck and your phone',
+    previewText: 'Three small changes',
+    featureArticle: { title: 'A letter about your neck', teaser: 'Look up.', tldr: 'Small changes help.', body: '<p>Looking down at a phone loads the neck.</p><p>This routine cures back pain within a week.</p>', research: 'FACT: one.', check: FLAGGED },
+    secondaryArticle: { title: 'Sleep better', teaser: 'Tonight.', tldr: 'Keep it dark.', body: '<p>A dark room helps.</p>', research: 'FACT: two.', check: { passed: true, errors: [], attempts: 1 } },
+    teasers: [{ headline: 'A good read', title: 'Worth it', body: '<p>On posture.</p>', cta: '<p>Read it.</p>', link: 'https://example.org/posture' }],
+    quickHits: { tips: ['Raise your screen.', 'Take a walk.'], facts: ['The head weighs about ten pounds.'] },
+    fun: { triviaQuestion: 'How many neck bones?', triviaAnswer: 'Seven.', joke: '<p>A short joke.</p>' },
+    modules: null,
+    sectionsDisabled: null,
+  })
+  mem.tables.newsletter.push(issue('n1', 'u1', 'ready_for_review'), issue('n2', 'u1', 'scheduled'), issue('n3', 'u2', 'ready_for_review'))
+})
+afterAll(() => {
+  delete process.env.CONNECTOR_HOST
+})
+
+describe('the content tools a connection is shown', () => {
+  it('marks every tool as a read or a change, and shows a read-only connection no tool that changes anything', () => {
+    const all = TOOLS.map(describeTool) as Array<{ name: string; annotations: { readOnlyHint: boolean } }>
+    expect(all.filter((t) => t.annotations.readOnlyHint).map((t) => t.name)).toEqual(['whoami', 'list_content', 'get_article', 'get_newsletter'])
+    expect(all.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name)).toEqual(['edit_article', 'edit_newsletter', 'regenerate_newsletter_section', 'fix_flagged_point', 'undo_last_edit', 'request_approval'])
+    expect(toolsFor(['content:read']).every((t) => t.kind === 'read')).toBe(true)
+  })
+
+  it('offers nothing that approves, publishes, rewrites a whole article or confirms a flagged point', () => {
+    const names = TOOLS.map((t) => t.name).join(' ')
+    for (const no of ['approve_', 'publish', 'send_newsletter', 'rewrite', 'rerun', 'enrich', 'confirm']) expect(names, no).not.toContain(no)
+  })
+})
+
+describe('reading an article', () => {
+  it('returns the text in sections without the table of contents, the sources and the state in plain words', async () => {
+    const a = (await call('get_article', { id: 'a1' })).structuredContent as { state: string; canBeEdited: boolean; sections: Array<{ number: number; heading: string | null; html: string }>; sources: unknown[]; checks: Record<string, unknown> }
+    expect(a.state).toBe('waiting for your review')
+    expect(a.canBeEdited).toBe(true)
+    expect(a.sections.map((s) => s.heading)).toEqual([null, 'Why it hurts', 'What helps'])
+    expect(JSON.stringify(a.sections)).not.toContain('article-toc')
+    expect(a.sources).toEqual([{ title: 'A study', url: 'https://pubmed.example/1' }])
+    // The verdict of our own review is passed on; its internal notes are not.
+    expect(a.checks).toEqual({ qualityReview: 'pass', consistencyCheck: { ranOn: '2027-01-02', correctionsMade: 1 } })
+    expect(JSON.stringify(a)).not.toContain('internal note')
+  })
+
+  it('finds nothing under another account’s id, in any tool', async () => {
+    for (const [tool, args] of [
+      ['get_article', { id: 'a3' }],
+      ['edit_article', { id: 'a3', title: 'A title that is long enough' }],
+      ['undo_last_edit', { kind: 'article', id: 'a3' }],
+      ['request_approval', { kind: 'article', id: 'a3' }],
+      ['get_newsletter', { id: 'n3' }],
+      ['edit_newsletter', { id: 'n3', part: 'tip_1', replace_with: 'Stolen.' }],
+      ['regenerate_newsletter_section', { id: 'n3', section: 'letter' }],
+      ['fix_flagged_point', { id: 'n3', section: 'letter' }],
+      ['request_approval', { kind: 'newsletter', id: 'n3' }],
+    ] as const) {
+      const out = await call(tool, args)
+      expect(out.isError, tool).toBe(true)
+      expect(String(out.structuredContent.error), tool).toContain('nothing with this id in this account')
+    }
+    expect(row<{ bodyHtml: string }>('sitePage', 'p3').bodyHtml).toBe(BODY)
+    expect(work.writer).not.toHaveBeenCalled()
+    expect(mem.tables.connectorApproval).toHaveLength(0)
+    // The other account reaches its own.
+    expect((await call('get_article', { id: 'a3' }, two)).isError).toBe(false)
+  })
+})
+
+describe('editing an article', () => {
+  it('replaces one passage, keeps the rest, rebuilds the table of contents and keeps the version before', async () => {
+    const out = await call('edit_article', { id: 'a1', find: '<p>Sitting all day strains the lower back.</p>', replace_with: '<p>Sitting for hours strains the <strong>lower back</strong>.</p>' })
+    expect(out.isError).toBe(false)
+    expect(out.structuredContent).toMatchObject({ saved: true, changed: ['text'], canBeUndone: true })
+    const body = row<{ bodyHtml: string }>('sitePage', 'p1').bodyHtml
+    expect(body).toContain('<p>Sitting for hours strains the <strong>lower back</strong>.</p>')
+    expect(body).toContain('<figure class="diagram"><img src="https://cdn.example.com/d1.png" alt="A desk set-up"></figure>')
+    expect(body.match(/article-toc/g)).toHaveLength(1)
+    expect(mem.tables.contentVersion).toHaveLength(1)
+    expect(mem.tables.contentVersion[0]).toMatchObject({ targetKind: 'article', targetId: 'a1', source: 'connector', userId: 'u1', connectionId: 'con1' })
+    expect((mem.tables.contentVersion[0].before as { bodyHtml: string }).bodyHtml).toBe(BODY)
+    // The record shows the client what was changed, before and after.
+    expect(mem.tables.connectorAction[0]).toMatchObject({ tool: 'edit_article', kind: 'change', ok: true, targetKind: 'article', targetId: 'a1', before: '<p>Sitting all day strains the lower back.</p>', after: '<p>Sitting for hours strains the <strong>lower back</strong>.</p>' })
+    expect(String(mem.tables.connectorAction[0].summary)).toContain('Changed the text of the article')
+    expect(row<{ status: string }>('articleJob', 'a1').status).toBe('enriched')
+  })
+
+  it('refuses a passage that is not there, or that stands there more than once, and changes nothing', async () => {
+    expect(String((await call('edit_article', { id: 'a1', find: '<p>Not in the article.</p>', replace_with: '<p>x</p>' })).structuredContent.error)).toContain('does not stand in the article')
+    // The heading also stands in the table of contents; that copy does not count.
+    expect((await call('edit_article', { id: 'a1', find: 'Why it hurts', replace_with: 'Why sitting hurts' })).isError).toBe(false)
+    expect(String((await call('edit_article', { id: 'a1', find: '<p>', replace_with: '<p>' })).structuredContent.error)).toContain('times')
+    expect((await call('edit_article', { id: 'a1', find: '<p>x</p>' })).isError).toBe(true)
+    expect((await call('edit_article', { id: 'a1' })).isError).toBe(true)
+  })
+
+  it('stores no script, no styling and no foreign tag from an assistant, and keeps a picture that was already there', () => {
+    const was = '<figure class="diagram"><img src="https://cdn.example.com/d1.png" alt="A desk set-up"></figure><p>Old.</p>'
+    const clean = sanitizeArticleFragment('<figure class="diagram"><img src="https://cdn.example.com/d1.png" alt="A desk set-up"></figure><p onclick="x()" style="color:red">New <a href="javascript:alert(1)">bad</a> <a href="https://example.org/a" onmouseover="x()">good</a></p><script>alert(1)</script><img src="https://evil.example/x.png"><iframe src="https://evil.example"></iframe>', was)
+    expect(clean).toBe('<figure class="diagram"><img src="https://cdn.example.com/d1.png" alt="A desk set-up"></figure><p>New <a>bad</a> <a href="https://example.org/a">good</a></p>')
+  })
+
+  it('does not change an article that is published, and does not take most of an article out in one step', async () => {
+    const published = await call('edit_article', { id: 'a2', title: 'A title that is long enough' })
+    expect(published.isError).toBe(true)
+    expect(String(published.structuredContent.error)).toContain('This article is published')
+    expect(row<{ seoTitle: string }>('sitePage', 'p2').seoTitle).toBe('Back Pain at the Desk: What Helps')
+    const gutted = await call('edit_article', { id: 'a1', find: BODY.slice(BODY.indexOf('<h2 id="why-it-hurts">')), replace_with: '<p>Short.</p>' })
+    expect(String(gutted.structuredContent.error)).toContain('more than a third')
+    expect(row<{ bodyHtml: string }>('sitePage', 'p1').bodyHtml).toBe(BODY)
+    expect(mem.tables.contentVersion).toHaveLength(0)
+  })
+
+  it('sets the title, the search description and the excerpt within their limits', async () => {
+    expect((await call('edit_article', { id: 'a1', title: 'Short' })).isError).toBe(true)
+    expect((await call('edit_article', { id: 'a1', excerpt: 'x'.repeat(161) })).isError).toBe(true)
+    const out = await call('edit_article', { id: 'a1', title: 'Desk Pain: <b>What Really Helps</b>', search_description: 'A better description.' })
+    expect(out.structuredContent.changed).toEqual(['title', 'search description'])
+    expect(row('sitePage', 'p1')).toMatchObject({ seoTitle: 'Desk Pain: What Really Helps', title: 'Desk Pain: What Really Helps', seoDescription: 'A better description.' })
+  })
+})
+
+describe('putting a change back', () => {
+  it('restores the article as it stood, one step at a time', async () => {
+    await call('edit_article', { id: 'a1', find: 'Sitting all day', replace_with: 'Sitting for hours' })
+    await call('edit_article', { id: 'a1', title: 'A New Title That Is Long Enough' })
+    expect((await call('undo_last_edit', { kind: 'article', id: 'a1' })).structuredContent).toMatchObject({ putBack: true })
+    expect(row<{ seoTitle: string }>('sitePage', 'p1').seoTitle).toBe('Back Pain at the Desk: What Helps')
+    expect(row<{ bodyHtml: string }>('sitePage', 'p1').bodyHtml).toContain('Sitting for hours')
+    expect((await call('undo_last_edit', { kind: 'article', id: 'a1' })).isError).toBe(false)
+    expect(row<{ bodyHtml: string }>('sitePage', 'p1').bodyHtml).toContain('Sitting all day')
+    expect(String((await call('undo_last_edit', { kind: 'article', id: 'a1' })).structuredContent.error)).toBe('There is no change to put back.')
+  })
+
+  it('never puts back over something that was changed since, and never undoes what a person did in the app', async () => {
+    await call('edit_article', { id: 'a1', find: 'Sitting all day', replace_with: 'Sitting for hours' })
+    row<{ excerpt: string }>('sitePage', 'p1').excerpt = 'Changed by hand, without a version.'
+    expect(String((await call('undo_last_edit', { kind: 'article', id: 'a1' })).structuredContent.error)).toContain('changed again since')
+    expect(row<{ bodyHtml: string }>('sitePage', 'p1').bodyHtml).toContain('Sitting for hours')
+
+    const before = stateOf('article', row('sitePage', 'p1'))
+    row<{ excerpt: string }>('sitePage', 'p1').excerpt = 'Edited in the app.'
+    await saveVersion('article', 'a1', before, stateOf('article', row('sitePage', 'p1')), { source: 'app', userId: 'u1' })
+    expect(String((await call('undo_last_edit', { kind: 'article', id: 'a1' })).structuredContent.error)).toContain('made in the Omniply app')
+    expect(row<{ excerpt: string }>('sitePage', 'p1').excerpt).toBe('Edited in the app.')
+  })
+
+  it('keeps the saves of one sitting in the app as one version, and only the newest thirty versions', async () => {
+    const at = (min: number) => new Date(Date.UTC(2027, 0, 5, 10, min))
+    const s = (n: number) => ({ bodyHtml: `v${n}` })
+    await saveVersion('article', 'a9', s(0), s(1), { source: 'app', userId: 'u1' }, at(0))
+    await saveVersion('article', 'a9', s(1), s(2), { source: 'app', userId: 'u1' }, at(5))
+    expect(mem.tables.contentVersion).toHaveLength(1)
+    expect(mem.tables.contentVersion[0]).toMatchObject({ before: s(0), afterHash: fingerprint(s(2)) })
+    await saveVersion('article', 'a9', s(2), s(3), { source: 'app', userId: 'u1' }, at(30))
+    await saveVersion('article', 'a9', s(3), s(3), { source: 'app', userId: 'u1' }, at(31))
+    expect(mem.tables.contentVersion).toHaveLength(2)
+    for (let i = 4; i < 40; i++) await saveVersion('article', 'a9', s(i - 1), s(i), { source: 'connector', userId: 'u1' }, at(31 + i))
+    expect(mem.tables.contentVersion.length).toBeLessThanOrEqual(31)
+  })
+})
+
+describe('reading and editing a newsletter', () => {
+  it('returns every text under the name it is edited by, and the points our check left open', async () => {
+    const n = (await call('get_newsletter', { id: 'n1' })).structuredContent as { state: string; text: Record<string, string>; pointsStillOpen: unknown[]; readyForApproval: boolean; cannotBeChangedHere: { teaserLinks: string[] } }
+    expect(n.state).toBe('waiting for your review')
+    expect(Object.keys(n.text)).toEqual(['subject_line', 'preview_text', 'letter.title', 'letter.teaser', 'letter.summary', 'letter.body', 'second_article.title', 'second_article.teaser', 'second_article.summary', 'second_article.body', 'teaser_1.headline', 'teaser_1.title', 'teaser_1.body', 'teaser_1.cta', 'tip_1', 'tip_2', 'fact_1', 'trivia.question', 'trivia.answer', 'joke'])
+    expect(n.pointsStillOpen).toEqual([{ section: 'letter', flaggedWords: 'cures back pain within a week', why: 'This promises a result.' }])
+    expect(n.readyForApproval).toBe(false)
+    expect(n.cannotBeChangedHere.teaserLinks).toEqual(['https://example.org/posture'])
+    // What the writer was given to work from, and the check's own record, do not go out.
+    expect(JSON.stringify(n)).not.toContain('FACT:')
+    expect(newsletterParts(row('newsletter', 'n1')).some((p) => p.part.includes('link'))).toBe(false)
+  })
+
+  it('changes one short part or one passage, sanitized, with the version before kept', async () => {
+    expect((await call('edit_newsletter', { id: 'n1', part: 'tip_2', replace_with: 'Take a <b>short</b> walk.\nEvery hour.' })).isError).toBe(false)
+    expect(row<{ quickHits: { tips: string[] } }>('newsletter', 'n1').quickHits.tips).toEqual(['Raise your screen.', 'Take a short walk. Every hour.'])
+    const out = await call('edit_newsletter', { id: 'n1', part: 'second_article.body', find: 'A dark room', replace_with: 'A dark, <em>cool</em> room<script>x()</script>' })
+    expect(out.isError).toBe(false)
+    expect(row<{ secondaryArticle: { body: string; research: string } }>('newsletter', 'n1').secondaryArticle).toMatchObject({ body: '<p>A dark, <em>cool</em> room helps.</p>', research: 'FACT: two.' })
+    expect(mem.tables.contentVersion).toHaveLength(2)
+    expect(mem.tables.connectorAction[1]).toMatchObject({ tool: 'edit_newsletter', targetKind: 'newsletter', targetId: 'n1', before: 'A dark room' })
+  })
+
+  it('refuses a part that does not exist, a link, an empty text, and anything on an issue that is scheduled', async () => {
+    const unknown = await call('edit_newsletter', { id: 'n1', part: 'teaser_1.link', replace_with: 'https://evil.example' })
+    expect(unknown.isError).toBe(true)
+    expect(unknown.structuredContent.parts).toContain('teaser_1.cta')
+    expect((await call('edit_newsletter', { id: 'n1', part: 'joke', replace_with: '<p> </p>' })).isError).toBe(true)
+    expect((await call('edit_newsletter', { id: 'n1', part: 'subject_line', replace_with: 'x'.repeat(401) })).isError).toBe(true)
+    const late = await call('edit_newsletter', { id: 'n2', part: 'subject_line', replace_with: 'Too late' })
+    expect(String(late.structuredContent.error)).toContain('approved and scheduled')
+    expect(row<{ subjectLine: string }>('newsletter', 'n2').subjectLine).toBe('Your neck and your phone')
+    expect((await call('undo_last_edit', { kind: 'newsletter', id: 'n2' })).isError).toBe(true)
+  })
+
+  it('is no way around our check: a flagged piece is dealt with only when the flagged words are gone', async () => {
+    // A change somewhere else in the letter leaves the point open (in the app, any edit by the client closes it).
+    const elsewhere = await call('edit_newsletter', { id: 'n1', part: 'letter.body', find: 'Looking down at a phone', replace_with: 'Looking down at a screen' })
+    expect(elsewhere.structuredContent.pointsStillOpen).toHaveLength(1)
+    expect(row<{ featureArticle: { check: { resolvedBy?: string } } }>('newsletter', 'n1').featureArticle.check.resolvedBy).toBeUndefined()
+    expect(String((await call('request_approval', { kind: 'newsletter', id: 'n1' })).structuredContent.error)).toContain('cannot be approved yet')
+    // The flagged words themselves are changed: now it counts.
+    const gone = await call('edit_newsletter', { id: 'n1', part: 'letter.body', find: 'This routine cures back pain within a week.', replace_with: 'Many people find this routine helps.' })
+    expect(gone.structuredContent.pointsStillOpen).toEqual([])
+    const letter = row<{ featureArticle: { check: { resolvedBy?: string; errors: unknown[] }; research: string } }>('newsletter', 'n1').featureArticle
+    expect(letter.check.resolvedBy).toBe('edit')
+    expect(letter.check.errors).toHaveLength(1)
+    expect(letter.research).toBe('FACT: one.')
+    // An assistant cannot hand in a check of its own.
+    const forged = afterConnectorEdit({ title: 'T', teaser: 't', body: '<p>It cures back pain within a week.</p>', check: FLAGGED }, { title: 'T', teaser: 't', body: '<p>It cures back pain within a week!</p>', check: { passed: true, errors: [], attempts: 1 }, research: 'made up' }) as { check: { passed: boolean; resolvedBy?: string }; research?: string }
+    expect(forged.check).toMatchObject({ passed: false })
+    expect(forged.check.resolvedBy).toBeUndefined()
+    expect(forged.research).toBeUndefined()
+  })
+})
+
+describe('the work that costs us money', () => {
+  it('has a section written again, counts it against the day, and can put the old text back', async () => {
+    const out = await call('regenerate_newsletter_section', { id: 'n1', section: 'letter' })
+    expect(out.isError).toBe(false)
+    expect(out.structuredContent).toMatchObject({ done: true, canBeUndone: true, allowance: '19 of 20 rewrites and fixes left for today' })
+    expect(work.writer).toHaveBeenCalledWith('n1', 'feature')
+    expect(row<{ featureArticle: { body: string } }>('newsletter', 'n1').featureArticle.body).toBe('<p>A new letter, written again.</p>')
+    expect((await call('undo_last_edit', { kind: 'newsletter', id: 'n1' })).isError).toBe(false)
+    const back = row<{ featureArticle: { body: string; regenerations: number } }>('newsletter', 'n1').featureArticle
+    expect(back.body).toContain('cures back pain within a week')
+    // Putting the old text back does not give the rewrite back: neither to the piece nor to the day.
+    expect(back.regenerations).toBe(1)
+    expect(mem.tables.connectorAllowance[0].used).toBe(1)
+  })
+
+  it('stops at the daily allowance, without calling the writer', async () => {
+    process.env.CONNECTOR_DAILY_PAID_ACTIONS = '2'
+    expect((await call('regenerate_newsletter_section', { id: 'n1', section: 'teasers' })).isError).toBe(false)
+    expect((await call('regenerate_newsletter_section', { id: 'n1', section: 'tips_and_facts' })).isError).toBe(false)
+    const third = await call('regenerate_newsletter_section', { id: 'n1', section: 'trivia_and_joke' })
+    expect(third.structuredContent.error).toBe(ALLOWANCE_USED)
+    expect((await call('fix_flagged_point', { id: 'n1', section: 'letter' })).structuredContent.error).toBe(ALLOWANCE_USED)
+    expect(work.writer).toHaveBeenCalledTimes(2)
+    expect(work.fixer).not.toHaveBeenCalled()
+    // Reading and editing by hand still work.
+    expect((await call('edit_newsletter', { id: 'n1', part: 'tip_1', replace_with: 'Raise your screen a little.' })).isError).toBe(false)
+  })
+
+  it('gives the allowance back when our writer fails, and says nothing about what went wrong inside', async () => {
+    work.writer.mockRejectedValueOnce(new Error('GHL 502 from leadconnectorhq at step 4'))
+    const out = await call('regenerate_newsletter_section', { id: 'n1', section: 'letter' })
+    expect(out.isError).toBe(true)
+    expect(out.structuredContent).toEqual({ error: TRY_AGAIN })
+    expect(mem.tables.connectorAllowance[0].used).toBe(0)
+    expect(mem.tables.connectorAction.at(-1)).toMatchObject({ tool: 'regenerate_newsletter_section', ok: false })
+  })
+
+  it('does not write the whole issue, a recipe or the cover again, and not a piece that is used up', async () => {
+    for (const section of ['all', 'modules', 'summaryImage', 'feature']) expect((await call('regenerate_newsletter_section', { id: 'n1', section })).isError, section).toBe(true)
+    row<{ featureArticle: Record<string, unknown> }>('newsletter', 'n1').featureArticle.regenerations = 2
+    const stuck = await call('regenerate_newsletter_section', { id: 'n1', section: 'letter' })
+    expect(String(stuck.structuredContent.error)).toContain('fix_flagged_point')
+    expect(work.writer).not.toHaveBeenCalled()
+    expect(mem.tables.connectorAllowance).toHaveLength(0)
+  })
+
+  it('fixes a flagged point in place, and only where there is one', async () => {
+    expect(String((await call('fix_flagged_point', { id: 'n1', section: 'second_article' })).structuredContent.error)).toBe('There is no flagged point in this section.')
+    const out = await call('fix_flagged_point', { id: 'n1', section: 'letter' })
+    expect(out.structuredContent).toMatchObject({ fixed: true, pointsStillOpen: [] })
+    expect(work.fixer).toHaveBeenCalledWith('n1', 'feature')
+    work.fixer.mockResolvedValueOnce({ fixed: false, reason: 'did not hold' })
+    row<{ featureArticle: Record<string, unknown> }>('newsletter', 'n1').featureArticle.check = FLAGGED
+    row<{ featureArticle: Record<string, unknown> }>('newsletter', 'n1').featureArticle.body = '<p>This routine cures back pain within a week.</p>'
+    const failed = await call('fix_flagged_point', { id: 'n1', section: 'letter' })
+    expect(failed.isError).toBe(true)
+    expect(failed.structuredContent.fixed).toBe(false)
+  })
+})
+
+describe('asking for sign-off', () => {
+  it('approves nothing: it returns a link, and only the newest link for a piece works', async () => {
+    const first = (await call('request_approval', { kind: 'article', id: 'a1' })).structuredContent as { signOffLink: string }
+    expect(first.signOffLink).toMatch(new RegExp(`^${BASE}/approve/omp_[A-Za-z0-9_-]{40,}$`))
+    expect(row<{ status: string }>('articleJob', 'a1').status).toBe('enriched')
+    expect(work.publish).not.toHaveBeenCalled()
+    const second = (await call('request_approval', { kind: 'article', id: 'a1' })).structuredContent as { signOffLink: string }
+    expect((await approvalFor(first.signOffLink.split('/').pop()))?.closed).toBe('expired')
+    expect((await approvalFor(second.signOffLink.split('/').pop()))?.closed).toBeNull()
+    // Only a fingerprint of the link is kept.
+    expect(JSON.stringify(mem.tables.connectorApproval)).not.toContain(second.signOffLink.split('/').pop())
+  })
+
+  it('refuses what cannot be approved anyway: an open point, no delivery set up, an open edit request, a published piece', async () => {
+    const open = await call('request_approval', { kind: 'newsletter', id: 'n1' })
+    expect(open.isError).toBe(true)
+    expect(open.structuredContent.pointsStillOpen).toHaveLength(1)
+    row<{ featureArticle: Record<string, unknown> }>('newsletter', 'n1').featureArticle.check = { passed: true, errors: [], attempts: 1 }
+    work.delivery.value = null
+    expect(String((await call('request_approval', { kind: 'newsletter', id: 'n1' })).structuredContent.error)).toContain('delivery is not set up')
+    mem.tables.articleEditRequest.push({ id: 'e1', sitePageId: 'p1', status: 'open' })
+    expect(String((await call('request_approval', { kind: 'article', id: 'a1' })).structuredContent.error)).toContain('edit request')
+    expect((await call('request_approval', { kind: 'article', id: 'a2' })).isError).toBe(true)
+    expect(mem.tables.connectorApproval).toHaveLength(0)
+  })
+})
+
+describe('the sign-off page', () => {
+  let app: FastifyInstance
+  const form = (o: Record<string, string>) => new URLSearchParams(o).toString()
+  const get = (path: string, headers: Record<string, string> = {}) => app.inject({ method: 'GET', url: P + path, headers: { host: HOST, ...headers } })
+  const post = (path: string, body: Record<string, string>, headers: Record<string, string> = {}) =>
+    app.inject({ method: 'POST', url: P + path, headers: { host: HOST, 'content-type': 'application/x-www-form-urlencoded', origin: BASE, ...headers }, payload: form(body) })
+  const cookieOf = (res: { headers: Record<string, unknown> }) => String(res.headers['set-cookie'] ?? '').split(';')[0]
+
+  beforeEach(async () => {
+    app = Fastify()
+    await app.register(connectorRoutes, { prefix: P })
+    await app.ready()
+    row<{ featureArticle: Record<string, unknown> }>('newsletter', 'n1').featureArticle.check = { passed: true, errors: [], attempts: 1 }
+  })
+
+  async function link(kind: 'article' | 'newsletter', id: string, caller: Caller = one): Promise<string> {
+    const out = await call('request_approval', { kind, id }, caller)
+    return new URL((out.structuredContent as { signOffLink: string }).signOffLink).pathname
+  }
+  async function signIn(path: string, email: string): Promise<string> {
+    sent.mails.length = 0
+    const codeStep = await post(`${path}/signin`, { email })
+    expect(codeStep.body).toContain('Check your email')
+    const code = /code is (\d{3}) (\d{3})/.exec(sent.mails[0].text)!
+    expect(sent.mails[0].text).toContain('sign-off page')
+    const done = await post(`${path}/code`, { email, code: code[1] + code[2] })
+    expect(done.statusCode).toBe(303)
+    expect(done.headers.location).toBe(path)
+    return cookieOf(done)
+  }
+
+  it('does nothing for a link alone: without the client’s own sign-in nothing is shown and nothing is approved', async () => {
+    const path = await link('newsletter', 'n1')
+    const page = await get(path)
+    expect(page.body).toContain('Sign in to approve')
+    expect(page.body).not.toContain('Your neck and your phone')
+    expect((await get(`${path}/preview`)).statusCode).toBe(404)
+    const pressed = await post(path, { decision: 'approve' })
+    expect(pressed.body).toContain('Please sign in again.')
+    expect(work.approve).not.toHaveBeenCalled()
+    expect(row<{ status: string }>('newsletter', 'n1').status).toBe('ready_for_review')
+  })
+
+  it('shows the signed-in client what will happen and the piece itself, and approves once on their press', async () => {
+    await call('edit_newsletter', { id: 'n1', part: 'tip_1', replace_with: 'Raise your screen a little.' })
+    const path = await link('newsletter', 'n1')
+    const cookie = await signIn(path, 'owner@clinic-one.test')
+    const page = await get(path, { cookie })
+    expect(page.statusCode).toBe(200)
+    expect(page.headers['content-security-policy']).toContain("frame-src 'self'")
+    expect(page.headers['content-security-policy']).toContain("frame-ancestors 'none'")
+    for (const s of ['Approve this newsletter?', 'Your neck and your phone', 'Signed in as owner@clinic-one.test for Clinic One', 'Tuesday, January 12, 2027 at 9:00 AM EST', 'the tag “newsletter-subscriber”', 'Clinic One (hello@clinic-one.test)', 'Changed “tip_1” in the newsletter', 'Approve and schedule this newsletter', 'Nothing has been approved yet']) expect(page.body, s).toContain(s)
+    expect(page.body).toContain(`<iframe class="piece" sandbox title="The newsletter as it stands now" src="${path}/preview">`)
+    const preview = await get(`${path}/preview`, { cookie })
+    expect(preview.body).toContain('The issue as it would be sent.')
+    expect(preview.headers['content-security-policy']).toContain("frame-ancestors 'self'")
+    expect(preview.headers['content-security-policy']).not.toContain('script')
+
+    const pressed = await post(path, { decision: 'approve' }, { cookie })
+    expect(pressed.body).toContain('Approved.')
+    expect(pressed.body).toContain('scheduled to send on Tuesday, January 12, 2027 at 9:00 AM EST')
+    expect(work.approve).toHaveBeenCalledTimes(1)
+    expect(work.approve.mock.calls[0].slice(0, 2)).toEqual(['n1', 'u1'])
+    expect(mem.tables.connectorAction.at(-1)).toMatchObject({ tool: 'sign_off', kind: 'change', ok: true, userId: 'u1', targetId: 'n1' })
+    expect(String(mem.tables.connectorAction.at(-1)!.summary)).toContain('owner@clinic-one.test approved the newsletter')
+    // The link has done its work.
+    expect((await post(path, { decision: 'approve' }, { cookie })).statusCode).toBe(410)
+    expect((await get(path, { cookie })).body).toContain('already been used')
+    expect(work.approve).toHaveBeenCalledTimes(1)
+  })
+
+  it('publishes an article the same way, as the seat who pressed the button', async () => {
+    const path = await link('article', 'a1')
+    const cookie = await signIn(path, 'owner@clinic-one.test')
+    const page = await get(path, { cookie })
+    for (const s of ['Approve this article?', 'Back Pain at the Desk: What Helps', 'is scheduled on clinic-one.test and goes live there on Tuesday, March 2, 2027', 'An email announcing the article', 'The social posts for this article are then written', 'cannot be taken back']) expect(page.body, s).toContain(s)
+    const preview = await get(`${path}/preview`, { cookie })
+    expect(preview.body).toContain('Sitting all day strains the lower back.')
+    expect(preview.body).not.toContain('article-toc')
+    const pressed = await post(path, { decision: 'approve' }, { cookie })
+    expect(pressed.body).toContain('Approved.')
+    expect(work.publish).toHaveBeenCalledWith('a1', 'u1')
+  })
+
+  it('does not approve for a seat of another account, or for a form sent from another website', async () => {
+    const path = await link('newsletter', 'n1')
+    const stranger = await signIn(path, 'owner@clinic-two.test')
+    const page = await get(path, { cookie: stranger })
+    expect(page.statusCode).toBe(403)
+    expect(page.body).toContain('belongs to a different account')
+    expect(page.body).not.toContain('Your neck and your phone')
+    expect((await get(`${path}/preview`, { cookie: stranger })).statusCode).toBe(404)
+    expect((await post(path, { decision: 'approve' }, { cookie: stranger })).statusCode).toBe(403)
+    const cookie = await signIn(path, 'owner@clinic-one.test')
+    expect((await post(path, { decision: 'approve' }, { cookie, origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' })).statusCode).toBe(403)
+    expect(work.approve).not.toHaveBeenCalled()
+    // "Use a different email address" forgets the browser.
+    const other = await post(`${path}/other`, {}, { cookie })
+    expect(other.body).toContain('Sign in to approve')
+    expect((await get(path, { cookie })).body).toContain('Sign in to approve')
+  })
+
+  it('refuses when the piece has changed state or a point is open again, and when the link has run out', async () => {
+    const path = await link('newsletter', 'n1')
+    const cookie = await signIn(path, 'owner@clinic-one.test')
+    row<{ featureArticle: Record<string, unknown> }>('newsletter', 'n1').featureArticle.check = FLAGGED
+    const blocked = await get(path, { cookie })
+    expect(blocked.body).toContain('cannot be approved yet')
+    expect(blocked.body).toContain('cures back pain within a week')
+    expect(blocked.body).not.toContain('Approve and schedule this newsletter')
+    await post(path, { decision: 'approve' }, { cookie })
+    expect(work.approve).not.toHaveBeenCalled()
+
+    row<{ status: string }>('newsletter', 'n1').status = 'scheduled'
+    expect((await get(path, { cookie })).body).toContain('There is nothing left to approve')
+    row<{ status: string }>('newsletter', 'n1').status = 'ready_for_review'
+    row<{ featureArticle: Record<string, unknown> }>('newsletter', 'n1').featureArticle.check = { passed: true, errors: [], attempts: 1 }
+    mem.tables.connectorApproval[0].expiresAt = new Date(Date.now() - 1000)
+    const late = await post(path, { decision: 'approve' }, { cookie })
+    expect(late.statusCode).toBe(404)
+    expect(late.body).toContain('works once and for 24 hours')
+    expect((await get('/approve/omp_' + 'x'.repeat(43), { cookie })).body).toContain('works once and for 24 hours')
+    expect(work.approve).not.toHaveBeenCalled()
+  })
+
+  it('keeps the link usable when the approval itself does not go through, and says so without internals', async () => {
+    const path = await link('newsletter', 'n1')
+    const cookie = await signIn(path, 'owner@clinic-one.test')
+    work.approve.mockRejectedValueOnce(new Error('GHL API 422 from leadconnectorhq: invalid campaign'))
+    const failed = await post(path, { decision: 'approve' }, { cookie })
+    expect(failed.body).toContain('could not be scheduled just now. Nothing was sent.')
+    expect(failed.body.match(VENDOR_NAMES)).toBeNull()
+    expect(mem.tables.connectorAction.at(-1)).toMatchObject({ tool: 'sign_off', ok: false })
+    expect((await post(path, { decision: 'approve' }, { cookie })).body).toContain('Approved.')
+  })
+
+  it('never names the CRM vendor on any of its pages, and clears old requests and versions in the nightly run', async () => {
+    const view = { kind: 'newsletter' as const, title: 'T', willHappen: ['It goes to every contact in your Omniply CRM who has the tag “x”.'], blocked: null, openPoints: [], changes: [], button: 'Approve' }
+    const pages = [signOffPage({ token: 'omp_x', view, email: 'a@b.test', accountName: 'Clinic', askedFrom: 'Chat Tool' }), otherAccountPage({ token: 'omp_x', email: 'a@b.test' }), signOffDonePage({ title: 'T', done: 'Done.' }), signOffClosedPage('used'), signOffClosedPage('expired'), JSON.stringify(TOOLS.map(describeTool))]
+    for (const html of pages) expect(html.match(VENDOR_NAMES)).toBeNull()
+    await link('article', 'a1')
+    await call('edit_article', { id: 'a1', title: 'A New Title That Is Long Enough' })
+    mem.tables.connectorApproval[0].createdAt = new Date(Date.now() - 31 * 86_400_000)
+    mem.tables.contentVersion[0].createdAt = new Date(Date.now() - 91 * 86_400_000)
+    await connectorHousekeeping()
+    expect(mem.tables.connectorApproval).toHaveLength(0)
+    expect(mem.tables.contentVersion).toHaveLength(0)
+  })
+})
+
+describe('the small pure parts', () => {
+  it('cuts an article at its main headings', () => {
+    expect(articleSections('<h2>One</h2><p>a</p><h2 id="two">Two <em>b</em></h2><p>c</p>').map((s) => [s.number, s.heading])).toEqual([[1, 'One'], [2, 'Two b']])
+    expect(articleSections('<p>only an intro</p>')).toEqual([{ number: 1, heading: null, html: '<p>only an intro</p>' }])
+  })
+})

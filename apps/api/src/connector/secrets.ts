@@ -7,7 +7,7 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto
 export const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex')
 
 /** A random secret with a prefix that says what it is (helps a person who finds one in a log or a config). */
-export function newSecret(prefix: 'oma' | 'omr' | 'omc' | 'oms' | 'req' | 'cc'): string {
+export function newSecret(prefix: 'oma' | 'omr' | 'omc' | 'oms' | 'omp' | 'req' | 'cc'): string {
   return `${prefix}_${randomBytes(32).toString('base64url')}`
 }
 

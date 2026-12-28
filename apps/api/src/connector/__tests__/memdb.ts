@@ -2,6 +2,8 @@
  * A small stand-in for the database, for the connector's tests: its tables as arrays, with the handful of queries
  * the code uses. One shared instance, so the test and the mocked '@omniply/shared' look at the same rows.
  */
+import { Prisma } from '@prisma/client'
+
 type Row = Record<string, unknown>
 
 function makeMem() {
@@ -28,7 +30,8 @@ function makeMem() {
   const apply = (row: Row, data: Row) => {
     for (const [k, v] of Object.entries(data)) {
       const o = v && typeof v === 'object' && !(v instanceof Date) && !Array.isArray(v) ? (v as Row) : null
-      row[k] = o && 'increment' in o ? (row[k] as number) + (o.increment as number) : o && 'decrement' in o ? (row[k] as number) - (o.decrement as number) : v
+      // The database's own "no value" for a JSON column is stored as null.
+      row[k] = v === Prisma.DbNull || v === Prisma.JsonNull ? null : o && 'increment' in o ? (row[k] as number) + (o.increment as number) : o && 'decrement' in o ? (row[k] as number) - (o.decrement as number) : v
     }
   }
   const join = (name: string, row: Row): Row => {
@@ -40,6 +43,8 @@ function makeMem() {
       return { ...row, client: tables.connectorClient.find((c) => c.id === row.clientId), account: tables.account.find((a) => a.id === row.accountId), user: tables.user.find((u) => u.id === row.userId) }
     }
     if (name === 'user') return { ...row, account: tables.account.find((a) => a.id === row.accountId) ?? null }
+    if (name === 'articleJob') return { ...row, topic: tables.topic.find((t) => t.id === row.topicId) ?? null, sitePage: tables.sitePage.find((p) => p.jobId === row.id) ?? null }
+    if (name === 'newsletter') return { ...row, topic: tables.newsletterTopic.find((t) => t.id === row.topicId) ?? null }
     return row
   }
   let n = 0
@@ -61,10 +66,10 @@ function makeMem() {
         if (orderBy?.createdAt === 'desc') rows = [...rows].reverse()
         return rows[0] ? join(name, rows[0]) : null
       },
-      findMany: async ({ where, take, orderBy }: { where?: Row; take?: number; orderBy?: Row } = {}) => {
+      findMany: async ({ where, take, skip, orderBy }: { where?: Row; take?: number; skip?: number; orderBy?: Row } = {}) => {
         let rows = tables[name].filter((x) => match(x, where))
         if (orderBy && Object.values(orderBy)[0] === 'desc') rows = [...rows].reverse()
-        return rows.slice(0, take ?? 1000).map((r) => join(name, r))
+        return rows.slice(skip ?? 0, (skip ?? 0) + (take ?? 1000)).map((r) => join(name, r))
       },
       count: async ({ where }: { where: Row }) => tables[name].filter((x) => match(x, where)).length,
       update: async ({ where, data }: { where: Row; data: Row }) => {
@@ -108,6 +113,23 @@ function makeMem() {
     articleJob: table('articleJob', 'id'),
     connectorAction: table('connectorAction', 'id'),
     connectorAllowance: table('connectorAllowance', 'accountId'),
+    connectorApproval: table('connectorApproval', 'tokenHash'),
+    contentVersion: table('contentVersion', 'id'),
+    sitePage: table('sitePage', 'id'),
+    topic: table('topic', 'id'),
+    newsletterTopic: table('newsletterTopic', 'id'),
+    articleEditRequest: table('articleEditRequest', 'id'),
+    // The one raw statement the connector uses: take one from today's allowance unless it is used up.
+    $queryRaw: async (_strings: TemplateStringsArray, accountId: string, day: string, limit: number) => {
+      const row = tables.connectorAllowance.find((r) => r.accountId === accountId && r.day === day)
+      if (!row) {
+        tables.connectorAllowance.push({ accountId, day, used: 1 })
+        return [{ used: 1 }]
+      }
+      if ((row.used as number) >= limit) return []
+      row.used = (row.used as number) + 1
+      return [{ used: row.used }]
+    },
   }
   return { tables, prisma, reset: () => Object.keys(tables).forEach((k) => (tables[k] = [])) }
 }

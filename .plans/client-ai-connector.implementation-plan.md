@@ -1,6 +1,17 @@
 # Client AI Connector: Implementation Plan
 
-Status: PLAN AGREED IN SUBSTANCE, 2026-12-27. Veit has ruled on every decision (section 12). Nothing is built. No code starts until he says so.
+Status: IN BUILD. Plan agreed 2026-12-27, Veit has ruled on every decision (section 12).
+- Phase 0 (trial) and phase 1 (foundations): built, on staging, passed Veit's own tests with the real Claude app (2026-12-27 and 2026-12-28).
+- Phase 2 (content tools, versions and undo, sign-off page): built and on staging 2026-12-28; awaiting Veit's test.
+- Phases 3 and 4: not started. Production: nothing of the connector is live yet.
+
+Decided while building phase 2 (for Veit's review, each is the stricter choice):
+- An edit through the connector closes a point our check flagged only when the flagged words are gone from the text. In the app, any edit of the piece closes it.
+- Undo through the connector puts back only changes made through the connector, and only while nothing has changed since.
+- An article edit may not remove more than about 40% of the article's words in one step.
+- `get_article` passes on the verdict of our quality review, not its internal notes.
+- Not offered through the connector, beyond the plan's list: regenerating the cover picture, a recipe or the whole issue; changing a teaser's link.
+- The sign-off page names the audience by its tag. The number of contacts (plan section 6) is not shown yet: it needs a CRM call we do not have, and comes with the CRM work in phase 3.
 
 ## 1. What this is
 

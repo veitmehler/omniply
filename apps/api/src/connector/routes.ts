@@ -12,6 +12,8 @@
  *   POST /signin, /signin/code, /consent               the pages' forms
  *   POST /token                                        the chat tool trades its code, or renews its keys
  *   POST /mcp                                          the connection itself
+ *   GET  /approve/:token                               the sign-off page behind a link an assistant passed on
+ *   POST /approve/:token[/signin|/code|/other]         its forms; GET /approve/:token/preview is the piece itself
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { logger } from '../lib/logger'
@@ -40,6 +42,10 @@ import {
 } from './store'
 import { PAGE_HEADERS, codeEmail, codePage, consentPage, emailPage, problemPage, returnPage } from './pages'
 import { answerMcp } from './protocol'
+import { approvalFor, reopenApproval, takeApproval, type Approval } from './approvals'
+import { approvalPreview, approvalView, runSignOff } from './approval-view'
+import { PREVIEW_HEADERS, SIGN_OFF_HEADERS, otherAccountPage, signOffClosedPage, signOffDonePage, signOffPage } from './approval-pages'
+import { prisma } from '@omniply/shared'
 
 const COOKIE = 'omniply_connector'
 const API_PATHS = [MCP_PATH, '/token', '/register']
@@ -348,6 +354,121 @@ export async function connectorRoutes(app: FastifyInstance) {
   for (const method of ['GET', 'DELETE'] as const) {
     app.route({ method, url: MCP_PATH, handler: async (_request, reply) => reply.status(405).header('Allow', 'POST').send({ error: 'Method not allowed' }) })
   }
+
+  // ── The sign-off page: the only way content is approved from outside the app ──
+  // A link alone approves nothing. The page works for a seat of the request's own account who is signed in in
+  // this browser (remembered from connecting, or by a fresh code), and pressing the button runs the same approval
+  // the app runs.
+  type TokenParams = { Params: { token: string }; Body: Form }
+  const signOffPath = (token: string) => `/approve/${encodeURIComponent(token)}`
+  const closed = (reply: FastifyReply, why: 'used' | 'expired' | 'unknown') => page(reply, signOffClosedPage(why), why === 'used' ? 410 : 404)
+  const signInFor = (reply: FastifyReply, token: string, error?: string, email?: string) =>
+    page(reply, emailPage({ requestId: '', clientName: '', heading: 'Sign in to approve', action: `${signOffPath(token)}/signin`, error, email }))
+  const usable = async (reply: FastifyReply, token: string): Promise<Approval | null> => {
+    const approval = await approvalFor(token)
+    if (!approval || approval.closed) {
+      closed(reply, approval?.closed ?? 'unknown')
+      return null
+    }
+    return approval
+  }
+
+  app.get<{ Params: { token: string } }>('/approve/:token', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (request, reply) => {
+    const approval = await usable(reply, request.params.token)
+    if (!approval) return reply
+    const seat = await seatForSession(cookieValue(request))
+    if (!seat) return signInFor(reply, request.params.token)
+    if (seat.accountId !== approval.accountId) return page(reply, otherAccountPage({ token: request.params.token, email: seat.email }), 403)
+    const view = await approvalView(approval, seat)
+    if (!view) return closed(reply, 'unknown')
+    return reply.status(200).headers(SIGN_OFF_HEADERS).send(signOffPage({ token: request.params.token, view, email: seat.email, accountName: seat.accountName, askedFrom: approval.clientName }))
+  })
+
+  app.get<{ Params: { token: string } }>('/approve/:token/preview', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (request, reply) => {
+    const approval = await approvalFor(request.params.token)
+    const seat = await seatForSession(cookieValue(request))
+    // The piece is shown only to a signed-in seat of its own account, and only while the link is good.
+    if (!approval || approval.closed || !seat || seat.accountId !== approval.accountId) return reply.status(404).send({ error: 'Not found' })
+    const html = await approvalPreview(approval)
+    if (!html) return reply.status(404).send({ error: 'Not found' })
+    return reply.status(200).headers(PREVIEW_HEADERS).send(html)
+  })
+
+  app.post<TokenParams>('/approve/:token/signin', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (request, reply) => {
+    if (!fromOurPages(request.headers)) return notOurForm(reply)
+    const token = request.params.token
+    if (!(await usable(reply, token))) return reply
+    const email = one(request.body?.email).toLowerCase().slice(0, 254)
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return signInFor(reply, token, 'Please enter an email address.', email)
+    const seat = await seatForEmail(email)
+    if (seat) {
+      const code = await newEmailCodeFor(seat.userId)
+      if (code) {
+        const sent = await sendTransactionalEmail({ to: seat.email, ...codeEmail(code, 'approve') })
+        if (!sent) logger.warn({ userId: seat.userId }, '[connector] the sign-off code could not be emailed')
+      } else {
+        logger.warn({ userId: seat.userId }, '[connector] a seat asked for more sign-in codes than an hour allows')
+      }
+    }
+    return page(reply, codePage({ requestId: '', email, action: `${signOffPath(token)}/code`, resendAction: `${signOffPath(token)}/signin` }))
+  })
+
+  app.post<TokenParams>('/approve/:token/code', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (request, reply) => {
+    if (!fromOurPages(request.headers)) return notOurForm(reply)
+    const token = request.params.token
+    if (!(await usable(reply, token))) return reply
+    const email = one(request.body?.email).toLowerCase().slice(0, 254)
+    const seat = await seatForEmail(email)
+    if (!seat || !(await emailCodeMatches(seat.userId, one(request.body?.code)))) {
+      return page(reply, codePage({ requestId: '', email, error: 'That code did not work. Check it, or ask for a new one.', action: `${signOffPath(token)}/code`, resendAction: `${signOffPath(token)}/signin` }))
+    }
+    const session = await newSession(seat.userId)
+    reply.header('Set-Cookie', `${COOKIE}=${session}; Max-Age=${Math.floor(SESSION_MS / 1000)}; Path=/; HttpOnly; Secure; SameSite=Lax`)
+    return reply.redirect(signOffPath(token), 303)
+  })
+
+  app.post<TokenParams>('/approve/:token/other', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (request, reply) => {
+    if (!fromOurPages(request.headers)) return notOurForm(reply)
+    const token = request.params.token
+    if (!(await usable(reply, token))) return reply
+    await endSession(cookieValue(request))
+    reply.header('Set-Cookie', `${COOKIE}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax`)
+    return signInFor(reply, token)
+  })
+
+  app.post<TokenParams>('/approve/:token', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (request, reply) => {
+    if (!fromOurPages(request.headers)) return notOurForm(reply)
+    const token = request.params.token
+    const approval = await usable(reply, token)
+    if (!approval) return reply
+    const seat = await seatForSession(cookieValue(request))
+    if (!seat) return signInFor(reply, token, 'Please sign in again.')
+    if (seat.accountId !== approval.accountId) return page(reply, otherAccountPage({ token, email: seat.email }), 403)
+    if (one(request.body?.decision) !== 'approve') return reply.redirect(signOffPath(token), 303)
+    const view = await approvalView(approval, seat)
+    if (!view) return closed(reply, 'unknown')
+    const again = (error?: string) => reply.status(200).headers(SIGN_OFF_HEADERS).send(signOffPage({ token, view, email: seat.email, accountName: seat.accountName, askedFrom: approval.clientName, error }))
+    if (view.blocked) return again()
+    // Taken before the approval runs, so two presses cannot both approve.
+    if (!(await takeApproval(approval.tokenHash, seat.userId))) return closed(reply, 'used')
+    const result = await runSignOff(approval, seat).catch((err: unknown) => {
+      logger.error({ err, kind: approval.kind, targetId: approval.targetId }, '[connector] a sign-off failed')
+      return { ok: false as const, why: 'This could not be approved just now. Nothing was sent or published. Please try again in a moment.' }
+    })
+    const record = (ok: boolean, summary: string) =>
+      prisma.connectorAction
+        .create({ data: { accountId: approval.accountId, userId: seat.userId, connectionId: approval.connectionId, clientName: approval.clientName, tool: 'sign_off', kind: 'change', ok, summary: summary.slice(0, 300), targetKind: approval.kind, targetId: approval.targetId, at: new Date() } })
+        .catch((err: unknown) => logger.error({ err }, '[connector] a sign-off could not be recorded'))
+    if (!result.ok) {
+      // The approval did not happen: the link stays usable.
+      await reopenApproval(approval.tokenHash)
+      await record(false, `Sign-off on the ${approval.kind} “${view.title}” did not go through`)
+      return again(result.why)
+    }
+    await record(true, `${seat.email} approved the ${approval.kind} “${view.title}” on the sign-off page`)
+    logger.info({ accountId: approval.accountId, userId: seat.userId, kind: approval.kind, targetId: approval.targetId }, '[connector] a seat signed off')
+    return page(reply, signOffDonePage({ title: view.title, done: result.done }))
+  })
 
   // A person who opens the address in a browser.
   app.get('/', async (_request, reply) =>

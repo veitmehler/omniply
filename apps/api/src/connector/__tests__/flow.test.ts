@@ -146,7 +146,8 @@ describe('a client connects a chat tool', () => {
     expect((await rpc(keys.access_token, { jsonrpc: '2.0', method: 'notifications/initialized' })).statusCode).toBe(202)
 
     const tools = (await rpc(keys.access_token, { jsonrpc: '2.0', id: 2, method: 'tools/list' })).json().result.tools as Array<{ name: string; annotations: { readOnlyHint: boolean } }>
-    expect(tools.map((t) => t.name)).toEqual(['whoami', 'list_content'])
+    // A connection that may only read content is shown the reading tools and none that change anything.
+    expect(tools.map((t) => t.name)).toEqual(['whoami', 'list_content', 'get_article', 'get_newsletter'])
     expect(tools.every((t) => t.annotations.readOnlyHint === true)).toBe(true)
 
     const who = (await rpc(keys.access_token, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'whoami', arguments: {} } })).json().result

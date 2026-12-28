@@ -31,6 +31,11 @@ const CSS = `
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;padding:32px 16px}
 main{max-width:460px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px}
+main.wide{max-width:820px}
+ul.plain{margin:0 0 14px;padding-left:20px}
+ul.plain li{margin:0 0 6px}
+iframe.piece{width:100%;height:560px;border:1px solid var(--line);border-radius:9px;background:#fff;margin:6px 0 4px}
+h2{font-size:17px;margin:20px 0 8px}
 .brand{font-weight:700;letter-spacing:.02em;margin:0 0 18px}
 h1{font-size:22px;line-height:1.25;margin:0 0 10px}
 p{margin:0 0 14px}
@@ -52,20 +57,21 @@ legend{font-weight:700;padding:0;margin:14px 0 6px}
 a{color:var(--accent)}
 `
 
-function page(title: string, body: string): string {
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${CSS}</style></head><body><main><p class="brand">Omniply</p>${body}</main></body></html>`
+/** One of our pages. `wide` is for the sign-off page, which shows the piece itself. */
+export function page(title: string, body: string, wide = false): string {
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${CSS}</style></head><body><main${wide ? ' class="wide"' : ''}><p class="brand">Omniply</p>${body}</main></body></html>`
 }
 
-const hidden = (name: string, value: string): string => `<input type="hidden" name="${esc(name)}" value="${esc(value)}">`
+export const hidden = (name: string, value: string): string => `<input type="hidden" name="${esc(name)}" value="${esc(value)}">`
 
 /** Step 1: which seat is signing in. */
-export function emailPage(input: { requestId: string; clientName: string; error?: string; email?: string }): string {
+export function emailPage(input: { requestId: string; clientName: string; error?: string; email?: string; action?: string; heading?: string }): string {
   return page(
     'Sign in to Omniply',
-    `<h1>Connect ${esc(input.clientName)} to Omniply</h1>
+    `<h1>${esc(input.heading ?? `Connect ${input.clientName} to Omniply`)}</h1>
 <p>Enter the email address you use for your Omniply account. We will send you a six-digit code to confirm it is you.</p>
 ${input.error ? `<p class="err">${esc(input.error)}</p>` : ''}
-<form method="post" action="/signin">${hidden('request', input.requestId)}
+<form method="post" action="${esc(input.action ?? '/signin')}">${hidden('request', input.requestId)}
 <label for="email">Email address</label>
 <input id="email" type="email" name="email" autocomplete="email" required autofocus value="${esc(input.email ?? '')}">
 <div class="row"><button type="submit">Send me a code</button></div></form>
@@ -74,17 +80,17 @@ ${input.error ? `<p class="err">${esc(input.error)}</p>` : ''}
 }
 
 /** Step 2: the code from the email. The page reads the same whether or not the address belongs to a seat. */
-export function codePage(input: { requestId: string; email: string; error?: string }): string {
+export function codePage(input: { requestId: string; email: string; error?: string; action?: string; resendAction?: string }): string {
   return page(
     'Enter your code',
     `<h1>Check your email</h1>
 <p>If <b>${esc(input.email)}</b> belongs to an Omniply account with the connection turned on, a six-digit code is on its way. It is valid for ten minutes.</p>
 ${input.error ? `<p class="err">${esc(input.error)}</p>` : ''}
-<form method="post" action="/signin/code">${hidden('request', input.requestId)}${hidden('email', input.email)}
+<form method="post" action="${esc(input.action ?? '/signin/code')}">${hidden('request', input.requestId)}${hidden('email', input.email)}
 <label for="code">Six-digit code</label>
 <input id="code" class="code" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,8}" maxlength="8" required autofocus>
 <div class="row"><button type="submit">Continue</button></div></form>
-<form method="post" action="/signin" style="margin-top:14px">${hidden('request', input.requestId)}${hidden('email', input.email)}<button class="quiet" type="submit">Send a new code</button></form>`,
+<form method="post" action="${esc(input.resendAction ?? '/signin')}" style="margin-top:14px">${hidden('request', input.requestId)}${hidden('email', input.email)}<button class="quiet" type="submit">Send a new code</button></form>`,
   )
 }
 
@@ -121,11 +127,13 @@ export function problemPage(input: { title: string; text: string }): string {
 }
 
 /** The email with the code. Plain text and a simple HTML twin. */
-export function codeEmail(code: string): { subject: string; text: string; html: string } {
+export function codeEmail(code: string, purpose: 'connect' | 'approve' = 'connect'): { subject: string; text: string; html: string } {
   const spaced = `${code.slice(0, 3)} ${code.slice(3)}`
+  const why = purpose === 'approve' ? 'You asked for it while opening a sign-off page for your Omniply content.' : 'You asked for it while connecting an AI assistant to your Omniply account.'
+  const harmless = purpose === 'approve' ? 'without the code nothing is approved' : 'without the code nothing is connected'
   return {
     subject: `Your Omniply code: ${spaced}`,
-    text: `Your Omniply sign-in code is ${spaced}\n\nIt is valid for ten minutes. You asked for it while connecting an AI assistant to your Omniply account.\n\nIf this was not you, ignore this email: without the code nothing is connected.`,
-    html: `<p>Your Omniply sign-in code is</p><p style="font-size:28px;letter-spacing:.2em;font-weight:700">${esc(spaced)}</p><p>It is valid for ten minutes. You asked for it while connecting an AI assistant to your Omniply account.</p><p>If this was not you, ignore this email: without the code nothing is connected.</p>`,
+    text: `Your Omniply sign-in code is ${spaced}\n\nIt is valid for ten minutes. ${why}\n\nIf this was not you, ignore this email: ${harmless}.`,
+    html: `<p>Your Omniply sign-in code is</p><p style="font-size:28px;letter-spacing:.2em;font-weight:700">${esc(spaced)}</p><p>It is valid for ten minutes. ${why}</p><p>If this was not you, ignore this email: ${harmless}.</p>`,
   }
 }

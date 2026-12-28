@@ -5,12 +5,15 @@
  * made the connection, inside that seat's account only. A chat tool is shown only the tools its connection may
  * use.
  *
- * Phase 0 (the trial) carries two harmless reads. The rest of the plan's tools are added phase by phase.
+ * Here: who is connected and the list of content. The tools that read and change one article or newsletter are in
+ * content-tools.ts. The CRM tools follow in the plan's phase 3.
  */
 import { prisma } from '@omniply/shared'
 import type { Caller } from './store'
 import { SCOPE_LABELS, type Scope } from './scopes'
 import type { ActionNote } from './actions'
+import { memberIds } from './members'
+import { CONTENT_TOOLS, articleState, newsletterState } from './content-tools'
 
 export interface ToolResult {
   /** What the assistant reads. Also sent as text, for chat tools that take text only. */
@@ -33,10 +36,6 @@ export interface ConnectorTool {
 }
 
 const NO_ARGS = { type: 'object', properties: {}, additionalProperties: false }
-
-async function memberIds(accountId: string): Promise<string[]> {
-  return (await prisma.user.findMany({ where: { accountId }, select: { id: true } })).map((u) => u.id)
-}
 
 const whoAmI: ConnectorTool = {
   name: 'whoami',
@@ -66,7 +65,7 @@ const listContent: ConnectorTool = {
   name: 'list_content',
   title: 'List articles and newsletters',
   description:
-    'Lists this account’s recent articles and newsletters with their state (for example: waiting for review, approved, scheduled, sent). Use it to see what is waiting for the account holder’s review. Returns titles, dates and states only; it does not return the texts.',
+    'Lists this account’s recent articles and newsletters with their state (for example: waiting for your review, approved and scheduled, sent, published). Use it to see what is waiting for the account holder’s review, and to get the id that get_article and get_newsletter need. Returns titles, dates and states only; it does not return the texts.',
   scope: 'content:read',
   kind: 'read',
   inputSchema: {
@@ -98,13 +97,13 @@ const listContent: ConnectorTool = {
           topic: n.topic.topic,
           subjectLine: n.subjectLine ?? null,
           issueDate: n.topic.date.toISOString().slice(0, 10),
-          state: n.status.replace(/_/g, ' '),
+          state: newsletterState(n.status),
           sendsAt: n.scheduledFor ? n.scheduledFor.toISOString() : null,
         })),
         articles: articles.map((a) => ({
           id: a.id,
           title: a.sitePage?.title ?? a.topic.topic,
-          state: String(a.status).replace(/_/g, ' '),
+          state: articleState(String(a.status)),
           startedOn: a.createdAt.toISOString().slice(0, 10),
         })),
       },
@@ -112,7 +111,7 @@ const listContent: ConnectorTool = {
   },
 }
 
-export const TOOLS: ConnectorTool[] = [whoAmI, listContent]
+export const TOOLS: ConnectorTool[] = [whoAmI, listContent, ...CONTENT_TOOLS]
 
 /** The tools a connection may use: those that need no permission, and those whose permission it holds. */
 export function toolsFor(scopes: Scope[]): ConnectorTool[] {
