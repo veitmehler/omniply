@@ -13,7 +13,9 @@
  *  - Where a check left no record on a piece, the note says so instead of implying it ran.
  *
  * WORDING: approved by Veit 2026-12-28 (article notes, standing rules, newsletter notes). Added the same day on his
- * word after the first review of current output raised two false alarms: the send time, and the outside sites. Never names the CRM vendor. American English.
+ * word after the first review of current output raised two false alarms: the send time, and the outside sites.
+ * Also 2026-12-28, his wording: sites may promote their own products on the pages the teasers link to ("we already
+ * pre-screen pages, but some promotions will always happen, so we have to lax the rules"). Never names the CRM vendor. American English.
  */
 import { brandSettingsForUser } from '@omniply/shared'
 import { spellingFor } from '../newsletter/letter-inputs'
@@ -81,6 +83,7 @@ export const NEWSLETTER_ON_PURPOSE: string[] = [
   'The tips and facts are short and never sell anything, on purpose.',
   'No price is ever printed in a newsletter, on purpose.',
   'The teasers point to outside articles on purpose, and an issue links to any one website only once. The sites are a deliberate choice for this practice’s readers. If you have a concern about a link, base it on what the linked article itself says. Teaser links, recipes and the video cannot be changed through this connection.',
+  'The sites are permitted to promote their own products on the pages the teasers link to. The pages are screened before they are used, but some promotion is always there, and that is accepted.',
   'An issue that is waiting for review has no send time yet, on purpose: it is set when the account holder approves, and the sign-off page shows it before they confirm.',
   'The trivia and the joke are there for fun.',
 ]

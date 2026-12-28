@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import { ownTreatmentOf, withoutFactBehind, withoutOwnTreatment } from '../own-treatment'
-import { APPROVED_SITE_NOTE, articlePart } from '../teaser-source'
 
 // From the issue a client's assistant reviewed on 2026-12-28 ("Setting health goals for 2027").
 const RESEARCH = `- In children and adolescents, regular physical activity promotes bone health and improves motor and cognitive development.
@@ -50,22 +49,5 @@ describe('the fact the trivia rests on', () => {
     expect(withoutFactBehind(RESEARCH, 'Seven. The neck has seven bones.')).toEqual({ research: RESEARCH, left: null })
     expect(withoutFactBehind(RESEARCH, null)).toEqual({ research: RESEARCH, left: null })
     expect(withoutFactBehind(RESEARCH, '')).toEqual({ research: RESEARCH, left: null })
-  })
-})
-
-describe('the page behind a teaser', () => {
-  it('is read from where its article begins, not from the shop’s menu', () => {
-    const menu = 'Free Shipping On Orders Over $100 - Shop Shop Supplements Bestsellers - Protein & Collagen - Probiotics - Vitamins & Minerals - Bundles - Shop All Supplements - Health Benefit Gut Health - Autoimmune Support - Thyroid Support - Detox. '.repeat(2)
-    const page = `${menu}Why Most New Year Health Goals Fail\nMost resolutions start too big. Foundational Supplements as Daily Health Habits: the New Year Foundations collection brings these essentials together.`
-    expect(articlePart(page, 'Why Most New Year Health Goals Fail | Amy Myers MD').startsWith('Why Most New Year Health Goals Fail')).toBe(true)
-    // A page that opens with its article is taken as it is, and so is one whose title cannot be found.
-    expect(articlePart('Why Most New Year Health Goals Fail\nText.', 'Why Most New Year Health Goals Fail')).toBe('Why Most New Year Health Goals Fail\nText.')
-    expect(articlePart(page, 'Another title entirely')).toBe(page)
-    expect(articlePart(page, null)).toBe(page)
-  })
-
-  it('is not wanted where the article itself sells the site’s own products, also on an approved site', () => {
-    expect(APPROVED_SITE_NOTE).toContain("An article that goes on to recommend the site's OWN products to the reader by name")
-    expect(APPROVED_SITE_NOTE).toContain('a buying guide or roundup that compares several products is an article')
   })
 })

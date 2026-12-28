@@ -49,12 +49,9 @@ Output STRICT JSON only (no markdown fences, no commentary), in exactly this sha
  * may be run by a practitioner and may sell supplements, and that is known. The page itself is still judged.
  * Veit, 2026-12-19: "A buying guide would be fine, but a product page of a single supplement, for example, would
  * not be."
- * 2026-12-28: an article on such a site that sells the site's own supplements in its own text is not wanted
- * either (a client's assistant found one under a teaser). The check also reads the ARTICLE now: on these sites
- * the first few thousand characters of a page are the shop's menu (articlePart).
  */
 export const APPROVED_SITE_NOTE = `
-NOTE: this site is on the business's own list of approved sources. Do not answer "practice" or "shop" because of who runs the site or what else it sells. Judge this page alone: a page that presents or sells one single product (one supplement, one device) and a store page are still "shop"; a buying guide or roundup that compares several products is an article, and an article is an article. An article that goes on to recommend the site's OWN products to the reader by name (its own supplements, its own collection, with a link, a price or a call to buy) is "shop" as well: the menu and the shop links around the article do not count, what the article's own text tells the reader to buy does.`
+NOTE: this site is on the business's own list of approved sources. Do not answer "practice" or "shop" because of who runs the site or what else it sells. Judge this page alone: a page that presents or sells one single product (one supplement, one device) and a store page are still "shop"; a buying guide or roundup that compares several products is an article, and an article is an article.`
 
 export type SourceVerdict = 'ok' | 'practice' | 'shop' | 'critical' | 'not_article'
 const VERDICTS: SourceVerdict[] = ['ok', 'practice', 'shop', 'critical', 'not_article']
@@ -107,21 +104,6 @@ export async function teaserSourceCheckOn(): Promise<boolean> {
   return !!row?.isActive
 }
 
-/** How much of the page the check reads. */
-const CHECK_CHARS = 4500
-
-/**
- * The page from where its article begins. Many pages open with the site's menu, and on a site with a shop that
- * menu alone fills what the check is shown. Where the page's title stands in the text again (the article's own
- * heading), the text is taken from there; otherwise the page as it is. Pure.
- */
-export function articlePart(extract: string, title: string | null | undefined): string {
-  const head = String(title ?? '').split(/\s+[|–—-]\s+/)[0].trim().toLowerCase().slice(0, 40)
-  if (head.length < 12) return extract
-  const at = extract.toLowerCase().indexOf(head)
-  return at > 200 ? extract.slice(at) : extract
-}
-
 export interface TeaserCandidate {
   url: string
   title: string | null
@@ -144,7 +126,7 @@ export async function checkTeaserSource(c: TeaserCandidate): Promise<{ ok: boole
       url: c.url,
       siteNote: c.approvedSite ? APPROVED_SITE_NOTE : '',
       title: c.title ?? '(none)',
-      extract: articlePart(c.extract, c.title).slice(0, CHECK_CHARS),
+      extract: c.extract.slice(0, 3000),
     })
     const read = readVerdict(data)
     if (!read) return { ok: false, verdict: 'unchecked', why: 'the check gave no verdict' }
