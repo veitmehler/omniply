@@ -5,6 +5,7 @@ import { getLLMAdapter } from './llm/factory'
 import { LLMError } from './llm/adapter'
 import { cleanTextOutput, cleanAndParseJSON } from './output-cleaner'
 import { resolveVariables } from './variable-resolver'
+import { OUTLINE_STEPS, SEARCH_TEXT_STEPS, stepNote } from './step-notes'
 import type { PipelineContext } from './variable-resolver'
 import { researchUnitsFor, batchUnits } from './research-units'
 
@@ -141,10 +142,14 @@ export class StepRunner {
     }
 
     // Resolve variables in both prompts
-    const [systemPrompt, userPrompt] = await Promise.all([
+    const [systemPrompt, ownUserPrompt] = await Promise.all([
       template.systemPrompt ? resolveVariables(template.systemPrompt, this.ctx) : Promise.resolve(null),
       resolveVariables(template.userPrompt, this.ctx),
     ])
+    // A few small steps get one line on top of their own prompt (step-notes.ts): the outline is told which
+    // English the practice's readers use, the search description and the excerpt are told to stay plain.
+    const note = OUTLINE_STEPS.has(this.stepNumber) || SEARCH_TEXT_STEPS.has(this.stepNumber) ? stepNote(this.stepNumber, await resolveVariables('{{reader_english}}', this.ctx).catch(() => '')) : null
+    const userPrompt = note ? `${ownUserPrompt}\n\n${note}` : ownUserPrompt
 
     const provider = template.defaultProvider
     const model = template.defaultModel

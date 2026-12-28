@@ -27,6 +27,8 @@ import { quoteInPage } from './source-support'
 import { researchUnitsFor } from './research-units'
 import { recordLLMUsage } from '../lib/llm-usage'
 import type { StepRunResult } from './step-runner'
+import { withoutUnansweredQuestions } from './question-headings'
+import { readerEnglishFor } from './english'
 import { resolveVoice, runTake, runCoreFacts, runVoiceCorrection, runBeliefCheck, runContainment, runHabitTrim, runOwnWords, voiceRewriters, VOICE_STEPS } from './voice/run'
 import { jurisdictionFor } from './jurisdiction'
 import { serpGeoFor } from './faq-oxylabs'
@@ -152,7 +154,23 @@ export async function runPipelinePhaseA(jobId: string): Promise<void> {
   ctx.voice = voice
   if (voice) logger.info({ jobId, author: voice.profile.author.name }, '[executor] running on the author-voice path')
 
+  let questionsSettled = false
   for (const stepNumber of voice ? PHASE_A_STEPS_VOICE : PHASE_A_STEPS) {
+    // Once the facts are in, a question heading of the outline that no fact was found for is taken out before
+    // anything is written under it (question-headings.ts). Worked out from the stored steps, so a resumed job
+    // arrives at the same outline.
+    if (!questionsSettled && ctx.completedSteps.has(7) && ctx.completedSteps.has(8) && process.env.QUESTION_HEADINGS !== '0') {
+      questionsSettled = true
+      for (const outlineStep of [4, 1]) {
+        const outline = ctx.completedSteps.get(outlineStep)
+        if (!outline) continue
+        const settled = withoutUnansweredQuestions(outline, ctx.completedSteps.get(7) ?? '')
+        if (settled.dropped.length) {
+          ctx.completedSteps.set(outlineStep, settled.outline)
+          logger.info({ jobId, outlineStep, dropped: settled.dropped }, '[executor] question headings without a fact were taken out of the outline')
+        }
+      }
+    }
     // Skip already-completed steps (resume support)
     if (ctx.completedSteps.has(stepNumber)) {
       logger.info({ jobId, stepNumber }, '[executor] skipping already-completed step')
@@ -618,7 +636,7 @@ async function runRetrievalStep(jobId: string, stepNumber: number, ctx: Pipeline
   })
   let r: Awaited<ReturnType<typeof runRetrievalResearch>>
   try {
-    r = await runRetrievalResearch({ jobId, stepNumber, units, topic: ctx.topicText, industry: bs?.industry ?? '', vertical: await verticalForUser(ctx.userId).catch(() => null), measures: measurementSystemFor(bs?.geolocation), location: jurisdictionFor(bs?.geolocation), searchLocale: bs?.geolocation ? serpGeoFor(bs.geolocation) : undefined })
+    r = await runRetrievalResearch({ jobId, stepNumber, units, topic: ctx.topicText, industry: bs?.industry ?? '', vertical: await verticalForUser(ctx.userId).catch(() => null), measures: measurementSystemFor(bs?.geolocation), english: process.env.STEP_NOTES === '0' ? undefined : readerEnglishFor(bs?.geolocation), location: jurisdictionFor(bs?.geolocation), searchLocale: bs?.geolocation ? serpGeoFor(bs.geolocation) : undefined })
   } catch (err) {
     logger.warn({ jobId, stepNumber, err }, '[executor] retrieval research failed; the article is written without sourced facts for this step')
     return emptyRetrievalStep(jobId, stepNumber, t0)

@@ -43,9 +43,9 @@ export interface RetrievalDeps {
   pubmedSearch: (query: string) => Promise<Array<{ id: string; title: string }>>
   pubmedAbstract: (id: string) => Promise<string | null>
   /** Extract facts for `unit` from a source text (abstract). */
-  extractFromText: (unit: string, title: string, text: string, industry: string, topic: string, vertical?: string | null) => Promise<{ facts: Array<{ fact: string; quote: string }>; cost: number; tokens: { input: number; output: number } }>
+  extractFromText: (unit: string, title: string, text: string, industry: string, topic: string, vertical?: string | null, english?: string) => Promise<{ facts: Array<{ fact: string; quote: string }>; cost: number; tokens: { input: number; output: number } }>
   /** Extract facts for `unit` from a page Google reads (URL context). */
-  extractFromUrl: (unit: string, url: string, industry: string, topic: string, vertical?: string | null) => Promise<{ facts: Array<{ fact: string; quote: string }>; cost: number; tokens: { input: number; output: number }; retrieved: boolean }>
+  extractFromUrl: (unit: string, url: string, industry: string, topic: string, vertical?: string | null, english?: string) => Promise<{ facts: Array<{ fact: string; quote: string }>; cost: number; tokens: { input: number; output: number }; retrieved: boolean }>
   /** Source vetting lookups; the live ones when omitted. */
   fitness?: FitnessDeps
 }
@@ -211,7 +211,7 @@ const SETTING_RULE =
   'Never extract a row from a table, a figure legend or a list of study conditions: a fact rests on one sentence of prose that a reader could have read. ' +
   'RELEVANCE CHECK (2026-11-13): a fact is about the section\'s own subject at the reader\'s level, something the reader could repeat to a friend without a biochemistry lesson. A laboratory finding (a plasma compound, a cellular marker, DNA strand breaks) that only connects to the section through a chain of inference does not apply; mark it "applies": false. '
 
-export function extractionPrompt(unit: string, industry: string, sourceLabel: string, topic = '', vertical?: string | null): string {
+export function extractionPrompt(unit: string, industry: string, sourceLabel: string, topic = '', vertical?: string | null, english?: string): string {
   return (
     `You extract facts for an article written by a ${industry} practice.${topic ? ` The article is about: "${topic}".` : ''} The article section is: "${unit}".\n` +
     SETTING_RULE +
@@ -220,6 +220,8 @@ export function extractionPrompt(unit: string, industry: string, sourceLabel: st
     `If the source is about a different condition, population or treatment than the article (for example a page on Parkinson's disease for an article on back stiffness), return [] even if a sentence mentions a shared word. ` +
     `A fact is one plain sentence stating what was found, with its figure, rate or duration when the source gives one. ` +
     `Each fact must rest on one sentence of the source, copied exactly as "quote". Never use general knowledge; if the source has nothing relevant, return [].\n` +
+    // The writer copies words from a fact (2026-12-28: 'reevaluation' reached an Australian article this way).
+    (english ? `Write each "fact" in ${english} spelling. The "quote" stays exactly as the source has it.\n` : '') +
     `Take what the source itself establishes: its own findings, measurements and recommendations. Skip a sentence in which the source reports what other work found (it carries a reference marker such as [3], or says "previous studies", "it is believed", "has been reported").\n` +
     // Author voice (2026-11-26): what the author's own profession does is the author's to say. A linked
     // "fact" for it reads as an outside site vouching for the practice, or contradicting it.
@@ -278,13 +280,13 @@ export const liveRetrievalDeps: RetrievalDeps = {
       return null
     }
   },
-  async extractFromText(unit, title, text, industry, topic, vertical) {
-    const r = await geminiJson(extractionPrompt(unit, industry, `SOURCE TITLE: ${title}\nSOURCE TEXT:\n${text.slice(0, 6000)}`, topic, vertical))
+  async extractFromText(unit, title, text, industry, topic, vertical, english) {
+    const r = await geminiJson(extractionPrompt(unit, industry, `SOURCE TITLE: ${title}\nSOURCE TEXT:\n${text.slice(0, 6000)}`, topic, vertical, english))
     const facts = parseFacts(r.text).filter((f) => quoteInText(f.quote, text))
     return { facts, cost: r.cost, tokens: r.tokens }
   },
-  async extractFromUrl(unit, url, industry, topic, vertical) {
-    const r = await geminiJson(extractionPrompt(unit, industry, `SOURCE PAGE (read it): ${url}`, topic, vertical), [{ url_context: {} }])
+  async extractFromUrl(unit, url, industry, topic, vertical, english) {
+    const r = await geminiJson(extractionPrompt(unit, industry, `SOURCE PAGE (read it): ${url}`, topic, vertical, english), [{ url_context: {} }])
     return { facts: r.retrieved ? parseFacts(r.text) : [], cost: r.cost, tokens: r.tokens, retrieved: r.retrieved }
   },
 }
@@ -314,6 +316,8 @@ export async function runRetrievalResearch(opts: {
   industry: string
   /** 'azavea' switches to business/regulatory sources and skips the PubMed path. */
   vertical?: string | null
+  /** The English the practice's readers use (english.ts); the facts are written in its spelling. */
+  english?: string
   /** The measurement system the clinic's readers use. When given, a measurement in the other system gets the local figure in brackets. */
   measures?: MeasurementSystem
   /** Where the practice is, for the source check (another country's health system is not this reader's). */
@@ -404,7 +408,7 @@ export async function runRetrievalResearch(opts: {
           const abs = await deps.pubmedAbstract(h.id)
           if (!abs) continue
           stats.pagesRead++
-          const ex = await deps.extractFromText(unit, h.title, abs, industry, opts.topic, opts.vertical)
+          const ex = await deps.extractFromText(unit, h.title, abs, industry, opts.topic, opts.vertical, opts.english)
           cost += ex.cost
           tokens.input += ex.tokens.input
           tokens.output += ex.tokens.output
@@ -448,7 +452,7 @@ export async function runRetrievalResearch(opts: {
         }
         read++
         readPerHost.set(host, (readPerHost.get(host) ?? 0) + 1)
-        const ex = await deps.extractFromUrl(unit, c.url, industry, opts.topic, opts.vertical)
+        const ex = await deps.extractFromUrl(unit, c.url, industry, opts.topic, opts.vertical, opts.english)
         cost += ex.cost
         tokens.input += ex.tokens.input
         tokens.output += ex.tokens.output

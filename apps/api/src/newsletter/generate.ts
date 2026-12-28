@@ -21,6 +21,7 @@ import { noteDropped, recordDroppedSections, type DroppedSection } from './dropp
 import { ISSUE_FACTS, factsOnly, generateLetter, letterModeOn, letterSources, letterSubject, pieceResearch, subjectFromLetterOn, type CheckedArticle } from './letter'
 import { FACTS_WANTED, fillFacts, generateKnownFacts, knownFactsOn, pooledFacts } from './known-facts'
 import { generateKnownTips, knownTipsOn } from './known-tips'
+import { withoutFactBehind, withoutOwnTreatment } from './own-treatment'
 import { JOKE_AGAIN, JOKE_LEFT_OUT, JOKE_SYSTEM_KEY, JOKE_USER_KEY, speaksAsClinician } from './joke'
 import { loadLetterInputs, type LetterInputs } from './letter-inputs'
 import { generateShortPiece, shortPieceOn, shortPieceSources } from './short-piece'
@@ -742,6 +743,13 @@ function pieceFacts(piece: unknown): string {
  * The quick facts and the trivia from the issue's research. Never throws: where they cannot be written, both
  * sections are left out and the reason is noted.
  */
+/** The research the facts, the trivia and the tips are written from: without what speaks for the profession's own treatment. */
+function forSmallSections(ctx: GenContext, research: string): string {
+  const out = withoutOwnTreatment(research, ctx.voice.industry, [ctx.topic.topic, ctx.topic.secondaryTopic ?? ''].join(' '))
+  if (out.left.length) logger.info({ topicId: ctx.topic.id, left: out.left.map((f) => f.slice(0, 120)) }, '[newsletter/generate] facts on the profession\'s own treatment are kept from the small sections')
+  return out.research
+}
+
 async function knownFactsFor(
   ctx: GenContext,
   feature: unknown,
@@ -759,13 +767,15 @@ async function knownFactsFor(
         topic: ctx.topic.topic,
         // The facts are on the NEWSLETTER'S topic, like the tips (Veit, 2026-12-17): the letter's research first,
         // the second article's only when that runs out.
-        research: pieceFacts(feature),
-        fallbackResearch: pieceFacts(second),
+        // A fact that speaks for the profession's own treatment is not handed over in an issue on another
+        // subject (own-treatment.ts): the facts never sell.
+        research: forSmallSections(ctx, pieceFacts(feature)),
+        fallbackResearch: forSmallSections(ctx, pieceFacts(second)),
         alreadySaid: [(feature as NewsletterArticle | null)?.body ?? '', (second as NewsletterArticle | null)?.body ?? ''],
         practice: ctx.letter?.practice ?? '',
         spelling: ctx.letter?.spelling ?? 'American',
         // Where the issue's research is too thin for four facts, the newsletter's topic is searched once more.
-        ...(mayResearch ? { moreResearch: async (alreadyHave: string) => (await pieceResearch(ctx.topic.topic, ctx.bullets, ctx.voice, ctx.usage, alreadyHave)).facts } : {}),
+        ...(mayResearch ? { moreResearch: async (alreadyHave: string) => forSmallSections(ctx, (await pieceResearch(ctx.topic.topic, ctx.bullets, ctx.voice, ctx.usage, alreadyHave)).facts) } : {}),
       },
       ctx.voice,
       ctx.usage,
@@ -787,17 +797,20 @@ async function knownFactsFor(
  * The tips from the issue's research, checked. Never throws: where they cannot be written, the section is left out
  * and the reason is noted; null then tells a caller that has older tips to keep them.
  */
-async function knownTipsFor(ctx: GenContext, feature: unknown, facts: string[], dropped?: DroppedSection[]): Promise<string[] | null> {
+async function knownTipsFor(ctx: GenContext, feature: unknown, facts: string[], dropped?: DroppedSection[], trivia?: { question: string | null; answer: string | null }): Promise<string[] | null> {
   try {
+    // The fact the trivia rests on is kept from the tips, so that no tip gives the answer away (own-treatment.ts).
+    const forTips = withoutFactBehind(forSmallSections(ctx, pieceFacts(feature)), trivia?.answer)
+    if (forTips.left) logger.info({ topicId: ctx.topic.id, fact: forTips.left.slice(0, 160) }, '[newsletter/generate] the trivia\'s fact is kept from the tips')
     const k = await generateKnownTips(
       {
         topic: ctx.topic.topic,
         angles: ctx.bullets,
         // The tips are on the NEWSLETTER'S topic (Veit, 2026-12-17), so they rest on the research of the letter,
         // which is written on that topic, and not on the second article's, which has a topic of its own.
-        research: pieceFacts(feature),
+        research: forTips.research,
         practiceOffers: ctx.letter?.practiceOffers ?? '',
-        alreadySaid: [(feature as NewsletterArticle | null)?.body ?? '', facts.join('\n')],
+        alreadySaid: [(feature as NewsletterArticle | null)?.body ?? '', facts.join('\n'), [trivia?.question, trivia?.answer].filter(Boolean).join(' ')],
         practice: ctx.letter?.practice ?? '',
         spelling: ctx.letter?.spelling ?? 'American',
       },
@@ -1131,7 +1144,7 @@ async function writeIssue(newsletterId: string, userId: string, topicId: string,
     fun.triviaAnswer = known.triviaAnswer
   }
   // After the facts, so that no tip repeats one of them.
-  if (ctx.knownTips) quickHits.tips = (await withCostPart(SECTION_COST_PART.quickHits, () => knownTipsFor(ctx, featureArticle, quickHits.facts, dropped))) ?? []
+  if (ctx.knownTips) quickHits.tips = (await withCostPart(SECTION_COST_PART.quickHits, () => knownTipsFor(ctx, featureArticle, quickHits.facts, dropped, { question: fun.triviaQuestion, answer: fun.triviaAnswer }))) ?? []
   const modules = buildModules(research)
   // A recipe the topic asks for comes from the shared topic research; when that has none, say why.
   for (const slot of ['recipe', 'recipe2'] as const) {
@@ -1311,7 +1324,7 @@ async function regenerateSection(newsletterId: string, section: NewsletterSectio
     case 'quickHits': {
       const quick = await generateQuickHits(topicVars, voice, usage, undefined, !ctx.knownFacts, !ctx.knownTips)
       if (ctx.knownFacts || ctx.knownTips) {
-        const stored = await prisma.newsletter.findUnique({ where: { id: newsletterId }, select: { featureArticle: true, secondaryArticle: true, quickHits: true } })
+        const stored = await prisma.newsletter.findUnique({ where: { id: newsletterId }, select: { featureArticle: true, secondaryArticle: true, quickHits: true, fun: true } })
         const old = stored?.quickHits as QuickHits | null
         if (ctx.knownFacts) {
           const known = await knownFactsFor(ctx, stored?.featureArticle, stored?.secondaryArticle, undefined, false)
@@ -1319,7 +1332,8 @@ async function regenerateSection(newsletterId: string, section: NewsletterSectio
           quick.facts = fillFacts(known.facts, old?.facts ?? [])
         }
         if (ctx.knownTips) {
-          const tips = await knownTipsFor(ctx, stored?.featureArticle, quick.facts)
+          const storedFun = stored?.fun as { triviaQuestion?: string | null; triviaAnswer?: string | null } | null
+          const tips = await knownTipsFor(ctx, stored?.featureArticle, quick.facts, undefined, { question: storedFun?.triviaQuestion ?? null, answer: storedFun?.triviaAnswer ?? null })
           // The same for the tips: no new ones, so the ones the client has stay.
           quick.tips = tips?.length ? tips : (old?.tips ?? [])
         }

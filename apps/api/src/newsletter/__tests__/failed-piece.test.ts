@@ -112,7 +112,8 @@ describe('an issue whose pieces passed', () => {
     expect(tipsInput.research).toBe('- a fact.')
     expect(tipsInput.practiceOffers).toBe('A first visit takes 45 minutes.')
     expect(tipsInput.angles).toEqual(['a', 'b', 'c'])
-    expect(tipsInput.alreadySaid).toEqual(['<p>Body.</p>', 'Fact one.\nFact two.\nFact three.\nFact four.'])
+    // The tips are told the letter, the facts and the trivia, so that no tip repeats a fact or gives the answer away.
+    expect(tipsInput.alreadySaid).toEqual(['<p>Body.</p>', 'Fact one.\nFact two.\nFact three.\nFact four.', 'Which muscles react first? The ones in your neck.'])
     expect(errorLog).not.toHaveBeenCalled()
     expect(alert).not.toHaveBeenCalled()
     expect(openChecks(data)).toEqual([])
