@@ -5,7 +5,8 @@ import Fastify, { type FastifyInstance } from 'fastify'
 // them the plan's "hostile conversation": what an assistant must not be able to do. It cannot approve without the
 // page, change what is published or sent, reach another account's content, get around our check, or make our
 // own writer work (Veit, 2026-12-28: no rewriting through the connector).
-vi.mock('@omniply/shared', async () => ({ prisma: (await import('./memdb')).mem.prisma }))
+const brand = vi.hoisted(() => ({ value: { industry: 'Chiropractor', specialization: 'family care', addressCountryName: 'Australia', organizationCountryCode: 'AU' } as Record<string, string> | null }))
+vi.mock('@omniply/shared', async () => ({ prisma: (await import('./memdb')).mem.prisma, brandSettingsForUser: vi.fn(async () => brand.value) }))
 vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }))
 const sent = vi.hoisted(() => ({ mails: [] as Array<{ to: string; subject: string; text: string }> }))
 vi.mock('../../lib/alerts', () => ({
@@ -40,7 +41,8 @@ vi.mock('../../handlers/promo-email-generate', () => ({ computeSendAt: () => new
 import { mem } from './memdb'
 import { connectorRoutes } from '../routes'
 import { INTERNAL_PREFIX } from '../config'
-import { answerMcp } from '../protocol'
+import { INSTRUCTIONS, answerMcp } from '../protocol'
+import { articleChecked, newsletterChecked, practiceLine } from '../review-notes'
 import { TOOLS, toolsFor, describeTool } from '../tools'
 import { SCOPES } from '../scopes'
 import { VENDOR_NAMES } from '../messages'
@@ -77,6 +79,7 @@ beforeEach(() => {
   mem.reset()
   sent.mails.length = 0
   vi.clearAllMocks()
+  brand.value = { industry: 'Chiropractor', specialization: 'family care', addressCountryName: 'Australia', organizationCountryCode: 'AU' }
   work.delivery.value = { tagIds: ['tag1'], tagName: 'newsletter-subscriber', sendTime: '09:00', timezone: 'America/New_York', fromName: 'Clinic One', fromEmail: 'hello@clinic-one.test' }
   work.writer.mockImplementation(async (id: string, section: string) => {
     const nl = row<{ featureArticle: Record<string, unknown>; previewText: string }>('newsletter', id)
@@ -155,14 +158,14 @@ describe('the content tools a connection is shown', () => {
 
 describe('reading an article', () => {
   it('returns the text in sections without the table of contents, the sources and the state in plain words', async () => {
-    const a = (await call('get_article', { id: 'a1' })).structuredContent as { state: string; canBeEdited: boolean; sections: Array<{ number: number; heading: string | null; html: string }>; sources: unknown[]; checks: Record<string, unknown> }
+    const a = (await call('get_article', { id: 'a1' })).structuredContent as { state: string; canBeEdited: boolean; sections: Array<{ number: number; heading: string | null; html: string }>; sources: unknown[]; notesFromOmniply: Record<string, unknown> }
     expect(a.state).toBe('waiting for your review')
     expect(a.canBeEdited).toBe(true)
     expect(a.sections.map((s) => s.heading)).toEqual([null, 'Why it hurts', 'What helps'])
     expect(JSON.stringify(a.sections)).not.toContain('article-toc')
     expect(a.sources).toEqual([{ title: 'A study', url: 'https://pubmed.example/1' }])
     // The verdict of our own review is passed on; its internal notes are not.
-    expect(a.checks).toEqual({ qualityReview: 'pass', consistencyCheck: { ranOn: '2027-01-02', correctionsMade: 1 } })
+    expect(a.notesFromOmniply.checkedByOmniply).toBe('Quality review: passed. Consistency check: run on January 2, 2027, 1 correction made.')
     expect(JSON.stringify(a)).not.toContain('internal note')
   })
 
@@ -185,6 +188,47 @@ describe('reading an article', () => {
     expect(mem.tables.connectorApproval).toHaveLength(0)
     // The other account reaches its own.
     expect((await call('get_article', { id: 'a3' }, two)).isError).toBe(false)
+  })
+})
+
+describe('the notes from Omniply that come with a piece', () => {
+  it('tells a reviewing assistant the facts about the practice, what we checked, and what is by design', async () => {
+    const notes = ((await call('get_article', { id: 'a1' })).structuredContent as { notesFromOmniply: { practice: string; checkedByOmniply: string; writtenThisWayOnPurpose: string[]; notVerifiedByOmniply: string } }).notesFromOmniply
+    expect(notes.practice).toBe('Practice: Chiropractor (family care), Australia. Its content is written in British spelling.')
+    expect(notes.writtenThisWayOnPurpose.join(' ')).toContain('The main headings are questions on purpose')
+    expect(notes.writtenThisWayOnPurpose.join(' ')).toContain('If a heading does not fit the text under it, say so.')
+    expect(notes.notVerifiedByOmniply).toContain('years in practice or number of clients')
+    expect(JSON.stringify(notes).match(VENDOR_NAMES)).toBeNull()
+  })
+
+  it('says so plainly when a check left no record, and never implies one ran', async () => {
+    Object.assign(row('articleJob', 'a1'), { qualityVerdict: null, finalQualityVerdict: null, createdAt: new Date('2026-06-13T08:00:00Z') })
+    row<{ auditFindingsJson: unknown }>('sitePage', 'p1').auditFindingsJson = null
+    const notes = ((await call('get_article', { id: 'a1' })).structuredContent as { notesFromOmniply: { checkedByOmniply: string } }).notesFromOmniply
+    expect(notes.checkedByOmniply).toBe('This article was written on June 13, 2026. Omniply has no record of a quality review or a consistency check for it. Treat its facts and sources as not yet checked.')
+    expect(articleChecked({ writtenOn: new Date(), qualityVerdict: 'revise', audit: { auditedAt: '2026-12-20T09:00:00Z', applied: [] } })).toBe('Quality review: did not pass on its last run. Consistency check: run on December 20, 2026, no corrections needed.')
+  })
+
+  it('gives a newsletter its own notes: what our check found per piece, and the house rules of the format', async () => {
+    const notes = ((await call('get_newsletter', { id: 'n1' })).structuredContent as { notesFromOmniply: { practice: string; checkedByOmniply: string; writtenThisWayOnPurpose: string[] } }).notesFromOmniply
+    expect(notes.checkedByOmniply).toBe('Omniply’s check of the facts, numbers and claims. The letter: points still open (see pointsStillOpen). The second article: passed.')
+    expect(notes.practice).toContain('Australia')
+    for (const s of ['never sell anything', 'No price is ever printed', 'links to any one website only once', 'conversational letter']) expect(notes.writtenThisWayOnPurpose.join(' '), s).toContain(s)
+    expect(newsletterChecked({ featureArticle: { check: { passed: true, errors: [], attempts: 2, repaired: [{ check: 'claim', quote: 'q', why: 'w' }] } } })).toContain('The letter: passed, after Omniply corrected 1 point.')
+    expect(newsletterChecked({ featureArticle: { check: { passed: false, errors: [], attempts: 2, resolvedBy: 'owner' } }, secondaryArticle: { body: 'x' } })).toBe('Omniply’s check of the facts, numbers and claims. The letter: was flagged; the account holder confirmed it as correct as written. The second article: no record of a check.')
+  })
+
+  it('leaves the practice line out where the account holds nothing, and uses American spelling outside the listed countries', async () => {
+    brand.value = null
+    expect(((await call('get_article', { id: 'a1' })).structuredContent as { notesFromOmniply: Record<string, unknown> }).notesFromOmniply.practice).toBeUndefined()
+    expect(practiceLine({ industry: 'Chiropractor', primarySpecialization: 'sports_injury', addressCountryName: 'United States', organizationCountryCode: 'US' })).toBe('Practice: Chiropractor (sports injury), United States. Its content is written in American spelling.')
+    expect(practiceLine({})).toBeNull()
+  })
+
+  it('carries the standing rules for a review in the connection’s own instructions', () => {
+    for (const s of ['Read the notes from Omniply that come with it first', 'Separate what you think must be fixed from what is optional', 'Say what you could not verify', 'not the practice’s legal adviser', 'only on the account holder’s word, one point at a time', 'Never add a price to an article or a newsletter', 'Change only what is waiting for review'.toLowerCase()]) expect(INSTRUCTIONS.toLowerCase(), s).toContain(s.toLowerCase())
+    expect(INSTRUCTIONS.match(VENDOR_NAMES)).toBeNull()
+    expect(TOOLS.find((t) => t.name === 'edit_article')!.description).toContain('Change a main heading only when the account holder asks for it.')
   })
 })
 

@@ -23,16 +23,24 @@ export const MODERN_VERSION = '2026-07-28'
 export const LEGACY_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 export const SUPPORTED_VERSIONS = [MODERN_VERSION, ...LEGACY_VERSIONS]
 
-export const SERVER_INFO = { name: 'omniply', title: 'Omniply', version: '0.2.0' }
+export const SERVER_INFO = { name: 'omniply', title: 'Omniply', version: '0.3.0' }
 
 /** What an assistant is told about this connection as a whole. Never names the CRM vendor. */
-export const INSTRUCTIONS =
+export const INSTRUCTIONS = [
   'This connection lets the account holder work on their Omniply content and their Omniply CRM in conversation with you. ' +
-  'Act only on what the account holder asks for in this conversation. ' +
-  'Read an article or a newsletter in full before you suggest or make a change to it, and change only what is waiting for review. ' +
-  'Every change you make is recorded for the account holder and can be put back with undo_last_edit. ' +
-  'You cannot approve, publish or send content yourself: when they ask for that, request the sign-off link and pass it on, and tell them the page shows what will happen before they confirm. ' +
-  'Refer to the CRM as "your Omniply CRM".'
+    'Act only on what the account holder asks for in this conversation. ' +
+    'Read an article or a newsletter in full before you suggest or make a change to it, and change only what is waiting for review. ' +
+    'Every change you make is recorded for the account holder and can be put back with undo_last_edit. ' +
+    'You cannot approve, publish or send content yourself: when they ask for that, request the sign-off link and pass it on, and tell them the page shows what will happen before they confirm.',
+  'When you review a piece:',
+  '- Read the notes from Omniply that come with it first. They say what was already checked and what is written that way on purpose.',
+  '- Separate what you think must be fixed from what is optional.',
+  '- Say what you could not verify, for example a link you could not open.',
+  '- You are not the practice’s legal adviser. Name a possible problem with local advertising rules as a concern for the account holder to decide, not as a ruling.',
+  '- Propose changes first. Make them only on the account holder’s word, one point at a time.',
+  '- Never add a price to an article or a newsletter.',
+  'Refer to the CRM as "your Omniply CRM".',
+].join('\n')
 
 const ERR = { parse: -32700, invalidRequest: -32600, methodNotFound: -32601, invalidParams: -32602, internal: -32603, headerMismatch: -32020, unsupportedVersion: -32022 }
 

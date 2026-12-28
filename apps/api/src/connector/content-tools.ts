@@ -24,6 +24,7 @@ import { prisma } from '@omniply/shared'
 import type { Caller } from './store'
 import type { ConnectorTool, ToolResult } from './tools'
 import { memberIds } from './members'
+import { ARTICLE_ON_PURPOSE, NEWSLETTER_ON_PURPOSE, NOT_VERIFIED, articleChecked, newsletterChecked, practiceLineFor } from './review-notes'
 import { newApproval, approvalLink, APPROVAL_HOURS } from './approvals'
 import { logger } from '../lib/logger'
 import { saveArticleEdit, withoutToc, type ArticleEditFields } from '../content/article-edit'
@@ -138,7 +139,7 @@ const getArticle: ConnectorTool = {
   name: 'get_article',
   title: 'Read an article',
   description:
-    'Returns one article in full: its title, its state, the text as numbered sections of HTML, its sources, and the fields shown in search results. Use the id from list_content. Read an article with this before suggesting or making any change to it.',
+    'Returns one article in full: its title, its state, the text as numbered sections of HTML, its sources, and the fields shown in search results. It also returns notes from Omniply: facts about the practice, what Omniply already checked, and what is written that way on purpose. Read those notes before you review. Use the id from list_content. Read an article with this before suggesting or making any change to it.',
   scope: 'content:read',
   kind: 'read',
   inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'The article’s id from list_content.' } }, required: ['id'], additionalProperties: false },
@@ -150,6 +151,7 @@ const getArticle: ConnectorTool = {
     const cites = (page.citations as { resource_links?: Array<{ link_title?: string; link_url?: string }> } | null)?.resource_links ?? []
     const verdict = (v: unknown): string | null => (v && typeof v === 'object' && typeof (v as { verdict?: unknown }).verdict === 'string' ? ((v as { verdict: string }).verdict) : null)
     const audit = page.auditFindingsJson as { auditedAt?: string; applied?: unknown[] } | null
+    const practice = await practiceLineFor(caller.userId)
     const inReview = job.status === ARTICLE_IN_REVIEW
     const publishOn = job.topic.publishingDate ?? job.topic.scheduledDate
     return {
@@ -166,9 +168,12 @@ const getArticle: ConnectorTool = {
         readingMinutes: page.readingTime ?? null,
         sections: articleSections(page.bodyHtml),
         sources: cites.filter((c) => c.link_url).slice(0, 40).map((c) => ({ title: c.link_title ?? null, url: c.link_url })),
-        checks: {
-          qualityReview: verdict(job.finalQualityVerdict) ?? verdict(job.qualityVerdict),
-          consistencyCheck: audit ? { ranOn: audit.auditedAt?.slice(0, 10) ?? null, correctionsMade: Array.isArray(audit.applied) ? audit.applied.length : 0 } : null,
+        // What an assistant should know before it reviews: the facts, what we checked, what is by design.
+        notesFromOmniply: {
+          ...(practice ? { practice } : {}),
+          checkedByOmniply: articleChecked({ writtenOn: job.createdAt, qualityVerdict: verdict(job.finalQualityVerdict) ?? verdict(job.qualityVerdict), audit }),
+          writtenThisWayOnPurpose: ARTICLE_ON_PURPOSE,
+          notVerifiedByOmniply: NOT_VERIFIED,
         },
       },
     }
@@ -179,7 +184,7 @@ const editArticle: ConnectorTool = {
   name: 'edit_article',
   title: 'Edit an article',
   description:
-    'Changes an article that is waiting for review. To change the text, give "find" (a passage copied exactly from get_article, including its HTML tags, that stands in the article once) and "replace_with" (the new HTML for it). You can also set the title, the search description or the excerpt. It does not publish anything; the previous version is kept and undo_last_edit puts it back. Only make changes the account holder asked for.',
+    'Changes an article that is waiting for review. To change the text, give "find" (a passage copied exactly from get_article, including its HTML tags, that stands in the article once) and "replace_with" (the new HTML for it). You can also set the title, the search description or the excerpt. It does not publish anything; the previous version is kept and undo_last_edit puts it back. Only make changes the account holder asked for. Change a main heading only when the account holder asks for it.',
   scope: 'content:write',
   kind: 'change',
   inputSchema: {
@@ -402,7 +407,7 @@ const getNewsletter: ConnectorTool = {
   name: 'get_newsletter',
   title: 'Read a newsletter',
   description:
-    'Returns one newsletter issue in full: its state, send time, and every piece of text under the name edit_newsletter uses for it (for example "subject_line", "letter.body", "teaser_1.body", "tip_2"). It also lists any points Omniply’s check flagged that still stand in the way of approval, each with the flagged words and the reason: go through those with the account holder and change the flagged words with edit_newsletter. Use the id from list_content.',
+    'Returns one newsletter issue in full: its state, send time, and every piece of text under the name edit_newsletter uses for it (for example "subject_line", "letter.body", "teaser_1.body", "tip_2"). It also returns notes from Omniply (facts about the practice, what was checked, what is written that way on purpose; read them before you review) and lists any points Omniply’s check flagged that still stand in the way of approval, each with the flagged words and the reason: go through those with the account holder and change the flagged words with edit_newsletter. Use the id from list_content.',
   scope: 'content:read',
   kind: 'read',
   inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'The newsletter’s id from list_content.' } }, required: ['id'], additionalProperties: false },
@@ -415,6 +420,7 @@ const getNewsletter: ConnectorTool = {
     const modules = (nl.modules ?? {}) as { recipe?: { title?: string; name?: string }; recipe2?: { title?: string; name?: string } }
     const recipes = [modules.recipe, modules.recipe2].map((r) => r?.title ?? r?.name).filter((t): t is string => typeof t === 'string')
     const open = openPointsOf(nl)
+    const practice = await practiceLineFor(caller.userId)
     return {
       structured: {
         id: nl.id,
@@ -432,6 +438,12 @@ const getNewsletter: ConnectorTool = {
         },
         pointsStillOpen: open,
         readyForApproval: inReview && open.length === 0,
+        notesFromOmniply: {
+          ...(practice ? { practice } : {}),
+          checkedByOmniply: newsletterChecked(nl),
+          writtenThisWayOnPurpose: NEWSLETTER_ON_PURPOSE,
+          notVerifiedByOmniply: NOT_VERIFIED,
+        },
       },
     }
   },
