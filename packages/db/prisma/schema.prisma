@@ -293,6 +293,40 @@ model ConnectorEmailCode {
   @@map("connector_email_codes")
 }
 
+/// Every use of a tool through a connection: who, from which chat tool, what, when. For a change, the text before
+/// and after. For a read, only that it happened: what was read is not kept. Shown to the client in Settings and
+/// to us in Admin. Rows outlive the connection they came through (no relation), and are cleared after 180 days.
+model ConnectorAction {
+  id           String   @id @default(cuid())
+  accountId    String
+  userId       String // the seat whose connection it was
+  connectionId String
+  clientName   String // the chat tool, as it named itself
+  tool         String
+  kind         String // read | change
+  ok           Boolean
+  summary      String? // one plain line: what was asked for ("Edited the second section of …")
+  targetKind   String? // article | newsletter | conversation | appointment | post
+  targetId     String?
+  before       String?  @db.Text
+  after        String?  @db.Text
+  at           DateTime @default(now())
+
+  @@index([accountId, at])
+  @@index([connectionId, at])
+  @@map("connector_actions")
+}
+
+/// How many of the paid actions (those that make our own writer or checker work) an account has used on a day.
+model ConnectorAllowance {
+  accountId String
+  day       String // YYYY-MM-DD, UTC
+  used      Int    @default(0)
+
+  @@id([accountId, day])
+  @@map("connector_allowances")
+}
+
 /// A browser that is remembered after a sign-in by email code (30 days).
 model ConnectorSession {
   sessionHash String    @id

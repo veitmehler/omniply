@@ -40,6 +40,7 @@ import { promoEmailGenerateHandler, PromoEmailGenerateJobData } from './handlers
 import { promoEmailSafetyHandler } from './handlers/promo-email-safety'
 import { newsletterGenerateHandler } from './handlers/newsletter-generate'
 import { newsletterSafetyHandler } from './handlers/newsletter-safety'
+import { connectorHousekeeping } from './connector/housekeeping'
 import { teaserCatalogRefreshHandler } from './handlers/teaser-catalog-refresh'
 import { newsletterNotifyHandler, NewsletterNotifyJobData } from './handlers/newsletter-notify'
 import type { NewsletterGenerateJobData } from './newsletter/enqueue'
@@ -138,6 +139,7 @@ async function main() {
   await boss.schedule(QUEUES.SYNDICATION_SAFETY, '*/10 * * * *', {})      // every 10 min
   await boss.schedule(QUEUES.PROMO_EMAIL_SAFETY, '*/10 * * * *', {})      // every 10 min
   await boss.schedule(QUEUES.NEWSLETTER_SAFETY, '*/10 * * * *', {})       // every 10 min
+  await boss.schedule(QUEUES.CONNECTOR_HOUSEKEEPING, '20 7 * * *', {}) // daily 07:20 UTC: client AI connector (expired sign-ins, connections unused for 60 days)
   await boss.schedule(QUEUES.CONTENT_BATCH_MONITOR, '* * * * *', {})      // every minute
   await boss.schedule(QUEUES.CLIENT_STORY_AUTO_GENERATE_CHECK, '*/15 * * * *', {}) // every 15 min
   await boss.schedule(QUEUES.ACCOUNT_LIFECYCLE_CLOCK, '30 4 * * *', {}) // daily 04:30 UTC — 60/90d billing clocks
@@ -386,6 +388,14 @@ async function main() {
     { batchSize: 1 },
     withSentry('newsletter-safety', async () => {
       await newsletterSafetyHandler()
+    }),
+  )
+
+  await boss.work(
+    QUEUES.CONNECTOR_HOUSEKEEPING,
+    { batchSize: 1 },
+    withSentry('connector-housekeeping', async () => {
+      await connectorHousekeeping()
     }),
   )
 

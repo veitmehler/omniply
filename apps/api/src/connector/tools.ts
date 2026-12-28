@@ -10,12 +10,15 @@
 import { prisma } from '@omniply/shared'
 import type { Caller } from './store'
 import { SCOPE_LABELS, type Scope } from './scopes'
+import type { ActionNote } from './actions'
 
 export interface ToolResult {
   /** What the assistant reads. Also sent as text, for chat tools that take text only. */
   structured: Record<string, unknown>
   /** The tool ran but could not do what was asked (not a protocol fault). */
   isError?: boolean
+  /** For the record of actions: what was done, and for a change the text before and after. */
+  note?: ActionNote
 }
 
 export interface ConnectorTool {

@@ -15,6 +15,8 @@
 import type { Caller } from './store'
 import { describeTool, toolsFor, type ConnectorTool } from './tools'
 import { logger } from '../lib/logger'
+import { recordAction } from './actions'
+import { scrubbed, TRY_AGAIN } from './messages'
 
 export const MODERN_VERSION = '2026-07-28'
 /** Newest first. The first one is what we offer a chat tool that asks for a version we do not know. */
@@ -57,11 +59,14 @@ async function callTool(tool: ConnectorTool, caller: Caller, args: unknown): Pro
   const input = args && typeof args === 'object' && !Array.isArray(args) ? (args as Record<string, unknown>) : {}
   try {
     const out = await tool.run(caller, input)
-    return toolAnswer(out.structured, out.isError)
+    await recordAction({ caller, tool: tool.name, kind: tool.kind, ok: !out.isError, note: out.note })
+    // Whatever the tool gathered, the CRM vendor's name does not leave through it.
+    return toolAnswer(scrubbed(out.structured), out.isError)
   } catch (err) {
     // What went wrong stays in our log; the assistant gets a plain sentence without internals or vendor names.
     logger.error({ err, tool: tool.name, connectionId: caller.connectionId }, '[connector] a tool failed')
-    return toolAnswer({ error: 'Omniply could not do this just now. Please try again in a moment.' }, true)
+    await recordAction({ caller, tool: tool.name, kind: tool.kind, ok: false })
+    return toolAnswer({ error: TRY_AGAIN }, true)
   }
 }
 

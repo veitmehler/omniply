@@ -4,6 +4,9 @@ import { requireAccount } from '../middleware/account'
 import { connectionAddress, connectorOn } from '../connector/config'
 import { removeConnection } from '../connector/store'
 import { parseScopes } from '../connector/scopes'
+import { recentActions } from '../connector/actions'
+import { SCOPE_LABELS } from '../connector/scopes'
+import { TOOLS } from '../connector/tools'
 
 /**
  * The client's own side of the AI connector, shown in Settings inside the app
@@ -13,6 +16,8 @@ import { parseScopes } from '../connector/scopes'
  *   GET    /api/connector/settings
  *   PUT    /api/connector/settings            { enabled: boolean }
  *   DELETE /api/connector/connections/:id
+ *
+ * The GET also carries the account's last 30 actions (who, which tool, what, when).
  */
 export async function connectorSettingsRoutes(app: FastifyInstance) {
   app.get('/connector/settings', async (request, reply) => {
@@ -36,9 +41,13 @@ export async function connectorSettingsRoutes(app: FastifyInstance) {
         tool: c.client.name,
         connectedBy: c.user.name || c.user.email,
         scopes: parseScopes(c.scopes.join(' ')),
+        // The same words the client read on the connect page.
+        allowed: parseScopes(c.scopes.join(' ')).map((sc) => SCOPE_LABELS[sc].title),
         connectedAt: c.createdAt.toISOString(),
         lastUsedAt: c.lastUsedAt ? c.lastUsedAt.toISOString() : null,
       })),
+      // Each action under the name the client sees in their chat tool, not the tool's technical name.
+      activity: (await recentActions(account.accountId, 30)).map((a) => ({ ...a, title: TOOLS.find((t) => t.name === a.tool)?.title ?? a.tool })),
     })
   })
 

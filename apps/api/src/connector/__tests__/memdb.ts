@@ -11,7 +11,8 @@ function makeMem() {
     if (c instanceof Date) return value instanceof Date && value.getTime() === c.getTime()
     if (typeof c === 'object' && c !== null) {
       const o = c as Record<string, unknown>
-      const t = (x: unknown) => (x instanceof Date ? x.getTime() : (x as number))
+      // Dates by their time, everything else (numbers, day strings) as it is.
+      const t = (x: unknown) => (x instanceof Date ? x.getTime() : (x as number | string))
       if ('equals' in o) return o.mode === 'insensitive' ? String(value).toLowerCase() === String(o.equals).toLowerCase() : value === o.equals
       if ('in' in o) return (o.in as unknown[]).includes(value)
       if ('gt' in o && !(value != null && t(value) > t(o.gt))) return false
@@ -22,9 +23,13 @@ function makeMem() {
     }
     return value === c
   }
-  const match = (row: Row, where: Row = {}) => Object.entries(where).every(([k, c]) => cond(row[k], c))
+  const match = (row: Row, where: Row = {}): boolean =>
+    Object.entries(where).every(([k, c]) => (k === 'OR' ? (c as Row[]).some((w) => match(row, w)) : cond(row[k], c)))
   const apply = (row: Row, data: Row) => {
-    for (const [k, v] of Object.entries(data)) row[k] = v && typeof v === 'object' && 'increment' in (v as Row) ? (row[k] as number) + ((v as Row).increment as number) : v
+    for (const [k, v] of Object.entries(data)) {
+      const o = v && typeof v === 'object' && !(v instanceof Date) && !Array.isArray(v) ? (v as Row) : null
+      row[k] = o && 'increment' in o ? (row[k] as number) + (o.increment as number) : o && 'decrement' in o ? (row[k] as number) - (o.decrement as number) : v
+    }
   }
   const join = (name: string, row: Row): Row => {
     if (name === 'connectorToken') {
@@ -56,7 +61,11 @@ function makeMem() {
         if (orderBy?.createdAt === 'desc') rows = [...rows].reverse()
         return rows[0] ? join(name, rows[0]) : null
       },
-      findMany: async ({ where, take }: { where?: Row; take?: number } = {}) => tables[name].filter((x) => match(x, where)).slice(0, take ?? 1000).map((r) => join(name, r)),
+      findMany: async ({ where, take, orderBy }: { where?: Row; take?: number; orderBy?: Row } = {}) => {
+        let rows = tables[name].filter((x) => match(x, where))
+        if (orderBy && Object.values(orderBy)[0] === 'desc') rows = [...rows].reverse()
+        return rows.slice(0, take ?? 1000).map((r) => join(name, r))
+      },
       count: async ({ where }: { where: Row }) => tables[name].filter((x) => match(x, where)).length,
       update: async ({ where, data }: { where: Row; data: Row }) => {
         const r = tables[name].find((x) => match(x, where))
@@ -97,6 +106,8 @@ function makeMem() {
     account: table('account', 'id'),
     newsletter: table('newsletter', 'id'),
     articleJob: table('articleJob', 'id'),
+    connectorAction: table('connectorAction', 'id'),
+    connectorAllowance: table('connectorAllowance', 'accountId'),
   }
   return { tables, prisma, reset: () => Object.keys(tables).forEach((k) => (tables[k] = [])) }
 }
