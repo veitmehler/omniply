@@ -144,8 +144,8 @@ afterAll(() => {
 describe('the content tools a connection is shown', () => {
   it('marks every tool as a read or a change, and shows a read-only connection no tool that changes anything', () => {
     const all = TOOLS.map(describeTool) as Array<{ name: string; annotations: { readOnlyHint: boolean } }>
-    expect(all.filter((t) => t.annotations.readOnlyHint).map((t) => t.name)).toEqual(['whoami', 'list_content', 'get_article', 'get_newsletter'])
-    expect(all.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name)).toEqual(['edit_article', 'edit_newsletter', 'undo_last_edit', 'request_approval'])
+    expect(all.filter((t) => t.annotations.readOnlyHint).map((t) => t.name)).toEqual(['whoami', 'list_content', 'get_article', 'get_newsletter', 'list_conversations', 'get_conversation'])
+    expect(all.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name)).toEqual(['edit_article', 'edit_newsletter', 'undo_last_edit', 'request_approval', 'send_reply'])
     expect(toolsFor(['content:read']).every((t) => t.kind === 'read')).toBe(true)
   })
 

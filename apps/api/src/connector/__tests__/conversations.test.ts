@@ -1,0 +1,160 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+// The conversation tools of the client AI connector (plan phase 3). The CRM is a stand-in here: what is tested is
+// what the connector does around it. It reads and writes only the caller's own CRM account, replies only where
+// the person wrote and only on a channel that takes a plain message, keeps nothing of what was read, and never
+// names the CRM vendor.
+vi.mock('@omniply/shared', async () => ({ prisma: (await import('./memdb')).mem.prisma, brandSettingsForUser: vi.fn(async () => null), ghlSettingsForUser: vi.fn(async () => null) }))
+vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }))
+const crm = vi.hoisted(() => ({ creds: vi.fn(), search: vi.fn(), messages: vi.fn(), send: vi.fn() }))
+vi.mock('../../lib/ghl/settings', () => ({ getGhlCredentials: (...a: unknown[]) => crm.creds(...a), getNewsletterEmailConfig: vi.fn(async () => null) }))
+vi.mock('../../lib/ghl/client', async (orig) => ({
+  ...(await orig<typeof import('../../lib/ghl/client')>()),
+  searchGhlConversations: (...a: unknown[]) => crm.search(...a),
+  listGhlConversationMessages: (...a: unknown[]) => crm.messages(...a),
+  sendGhlReply: (...a: unknown[]) => crm.send(...a),
+}))
+
+import { mem } from './memdb'
+import { answerMcp } from '../protocol'
+import { TOOLS, describeTool, toolsFor } from '../tools'
+import { SCOPES } from '../scopes'
+import { TRY_AGAIN, VENDOR_NAMES } from '../messages'
+import { CRM_DOWN, CRM_NOT_CONNECTED, channelOf } from '../crm-conversations'
+import type { Caller } from '../store'
+
+const one: Caller = { connectionId: 'con1', userId: 'u1', accountId: 'acc1', clientName: 'Chat Tool', scopes: [...SCOPES] }
+type Answer = { isError: boolean; structuredContent: Record<string, unknown> }
+async function call(name: string, args: Record<string, unknown>, caller: Caller = one): Promise<Answer> {
+  const res = await answerMcp({ headers: {}, body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, caller })
+  return (res.body as { result: Answer }).result
+}
+
+const CONV = { id: 'convAAAA1111', contactId: 'contact1', name: 'Jamie Rivers', lastMessageBody: 'Can I come in on Friday?', lastMessageDate: Date.UTC(2027, 0, 5, 14, 30), lastMessageDirection: 'inbound', lastMessageType: 'TYPE_SMS', type: 'TYPE_PHONE', unreadCount: 2 }
+const THREAD = [
+  { direction: 'outbound', body: 'Hi Jamie, this is Clinic One.', dateAdded: '2027-01-04T10:00:00Z', messageType: 'TYPE_SMS', source: 'app', status: 'delivered' },
+  { direction: 'inbound', body: 'Can I come in on Friday?', dateAdded: '2027-01-05T14:30:00Z', messageType: 'TYPE_SMS', source: null, status: null },
+  { direction: null, body: null, dateAdded: '2027-01-05T14:31:00Z', messageType: 'TYPE_ACTIVITY_APPOINTMENT', source: null, status: null },
+]
+
+beforeEach(() => {
+  mem.reset()
+  vi.clearAllMocks()
+  mem.tables.account.push({ id: 'acc1', name: 'Clinic One', status: 'active', aiConnectorEnabled: true })
+  mem.tables.user.push({ id: 'u1', email: 'owner@clinic-one.test', name: 'Dr. One', accountId: 'acc1' })
+  crm.creds.mockResolvedValue({ apiKey: 'key-of-clinic-one', locationId: 'loc1', ghlUserId: 'gu1', accountIds: {} })
+  crm.search.mockImplementation(async (_key: string, _loc: string, opts: { id?: string }) => (opts?.id ? (opts.id === CONV.id ? [CONV] : []) : [CONV]))
+  crm.messages.mockResolvedValue(THREAD)
+  crm.send.mockResolvedValue({ messageId: 'm1' })
+})
+
+describe('the conversation tools a connection is shown', () => {
+  it('are two reads and one change that reaches a person, and only with the conversations permission', () => {
+    const shown = (toolsFor(['conversations']).map(describeTool) as Array<{ name: string; annotations: { readOnlyHint: boolean; openWorldHint: boolean } }>).filter((t) => t.name !== 'whoami')
+    expect(shown.map((t) => [t.name, t.annotations.readOnlyHint, t.annotations.openWorldHint])).toEqual([['list_conversations', true, false], ['get_conversation', true, false], ['send_reply', false, true]])
+    expect(toolsFor(['content:read', 'content:write', 'calendars', 'social']).some((t) => t.scope === 'conversations')).toBe(false)
+    expect(JSON.stringify(TOOLS.map(describeTool)).match(VENDOR_NAMES)).toBeNull()
+  })
+})
+
+describe('reading conversations', () => {
+  it('lists the recent ones from the caller’s own CRM account, in the client’s words', async () => {
+    const out = await call('list_conversations', {})
+    expect(out.isError).toBe(false)
+    expect(crm.creds).toHaveBeenCalledWith('u1')
+    expect(crm.search).toHaveBeenCalledWith('key-of-clinic-one', 'loc1', { status: 'all', limit: 15 })
+    expect(out.structuredContent.conversations).toEqual([{ id: CONV.id, contact: 'Jamie Rivers', channel: 'text message', unreadMessages: 2, lastMessage: { from: 'them', text: 'Can I come in on Friday?', at: '2027-01-05T14:30:00.000Z' } }])
+    await call('list_conversations', { only_unread: true, limit: 500 })
+    expect(crm.search).toHaveBeenLastCalledWith('key-of-clinic-one', 'loc1', { status: 'unread', limit: 30 })
+  })
+
+  it('shows one conversation oldest first, without the entries that carry no message, and says whether a reply is possible', async () => {
+    const out = (await call('get_conversation', { id: CONV.id })).structuredContent as { contact: string; channel: string; canReplyHere: boolean; messages: Array<{ from: string; text: string; by: string }> }
+    expect(out).toMatchObject({ contact: 'Jamie Rivers', channel: 'text message', canReplyHere: true })
+    expect(out.messages.map((m) => [m.from, m.text, m.by])).toEqual([['the practice', 'Hi Jamie, this is Clinic One.', 'text message'], ['them', 'Can I come in on Friday?', 'text message']])
+    // The conversation was looked up inside the caller's own account first.
+    expect(crm.search).toHaveBeenCalledWith('key-of-clinic-one', 'loc1', { id: CONV.id, limit: 1 })
+  })
+
+  it('finds nothing under an id that is not in the caller’s own CRM account, and reads no messages for it', async () => {
+    for (const id of ['convOfSomeoneElse99', '../conversations/search', '', 'x'.repeat(200)]) {
+      const out = await call('get_conversation', { id })
+      expect(out.isError, id).toBe(true)
+      expect(String(out.structuredContent.error), id).toContain('no conversation with this id')
+    }
+    expect(crm.messages).not.toHaveBeenCalled()
+    expect((await call('send_reply', { id: 'convOfSomeoneElse99', message: 'Hello' })).isError).toBe(true)
+    expect(crm.send).not.toHaveBeenCalled()
+  })
+
+  it('keeps nothing of what was read: the record holds that a read happened, no name and no message', async () => {
+    await call('list_conversations', {})
+    await call('get_conversation', { id: CONV.id })
+    expect(mem.tables.connectorAction.map((a) => [a.tool, a.kind, a.summary, a.before, a.after])).toEqual([['list_conversations', 'read', null, null, null], ['get_conversation', 'read', null, null, null]])
+    expect(JSON.stringify(mem.tables.connectorAction)).not.toContain('Jamie')
+    expect(JSON.stringify(mem.tables.connectorAction)).not.toContain('Friday')
+  })
+})
+
+describe('sending a reply', () => {
+  it('sends one plain message on the channel the person last wrote on, and records what was sent, not to whom', async () => {
+    const out = await call('send_reply', { id: CONV.id, message: '  Yes, <b>Friday</b> at 10 works.  \n\n\n\nSee you then. ' })
+    expect(out.isError).toBe(false)
+    expect(crm.send).toHaveBeenCalledWith('key-of-clinic-one', { type: 'SMS', contactId: 'contact1', message: 'Yes, Friday at 10 works.\n\nSee you then.' })
+    expect(out.structuredContent).toEqual({ sent: true, to: 'Jamie Rivers', by: 'text message', text: 'Yes, Friday at 10 works.\n\nSee you then.' })
+    expect(mem.tables.connectorAction[0]).toMatchObject({ tool: 'send_reply', kind: 'change', ok: true, summary: 'Sent a reply in a conversation by text message', targetKind: 'conversation', targetId: CONV.id, after: 'Yes, Friday at 10 works.\n\nSee you then.' })
+    expect(JSON.stringify(mem.tables.connectorAction)).not.toContain('Jamie')
+  })
+
+  it('follows the person to the channel they last wrote on', async () => {
+    crm.messages.mockResolvedValue([...THREAD, { direction: 'inbound', body: 'Also on WhatsApp now', dateAdded: '2027-01-06T09:00:00Z', messageType: 'TYPE_WHATSAPP', source: null, status: null }])
+    await call('send_reply', { id: CONV.id, message: 'Got it.' })
+    expect(crm.send).toHaveBeenCalledWith('key-of-clinic-one', { type: 'WhatsApp', contactId: 'contact1', message: 'Got it.' })
+    expect(['TYPE_FACEBOOK', 'TYPE_INSTAGRAM', 'TYPE_LIVE_CHAT', 'TYPE_SMS', 'sms'].map((t) => channelOf(t).send)).toEqual(['FB', 'IG', 'Live_Chat', 'SMS', 'SMS'])
+  })
+
+  it('sends nothing where a plain reply is not possible: email, a call, nobody wrote, no text, too long', async () => {
+    crm.messages.mockResolvedValueOnce([{ direction: 'inbound', body: 'An email', dateAdded: '2027-01-06T09:00:00Z', messageType: 'TYPE_EMAIL', source: null, status: null }])
+    expect(String((await call('send_reply', { id: CONV.id, message: 'Hello' })).structuredContent.error)).toContain('A reply by email cannot be sent through this connection')
+    crm.messages.mockResolvedValueOnce([{ direction: 'inbound', body: 'Missed call', dateAdded: '2027-01-06T09:00:00Z', messageType: 'TYPE_CALL', source: null, status: null }])
+    expect(String((await call('send_reply', { id: CONV.id, message: 'Hello' })).structuredContent.error)).toContain('phone call')
+    crm.messages.mockResolvedValueOnce([THREAD[0]])
+    expect(String((await call('send_reply', { id: CONV.id, message: 'Hello' })).structuredContent.error)).toContain('has not written in this conversation')
+    expect((await call('send_reply', { id: CONV.id, message: ' <p> </p> ' })).isError).toBe(true)
+    expect(String((await call('send_reply', { id: CONV.id, message: 'x'.repeat(1601) })).structuredContent.error)).toContain('too long')
+    expect((await call('send_reply', { id: CONV.id })).isError).toBe(true)
+    expect(crm.send).not.toHaveBeenCalled()
+    expect(channelOf('TYPE_ACTIVITY_APPOINTMENT')).toEqual({ words: 'other entry', send: null })
+  })
+})
+
+describe('when the CRM is not there for this account', () => {
+  it('says the CRM is not connected, and calls nothing', async () => {
+    crm.creds.mockResolvedValue(null)
+    for (const [tool, args] of [['list_conversations', {}], ['get_conversation', { id: CONV.id }], ['send_reply', { id: CONV.id, message: 'Hello' }]] as const) {
+      expect((await call(tool, args)).structuredContent, tool).toEqual({ error: CRM_NOT_CONNECTED })
+    }
+    expect(crm.search).not.toHaveBeenCalled()
+    expect(crm.send).not.toHaveBeenCalled()
+  })
+
+  it('tells the client to contact support when the CRM refuses our connection, and keeps the vendor’s name and internals out of every other failure', async () => {
+    crm.search.mockRejectedValue(new Error('Invalid Private Integration token'))
+    expect((await call('list_conversations', {})).structuredContent).toEqual({ error: CRM_DOWN })
+    crm.search.mockRejectedValue(new Error('GHL API error (500) from leadconnectorhq'))
+    const failed = await call('list_conversations', {})
+    expect(failed.structuredContent).toEqual({ error: TRY_AGAIN })
+    expect(mem.tables.connectorAction.at(-1)).toMatchObject({ tool: 'list_conversations', ok: false })
+    crm.search.mockImplementation(async (_k: string, _l: string, opts: { id?: string }) => (opts?.id ? [CONV] : [CONV]))
+    crm.send.mockRejectedValue(new Error('GoHighLevel: the 24 hour messaging window has closed'))
+    const late = await call('send_reply', { id: CONV.id, message: 'Hello' })
+    expect(JSON.stringify(late.structuredContent).match(VENDOR_NAMES)).toBeNull()
+    for (const text of [CRM_DOWN, CRM_NOT_CONNECTED]) expect(text.match(VENDOR_NAMES)).toBeNull()
+  })
+
+  it('never lets a vendor’s name inside a message or a contact’s name out unscrubbed', async () => {
+    crm.search.mockResolvedValue([{ ...CONV, name: 'Sam (GHL test)', lastMessageBody: 'Sent from my LeadConnector app' }])
+    const out = await call('list_conversations', {})
+    expect(JSON.stringify(out.structuredContent).match(VENDOR_NAMES)).toBeNull()
+  })
+})

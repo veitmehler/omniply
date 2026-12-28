@@ -15,6 +15,7 @@ import type { ActionNote } from './actions'
 import { memberIds } from './members'
 import { sendSettingsFor, sendsLine } from './send-time'
 import { CONTENT_TOOLS, articleState, newsletterState } from './content-tools'
+import { CONVERSATION_TOOLS } from './crm-conversations'
 
 export interface ToolResult {
   /** What the assistant reads. Also sent as text, for chat tools that take text only. */
@@ -32,6 +33,8 @@ export interface ConnectorTool {
   /** The permission the connection needs; null = every connection may call it. */
   scope: Scope | null
   kind: 'read' | 'change'
+  /** The tool reaches a person outside the account (a message that is sent). Chat tools weigh this when they ask the client first. */
+  reachesOutside?: boolean
   inputSchema: Record<string, unknown>
   run: (caller: Caller, args: Record<string, unknown>) => Promise<ToolResult>
 }
@@ -114,7 +117,7 @@ const listContent: ConnectorTool = {
   },
 }
 
-export const TOOLS: ConnectorTool[] = [whoAmI, listContent, ...CONTENT_TOOLS]
+export const TOOLS: ConnectorTool[] = [whoAmI, listContent, ...CONTENT_TOOLS, ...CONVERSATION_TOOLS]
 
 /** The tools a connection may use: those that need no permission, and those whose permission it holds. */
 export function toolsFor(scopes: Scope[]): ConnectorTool[] {
@@ -129,7 +132,7 @@ export function describeTool(t: ConnectorTool): Record<string, unknown> {
     title: t.title,
     description: t.description,
     inputSchema: t.inputSchema,
-    annotations: { title: t.title, readOnlyHint: read, destructiveHint: false, idempotentHint: read, openWorldHint: false },
+    annotations: { title: t.title, readOnlyHint: read, destructiveHint: false, idempotentHint: read, openWorldHint: !!t.reachesOutside },
     // One chat tool reads the sign-in a tool needs from here.
     _meta: { securitySchemes: [{ type: 'oauth2', scopes: t.scope ? [t.scope] : [] }] },
   }

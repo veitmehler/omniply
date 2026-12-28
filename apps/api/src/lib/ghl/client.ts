@@ -1399,3 +1399,69 @@ export async function deleteGhlCalendarEvent(apiKey: string, eventId: string): P
     version: CALENDARS_VERSION,
   })
 }
+
+// ── Conversations for the client AI connector (plan phase 3, 2026-12-28) ─────────────────────────────────────────
+// Field names read from the CRM's own interface description on 2026-12-28 (search conversations, messages of a
+// conversation, send a new message). Unlike the helpers above, these THROW on a failure: the connector must be
+// able to tell "nothing there" from "could not be read".
+
+export interface GhlConversationSummary {
+  id: string
+  contactId: string | null
+  name: string | null
+  lastMessageBody: string | null
+  /** Milliseconds since 1970, as the CRM gives it. */
+  lastMessageDate: number | null
+  lastMessageDirection: string | null
+  lastMessageType: string | null
+  type: string | null
+  unreadCount: number
+}
+
+/** The location's conversations, newest message first. `id` narrows to one conversation (and proves it is this location's). */
+export async function searchGhlConversations(apiKey: string, locationId: string, opts: { status?: 'unread' | 'all'; limit?: number; id?: string } = {}): Promise<GhlConversationSummary[]> {
+  const q = new URLSearchParams({ locationId, limit: String(Math.min(100, Math.max(1, opts.limit ?? 20))), sortBy: 'last_message_date', sort: 'desc' })
+  if (opts.status) q.set('status', opts.status)
+  if (opts.id) q.set('id', opts.id)
+  const data = await ghlRequest<{ conversations?: Array<Record<string, unknown>> }>(apiKey, `/conversations/search?${q.toString()}`)
+  const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
+  return (data.conversations ?? [])
+    .filter((c) => typeof c.id === 'string')
+    .map((c) => ({
+      id: c.id as string,
+      contactId: text(c.contactId),
+      name: text(c.fullName) ?? text(c.contactName),
+      lastMessageBody: text(c.lastMessageBody),
+      lastMessageDate: typeof c.lastMessageDate === 'number' ? c.lastMessageDate : null,
+      lastMessageDirection: text(c.lastMessageDirection),
+      lastMessageType: text(c.lastMessageType),
+      type: text(c.type),
+      unreadCount: typeof c.unreadCount === 'number' ? c.unreadCount : 0,
+    }))
+}
+
+/** The messages of one conversation, oldest first. */
+export async function listGhlConversationMessages(apiKey: string, conversationId: string, limit = 30): Promise<GhlThreadMessage[]> {
+  const data = await ghlRequest<{ messages?: { messages?: unknown[] } | unknown[] }>(apiKey, `/conversations/${encodeURIComponent(conversationId)}/messages?limit=${Math.min(100, Math.max(1, limit))}`)
+  const raw = Array.isArray(data.messages) ? data.messages : (data.messages?.messages ?? [])
+  const out: GhlThreadMessage[] = []
+  for (const m of raw) {
+    if (!m || typeof m !== 'object') continue
+    const r = m as Record<string, unknown>
+    out.push({
+      direction: typeof r.direction === 'string' ? r.direction : null,
+      body: typeof r.body === 'string' ? r.body : null,
+      dateAdded: typeof r.dateAdded === 'string' ? r.dateAdded : null,
+      messageType: typeof r.messageType === 'string' ? r.messageType : typeof r.type === 'string' ? r.type : null,
+      source: typeof r.source === 'string' ? r.source : null,
+      status: typeof r.status === 'string' ? r.status : null,
+    })
+  }
+  return out.reverse()
+}
+
+/** Send a message to a contact on one channel. `type` is the CRM's send type (SMS, WhatsApp, IG, FB, Live_Chat, …). */
+export async function sendGhlReply(apiKey: string, input: { type: string; contactId: string; message: string }): Promise<{ messageId: string | null }> {
+  const data = await ghlRequest<{ messageId?: string }>(apiKey, '/conversations/messages', { method: 'POST', body: { type: input.type, contactId: input.contactId, message: input.message } })
+  return { messageId: typeof data?.messageId === 'string' ? data.messageId : null }
+}
