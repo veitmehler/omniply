@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { answeredQuestions, outlineQuestions, withoutUnansweredQuestions } from '../question-headings'
+import { answeredQuestions, outlineQuestions, questionLine, withoutUnansweredQuestions } from '../question-headings'
 import { researchUnitsFor } from '../research-units'
 import { OUTLINE_STEPS, PLAIN_SEARCH_TEXT, SEARCH_TEXT_STEPS, soundsLikeAnAd, spellingNote, stepNote } from '../step-notes'
 import { extractionPrompt } from '../research-retrieval'
@@ -77,6 +77,45 @@ describe('the outline’s own question headings', () => {
     expect(none.outline).toContain('## What Should You Expect From a Family Chiropractic Visit?')
     const mixed = withoutUnansweredQuestions('## A section\n- its own point\n### Is this answered anywhere?\n- no', '**Another question?**\n1. A fact.')
     expect(mixed.outline).toBe('## A section\n- its own point')
+  })
+
+  // The outline's second step often rewrites the section as bolded lines under the heading (test article of
+  // 2026-12-28, where the first version of this rule saw no question at all).
+  const BULLETS = `## 5. What should you do when your family fitness routine breaks down?
+### Building flexibility into your weekly physical routine
+- a point
+
+## 6. Real questions from parents about family health and chiropractic care
+
+* **At what age can children start seeing a chiropractor for health and sports optimisation?**
+  Explanation of paediatric chiropractic care for newborns, toddlers, and growing children.
+
+* **How does chiropractic care help young athletes improve their performance?**
+  Detailed breakdown of how optimal spinal alignment improves recovery speed.
+
+1. **How often should a family undergo a physical health and posture assessment?**
+   Guidance on frequency.`
+
+  it('are found where they are written as bolded lines under the section, with a bullet or a number', () => {
+    expect(outlineQuestions(BULLETS)).toEqual(['At what age can children start seeing a chiropractor for health and sports optimisation?', 'How does chiropractic care help young athletes improve their performance?', 'How often should a family undergo a physical health and posture assessment?'])
+    expect(questionLine('* **A bold point that is no question**')).toBeNull()
+    expect(questionLine('- a plain bullet ending in a question mark?')).toBeNull()
+    expect(questionLine('**Q1: Is a bare bolded question found as well?**')).toBe('Is a bare bolded question found as well?')
+    expect(researchUnitsFor(7, new Map([[6, ''], [4, BULLETS]]))).toHaveLength(3)
+  })
+
+  it('are taken out in that form too, each with the lines under it', () => {
+    const out = withoutUnansweredQuestions(BULLETS, '**How does chiropractic care help young athletes improve their performance?**\n1. A fact. [Source: x]')
+    expect(out.dropped).toEqual(['At what age can children start seeing a chiropractor for health and sports optimisation?', 'How often should a family undergo a physical health and posture assessment?'])
+    expect(out.outline).toContain('* **How does chiropractic care help young athletes improve their performance?**\n  Detailed breakdown of how optimal spinal alignment improves recovery speed.')
+    expect(out.outline).not.toContain('newborns')
+    expect(out.outline).not.toContain('Guidance on frequency')
+    expect(out.outline).toContain('### Building flexibility into your weekly physical routine\n- a point')
+    // All of them gone: the section goes, the one before it stays whole.
+    const none = withoutUnansweredQuestions(BULLETS, '**Something else entirely?**\n1. A fact.')
+    expect(none.dropped).toHaveLength(3)
+    expect(none.outline).not.toContain('Real questions from parents')
+    expect(none.outline).toContain('## 5. What should you do when your family fitness routine breaks down?')
   })
 
   it('take nothing out where the fact step’s answer cannot be read, or where there are no question headings', () => {

@@ -16,14 +16,28 @@
 
 const norm = (s: string): string => s.toLowerCase().replace(/[*_`"“”'‘’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
 
-/** The outline's own question headings (### … ?), in order, each once. Pure. */
+/**
+ * A line of the outline that is a question of its own. The outline steps write these in two ways: as a sub
+ * heading ("### Is … safe?"), or as a bolded line under the section, with or without a bullet or a number
+ * ("* **At what age can children …?**"). The second form was missed at first (test article of 2026-12-28).
+ * Returns the question, or null. Pure.
+ */
+export function questionLine(line: string): string | null {
+  const m = /^\s*#{3,4}\s+(.+?)\s*$/.exec(line) ?? /^\s*(?:[*+-]|\d+[.)])?\s*\*\*(.+?)\*\*\s*$/.exec(line)
+  if (!m) return null
+  const q = m[1].replace(/\*\*/g, '').replace(/^\s*(?:Q\d*[:.]|\d+[.)])\s*/i, '').trim()
+  return /\?$/.test(q) && q.length > 12 && q.length < 200 ? q : null
+}
+
+/** A line that opens a block of its own under a section: a sub heading, or a question written as a bolded line. */
+const opensBlock = (line: string): boolean => /^\s*#{3,4}\s+\S/.test(line) || questionLine(line) !== null
+
+/** The outline's own question headings, in order, each once. Pure. */
 export function outlineQuestions(outline: string): string[] {
   const out: string[] = []
   for (const line of outline.split(/\r?\n/)) {
-    const m = /^\s*###\s+(.+?)\s*$/.exec(line)
-    if (!m) continue
-    const q = m[1].replace(/\*\*/g, '').trim()
-    if (/\?$/.test(q) && q.length > 12 && q.length < 200 && !out.some((o) => norm(o) === norm(q))) out.push(q)
+    const q = questionLine(line)
+    if (q && !out.some((o) => norm(o) === norm(q))) out.push(q)
   }
   return out
 }
@@ -65,16 +79,20 @@ export function withoutUnansweredQuestions(outline: string, factOutput: string):
   const sections: Section[] = [{ head: null, blocks: [{ head: null, lines: [] }] }]
   for (const line of outline.split(/\r?\n/)) {
     if (/^\s*##\s+\S/.test(line)) sections.push({ head: line, blocks: [{ head: null, lines: [] }] })
-    else if (/^\s*###\s+\S/.test(line)) sections[sections.length - 1].blocks.push({ head: line, lines: [] })
+    else if (opensBlock(line)) sections[sections.length - 1].blocks.push({ head: line, lines: [] })
     else sections[sections.length - 1].blocks[sections[sections.length - 1].blocks.length - 1].lines.push(line)
   }
-  const isDropped = (b: Block) => !!b.head && drop.has(norm(b.head.replace(/^\s*###\s+/, '').replace(/\*\*/g, '')))
+  const questionOf = (b: Block): string | null => (b.head ? questionLine(b.head) : null)
+  const isDropped = (b: Block) => {
+    const q = questionOf(b)
+    return !!q && drop.has(norm(q))
+  }
   const dropped: string[] = []
   const kept: string[] = []
   for (const s of sections) {
     const gone = s.blocks.filter(isDropped)
     const stay = s.blocks.filter((b) => !isDropped(b))
-    gone.forEach((b) => dropped.push(b.head!.replace(/^\s*###\s+/, '').replace(/\*\*/g, '').trim()))
+    gone.forEach((b) => dropped.push(questionOf(b)!))
     // A section that only held questions, all of them gone, has nothing left to write about.
     const holdsSomething = stay.some((b) => b.head !== null || b.lines.some((l) => l.trim() && !/^\s*-{3,}\s*$/.test(l)))
     if (s.head && gone.length && !holdsSomething) continue
