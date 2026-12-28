@@ -34,6 +34,7 @@ import {
   registerClient,
   seatForEmail,
   seatForSession,
+  endSession,
   SESSION_MS,
   type IssuedKeys,
 } from './store'
@@ -259,6 +260,18 @@ export async function connectorRoutes(app: FastifyInstance) {
     reply.header('Set-Cookie', `${COOKIE}=${session}; Max-Age=${Math.floor(SESSION_MS / 1000)}; Path=/; HttpOnly; Secure; SameSite=Lax`)
     const client = await clientFor(pending.clientId)
     return page(reply, consentPage({ requestId: pending.id, clientName: 'error' in client ? 'your chat tool' : client.name, accountName: seat.accountName, email: seat.email, scopes: pending.scopesAsked }))
+  })
+
+  // The remembered person is not the one who wants to connect (two accounts, or a shared computer): forget this
+  // browser and ask for an address again. The connection request itself stays open.
+  app.post<{ Body: Form }>('/signin/other', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (request, reply) => {
+    if (!fromOurPages(request.headers)) return notOurForm(reply)
+    const pending = await authRequestFor(one(request.body?.request))
+    if (!pending) return expired(reply)
+    await endSession(cookieValue(request))
+    reply.header('Set-Cookie', `${COOKIE}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax`)
+    const client = await clientFor(pending.clientId)
+    return page(reply, emailPage({ requestId: pending.id, clientName: 'error' in client ? 'your chat tool' : client.name }))
   })
 
   app.post<{ Body: Form }>('/consent', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (request, reply) => {

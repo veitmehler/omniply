@@ -171,6 +171,26 @@ describe('a client connects a chat tool', () => {
     expect(res.body).not.toContain('Send me a code')
   })
 
+  it('lets a remembered browser sign in with a different address, and forgets the first person', async () => {
+    const { cookie } = await connect()
+    const second = await registered()
+    const consent = await get(authorizeUrl(second), { cookie })
+    expect(consent.body).toContain('Use a different email address')
+    const requestId = hiddenRequest(consent.body)
+    const other = await post('/signin/other', { request: requestId }, { cookie })
+    expect(other.body).toContain('Send me a code')
+    expect(String(other.headers['set-cookie'])).toContain('Max-Age=0')
+    // The old cookie opens nothing any more: neither a new request nor a connect decision on this one.
+    expect((await get(authorizeUrl(second), { cookie })).body).toContain('Send me a code')
+    const decided = await post('/consent', { request: requestId, decision: 'allow', scope: ['content:read'] }, { cookie })
+    expect(decided.body).toContain('Please sign in again.')
+    // Sent from another website it does nothing.
+    const { cookie: again } = await connect()
+    const third = hiddenRequest((await get(authorizeUrl(second), { cookie: again })).body)
+    expect((await post('/signin/other', { request: third }, { cookie: again, origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' })).statusCode).toBe(403)
+    expect((await get(authorizeUrl(second), { cookie: again })).body).toContain('Allow Chat Tool to work with Clinic One?')
+  })
+
   it('sends the pages with the headers that keep them from being framed, cached or scripted', async () => {
     const res = await get(authorizeUrl(await registered()))
     expect(res.headers['x-frame-options']).toBe('DENY')
