@@ -1,0 +1,254 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+// The calendar tools of the client AI connector (plan phase 3; Veit's rulings of 2026-12-28). The CRM and the AI
+// receptionist's free-times function are stand-ins: what is tested is what the connector does around them. Only
+// the calendars set up as services are touched, only a contact that exists is booked for, a move books the new
+// time before it removes the old one, a cancellation marks and never deletes, and nothing is written into the AI
+// receptionist's own record of bookings.
+vi.mock('@omniply/shared', async () => ({ prisma: (await import('./memdb')).mem.prisma, brandSettingsForUser: vi.fn(async () => null), ghlSettingsForUser: vi.fn(async () => null) }))
+vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }))
+const crm = vi.hoisted(() => ({ creds: vi.fn(), search: vi.fn(), list: vi.fn(), get: vi.fn(), create: vi.fn(), cancel: vi.fn(), remove: vi.fn(), note: vi.fn(), byPhone: vi.fn(), basics: vi.fn(), workflows: vi.fn(), free: vi.fn(), member: vi.fn() }))
+vi.mock('../../lib/ghl/settings', () => ({ getGhlCredentials: (...a: unknown[]) => crm.creds(...a), getNewsletterEmailConfig: vi.fn(async () => null) }))
+vi.mock('../../lib/ghl/client', async (orig) => ({
+  ...(await orig<typeof import('../../lib/ghl/client')>()),
+  searchGhlConversations: (...a: unknown[]) => crm.search(...a),
+  listGhlAppointments: (...a: unknown[]) => crm.list(...a),
+  getGhlAppointment: (...a: unknown[]) => crm.get(...a),
+  createGhlAppointment: (...a: unknown[]) => crm.create(...a),
+  cancelGhlAppointment: (...a: unknown[]) => crm.cancel(...a),
+  deleteGhlCalendarEvent: (...a: unknown[]) => crm.remove(...a),
+  createGhlContactNote: (...a: unknown[]) => crm.note(...a),
+  findGhlContactIdByPhone: (...a: unknown[]) => crm.byPhone(...a),
+  getGhlContactBasics: (...a: unknown[]) => crm.basics(...a),
+  listPublishedGhlWorkflowNames: (...a: unknown[]) => crm.workflows(...a),
+}))
+vi.mock('../../mcp/core', () => ({ availability: (...a: unknown[]) => crm.free(...a), looksLikePhone: (p: string) => p.replace(/\D/g, '').length >= 7 }))
+vi.mock('../../agent/booking', async (orig) => ({ ...(await orig<typeof import('../../agent/booking')>()), poolMemberForBooking: (...a: unknown[]) => crm.member(...a) }))
+
+import { mem } from './memdb'
+import { answerMcp } from '../protocol'
+import { TOOLS, describeTool, toolsFor } from '../tools'
+import { SCOPES } from '../scopes'
+import { VENDOR_NAMES } from '../messages'
+import { NOT_IN_CRM, NO_CALENDARS } from '../crm-calendars'
+import { CRM_NOT_CONNECTED } from '../crm-conversations'
+import type { Caller } from '../store'
+
+const one: Caller = { connectionId: 'con1', userId: 'u1', accountId: 'acc1', clientName: 'Chat Tool', scopes: [...SCOPES] }
+type Answer = { isError: boolean; structuredContent: Record<string, unknown> }
+async function call(name: string, args: Record<string, unknown>): Promise<Answer> {
+  const res = await answerMcp({ headers: {}, body: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }, caller: one })
+  return (res.body as { result: Answer }).result
+}
+
+// A practice with two services: an initial visit on one calendar, and adjustments with a calendar per practitioner.
+const SERVICES = { services: [{ key: 'initial', label: 'Initial visit', calendarId: 'cal-initial', synonyms: [] }, { key: 'dr-lee', label: 'Dr. Lee', calendarId: 'cal-lee', synonyms: [], appointmentType: 'Adjustment' }, { key: 'dr-kim', label: 'Dr. Kim', calendarId: 'cal-kim', synonyms: [], appointmentType: 'Adjustment' }] }
+const FUTURE = new Date(Date.now() + 3 * 86_400_000)
+FUTURE.setUTCHours(15, 0, 0, 0)
+const SLOT = FUTURE.toISOString()
+const LATER = new Date(FUTURE.getTime() + 3_600_000).toISOString()
+const DAY = SLOT.slice(0, 10)
+const APPT = { id: 'evtAAAA1111', calendarId: 'cal-initial', contactId: 'contact1', title: 'Jamie Rivers', startTime: SLOT, endTime: null, status: 'confirmed', assignedUserId: null }
+const freeFor = (...keys: string[]) => ({ payload: { bookable: true, timezone: 'America/New_York', services: keys.map((k) => ({ service: k, label: k === 'initial' ? 'Initial visit' : 'Adjustment', ...(k === 'adjustment' ? { practitioners: ['Dr. Lee', 'Dr. Kim'] } : {}), slots: [{ startIso: SLOT, label: 'x' }, { startIso: LATER, label: 'y' }] })), note: 'for a patient’s agent', hint: 'also for an agent' }, outcome: 'ok' })
+
+beforeEach(() => {
+  mem.reset()
+  vi.clearAllMocks()
+  mem.tables.account.push({ id: 'acc1', name: 'Clinic One', status: 'active', aiConnectorEnabled: true, ownerUserId: 'u1', vertical: 'chiro', agentBookingMode: 'direct-ghl', agentBookingCalendarId: null, agentBookingConfig: SERVICES })
+  mem.tables.user.push({ id: 'u1', email: 'owner@clinic-one.test', name: 'Dr. One', accountId: 'acc1' })
+  mem.tables.settings.push({ userId: 'u1', socialTimezone: 'America/New_York' })
+  mem.tables.brandSettings.push({ id: 'b1', userId: 'u1', organizationCountryCode: 'US' })
+  crm.creds.mockResolvedValue({ apiKey: 'key1', locationId: 'loc1', ghlUserId: 'gu1', accountIds: {} })
+  crm.free.mockImplementation(async (_acc: unknown, args: { service?: string }) => freeFor(...(args.service ? [args.service] : ['initial', 'adjustment'])))
+  crm.list.mockImplementation(async (_k: string, _l: string, calendarId: string) => (calendarId === 'cal-initial' ? [APPT] : []))
+  crm.get.mockImplementation(async (_k: string, id: string) => (id === APPT.id ? APPT : null))
+  crm.create.mockResolvedValue({ id: 'evtNEW22222' })
+  crm.cancel.mockResolvedValue(undefined)
+  crm.remove.mockResolvedValue(undefined)
+  crm.note.mockResolvedValue(undefined)
+  crm.byPhone.mockResolvedValue('contact1')
+  crm.basics.mockResolvedValue({ name: 'Jamie Rivers', phone: '+15550001111', email: 'jamie@example.test' })
+  crm.workflows.mockResolvedValue(['Appointment Confirmation', 'Appointment Cancelled: tell the patient'])
+  crm.member.mockResolvedValue(SERVICES.services[2])
+  crm.search.mockResolvedValue([])
+})
+
+describe('the calendar tools a connection is shown', () => {
+  it('are two reads and three changes that reach a person, and only with the calendars permission', () => {
+    const shown = (toolsFor(['calendars']).map(describeTool) as Array<{ name: string; annotations: { readOnlyHint: boolean; openWorldHint: boolean } }>).filter((t) => t.name !== 'whoami')
+    expect(shown.map((t) => [t.name, t.annotations.readOnlyHint, t.annotations.openWorldHint])).toEqual([['list_appointments', true, false], ['get_free_times', true, false], ['book_appointment', false, true], ['move_appointment', false, true], ['cancel_appointment', false, true]])
+    expect(toolsFor(['content:read', 'content:write', 'conversations', 'social']).some((t) => t.scope === 'calendars')).toBe(false)
+    expect(JSON.stringify(TOOLS.map(describeTool)).match(VENDOR_NAMES)).toBeNull()
+    expect(TOOLS.map((t) => t.name).join(' ')).not.toMatch(/delete|create_contact/)
+  })
+})
+
+describe('which calendars are managed', () => {
+  it('reads only the calendars set up as services for the AI receptionist', async () => {
+    const out = (await call('list_appointments', {})).structuredContent as { appointments: Array<Record<string, unknown>> }
+    expect(crm.list.mock.calls.map((c) => c[2])).toEqual(['cal-initial', 'cal-lee', 'cal-kim'])
+    expect(out.appointments).toHaveLength(1)
+    expect(out.appointments[0]).toMatchObject({ id: APPT.id, service: 'Initial visit', with: 'Jamie Rivers', state: 'booked', canBeMovedOrCancelled: true })
+  })
+
+  it('refuses plainly where there is nothing to manage here', async () => {
+    Object.assign(mem.tables.account[0], { agentBookingMode: 'direct-cliniko' })
+    expect((await call('list_appointments', {})).structuredContent).toEqual({ error: NOT_IN_CRM })
+    Object.assign(mem.tables.account[0], { agentBookingMode: 'direct-ghl', agentBookingConfig: null })
+    expect((await call('get_free_times', {})).structuredContent).toEqual({ error: NO_CALENDARS })
+    Object.assign(mem.tables.account[0], { agentBookingConfig: SERVICES })
+    crm.creds.mockResolvedValue(null)
+    expect((await call('book_appointment', { start: SLOT, service: 'initial', phone: '+15550001111' })).structuredContent).toEqual({ error: CRM_NOT_CONNECTED })
+    expect(crm.list).not.toHaveBeenCalled()
+    expect(crm.create).not.toHaveBeenCalled()
+  })
+
+  it('treats an appointment on any other calendar, or with an unknown id, as not there', async () => {
+    crm.get.mockResolvedValue({ ...APPT, id: 'evtOTHER9999', calendarId: 'cal-of-something-else' })
+    for (const [tool, args] of [['move_appointment', { appointment_id: 'evtOTHER9999', new_start: LATER }], ['cancel_appointment', { appointment_id: 'evtOTHER9999' }], ['cancel_appointment', { appointment_id: '../x' }]] as const) {
+      expect(String((await call(tool, args)).structuredContent.error), tool).toContain('no appointment with this id')
+    }
+    expect(crm.cancel).not.toHaveBeenCalled()
+    expect(crm.create).not.toHaveBeenCalled()
+    expect(crm.remove).not.toHaveBeenCalled()
+  })
+
+  it('limits a listing to 31 days and to dates it can read', async () => {
+    expect((await call('list_appointments', { from: 'tomorrow' })).isError).toBe(true)
+    expect(String((await call('list_appointments', { from: '2027-01-01', to: '2027-03-01' })).structuredContent.error)).toContain('31 days')
+    expect((await call('list_appointments', { from: '2027-01-10', to: '2027-01-01' })).isError).toBe(true)
+  })
+})
+
+describe('free times', () => {
+  it('are the AI receptionist’s own, with our note in place of the one written for a patient’s agent', async () => {
+    const out = (await call('get_free_times', { day: DAY })).structuredContent as { services: unknown[]; note: string; hint?: string }
+    expect(crm.free).toHaveBeenCalledWith(expect.objectContaining({ id: 'acc1', ownerUserId: 'u1' }), { service: undefined, day: DAY, practitioner: undefined })
+    expect(out.services).toHaveLength(2)
+    expect(out.note).toContain('exact startIso')
+    expect(out.hint).toBeUndefined()
+    expect(JSON.stringify(out)).not.toContain('patient’s agent')
+    crm.free.mockResolvedValueOnce({ payload: { bookable: false, note: 'Use request_callback' }, outcome: 'x' })
+    expect((await call('get_free_times', {})).structuredContent).toMatchObject({ bookable: false })
+    crm.free.mockResolvedValueOnce({ payload: { error: "Unknown or unavailable service 'x'." }, isError: true, outcome: 'refused' })
+    expect((await call('get_free_times', { service: 'x' })).isError).toBe(true)
+  })
+})
+
+describe('booking', () => {
+  it('books a free time for a contact the CRM already has, on that service’s calendar, and says what confirmation goes out', async () => {
+    mem.tables.voiceAgentConfig.push({ accountId: 'acc1', voiceSmsAvailable: true })
+    const out = await call('book_appointment', { start: SLOT, service: 'initial', phone: '(555) 000-1111' })
+    expect(out.isError).toBe(false)
+    expect(crm.create).toHaveBeenCalledWith('key1', expect.objectContaining({ calendarId: 'cal-initial', locationId: 'loc1', contactId: 'contact1', startTime: SLOT }))
+    expect(out.structuredContent).toMatchObject({ booked: true, appointmentId: 'evtNEW22222', service: 'Initial visit', for: 'Jamie Rivers' })
+    expect(String(out.structuredContent.confirmation)).toContain('a text to the phone number on file and an email to the address on file')
+    // The record keeps what was booked and when, not for whom.
+    expect(mem.tables.connectorAction[0]).toMatchObject({ tool: 'book_appointment', kind: 'change', ok: true, targetKind: 'appointment', targetId: 'evtNEW22222' })
+    expect(JSON.stringify(mem.tables.connectorAction)).not.toContain('Jamie')
+    // Nothing goes into the AI receptionist's own record of bookings.
+    expect(mem.tables.agentAppointment).toHaveLength(0)
+  })
+
+  it('never creates a contact: an unknown phone number books nothing', async () => {
+    crm.byPhone.mockResolvedValue(null)
+    const out = await call('book_appointment', { start: SLOT, service: 'initial', phone: '+15559998888' })
+    expect(String(out.structuredContent.error)).toContain('No contact with this phone number exists')
+    expect((await call('book_appointment', { start: SLOT, service: 'initial' })).isError).toBe(true)
+    expect((await call('book_appointment', { start: SLOT, service: 'initial', phone: '12' })).isError).toBe(true)
+    expect(crm.create).not.toHaveBeenCalled()
+  })
+
+  it('books only a time that is on offer, and asks for the service where there are several', async () => {
+    const taken = new Date(FUTURE.getTime() + 7_200_000).toISOString()
+    expect(String((await call('book_appointment', { start: taken, service: 'initial', phone: '+15550001111' })).structuredContent.error)).toContain('That time is not free')
+    expect(String((await call('book_appointment', { start: SLOT, phone: '+15550001111' })).structuredContent.error)).toContain('Say which service')
+    expect(String((await call('book_appointment', { start: '2020-01-01T10:00:00Z', service: 'initial', phone: '+15550001111' })).structuredContent.error)).toContain('in the past')
+    expect((await call('book_appointment', { start: 'next friday', service: 'initial', phone: '+15550001111' })).isError).toBe(true)
+    expect(crm.create).not.toHaveBeenCalled()
+  })
+
+  it('puts a booking for a group of practitioners on the calendar of the one named, or of the one with the most room', async () => {
+    await call('book_appointment', { start: SLOT, service: 'adjustment', practitioner: 'dr. lee', phone: '+15550001111' })
+    expect(crm.create).toHaveBeenLastCalledWith('key1', expect.objectContaining({ calendarId: 'cal-lee' }))
+    const out = await call('book_appointment', { start: SLOT, service: 'adjustment', phone: '+15550001111' })
+    expect(crm.create).toHaveBeenLastCalledWith('key1', expect.objectContaining({ calendarId: 'cal-kim' }))
+    expect(out.structuredContent).toMatchObject({ practitioner: 'Dr. Kim' })
+    expect(String((await call('book_appointment', { start: SLOT, service: 'adjustment', practitioner: 'Dr. Nobody', phone: '+15550001111' })).structuredContent.error)).toContain('no practitioner of that name')
+  })
+
+  it('says plainly when no written confirmation will go out', async () => {
+    crm.basics.mockResolvedValue({ name: 'Jamie Rivers', phone: null, email: null })
+    const out = await call('book_appointment', { start: SLOT, service: 'initial', phone: '+15550001111' })
+    expect(String(out.structuredContent.confirmation)).toContain('No written confirmation goes out by itself')
+  })
+})
+
+describe('moving', () => {
+  it('books the new time first, on the same calendar and for the same contact, then removes the old one and notes the move', async () => {
+    const order: string[] = []
+    crm.create.mockImplementation(async () => (order.push('book new'), { id: 'evtNEW22222' }))
+    crm.remove.mockImplementation(async () => void order.push('remove old'))
+    const out = await call('move_appointment', { appointment_id: APPT.id, new_start: LATER })
+    expect(out.isError).toBe(false)
+    expect(order).toEqual(['book new', 'remove old'])
+    expect(crm.create).toHaveBeenCalledWith('key1', expect.objectContaining({ calendarId: 'cal-initial', contactId: 'contact1', startTime: LATER, title: 'Jamie Rivers' }))
+    expect(crm.remove).toHaveBeenCalledWith('key1', APPT.id)
+    expect(crm.note).toHaveBeenCalledWith('key1', 'contact1', expect.stringContaining('Appointment moved from'))
+    expect(crm.cancel).not.toHaveBeenCalled()
+    expect(out.structuredContent).toMatchObject({ moved: true, appointmentId: 'evtNEW22222', service: 'Initial visit' })
+    expect(String(out.structuredContent.confirmation)).toContain('confirmation goes out for the new time')
+  })
+
+  it('keeps the practitioner where practitioners have a calendar each', async () => {
+    crm.get.mockResolvedValue({ ...APPT, calendarId: 'cal-lee' })
+    await call('move_appointment', { appointment_id: APPT.id, new_start: LATER })
+    expect(crm.free).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ service: 'adjustment', practitioner: 'Dr. Lee' }))
+    expect(crm.create).toHaveBeenCalledWith('key1', expect.objectContaining({ calendarId: 'cal-lee' }))
+  })
+
+  it('changes nothing where the new time is not free, is the same, or the appointment no longer stands', async () => {
+    const taken = new Date(FUTURE.getTime() + 7_200_000).toISOString()
+    expect(String((await call('move_appointment', { appointment_id: APPT.id, new_start: taken })).structuredContent.error)).toContain('That time is not free')
+    expect(String((await call('move_appointment', { appointment_id: APPT.id, new_start: SLOT })).structuredContent.error)).toContain('already at that time')
+    crm.get.mockResolvedValue({ ...APPT, status: 'cancelled' })
+    expect(String((await call('move_appointment', { appointment_id: APPT.id, new_start: LATER })).structuredContent.error)).toContain('cancelled or in the past')
+    expect(crm.create).not.toHaveBeenCalled()
+    expect(crm.remove).not.toHaveBeenCalled()
+  })
+
+  it('says so when the new time is booked but the old appointment could not be removed', async () => {
+    crm.remove.mockRejectedValue(new Error('500'))
+    const out = await call('move_appointment', { appointment_id: APPT.id, new_start: LATER })
+    expect(out.isError).toBe(true)
+    expect(String(out.structuredContent.error)).toContain('could not be removed and still stands')
+    expect(out.structuredContent.newAppointmentId).toBe('evtNEW22222')
+  })
+})
+
+describe('cancelling', () => {
+  it('marks the appointment as cancelled, never deletes it, and says whether the practice’s message goes out', async () => {
+    const out = await call('cancel_appointment', { appointment_id: APPT.id })
+    expect(out.isError).toBe(false)
+    expect(crm.cancel).toHaveBeenCalledWith('key1', APPT.id)
+    expect(crm.remove).not.toHaveBeenCalled()
+    expect(crm.note).toHaveBeenCalledWith('key1', 'contact1', expect.stringContaining('cancelled through'))
+    expect(String(out.structuredContent.messageToThePerson)).toContain('its message goes out to the person')
+    expect(mem.tables.connectorAction[0]).toMatchObject({ tool: 'cancel_appointment', kind: 'change', ok: true, targetId: APPT.id })
+    expect(JSON.stringify(mem.tables.connectorAction)).not.toContain('Jamie')
+  })
+
+  it('tells the account holder when the practice has no automation for cancelled appointments', async () => {
+    crm.workflows.mockResolvedValue(['Appointment Confirmation'])
+    const out = await call('cancel_appointment', { appointment_id: APPT.id })
+    expect(String(out.structuredContent.messageToThePerson)).toContain('NO message goes out to the person')
+  })
+
+  it('does not cancel what is already cancelled or in the past', async () => {
+    crm.get.mockResolvedValue({ ...APPT, status: 'cancelled' })
+    expect(String((await call('cancel_appointment', { appointment_id: APPT.id })).structuredContent.error)).toContain('already cancelled')
+    crm.get.mockResolvedValue({ ...APPT, startTime: '2020-01-01T10:00:00Z' })
+    expect(String((await call('cancel_appointment', { appointment_id: APPT.id })).structuredContent.error)).toContain('in the past')
+    expect(crm.cancel).not.toHaveBeenCalled()
+  })
+})

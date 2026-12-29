@@ -119,6 +119,11 @@ function makeMem() {
     topic: table('topic', 'id'),
     newsletterTopic: table('newsletterTopic', 'id'),
     articleEditRequest: table('articleEditRequest', 'id'),
+    // What the calendar tools read of a practice's set-up, and the AI receptionist's own record of bookings (which they must not write).
+    settings: table('settings', 'userId'),
+    brandSettings: table('brandSettings', 'id'),
+    voiceAgentConfig: table('voiceAgentConfig', 'accountId'),
+    agentAppointment: table('agentAppointment', 'id'),
     // The one raw statement the connector uses: take one from today's allowance unless it is used up.
     $queryRaw: async (_strings: TemplateStringsArray, accountId: string, day: string, limit: number) => {
       const row = tables.connectorAllowance.find((r) => r.accountId === accountId && r.day === day)

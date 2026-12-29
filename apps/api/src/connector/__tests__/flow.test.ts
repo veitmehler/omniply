@@ -146,9 +146,11 @@ describe('a client connects a chat tool', () => {
     expect((await rpc(keys.access_token, { jsonrpc: '2.0', method: 'notifications/initialized' })).statusCode).toBe(202)
 
     const tools = (await rpc(keys.access_token, { jsonrpc: '2.0', id: 2, method: 'tools/list' })).json().result.tools as Array<{ name: string; annotations: { readOnlyHint: boolean } }>
-    // A connection that may only read content is shown the reading tools and none that change anything.
-    expect(tools.map((t) => t.name)).toEqual(['whoami', 'list_content', 'get_article', 'get_newsletter'])
-    expect(tools.every((t) => t.annotations.readOnlyHint === true)).toBe(true)
+    // A connection that may read content and manage appointments: the reading tools for content and none that
+    // change it, and the calendar tools.
+    const CALENDAR = ['list_appointments', 'get_free_times', 'book_appointment', 'move_appointment', 'cancel_appointment']
+    expect(tools.map((t) => t.name)).toEqual(['whoami', 'list_content', 'get_article', 'get_newsletter', ...CALENDAR])
+    expect(tools.filter((t) => !CALENDAR.includes(t.name)).every((t) => t.annotations.readOnlyHint === true)).toBe(true)
 
     const who = (await rpc(keys.access_token, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'whoami', arguments: {} } })).json().result
     expect(who.isError).toBe(false)
@@ -159,7 +161,7 @@ describe('a client connects a chat tool', () => {
   it('shows a chat tool only the tools its connection may use', async () => {
     const { keys } = await connect(['calendars'])
     const tools = (await rpc(keys.access_token, { jsonrpc: '2.0', id: 2, method: 'tools/list' })).json().result.tools as Array<{ name: string }>
-    expect(tools.map((t) => t.name)).toEqual(['whoami'])
+    expect(tools.map((t) => t.name)).toEqual(['whoami', 'list_appointments', 'get_free_times', 'book_appointment', 'move_appointment', 'cancel_appointment'])
     const call = (await rpc(keys.access_token, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'list_content' } })).json()
     expect(call.error.code).toBe(-32602)
   })

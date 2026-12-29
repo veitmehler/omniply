@@ -133,7 +133,7 @@ const listConversations: ConnectorTool = {
 }
 
 /** One conversation of the caller's own CRM account, or null. The search is bound to that account, so another account's id finds nothing. */
-async function conversationOf(crm: { apiKey: string; locationId: string }, id: unknown): Promise<GhlConversationSummary | null> {
+export async function conversationOf(crm: { apiKey: string; locationId: string }, id: unknown): Promise<GhlConversationSummary | null> {
   if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{6,60}$/.test(id)) return null
   const found = await searchGhlConversations(crm.apiKey, crm.locationId, { id, limit: 1 })
   return found.find((c) => c.id === id) ?? null

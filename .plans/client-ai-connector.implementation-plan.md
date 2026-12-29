@@ -10,7 +10,13 @@ Veit's rulings of 2026-12-28, after the phase 1 and 2 hand-overs. They replace w
 - The sign-off page (section 6) asks for a FRESH code by email every time, good for one hour. The browser remembered for 30 days from connecting a chat tool does not open it: an assistant working inside the client's own browser would otherwise be taken for the client and could press the button.
 - The live hostile conversation (section 10, phase 2) runs on staging against the bench clinic account.
 - NOTES FROM OMNIPLY for a reviewing assistant (Veit, 2026-12-28, after his first real review test): every article and newsletter an assistant reads comes with the practice's facts (type, country, spelling), what our checks left on record, what is written that way on purpose, and what we have not verified. The connection's instructions carry the standing rules for a review, including "never add a price". A skill file was considered and set aside: it reaches only clients who install it, on one chat tool, and cannot be specific to a practice or a piece. Code: `connector/review-notes.ts`. These are guidance, not a lock; what must hold is enforced by the server.
-- Phases 3 and 4: not started. Production: nothing of the connector is live yet.
+- Phase 3, started 2026-12-28 on Veit's word. His rulings for it:
+  - CONVERSATIONS: reading and replying, built. A reply goes out on the channel the person last wrote on. EMAIL replies are possible: in the thread and under the subject of the email they answer ("Re: ..."), formatted as an email. The assistant NEVER starts a new conversation.
+  - CALENDARS, built: moving works as the booking assistant does it (the new time is booked first, then the old appointment is removed and a note on the contact records the move). Cancelling MARKS the appointment as cancelled, it is never deleted. Booking is only for a contact that already exists; no tool creates a contact. The calendars are the ones set up as services for the AI receptionist, and no others. Free times come from the AI receptionist's own function. Nothing is written into the AI receptionist's own record of bookings.
+  - OPEN, for Veit: "a confirmation should always go out when a booking is moved or cancelled". Confirmations are sent by each practice's own CRM automations, not by the connector, so the connector cannot guarantee one. Each tool says what it knows will go out and says plainly where nothing will. How "always" is ensured is his decision.
+  - Not proven against a real CRM yet: staging has no working CRM key.
+  - Social posts: not started.
+- Phase 4: not started. Production: nothing of the connector is live yet.
 
 Decided while building phase 2 (for Veit's review, each is the stricter choice):
 - An edit through the connector closes a point our check flagged only when the flagged words are gone from the text. In the app, any edit of the piece closes it.

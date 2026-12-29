@@ -1506,3 +1506,47 @@ export async function sendGhlEmailReply(apiKey: string, input: { contactId: stri
   })
   return { messageId: typeof data?.emailMessageId === 'string' ? data.emailMessageId : typeof data?.messageId === 'string' ? data.messageId : null }
 }
+
+// ── Appointments for the client AI connector (plan phase 3, 2026-12-28) ──────────────────────────────────────────
+// Field names read from the CRM's own interface description (calendar events of a range; update appointment).
+// These THROW on a failure, like the conversation calls above.
+
+export interface GhlAppointment {
+  id: string
+  calendarId: string | null
+  contactId: string | null
+  title: string | null
+  /** ISO, as the CRM gives it. */
+  startTime: string
+  endTime: string | null
+  /** new | confirmed | cancelled | showed | noshow | invalid | … */
+  status: string | null
+  assignedUserId: string | null
+}
+
+function appointmentFrom(e: Record<string, unknown>): GhlAppointment | null {
+  if (typeof e.id !== 'string' || typeof e.startTime !== 'string' || e.deleted === true) return null
+  const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
+  return { id: e.id, calendarId: text(e.calendarId), contactId: text(e.contactId), title: text(e.title), startTime: e.startTime, endTime: text(e.endTime), status: text(e.appointmentStatus), assignedUserId: text(e.assignedUserId) }
+}
+
+/** The appointments of one calendar in a range (whole days in the location's time zone), with who and what. */
+export async function listGhlAppointments(apiKey: string, locationId: string, calendarId: string, startMs: number, endMs: number): Promise<GhlAppointment[]> {
+  const data = await ghlRequest<{ events?: Array<Record<string, unknown>> }>(
+    apiKey,
+    `/calendars/events?locationId=${encodeURIComponent(locationId)}&calendarId=${encodeURIComponent(calendarId)}&startTime=${startMs}&endTime=${endMs}`,
+    { version: CALENDARS_VERSION },
+  )
+  return (data.events ?? []).map(appointmentFrom).filter((a): a is GhlAppointment => a !== null)
+}
+
+/** One appointment; null where the calendar has none under this id (or it was deleted). */
+export async function getGhlAppointment(apiKey: string, eventId: string): Promise<GhlAppointment | null> {
+  const data = await ghlRequest<{ appointment?: Record<string, unknown> } | null>(apiKey, `/calendars/events/appointments/${encodeURIComponent(eventId)}`, { version: CALENDARS_VERSION, nullOn: [400, 404, 422] })
+  return data?.appointment ? appointmentFrom(data.appointment) : null
+}
+
+/** Mark an appointment as cancelled. It stays in the calendar's history, and the practice's automations run. */
+export async function cancelGhlAppointment(apiKey: string, eventId: string): Promise<void> {
+  await ghlRequest<unknown>(apiKey, `/calendars/events/appointments/${encodeURIComponent(eventId)}`, { method: 'PUT', version: CALENDARS_VERSION, body: { appointmentStatus: 'cancelled', toNotify: true } })
+}
