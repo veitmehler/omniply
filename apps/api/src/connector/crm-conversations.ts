@@ -93,6 +93,85 @@ export function emailHtml(text: string): string {
 /** The newest email an entry of the conversation stands for. */
 const newestEmailId = (m: GhlConversationMessage): string | null => m.emailMessageIds[m.emailMessageIds.length - 1] ?? null
 
+/**
+ * One line of a conversation as a person reads it: a message, or ONE email of a thread.
+ *
+ * The CRM lists an email thread as a single entry that stands for several emails, and says who wrote on the
+ * entry's side only loosely. Who wrote is a fact of each email, so the newest emails are read one by one and each
+ * becomes its own line. Both tools below read a conversation through here, so what get_conversation says about a
+ * reply and what send_reply then does cannot differ (they did, 2026-12-29: "a reply is possible", then refused).
+ */
+interface Line {
+  entry: GhlConversationMessage
+  /** For an email: the id of this very email, and the thread it belongs to. */
+  emailId: string | null
+  threadId: string | null
+  direction: string | null
+  messageType: string | null
+  subject: string | null
+  body: string | null
+  at: string | null
+  status: string | null
+}
+
+/** How many of the newest email entries are opened, and how many emails of each. Keeps a read to a handful of calls. */
+const EMAIL_ENTRIES_READ = 5
+const EMAILS_PER_ENTRY = 3
+/** How far back a conversation is read to find what the person last wrote. The same for reading and for replying. */
+const REPLY_LOOKBACK = 60
+
+async function linesOf(crm: { apiKey: string }, messages: GhlConversationMessage[]): Promise<Line[]> {
+  const isEmail = (m: GhlConversationMessage) => channelOf(m.messageType).words === 'email' && m.emailMessageIds.length > 0
+  const opened = new Set(messages.filter(isEmail).slice(-EMAIL_ENTRIES_READ))
+  const perEntry = await Promise.all(
+    messages.map(async (m): Promise<Line[]> => {
+      const asListed: Line = { entry: m, emailId: isEmail(m) ? newestEmailId(m) : null, threadId: null, direction: m.direction, messageType: m.messageType, subject: m.subject, body: m.body, at: m.dateAdded, status: m.status }
+      if (!opened.has(m)) return [asListed]
+      const ids = m.emailMessageIds.slice(-EMAILS_PER_ENTRY)
+      const emails = await Promise.all(ids.map(async (id) => ({ id, email: await getGhlEmailMessage(crm.apiKey, id).catch(() => null) })))
+      const read = emails.filter((e) => e.email)
+      // An email that cannot be read is still shown and answered as the list has it.
+      if (!read.length) return [asListed]
+      return read.map(({ id, email }) => ({
+        entry: m,
+        emailId: id,
+        threadId: email!.threadId,
+        direction: email!.direction ?? m.direction,
+        messageType: m.messageType,
+        subject: email!.subject ?? m.subject,
+        body: plain(email!.html) ? email!.html : m.body,
+        at: email!.dateAdded ?? m.dateAdded,
+        status: m.status,
+      }))
+    }),
+  )
+  // Oldest first. A thread's later emails are newer than the entry that holds them, so the lines are put in the
+  // order of their own times; a line without a time stays where the list had it.
+  let last = 0
+  return perEntry
+    .flat()
+    .map((line, i) => {
+      const t = line.at ? Date.parse(line.at) : NaN
+      if (!Number.isNaN(t)) last = t
+      return { line, t: Number.isNaN(t) ? last : t, i }
+    })
+    .sort((a, b) => a.t - b.t || a.i - b.i)
+    .map((x) => x.line)
+}
+
+const NOT_WRITTEN = 'The person has not written in this conversation, so there is nothing to reply to.'
+const notByThisChannel = (words: string) => `A reply by ${words} cannot be sent through this connection.`
+const ANSWER_IN_CRM = 'The account holder answers it in the Omniply CRM.'
+
+/** What a reply in this conversation would answer, and on which channel; or why no reply can be sent from here. Pure. */
+function replyTargetOf(conversation: GhlConversationSummary, lines: Line[]): { line: Line; channel: { words: string; send: string }; channelWords: string } | { whyNot: string; channelWords: string; inCrm: boolean } {
+  const lastInbound = [...lines].reverse().find((l) => l.direction === 'inbound')
+  const channel = channelOf(lastInbound?.messageType ?? conversation.lastMessageType ?? conversation.type)
+  if (!channel.send) return { whyNot: notByThisChannel(channel.words), channelWords: channel.words, inCrm: true }
+  if (!lastInbound) return { whyNot: NOT_WRITTEN, channelWords: channel.words, inCrm: false }
+  return { line: lastInbound, channel: { words: channel.words, send: channel.send }, channelWords: channel.words }
+}
+
 const clip = (s: string | null, n: number): string | null => (s ? (s.length > n ? `${s.slice(0, n - 1)}…` : s) : null)
 const plain = (s: string | null): string | null => (s ? s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || null : null)
 const who = (direction: string | null): 'them' | 'the practice' => (direction === 'inbound' ? 'them' : 'the practice')
@@ -159,32 +238,25 @@ const getConversation: ConnectorTool = {
     const read = await withCrm(async () => {
       const conversation = await conversationOf(crm, args.id)
       if (!conversation) return null
-      const messages = await listGhlConversationMessages(crm.apiKey, conversation.id, limit)
-      // An email's own words and subject are kept apart from the list: the newest few are read one by one.
-      const emails = messages.filter((m) => channelOf(m.messageType).words === 'email' && newestEmailId(m)).slice(-5)
-      await Promise.all(
-        emails.map(async (m) => {
-          const email = await getGhlEmailMessage(crm.apiKey, newestEmailId(m)!).catch(() => null)
-          if (email?.subject) m.subject = email.subject
-          if (email?.html && !plain(m.body)) m.body = email.html
-        }),
-      )
-      return { conversation, messages }
+      // Read as far back as a reply looks, so "a reply is possible" here means send_reply will find the same message.
+      const messages = await listGhlConversationMessages(crm.apiKey, conversation.id, REPLY_LOOKBACK)
+      return { conversation, lines: await linesOf(crm, messages) }
     })
     if (isRefusal(read)) return read
     if (!read) return refuse(NO_SUCH_CONVERSATION)
-    const lastInbound = [...read.messages].reverse().find((m) => m.direction === 'inbound')
-    const channel = channelOf(lastInbound?.messageType ?? read.conversation.lastMessageType ?? read.conversation.type)
+    const target = replyTargetOf(read.conversation, read.lines)
+    const canReply = 'line' in target && !!read.conversation.contactId
     return {
       structured: {
         id: read.conversation.id,
         contact: read.conversation.name ?? 'Unknown contact',
-        channel: channel.words,
-        canReplyHere: !!channel.send && !!read.conversation.contactId,
-        ...(channel.send ? {} : { whyNot: `A reply by ${channel.words} cannot be sent through this connection. The account holder answers it in the Omniply CRM.` }),
-        messages: read.messages
-          .filter((m) => plain(m.body))
-          .map((m) => ({ from: who(m.direction), ...(m.subject ? { subject: m.subject } : {}), text: clip(plain(m.body), 2000), at: m.dateAdded, by: channelOf(m.messageType).words, ...(m.status === 'failed' ? { note: 'This message was not delivered.' } : {}) })),
+        channel: target.channelWords,
+        canReplyHere: canReply,
+        ...('whyNot' in target ? { whyNot: target.inCrm ? `${target.whyNot} ${ANSWER_IN_CRM}` : target.whyNot } : {}),
+        messages: read.lines
+          .filter((l) => plain(l.body))
+          .slice(-limit)
+          .map((l) => ({ from: who(l.direction), ...(l.subject ? { subject: l.subject } : {}), text: clip(plain(l.body), 2000), at: l.at, by: channelOf(l.messageType).words, ...(l.status === 'failed' ? { note: 'This message was not delivered.' } : {}) })),
       },
     }
   },
@@ -220,17 +292,14 @@ const sendReply: ConnectorTool = {
       if (!conversation) return refuse(NO_SUCH_CONVERSATION)
       if (!conversation.contactId) return refuse('This conversation has no contact a reply could go to. Nothing was sent.')
       // The channel the person last wrote on. Where they have not written at all, there is nothing to reply to.
-      const messages = await listGhlConversationMessages(crm.apiKey, conversation.id, 30)
-      const lastInbound = [...messages].reverse().find((m) => m.direction === 'inbound')
-      if (!lastInbound) return refuse('The person has not written in this conversation, so there is nothing to reply to. Nothing was sent.')
-      const channel = channelOf(lastInbound.messageType ?? conversation.lastMessageType ?? conversation.type)
-      if (!channel.send) return refuse(`A reply by ${channel.words} cannot be sent through this connection. Nothing was sent. The account holder answers it in the Omniply CRM.`)
+      const messages = await listGhlConversationMessages(crm.apiKey, conversation.id, REPLY_LOOKBACK)
+      const target = replyTargetOf(conversation, await linesOf(crm, messages))
+      if ('whyNot' in target) return refuse(target.inCrm ? `${target.whyNot} Nothing was sent. ${ANSWER_IN_CRM}` : `${target.whyNot} Nothing was sent.`)
+      const { line, channel } = target
       if (channel.send === 'Email') {
         // In the thread of the email it answers, under that email's subject.
-        const answered = newestEmailId(lastInbound)
-        const email = answered ? await getGhlEmailMessage(crm.apiKey, answered).catch(() => null) : null
-        const subject = replySubject(email?.subject ?? lastInbound.subject)
-        await sendGhlEmailReply(crm.apiKey, { contactId: conversation.contactId, subject, html: emailHtml(message), replyMessageId: answered, threadId: email?.threadId ?? lastInbound.id })
+        const subject = replySubject(line.subject)
+        await sendGhlEmailReply(crm.apiKey, { contactId: conversation.contactId, subject, html: emailHtml(message), replyMessageId: line.emailId, threadId: line.threadId ?? line.entry.id })
         return { conversation, channel, subject }
       }
       if (message.length > MAX_REPLY) return refuse(`The message is too long for a ${channel.words} (${message.length} characters; at most ${MAX_REPLY}). Nothing was sent.`)

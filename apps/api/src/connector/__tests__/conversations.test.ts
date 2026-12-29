@@ -24,6 +24,7 @@ import { SCOPES } from '../scopes'
 import { TRY_AGAIN, VENDOR_NAMES } from '../messages'
 import { CRM_DOWN, CRM_NOT_CONNECTED, channelOf, emailHtml, replySubject } from '../crm-conversations'
 import type { Caller } from '../store'
+import { conversationMessageOf } from '../../lib/ghl/client'
 
 const one: Caller = { connectionId: 'con1', userId: 'u1', accountId: 'acc1', clientName: 'Chat Tool', scopes: [...SCOPES] }
 type Answer = { isError: boolean; structuredContent: Record<string, unknown> }
@@ -172,6 +173,74 @@ describe('answering an email', () => {
     crm.email.mockRejectedValue(new Error('not found'))
     await call('send_reply', { id: CONV.id, message: 'Thank you.' })
     expect(crm.sendEmail).toHaveBeenCalledWith('key-of-clinic-one', { contactId: 'contact1', subject: 'Re: your message', html: '<p>Thank you.</p>', replyMessageId: 'email-new', threadId: 'mail-entry-1' })
+  })
+})
+
+describe('who wrote, and whether a reply is possible', () => {
+  // The first incoming email of the demo account (2026-12-29), as the CRM's message list gave it: no `direction`
+  // and no `body` on the entry itself. Read as "the practice wrote", the reply to it was refused.
+  const INCOMING_EMAIL_AS_LISTED = { id: 'entryIncoming1', conversationId: 'convAAAA1111', contactId: 'contact1', contentType: 'text/html', dateAdded: '2026-12-29T19:06:45.348Z', messageType: 'TYPE_EMAIL', type: 3, source: 'app', meta: { email: { direction: 'inbound', messageIds: ['emailIncoming1'], subject: 'Re: Your appointment is canceled' } } }
+
+  it('reads who wrote an email from where the CRM puts it', () => {
+    expect(conversationMessageOf(INCOMING_EMAIL_AS_LISTED)).toMatchObject({ id: 'entryIncoming1', direction: 'inbound', messageType: 'TYPE_EMAIL', emailMessageIds: ['emailIncoming1'], subject: 'Re: Your appointment is canceled', body: null })
+    expect(conversationMessageOf({ id: 'm', direction: 'outbound', messageType: 'TYPE_SMS', body: 'Hi' })).toMatchObject({ direction: 'outbound', emailMessageIds: [] })
+    expect(conversationMessageOf({ id: 'm', messageType: 'TYPE_EMAIL', meta: { email: { messageIds: ['e'] } } })?.direction).toBeNull()
+    expect(conversationMessageOf(null)).toBeNull()
+  })
+
+  it('answers the one incoming email of a conversation, in its thread', async () => {
+    crm.messages.mockResolvedValue([conversationMessageOf(INCOMING_EMAIL_AS_LISTED)])
+    crm.email.mockResolvedValue({ subject: 'Re: Your appointment is canceled', html: '<p>Can I get a new time?</p>', threadId: 'entryIncoming1', direction: 'inbound', dateAdded: '2026-12-29T19:06:45.347Z' })
+    const read = (await call('get_conversation', { id: CONV.id })).structuredContent as { canReplyHere: boolean; whyNot?: string; messages: Array<{ from: string; subject?: string; text: string }> }
+    expect(read).toMatchObject({ channel: 'email', canReplyHere: true })
+    expect(read.whyNot).toBeUndefined()
+    expect(read.messages).toEqual([{ from: 'them', subject: 'Re: Your appointment is canceled', text: 'Can I get a new time?', at: '2026-12-29T19:06:45.347Z', by: 'email' }])
+    const sent = await call('send_reply', { id: CONV.id, message: 'Thank you, this is a test reply.' })
+    expect(sent.isError).toBe(false)
+    expect(crm.sendEmail).toHaveBeenCalledWith('key-of-clinic-one', { contactId: 'contact1', subject: 'Re: Your appointment is canceled', html: '<p>Thank you, this is a test reply.</p>', replyMessageId: 'emailIncoming1', threadId: 'entryIncoming1' })
+  })
+
+  it('says no reply is possible where the person has not written, and then sends none: the two tools agree', async () => {
+    const onlyOurs = [THREAD[0], { id: 'notice1', direction: 'outbound', body: '', dateAdded: '2027-01-04T11:00:00Z', messageType: 'TYPE_EMAIL', source: 'workflow', status: 'delivered', emailMessageIds: ['emailNotice1'], subject: 'Your appointment is booked' }]
+    crm.messages.mockResolvedValue(onlyOurs.map((m) => ({ ...m })))
+    crm.email.mockResolvedValue({ subject: 'Your appointment is booked', html: '<p>See you then.</p>', threadId: 'notice1', direction: 'outbound', dateAdded: '2027-01-04T11:00:00Z' })
+    const read = (await call('get_conversation', { id: CONV.id })).structuredContent as { canReplyHere: boolean; whyNot?: string; messages: Array<{ from: string }> }
+    expect(read.canReplyHere).toBe(false)
+    expect(read.whyNot).toBe('The person has not written in this conversation, so there is nothing to reply to.')
+    expect(read.messages.map((m) => m.from)).toEqual(['the practice', 'the practice'])
+    const sent = await call('send_reply', { id: CONV.id, message: 'Hello' })
+    expect(sent.isError).toBe(true)
+    expect(sent.structuredContent.error).toBe('The person has not written in this conversation, so there is nothing to reply to. Nothing was sent.')
+    expect(crm.sendEmail).not.toHaveBeenCalled()
+    expect(crm.send).not.toHaveBeenCalled()
+  })
+
+  it('reads a thread email by email, and answers the email the person wrote, not the practice’s own last one', async () => {
+    // One entry of the list stands for the whole thread: our notice, their reply, our answer.
+    crm.messages.mockResolvedValue([{ id: 'threadEntry', direction: 'outbound', body: '', dateAdded: '2027-01-04T11:00:00Z', messageType: 'TYPE_EMAIL', source: 'app', status: 'delivered', emailMessageIds: ['e1', 'e2', 'e3'], subject: 'Your appointment is booked' }])
+    const EMAILS: Record<string, { subject: string; html: string; threadId: string; direction: string; dateAdded: string }> = {
+      e1: { subject: 'Your appointment is booked', html: '<p>See you Friday.</p>', threadId: 'threadEntry', direction: 'outbound', dateAdded: '2027-01-04T11:00:00Z' },
+      e2: { subject: 'Re: Your appointment is booked', html: '<p>Can I come at 3 instead?</p>', threadId: 'threadEntry', direction: 'inbound', dateAdded: '2027-01-04T12:00:00Z' },
+      e3: { subject: 'Re: Your appointment is booked', html: '<p>Let me check.</p>', threadId: 'threadEntry', direction: 'outbound', dateAdded: '2027-01-04T13:00:00Z' },
+    }
+    crm.email.mockImplementation(async (_key: string, id: string) => EMAILS[id])
+    const read = (await call('get_conversation', { id: CONV.id })).structuredContent as { canReplyHere: boolean; messages: Array<{ from: string; text: string }> }
+    expect(read.canReplyHere).toBe(true)
+    expect(read.messages.map((m) => [m.from, m.text])).toEqual([['the practice', 'See you Friday.'], ['them', 'Can I come at 3 instead?'], ['the practice', 'Let me check.']])
+    await call('send_reply', { id: CONV.id, message: 'Yes, 3 works.' })
+    expect(crm.sendEmail).toHaveBeenCalledWith('key-of-clinic-one', expect.objectContaining({ subject: 'Re: Your appointment is booked', replyMessageId: 'e2', threadId: 'threadEntry' }))
+  })
+
+  it('puts a thread’s later email after a text that came in between', async () => {
+    crm.messages.mockResolvedValue([
+      { id: 'threadEntry', direction: 'outbound', body: '', dateAdded: '2027-01-04T11:00:00Z', messageType: 'TYPE_EMAIL', source: 'app', status: null, emailMessageIds: ['e1', 'e2'], subject: null },
+      { id: 'sms1', direction: 'inbound', body: 'Texting you too', dateAdded: '2027-01-04T11:30:00Z', messageType: 'TYPE_SMS', source: null, status: null, emailMessageIds: [], subject: null },
+    ])
+    crm.email.mockImplementation(async (_key: string, id: string) => (id === 'e1' ? { subject: 'Hello', html: '<p>First</p>', threadId: 'threadEntry', direction: 'outbound', dateAdded: '2027-01-04T11:00:00Z' } : { subject: 'Re: Hello', html: '<p>Second</p>', threadId: 'threadEntry', direction: 'inbound', dateAdded: '2027-01-04T12:00:00Z' }))
+    const read = (await call('get_conversation', { id: CONV.id })).structuredContent as { channel: string; messages: Array<{ text: string }> }
+    expect(read.messages.map((m) => m.text)).toEqual(['First', 'Texting you too', 'Second'])
+    // The person last wrote by email, so the reply goes there.
+    expect(read.channel).toBe('email')
   })
 })
 
