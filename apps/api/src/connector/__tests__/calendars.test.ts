@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 // receptionist's own record of bookings.
 vi.mock('@omniply/shared', async () => ({ prisma: (await import('./memdb')).mem.prisma, brandSettingsForUser: vi.fn(async () => null), ghlSettingsForUser: vi.fn(async () => null) }))
 vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }))
-const crm = vi.hoisted(() => ({ creds: vi.fn(), search: vi.fn(), list: vi.fn(), get: vi.fn(), create: vi.fn(), cancel: vi.fn(), remove: vi.fn(), note: vi.fn(), byPhone: vi.fn(), basics: vi.fn(), workflows: vi.fn(), free: vi.fn(), member: vi.fn(), timeField: vi.fn(), update: vi.fn() }))
+const crm = vi.hoisted(() => ({ creds: vi.fn(), search: vi.fn(), list: vi.fn(), get: vi.fn(), create: vi.fn(), cancel: vi.fn(), remove: vi.fn(), note: vi.fn(), byPhone: vi.fn(), basics: vi.fn(), workflows: vi.fn(), free: vi.fn(), member: vi.fn(), timeField: vi.fn(), update: vi.fn(), team: vi.fn() }))
 vi.mock('../../lib/ghl/settings', () => ({ getGhlCredentials: (...a: unknown[]) => crm.creds(...a), getNewsletterEmailConfig: vi.fn(async () => null) }))
 vi.mock('../../lib/ghl/client', async (orig) => ({
   ...(await orig<typeof import('../../lib/ghl/client')>()),
@@ -25,6 +25,7 @@ vi.mock('../../lib/ghl/client', async (orig) => ({
   updateGhlContact: (...a: unknown[]) => crm.update(...a),
 }))
 vi.mock('../../mcp/core', () => ({ availability: (...a: unknown[]) => crm.free(...a), looksLikePhone: (p: string) => p.replace(/\D/g, '').length >= 7 }))
+vi.mock('../../agent/practitioners', () => ({ practitionersFor: (...a: unknown[]) => crm.team(...a) }))
 vi.mock('../../agent/booking', async (orig) => ({ ...(await orig<typeof import('../../agent/booking')>()), poolMemberForBooking: (...a: unknown[]) => crm.member(...a) }))
 
 import { mem } from './memdb'
@@ -73,6 +74,7 @@ beforeEach(() => {
   crm.workflows.mockResolvedValue(['Booking Confirmation', 'Booking Cancellation'])
   crm.member.mockResolvedValue(SERVICES.services[2])
   crm.search.mockResolvedValue([])
+  crm.team.mockResolvedValue([])
   crm.timeField.mockResolvedValue('field-booking-time')
   crm.update.mockResolvedValue(undefined)
 })
@@ -269,5 +271,51 @@ describe('cancelling', () => {
     crm.get.mockResolvedValue({ ...APPT, startTime: '2020-01-01T10:00:00Z' })
     expect(String((await call('cancel_appointment', { appointment_id: APPT.id })).structuredContent.error)).toContain('in the past')
     expect(crm.cancel).not.toHaveBeenCalled()
+  })
+})
+
+describe('several practitioners on one shared calendar', () => {
+  const TEAM = [{ userId: 'user-lee', name: 'Dr. Ana Lee', firstName: 'Ana', lastName: 'Lee' }, { userId: 'user-kim', name: 'Dr. Jo Kim', firstName: 'Jo', lastName: 'Kim' }]
+  // The free-times list of a practice with one calendar: no services, the practitioners by name, and the times of the one asked for.
+  const flat = (practitioner?: string, slots = [SLOT, LATER]) => ({ payload: { bookable: true, timezone: 'America/New_York', practitioners: TEAM.map((m) => m.name), ...(practitioner ? { practitioner } : {}), slots: slots.map((s) => ({ startIso: s, label: 'x' })) }, outcome: 'ok' })
+  beforeEach(() => {
+    Object.assign(mem.tables.account[0], { agentBookingConfig: null, agentBookingCalendarId: 'cal-team' })
+    crm.team.mockResolvedValue(TEAM)
+    crm.free.mockImplementation(async (_acc: unknown, args: { practitioner?: string }) => flat(args.practitioner ? TEAM.find((m) => m.name.toLowerCase().includes(String(args.practitioner).toLowerCase().replace('dr. ', '')))?.name : undefined))
+    crm.get.mockImplementation(async (_k: string, id: string) => (id === APPT.id ? { ...APPT, calendarId: 'cal-team', assignedUserId: 'user-kim' } : null))
+    crm.list.mockResolvedValue([{ ...APPT, calendarId: 'cal-team', assignedUserId: 'user-kim' }])
+  })
+
+  it('assigns a booking to the practitioner asked for, and leaves it to the calendar when nobody is asked for', async () => {
+    const out = await call('book_appointment', { start: SLOT, practitioner: 'Dr. Ana Lee', phone: '+15550001111' })
+    expect(out.isError).toBe(false)
+    expect(crm.free).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ practitioner: 'Dr. Ana Lee' }))
+    expect(crm.create).toHaveBeenLastCalledWith('key1', expect.objectContaining({ calendarId: 'cal-team', assignedUserId: 'user-lee', startTime: SLOT }))
+    expect(out.structuredContent).toMatchObject({ booked: true, practitioner: 'Dr. Ana Lee' })
+    await call('book_appointment', { start: SLOT, phone: '+15550001111' })
+    expect(crm.create.mock.calls.at(-1)![1]).not.toHaveProperty('assignedUserId')
+  })
+
+  it('shows who each appointment is with', async () => {
+    const out = (await call('list_appointments', {})).structuredContent as { appointments: Array<Record<string, unknown>> }
+    expect(out.appointments[0]).toMatchObject({ practitioner: 'Dr. Jo Kim' })
+  })
+
+  it('keeps the practitioner on a move when they are free at the new time', async () => {
+    const out = await call('move_appointment', { appointment_id: APPT.id, new_start: LATER })
+    expect(out.isError).toBe(false)
+    expect(crm.free).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ practitioner: 'Dr. Jo Kim' }))
+    expect(crm.create).toHaveBeenCalledWith('key1', expect.objectContaining({ calendarId: 'cal-team', assignedUserId: 'user-kim', startTime: LATER }))
+    expect(out.structuredContent).toMatchObject({ moved: true, practitioner: 'Dr. Jo Kim' })
+    expect(out.structuredContent).not.toHaveProperty('practitionerNote')
+  })
+
+  it('lets the calendar assign somebody when the practitioner is not free at the new time, and says so', async () => {
+    // Dr. Kim has no free time then; the calendar as a whole has.
+    crm.free.mockImplementation(async (_acc: unknown, args: { practitioner?: string }) => (args.practitioner ? flat('Dr. Jo Kim', []) : flat()))
+    const out = await call('move_appointment', { appointment_id: APPT.id, new_start: LATER })
+    expect(out.isError).toBe(false)
+    expect(crm.create.mock.calls.at(-1)![1]).not.toHaveProperty('assignedUserId')
+    expect(String(out.structuredContent.practitionerNote)).toContain('Dr. Jo Kim is not free at the new time')
   })
 })

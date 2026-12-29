@@ -9,6 +9,9 @@
  *    sense and it's inconsistent"). Free times are the ones the AI receptionist itself would offer, from the same
  *    function, so the two never disagree.
  *  - FOR WHOM: only for a contact that already exists in the CRM. No tool here creates a contact.
+ *  - WITH WHOM: a practitioner can be asked for wherever the AI receptionist offers the choice: where practitioners
+ *    have a calendar each, and where several share one team calendar (the appointment is then assigned to the team
+ *    member asked for). A move keeps the practitioner when they are free at the new time, as the receptionist does.
  *  - MOVING: as the booking assistant does it (ruling of 2026-12-09): the new time is booked first, as a new
  *    appointment, so the practice's own confirmation goes out for it; then the old one is removed and a note on
  *    the contact records the move.
@@ -32,6 +35,7 @@ import { logger } from '../lib/logger'
 import { availability, looksLikePhone, type McpAccount } from '../mcp/core'
 import { labelForSlot, localDayIso, poolMemberForBooking } from '../agent/booking'
 import { bookingTimeLabel } from '../agent/booking-note'
+import { practitionersFor, type Practitioner } from '../agent/practitioners'
 import { normalizePhoneE164 } from '../agent/phone'
 import { normalizeBookingMode } from '../lib/booking/providers'
 import { parseBookingServices, servicePools, servicesForMode, type BookingService, type ServicePool } from '../lib/booking/services'
@@ -66,6 +70,8 @@ interface Setup {
   calendars: Array<{ key: string; label: string; calendarId: string }>
   services: BookingService[] | null
   pools: ServicePool[]
+  /** One shared calendar with several team members: the practitioners who can be asked for. Empty otherwise. */
+  team: Practitioner[]
 }
 
 /** The practice's booking set-up, as the AI receptionist has it. A refusal where there is nothing to manage here. */
@@ -95,6 +101,7 @@ async function setupOf(caller: Caller): Promise<Setup | ToolResult> {
     calendars,
     services,
     pools: servicePools(services),
+    team: services ? [] : await practitionersFor(row.id, row.ownerUserId, calendars[0].calendarId),
   }
 }
 
@@ -146,6 +153,7 @@ const listAppointments: ConnectorTool = {
           when: labelForSlot(a.startTime, setup.timezone),
           startIso: a.startTime,
           service: label,
+          ...(setup.team.find((m) => m.userId === a.assignedUserId) ? { practitioner: setup.team.find((m) => m.userId === a.assignedUserId)!.name } : {}),
           with: (a.contactId ? read.names.get(a.contactId) : null) ?? a.title ?? 'Unknown contact',
           state: statusWords(a.status),
           canBeMovedOrCancelled: stillStands(a, now),
@@ -188,6 +196,8 @@ interface Offered {
   startIso: string
   serviceKey: string | null
   label: string | null
+  /** The team member the time was asked for, by the name the free-times list knows them (one shared calendar). */
+  teamMember: string | null
 }
 
 /** The time asked for, as the free-times list offers it for that service on that day. Null where it is not on offer. */
@@ -207,12 +217,17 @@ async function offeredTime(setup: Setup, service: string | null, start: string, 
   const list = service ? lists.find((l) => l.key === service) : lists[0]
   const hit = list?.slots.find((s) => Date.parse(s.startIso) === at)
   if (!list || !hit) return { error: 'That time is not free. Call get_free_times with the day and use an exact startIso from its list.' }
-  return { startIso: hit.startIso, serviceKey: list.key, label: list.label }
+  return { startIso: hit.startIso, serviceKey: list.key, label: list.label, teamMember: !Array.isArray(out.payload.services) && typeof out.payload.practitioner === 'string' ? out.payload.practitioner : null }
 }
 
 /** The calendar an offered time is booked on: the service's own, or within a group of practitioners the one named or the one with the most room. */
-async function calendarFor(setup: Setup, offered: Offered, practitioner: string | null): Promise<{ calendarId: string; with: string | null } | { error: string }> {
-  if (!setup.services) return { calendarId: setup.calendars[0].calendarId, with: null }
+async function calendarFor(setup: Setup, offered: Offered, practitioner: string | null): Promise<{ calendarId: string; with: string | null; assignedUserId?: string } | { error: string }> {
+  if (!setup.services) {
+    // One shared calendar: the appointment is assigned to the team member asked for; without one the calendar assigns.
+    const member = offered.teamMember ? setup.team.find((m) => m.name === offered.teamMember) : null
+    if (offered.teamMember && !member) return { error: 'That practitioner could not be found on the calendar any more. Call get_free_times again.' }
+    return { calendarId: setup.calendars[0].calendarId, with: member?.name ?? null, ...(member ? { assignedUserId: member.userId } : {}) }
+  }
   const direct = setup.services.find((s) => s.key === offered.serviceKey)
   if (direct) return { calendarId: direct.calendarId, with: setup.pools.some((p) => p.members.some((m) => m.key === direct.key)) ? direct.label : null }
   const pool = setup.pools.find((p) => p.key === offered.serviceKey)
@@ -266,7 +281,7 @@ const bookAppointment: ConnectorTool = {
     properties: {
       start: START,
       service: { type: 'string', description: 'The service’s code from get_free_times. Needed where the practice has more than one service.' },
-      practitioner: { type: 'string', description: 'A practitioner’s name from get_free_times, where the service lists practitioners. Optional.' },
+      practitioner: { type: 'string', description: 'A practitioner’s name from get_free_times, where it lists practitioners. Optional: without it the practice’s calendar assigns one.' },
       phone: { type: 'string', description: 'The phone number the contact has on file.' },
       conversation_id: { type: 'string', description: 'Instead of a phone number: the id of a conversation with the contact.' },
     },
@@ -297,7 +312,7 @@ const bookAppointment: ConnectorTool = {
       const where = await calendarFor(setup, offered, practitioner)
       if ('error' in where) return refuse(`${where.error} Nothing was booked.`)
       const basics = await getGhlContactBasics(setup.crm.apiKey, contactId)
-      const event = await createGhlAppointment(setup.crm.apiKey, { calendarId: where.calendarId, locationId: setup.crm.locationId, contactId, startTime: offered.startIso, title: `${basics.name ?? 'Appointment'} — booked through the practice’s AI assistant` })
+      const event = await createGhlAppointment(setup.crm.apiKey, { calendarId: where.calendarId, locationId: setup.crm.locationId, contactId, startTime: offered.startIso, title: `${basics.name ?? 'Appointment'} — booked through the practice’s AI assistant`, ...(where.assignedUserId ? { assignedUserId: where.assignedUserId } : {}) })
       if (!event.id) throw new Error('the calendar returned no id for the new appointment')
       await writeBookingTime(setup, contactId, where.calendarId, offered.startIso)
       return { event, offered, where, name: basics.name, contactId }
@@ -350,11 +365,16 @@ const moveAppointment: ConnectorTool = {
       if (!a.contactId) return refuse('That appointment has no contact, so it cannot be moved from here. Nothing was changed.')
       // The same service, and where practitioners have a calendar each, the same practitioner.
       const pool = setup.pools.find((p) => p.members.some((m) => m.key === calendar.key))
-      const offered = await offeredTime(setup, pool ? pool.key : calendar.key || null, String(args.new_start ?? ''), pool ? calendar.label : null)
+      // On one shared calendar the team member who has the appointment keeps it when free at the new time; when
+      // not, the time is taken as the calendar offers it and the calendar assigns somebody (as the receptionist does).
+      const holder = setup.team.find((m) => m.userId === a.assignedUserId) ?? null
+      let offered = await offeredTime(setup, pool ? pool.key : calendar.key || null, String(args.new_start ?? ''), pool ? calendar.label : (holder?.name ?? null))
+      if ('error' in offered && holder) offered = await offeredTime(setup, null, String(args.new_start ?? ''), null)
       if ('error' in offered) return refuse(`${offered.error} Nothing was changed.`)
+      const keeps = holder && offered.teamMember === holder.name ? holder : null
       if (Date.parse(offered.startIso) === Date.parse(a.startTime)) return refuse('The appointment is already at that time.')
       // New first: a move that fails half-way leaves the person with an appointment too many, never with none.
-      const event = await createGhlAppointment(setup.crm.apiKey, { calendarId: calendar.calendarId, locationId: setup.crm.locationId, contactId: a.contactId, startTime: offered.startIso, title: a.title ?? undefined })
+      const event = await createGhlAppointment(setup.crm.apiKey, { calendarId: calendar.calendarId, locationId: setup.crm.locationId, contactId: a.contactId, startTime: offered.startIso, title: a.title ?? undefined, ...(keeps ? { assignedUserId: keeps.userId } : {}) })
       if (!event.id) throw new Error('the calendar returned no id for the new appointment')
       await writeBookingTime(setup, a.contactId, calendar.calendarId, offered.startIso)
       const from = labelForSlot(a.startTime, setup.timezone)
@@ -367,7 +387,7 @@ const moveAppointment: ConnectorTool = {
         logger.error({ err, accountId: setup.account.id, appointmentId: a.id }, '[connector] the old appointment of a move could not be removed')
       }
       await createGhlContactNote(setup.crm.apiKey, a.contactId, `🔁 Appointment moved from ${from} to ${to} through the practice’s AI assistant connection.`).catch(() => {})
-      return { event, from, to, oldRemoved, contactId: a.contactId, label: calendar.label }
+      return { event, from, to, oldRemoved, contactId: a.contactId, label: calendar.label, practitioner: keeps?.name ?? null, practitionerMayChange: !!holder && !keeps ? holder.name : null }
     })
     if (isRefusal(done)) return done
     const note = { summary: `Moved an appointment from ${done.from} to ${done.to}`, targetKind: 'appointment' as const, targetId: done.event.id ?? undefined }
@@ -378,7 +398,19 @@ const moveAppointment: ConnectorTool = {
         note,
       }
     }
-    return { structured: { moved: true, appointmentId: done.event.id, from: done.from, to: done.to, service: done.label, confirmation: await confirmationNote(setup, done.contactId) }, note }
+    return {
+      structured: {
+        moved: true,
+        appointmentId: done.event.id,
+        from: done.from,
+        to: done.to,
+        service: done.label,
+        ...(done.practitioner ? { practitioner: done.practitioner } : {}),
+        ...(done.practitionerMayChange ? { practitionerNote: `${done.practitionerMayChange} is not free at the new time, so the calendar assigns another practitioner. Tell the account holder.` } : {}),
+        confirmation: await confirmationNote(setup, done.contactId),
+      },
+      note,
+    }
   },
 }
 

@@ -41,6 +41,7 @@ import { promoEmailSafetyHandler } from './handlers/promo-email-safety'
 import { newsletterGenerateHandler } from './handlers/newsletter-generate'
 import { newsletterSafetyHandler } from './handlers/newsletter-safety'
 import { connectorHousekeeping } from './connector/housekeeping'
+import { runVideoPost, type VideoPostJob, type VideoPostOutcome } from './connector/video-post'
 import { teaserCatalogRefreshHandler } from './handlers/teaser-catalog-refresh'
 import { newsletterNotifyHandler, NewsletterNotifyJobData } from './handlers/newsletter-notify'
 import type { NewsletterGenerateJobData } from './newsletter/enqueue'
@@ -398,6 +399,16 @@ async function main() {
       await connectorHousekeeping()
     }),
   )
+
+  // Client AI connector: a post with a video from the chat. The handler's result is kept on the job (pg-boss
+  // stores what a handler returns), where check_video_post reads it; so it is handed out past the Sentry wrapper.
+  await boss.work<VideoPostJob>(QUEUES.CONNECTOR_VIDEO_POST, { batchSize: 1 }, async (jobs) => {
+    let outcome: VideoPostOutcome | undefined
+    await withSentry<VideoPostJob>('connector-video-post', async (js) => {
+      outcome = await runVideoPost(js[0].data)
+    })(jobs)
+    return outcome
+  })
 
   await boss.work(
     QUEUES.TEASER_CATALOG_REFRESH,

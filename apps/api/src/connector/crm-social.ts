@@ -2,8 +2,8 @@
  * Client AI connector: the practice's social posts
  * (.plans/client-ai-connector.implementation-plan.md, section 4; phase 3; Veit's rulings of 2026-12-29).
  *
- * Six tools: the connected networks, the client's own pictures and videos, the planner's posts, creating a post,
- * moving one and changing its text.
+ * Seven tools: the connected networks, the client's own pictures and videos, the planner's posts, creating a
+ * post, asking what became of a post with a video, moving a post and changing its text.
  *
  * The rulings they follow:
  *  - WHOSE PICTURES: any picture the client made in a chat (passed as a link), uploaded, or already has in the
@@ -15,7 +15,8 @@
  *  - No "hold back" tool (dropped 2026-12-29).
  *
  *  - A VIDEO made in a chat is taken by its link too: fetched, checked, and put into the media storage of the
- *    practice's CRM ("that flow has to work").
+ *    practice's CRM ("that flow has to work"). That can take minutes, so it is done by a background job
+ *    (video-post.ts): create_post looks at the link, queues the work and hands back a ticket.
  *
  * HOW THE PLANNER STORES POSTS (seen on the demo account, 2026-12-29): one post per network account. So a post
  * for three accounts is created as three planner posts, as our own pipeline does, and the list shows them as three.
@@ -33,7 +34,8 @@ import type { ConnectorTool, ToolResult } from './tools'
 import { CRM_NOT_CONNECTED, isRefusal, withCrm } from './crm-conversations'
 import { crmConnectionIsDown, scrubbed } from './messages'
 import { memberIds } from './members'
-import { PictureRefused, takeInPicture, takeInVideo } from './picture-intake'
+import { PictureRefused, lookAtVideoLink, takeInPicture } from './picture-intake'
+import { queueVideoPost, videoPostState } from './video-post'
 import { logger } from '../lib/logger'
 import { labelForSlot } from '../agent/booking'
 import { getGhlCredentials } from '../lib/ghl/settings'
@@ -218,11 +220,10 @@ const MAX_AHEAD_MS = 366 * 86_400_000
 const TYPES: GhlPostType[] = ['post', 'story', 'reel']
 
 /**
- * A link to a picture or video, as the planner takes it. A file already in the client's Omniply library or in
- * the media storage of their CRM is used where it is. Anything else is a picture or a video from the chat:
- * fetched, checked and kept as a copy (a picture in our library, a video in the CRM's media storage).
+ * A link the client already owns: a file in their Omniply library or in the media storage of their CRM, used
+ * where it is. Null for anything else, which is then a picture or a video from the chat.
  */
-async function mediaFor(caller: Caller, crm: Crm, members: string[], link: string): Promise<GhlMediaItem> {
+async function ownFile(crm: Crm, members: string[], link: string): Promise<GhlMediaItem | null> {
   let url: URL
   try {
     url = new URL(link)
@@ -236,18 +237,25 @@ async function mediaFor(caller: Caller, crm: Crm, members: string[], link: strin
   // link: a link that merely looks like one of its files proves nothing.
   const fileName = decodeURIComponent(url.pathname.split('/').pop() ?? '')
   const inStorage = fileName ? (await listGhlMediaFiles(crm.apiKey, crm.locationId, { limit: 40, query: fileName.replace(/\.[a-z0-9]+$/i, '') }).catch(() => [])).find((f) => f.url === link) : undefined
-  if (inStorage) return { url: link, type: mimeOf(link, inStorage.contentType) }
-  // Anything else comes from the chat. A picture is kept in the client's Omniply library, a video in the media
-  // storage of their CRM. Which of the two it is, is decided again from the file's own bytes.
-  const taken = isVideo(link) ? await takeInVideo(crm, link) : await takeInPicture(caller.userId, link)
+  return inStorage ? { url: link, type: mimeOf(link, inStorage.contentType) } : null
+}
+
+/** A picture for a post: the client's own file where it is one, else a picture from the chat, fetched, checked and kept in their Omniply library. */
+async function mediaFor(caller: Caller, crm: Crm, members: string[], link: string): Promise<GhlMediaItem> {
+  const own = await ownFile(crm, members, link)
+  if (own) return own
+  const taken = await takeInPicture(caller.userId, link)
   return { url: taken.url, type: taken.mimeType }
 }
+
+/** A video from a link needs this much time before the post can go out: it is fetched and stored first. */
+const VIDEO_LEAD_MS = 15 * 60_000
 
 const createPost: ConnectorTool = {
   name: 'create_post',
   title: 'Create a social post',
   description:
-    'Creates a post of the practice’s own in the social planner of their Omniply CRM and schedules it: the text, the pictures or the video, the networks and the time. It then goes out by itself at that time. Use the account ids from list_social_accounts. Pictures and videos are the practice’s own: a url from list_my_pictures, or the https link of a picture or video made in this chat (a link that ends in .mp4, .mov or .webm is taken as a video, up to 300 MB). This tool does not generate pictures. A post for several accounts is stored as one planner post per account. Before you call it, show the account holder the exact text, the pictures, the networks and the time, and create it only after they say yes.',
+    'Creates a post of the practice’s own in the social planner of their Omniply CRM and schedules it: the text, the pictures or the video, the networks and the time. It then goes out by itself at that time. Use the account ids from list_social_accounts. Pictures and videos are the practice’s own: a url from list_my_pictures, or the https link of a picture or video made in this chat (a link that ends in .mp4, .mov or .webm is taken as a video, up to 500 MB). A video from a link is fetched in the background: the answer then carries a ticket instead of the finished post, and the time must be at least 15 minutes ahead; check_video_post says when the post is in the planner. This tool does not generate pictures. A post for several accounts is stored as one planner post per account. Before you call it, show the account holder the exact text, the pictures, the networks and the time, and create it only after they say yes.',
   scope: 'social',
   kind: 'change',
   reachesOutside: true,
@@ -304,6 +312,25 @@ const createPost: ConnectorTool = {
       if (text.length > tightest.maxText) return refuse(`The text has ${text.length} characters; ${tightest.words} takes at most ${tightest.maxText}. Shorten it, or post to ${tightest.words} separately.${nothing}`)
 
       const members = await memberIds(caller.accountId)
+      // A video that is not yet the client's own file comes from the chat: it is looked at now and fetched by
+      // a background job, because that can take longer than a chat tool waits.
+      if (videos === 1) {
+        let own: GhlMediaItem | null
+        try {
+          own = await ownFile(crm, members, links[0])
+          if (!own) {
+            if (at < Date.now() + VIDEO_LEAD_MS) return refuse(`A video from a link is fetched and stored first, so the time must be at least 15 minutes ahead.${nothing}`)
+            await lookAtVideoLink(links[0])
+          }
+        } catch (err) {
+          if (err instanceof PictureRefused) return refuse(`${err.message}${nothing}`)
+          throw err
+        }
+        if (!own) {
+          const ticket = await queueVideoPost({ caller: { connectionId: caller.connectionId, userId: caller.userId, accountId: caller.accountId, clientName: caller.clientName }, link: links[0], accounts: accounts.map((a) => ({ id: a.id, network: networkOf(a).words })), text, type, at: new Date(at).toISOString(), when: labelForSlot(new Date(at).toISOString(), await timeZoneOf(caller)) })
+          return { queued: ticket ?? 'already', networks }
+        }
+      }
       const media: GhlMediaItem[] = []
       for (const link of links) {
         try {
@@ -335,9 +362,15 @@ const createPost: ConnectorTool = {
     })
     if (isRefusal(done)) return done
     // Times are said in the practice's own time zone, which the account's owner holds.
-    const owner = await prisma.account.findUnique({ where: { id: caller.accountId }, select: { ownerUserId: true } })
-    const settings = await prisma.settings.findUnique({ where: { userId: owner?.ownerUserId ?? caller.userId }, select: { socialTimezone: true } }).catch(() => null)
-    const when = labelForSlot(new Date(at).toISOString(), settings?.socialTimezone ?? null)
+    const when = labelForSlot(new Date(at).toISOString(), await timeZoneOf(caller))
+    if ('queued' in done) {
+      const where = [...new Set(done.networks.map((n) => n.words))].join(', ')
+      if (done.queued === 'already') return { structured: { accepted: true, note: 'This video is already being fetched for exactly this post. Nothing was started twice. Use list_scheduled_posts in a few minutes to see it.' } }
+      return {
+        structured: { accepted: true, ticket: done.queued, when, networks: where, kind: type, note: 'The video is being fetched and put into the media storage of your Omniply CRM. The post is planned as soon as that is done, usually within a few minutes. It is NOT in the planner yet: call check_video_post with this ticket to see when it is, and tell the account holder the result.' },
+        note: { summary: `Started fetching a video for a ${type === 'post' ? 'post' : type} planned for ${when} on ${where}`, targetKind: 'post' },
+      }
+    }
     const where = [...new Set(done.made.map((m) => m.network))].join(', ')
     const note = { summary: `Created a ${type === 'post' ? 'post' : type} for ${when} on ${where}`, targetKind: 'post' as const, targetId: done.made[0].id, after: text || undefined }
     if (done.failed) return { structured: { error: done.failed, created: done.made, when }, isError: true, note }
@@ -345,6 +378,26 @@ const createPost: ConnectorTool = {
       structured: { created: true, posts: done.made, when, networks: where, kind: type, attached: done.media.length, note: 'The post is in the social planner of your Omniply CRM and goes out by itself at that time. It can be changed or removed there until then.' },
       note,
     }
+  },
+}
+
+const checkVideoPost: ConnectorTool = {
+  name: 'check_video_post',
+  title: 'Check a post with a video',
+  description:
+    'Says what became of a post with a video that create_post took in with a ticket: still being fetched, in the planner (with the ids of the posts), or not possible and why. Use the ticket from create_post.',
+  scope: 'social',
+  kind: 'read',
+  inputSchema: { type: 'object', properties: { ticket: { type: 'string', description: 'The ticket from create_post.' } }, required: ['ticket'], additionalProperties: false },
+  run: async (caller, args) => {
+    const found = await videoPostState(caller.accountId, String(args.ticket ?? ''))
+    if (!found) return refuse('There is no such ticket for this practice. A ticket comes from create_post when a video is taken from a link.')
+    const zone = await timeZoneOf(caller)
+    if (found.state === 'waiting' || found.state === 'working') return { structured: { state: 'the video is still being fetched', plannedFor: found.job.when, note: 'Ask again in a minute or two.' } }
+    const out = found.outcome
+    if (found.state === 'failed' || !out) return refuse('The video could not be fetched and stored in time, so no post was created. Create the post again; if it fails again, upload the video to the media storage of your Omniply CRM and use its link from list_my_pictures.')
+    if (!out.ok) return refuse(out.error ?? 'The post could not be created.', out.posts.length ? { created: out.posts } : {})
+    return { structured: { state: 'in the planner', posts: out.posts, when: out.goesOutAt ? labelForSlot(out.goesOutAt, zone) : found.job.when, ...(out.goesOutAt ? { note: 'The video was ready only after the time asked for, so the post goes out at this time instead.' } : {}) } }
   },
 }
 
@@ -418,7 +471,8 @@ async function replacePost(crm: Crm, id: string, post: Planned, change: { summar
   return null
 }
 
-const timeZoneOf = async (caller: Caller): Promise<string | null> => {
+/** The practice's own time zone, which the account's owner holds: times are said in it. */
+async function timeZoneOf(caller: Caller): Promise<string | null> {
   const owner = await prisma.account.findUnique({ where: { id: caller.accountId }, select: { ownerUserId: true } })
   return (await prisma.settings.findUnique({ where: { userId: owner?.ownerUserId ?? caller.userId }, select: { socialTimezone: true } }).catch(() => null))?.socialTimezone ?? null
 }
@@ -495,4 +549,4 @@ const editPostCaption: ConnectorTool = {
   },
 }
 
-export const SOCIAL_TOOLS: ConnectorTool[] = [listSocialAccounts, listMyPictures, listScheduledPosts, createPost, movePost, editPostCaption]
+export const SOCIAL_TOOLS: ConnectorTool[] = [listSocialAccounts, listMyPictures, listScheduledPosts, checkVideoPost, createPost, movePost, editPostCaption]

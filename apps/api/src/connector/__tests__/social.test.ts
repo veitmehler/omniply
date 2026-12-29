@@ -22,6 +22,8 @@ vi.mock('../../lib/ghl/client', async (orig) => ({
 }))
 vi.mock('../../lib/ssrf', () => ({ assertSafePublicUrl: (...a: unknown[]) => crm.safe(...a), SsrfError: class extends Error {} }))
 vi.mock('../../mcp/core', () => ({ availability: vi.fn(), looksLikePhone: () => true }))
+const boss = vi.hoisted(() => ({ send: vi.fn(), getJobById: vi.fn() }))
+vi.mock('../../queues', () => ({ QUEUES: { CONNECTOR_VIDEO_POST: 'connector-video-post' }, getBoss: async () => boss }))
 
 import { mem } from './memdb'
 import { answerMcp } from '../protocol'
@@ -30,6 +32,7 @@ import { SCOPES } from '../scopes'
 import { VENDOR_NAMES } from '../messages'
 import { CRM_NOT_CONNECTED } from '../crm-conversations'
 import { MAX_PICTURE_BYTES, sniffVideoMime } from '../picture-intake'
+import { runVideoPost, type VideoPostJob } from '../video-post'
 import type { Caller } from '../store'
 
 const one: Caller = { connectionId: 'con1', userId: 'u1', accountId: 'acc1', clientName: 'Chat Tool', scopes: [...SCOPES] }
@@ -68,6 +71,7 @@ beforeEach(() => {
   crm.create.mockImplementation(async () => ({ ghlPostId: `post${++n}` }))
   crm.upload.mockResolvedValue({ fileId: 'f1', url: 'https://files.crm.test/loc1/media/from-assistant.mp4' })
   crm.planner.mockResolvedValue({ posts: [], total: 0 })
+  boss.send.mockResolvedValue('0b0f3a2c-9d1e-4f5a-8b7c-8d9e0a1b2c3d')
   crm.safe.mockResolvedValue(undefined)
   store.upload.mockResolvedValue({ url: 'https://cdn.omniply.test/u1/copy.png', path: 'u1/copy.png' })
   web.mockResolvedValue(answer(PNG))
@@ -75,9 +79,9 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('the social tools a connection is shown', () => {
-  it('are three reads and three changes that reach the public, and only with the social permission', () => {
+  it('are four reads and three changes that reach the public, and only with the social permission', () => {
     const shown = (toolsFor(['social']).map(describeTool) as Array<{ name: string; annotations: { readOnlyHint: boolean; openWorldHint: boolean } }>).filter((t) => t.name !== 'whoami')
-    expect(shown.map((t) => [t.name, t.annotations.readOnlyHint, t.annotations.openWorldHint])).toEqual([['list_social_accounts', true, false], ['list_my_pictures', true, false], ['list_scheduled_posts', true, false], ['create_post', false, true], ['move_post', false, true], ['edit_post_caption', false, true]])
+    expect(shown.map((t) => [t.name, t.annotations.readOnlyHint, t.annotations.openWorldHint])).toEqual([['list_social_accounts', true, false], ['list_my_pictures', true, false], ['list_scheduled_posts', true, false], ['check_video_post', true, false], ['create_post', false, true], ['move_post', false, true], ['edit_post_caption', false, true]])
     expect(toolsFor(['content:read', 'content:write', 'conversations', 'calendars']).some((t) => t.scope === 'social')).toBe(false)
     expect(JSON.stringify(TOOLS.map(describeTool)).match(VENDOR_NAMES)).toBeNull()
     // Nothing here holds a post back, deletes one or generates a picture.
@@ -149,25 +153,78 @@ describe('creating a post', () => {
     expect(web).not.toHaveBeenCalled()
   })
 
-  it('takes a video made in the chat by its link: fetched to a temporary file, checked, and put into the CRM’s media storage', async () => {
+  it('takes a video made in the chat as a ticket: the link is looked at, the work is queued, and nothing is created yet', async () => {
     web.mockResolvedValueOnce(answer(MP4))
-    const out = await call('create_post', { accounts: ['acc-fb'], when: WHEN, type: 'reel', media: ['https://export.design.test/abc/clip.mp4?sig=1'] })
+    const out = await call('create_post', { accounts: ['acc-fb', 'acc-ig'], when: WHEN, type: 'reel', text: 'Our new room', media: ['https://export.design.test/abc/clip.mp4?sig=1'] })
     expect(out.isError).toBe(false)
+    expect(out.structuredContent).toMatchObject({ accepted: true, ticket: '0b0f3a2c-9d1e-4f5a-8b7c-8d9e0a1b2c3d', networks: 'Facebook, Instagram', kind: 'reel' })
+    expect(String(out.structuredContent.note)).toContain('NOT in the planner yet')
     expect(crm.safe).toHaveBeenCalledWith('https://export.design.test/abc/clip.mp4?sig=1')
+    const [queue, job, options] = boss.send.mock.calls[0] as [string, VideoPostJob, { singletonKey: string; retryLimit: number }]
+    expect(queue).toBe('connector-video-post')
+    expect(job).toMatchObject({ caller: { connectionId: 'con1', userId: 'u1', accountId: 'acc1' }, link: 'https://export.design.test/abc/clip.mp4?sig=1', accounts: [{ id: 'acc-fb', network: 'Facebook' }, { id: 'acc-ig', network: 'Instagram' }], text: 'Our new room', type: 'reel', at: WHEN })
+    expect(options).toMatchObject({ retryLimit: 0 })
+    expect(crm.upload).not.toHaveBeenCalled()
+    expect(crm.create).not.toHaveBeenCalled()
+    // The same request again is not started twice.
+    boss.send.mockResolvedValueOnce(null)
+    web.mockResolvedValueOnce(answer(MP4))
+    const again = await call('create_post', { accounts: ['acc-fb', 'acc-ig'], when: WHEN, type: 'reel', text: 'Our new room', media: ['https://export.design.test/abc/clip.mp4?sig=1'] })
+    expect(String(again.structuredContent.note)).toContain('already being fetched')
+  })
+
+  it('refuses a wrong video link while the account holder is still in the conversation, and a time too close', async () => {
+    web.mockResolvedValueOnce(answer('<html>not a video</html>'))
+    const bad = await call('create_post', { accounts: ['acc-fb'], when: WHEN, type: 'reel', media: ['https://elsewhere.test/loc1/media/other.mp4'] })
+    expect(String(bad.structuredContent.error)).toContain('does not lead to a video')
+    const soon = await call('create_post', { accounts: ['acc-fb'], when: new Date(Date.now() + 5 * 60_000).toISOString(), type: 'reel', media: ['https://export.design.test/abc/clip.mp4'] })
+    expect(String(soon.structuredContent.error)).toContain('at least 15 minutes ahead')
+    expect(boss.send).not.toHaveBeenCalled()
+  })
+
+  it('the background job fetches the video into the CRM’s media storage, plans a post per account and writes the record', async () => {
+    const job: VideoPostJob = { caller: { connectionId: 'con1', userId: 'u1', accountId: 'acc1', clientName: 'Chat Tool' }, link: 'https://export.design.test/abc/clip.mp4?sig=1', accounts: [{ id: 'acc-fb', network: 'Facebook' }, { id: 'acc-ig', network: 'Instagram' }], text: 'Our new room', type: 'reel', at: WHEN, when: 'Friday, January 1 at 9:00 AM' }
+    web.mockResolvedValueOnce(answer(MP4))
+    const out = await runVideoPost(job)
+    expect(out).toEqual({ ok: true, posts: [{ id: 'post1', network: 'Facebook' }, { id: 'post2', network: 'Instagram' }] })
     const [key, blob, name] = crm.upload.mock.calls[0] as [string, Blob, string]
     expect(key).toBe('key1')
     expect(blob.size).toBe(MP4.length)
     expect(blob.type).toBe('video/mp4')
     expect(name).toMatch(/^from-assistant-\d+\.mp4$/)
-    // The planner is given the CRM's own copy, never the link from the chat; nothing goes into our library.
-    expect(crm.create.mock.calls[0][0]).toMatchObject({ type: 'reel', media: [{ url: 'https://files.crm.test/loc1/media/from-assistant.mp4', type: 'video/mp4' }] })
-    expect(store.upload).not.toHaveBeenCalled()
-    // A link that ends like a video but is none is refused, and nothing is uploaded or created.
-    web.mockResolvedValueOnce(answer('<html>not a video</html>'))
-    const bad = await call('create_post', { accounts: ['acc-fb'], when: WHEN, type: 'reel', media: ['https://elsewhere.test/loc1/media/other.mp4'] })
-    expect(String(bad.structuredContent.error)).toContain('does not lead to a video')
-    expect(crm.upload).toHaveBeenCalledTimes(1)
-    expect(crm.create).toHaveBeenCalledTimes(1)
+    // The planner is given the CRM's own copy, never the link from the chat.
+    expect(crm.create).toHaveBeenNthCalledWith(1, expect.objectContaining({ accountIds: ['acc-fb'], type: 'reel', summary: 'Our new room', scheduleDate: WHEN, media: [{ url: 'https://files.crm.test/loc1/media/from-assistant.mp4', type: 'video/mp4' }] }))
+    expect(mem.tables.connectorAction.at(-1)).toMatchObject({ tool: 'create_post', kind: 'change', ok: true, targetId: 'post1', summary: 'Created a reel with a video for Friday, January 1 at 9:00 AM on Facebook, Instagram' })
+    // A video that is ready only after the time asked for goes out as soon as the planner allows, and says so.
+    web.mockResolvedValueOnce(answer(MP4))
+    const late = await runVideoPost({ ...job, at: new Date(Date.now() - 60_000).toISOString() })
+    expect(late.ok).toBe(true)
+    expect(Date.parse(late.goesOutAt!)).toBeGreaterThan(Date.now())
+    // A link that is no video after all: nothing is uploaded or planned, and the record says why.
+    crm.upload.mockClear(); crm.create.mockClear()
+    web.mockResolvedValueOnce(answer('<html>gone</html>'))
+    const bad = await runVideoPost(job)
+    expect(bad).toMatchObject({ ok: false, posts: [] })
+    expect(bad.error).toContain('does not lead to a video')
+    expect(crm.upload).not.toHaveBeenCalled()
+    expect(crm.create).not.toHaveBeenCalled()
+    expect(mem.tables.connectorAction.at(-1)).toMatchObject({ tool: 'create_post', ok: false })
+  })
+
+  it('says what became of a ticket, and knows only this practice’s tickets', async () => {
+    const T = '0b0f3a2c-9d1e-4f5a-8b7c-8d9e0a1b2c3d'
+    const data = { caller: { accountId: 'acc1' }, when: 'Friday, January 1 at 9:00 AM' }
+    boss.getJobById.mockResolvedValueOnce({ state: 'active', data })
+    expect((await call('check_video_post', { ticket: T })).structuredContent).toMatchObject({ state: 'the video is still being fetched' })
+    boss.getJobById.mockResolvedValueOnce({ state: 'completed', data, output: { ok: true, posts: [{ id: 'post1', network: 'Facebook' }] } })
+    expect((await call('check_video_post', { ticket: T })).structuredContent).toMatchObject({ state: 'in the planner', posts: [{ id: 'post1', network: 'Facebook' }], when: 'Friday, January 1 at 9:00 AM' })
+    boss.getJobById.mockResolvedValueOnce({ state: 'completed', data, output: { ok: false, posts: [], error: 'That video is larger than 500 MB.' } })
+    expect(String((await call('check_video_post', { ticket: T })).structuredContent.error)).toContain('larger than 500 MB')
+    boss.getJobById.mockResolvedValueOnce({ state: 'failed', data })
+    expect(String((await call('check_video_post', { ticket: T })).structuredContent.error)).toContain('could not be fetched and stored in time')
+    boss.getJobById.mockResolvedValueOnce({ state: 'completed', data: { caller: { accountId: 'another-practice' } }, output: { ok: true, posts: [] } })
+    expect(String((await call('check_video_post', { ticket: T })).structuredContent.error)).toContain('no such ticket')
+    expect(String((await call('check_video_post', { ticket: 'not-a-ticket' })).structuredContent.error)).toContain('no such ticket')
   })
 
   it('knows a video by its first bytes, whatever the link says', () => {

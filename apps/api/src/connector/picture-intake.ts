@@ -96,9 +96,9 @@ export async function takeInPicture(userId: string, link: string): Promise<{ url
 
 // ── A video made in the chat ─────────────────────────────────────────────────
 
-/** The CRM's media storage takes a video up to 500 MB; we stop at 300 MB so that one request stays within minutes. */
-export const MAX_VIDEO_BYTES = 300 * 1024 * 1024
-const VIDEO_TIMEOUT_MS = 4 * 60_000
+/** The CRM's media storage takes a video up to 500 MB. A video is fetched by a background job (video-post.ts), so no chat tool waits for it. */
+export const MAX_VIDEO_BYTES = 500 * 1024 * 1024
+const VIDEO_TIMEOUT_MS = 20 * 60_000
 
 /** A video's real type from its first bytes: MP4 and QuickTime carry "ftyp" at byte 4, WebM starts with the EBML mark. */
 export function sniffVideoMime(head: Buffer): { mimeType: string; ext: string } | null {
@@ -106,6 +106,31 @@ export function sniffVideoMime(head: Buffer): { mimeType: string; ext: string } 
   if (head.subarray(4, 8).toString('latin1') === 'ftyp') return head.subarray(8, 12).toString('latin1').startsWith('qt') ? { mimeType: 'video/quicktime', ext: 'mov' } : { mimeType: 'video/mp4', ext: 'mp4' }
   if (head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3) return { mimeType: 'video/webm', ext: 'webm' }
   return null
+}
+
+/**
+ * A quick look at a video link before the work is queued: every hop a public address, the server answers, the
+ * declared size is within the limit, and the first bytes are a video's. So a wrong link is refused while the
+ * account holder is still in the conversation, not minutes later in the background.
+ */
+export async function lookAtVideoLink(link: string): Promise<{ mimeType: string }> {
+  const res = await openLink(link, 'video', MAX_VIDEO_BYTES, TIMEOUT_MS)
+  const reader = res.body!.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  try {
+    while (size < 16) {
+      const { done, value } = await reader.read()
+      if (done) break
+      chunks.push(value)
+      size += value.byteLength
+    }
+  } finally {
+    await reader.cancel().catch(() => {})
+  }
+  const kind = sniffVideoMime(Buffer.concat(chunks))
+  if (!kind) throw new PictureRefused('That link does not lead to a video (MP4, MOV or WebM).')
+  return { mimeType: kind.mimeType }
 }
 
 /**

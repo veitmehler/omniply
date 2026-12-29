@@ -107,6 +107,7 @@ export const QUEUES = {
   NEWSLETTER_GENERATE: 'newsletter-generate',
   NEWSLETTER_SAFETY: 'newsletter-safety',
   CONNECTOR_HOUSEKEEPING: 'connector-housekeeping',
+  CONNECTOR_VIDEO_POST: 'connector-video-post',
   NEWSLETTER_NOTIFY: 'newsletter-notify',
   TEASER_CATALOG_REFRESH: 'teaser-catalog-refresh',
   CONTENT_BATCH_MONITOR: 'content-batch-monitor',
