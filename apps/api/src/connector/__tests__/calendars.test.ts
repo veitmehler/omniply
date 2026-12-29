@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 // receptionist's own record of bookings.
 vi.mock('@omniply/shared', async () => ({ prisma: (await import('./memdb')).mem.prisma, brandSettingsForUser: vi.fn(async () => null), ghlSettingsForUser: vi.fn(async () => null) }))
 vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }))
-const crm = vi.hoisted(() => ({ creds: vi.fn(), search: vi.fn(), list: vi.fn(), get: vi.fn(), create: vi.fn(), cancel: vi.fn(), remove: vi.fn(), note: vi.fn(), byPhone: vi.fn(), basics: vi.fn(), workflows: vi.fn(), free: vi.fn(), member: vi.fn() }))
+const crm = vi.hoisted(() => ({ creds: vi.fn(), search: vi.fn(), list: vi.fn(), get: vi.fn(), create: vi.fn(), cancel: vi.fn(), remove: vi.fn(), note: vi.fn(), byPhone: vi.fn(), basics: vi.fn(), workflows: vi.fn(), free: vi.fn(), member: vi.fn(), timeField: vi.fn(), update: vi.fn() }))
 vi.mock('../../lib/ghl/settings', () => ({ getGhlCredentials: (...a: unknown[]) => crm.creds(...a), getNewsletterEmailConfig: vi.fn(async () => null) }))
 vi.mock('../../lib/ghl/client', async (orig) => ({
   ...(await orig<typeof import('../../lib/ghl/client')>()),
@@ -21,6 +21,8 @@ vi.mock('../../lib/ghl/client', async (orig) => ({
   findGhlContactIdByPhone: (...a: unknown[]) => crm.byPhone(...a),
   getGhlContactBasics: (...a: unknown[]) => crm.basics(...a),
   listPublishedGhlWorkflowNames: (...a: unknown[]) => crm.workflows(...a),
+  getBookingTimeFieldId: (...a: unknown[]) => crm.timeField(...a),
+  updateGhlContact: (...a: unknown[]) => crm.update(...a),
 }))
 vi.mock('../../mcp/core', () => ({ availability: (...a: unknown[]) => crm.free(...a), looksLikePhone: (p: string) => p.replace(/\D/g, '').length >= 7 }))
 vi.mock('../../agent/booking', async (orig) => ({ ...(await orig<typeof import('../../agent/booking')>()), poolMemberForBooking: (...a: unknown[]) => crm.member(...a) }))
@@ -30,7 +32,7 @@ import { answerMcp } from '../protocol'
 import { TOOLS, describeTool, toolsFor } from '../tools'
 import { SCOPES } from '../scopes'
 import { VENDOR_NAMES } from '../messages'
-import { NOT_IN_CRM, NO_CALENDARS } from '../crm-calendars'
+import { BOOKING_OFF, NOT_IN_CRM, NO_CALENDARS } from '../crm-calendars'
 import { CRM_NOT_CONNECTED } from '../crm-conversations'
 import type { Caller } from '../store'
 
@@ -71,6 +73,8 @@ beforeEach(() => {
   crm.workflows.mockResolvedValue(['Appointment Confirmation', 'Appointment Cancelled: tell the patient'])
   crm.member.mockResolvedValue(SERVICES.services[2])
   crm.search.mockResolvedValue([])
+  crm.timeField.mockResolvedValue('field-booking-time')
+  crm.update.mockResolvedValue(undefined)
 })
 
 describe('the calendar tools a connection is shown', () => {
@@ -94,6 +98,8 @@ describe('which calendars are managed', () => {
   it('refuses plainly where there is nothing to manage here', async () => {
     Object.assign(mem.tables.account[0], { agentBookingMode: 'direct-cliniko' })
     expect((await call('list_appointments', {})).structuredContent).toEqual({ error: NOT_IN_CRM })
+    Object.assign(mem.tables.account[0], { agentBookingMode: 'off' })
+    expect((await call('list_appointments', {})).structuredContent).toEqual({ error: BOOKING_OFF })
     Object.assign(mem.tables.account[0], { agentBookingMode: 'direct-ghl', agentBookingConfig: null })
     expect((await call('get_free_times', {})).structuredContent).toEqual({ error: NO_CALENDARS })
     Object.assign(mem.tables.account[0], { agentBookingConfig: SERVICES })
@@ -143,6 +149,8 @@ describe('booking', () => {
     expect(crm.create).toHaveBeenCalledWith('key1', expect.objectContaining({ calendarId: 'cal-initial', locationId: 'loc1', contactId: 'contact1', startTime: SLOT }))
     expect(out.structuredContent).toMatchObject({ booked: true, appointmentId: 'evtNEW22222', service: 'Initial visit', for: 'Jamie Rivers' })
     expect(String(out.structuredContent.confirmation)).toContain('a text to the phone number on file and an email to the address on file')
+    // The contact's Booking Time field is written as the AI receptionist writes it: the practice's confirmation email prints it.
+    expect(crm.update).toHaveBeenCalledWith('key1', 'contact1', { customFields: [{ id: 'field-booking-time', value: expect.stringMatching(/^Initial visit - .+/) }] })
     // The record keeps what was booked and when, not for whom.
     expect(mem.tables.connectorAction[0]).toMatchObject({ tool: 'book_appointment', kind: 'change', ok: true, targetKind: 'appointment', targetId: 'evtNEW22222' })
     expect(JSON.stringify(mem.tables.connectorAction)).not.toContain('Jamie')
@@ -177,6 +185,15 @@ describe('booking', () => {
     expect(String((await call('book_appointment', { start: SLOT, service: 'adjustment', practitioner: 'Dr. Nobody', phone: '+15550001111' })).structuredContent.error)).toContain('no practitioner of that name')
   })
 
+  it('still books when the booking-time field cannot be written, and writes nothing where the practice has no such field', async () => {
+    crm.update.mockRejectedValue(new Error('500'))
+    expect((await call('book_appointment', { start: SLOT, service: 'initial', phone: '+15550001111' })).structuredContent).toMatchObject({ booked: true })
+    crm.update.mockClear()
+    crm.timeField.mockResolvedValue(null)
+    expect((await call('book_appointment', { start: SLOT, service: 'initial', phone: '+15550001111' })).structuredContent).toMatchObject({ booked: true })
+    expect(crm.update).not.toHaveBeenCalled()
+  })
+
   it('says plainly when no written confirmation will go out', async () => {
     crm.basics.mockResolvedValue({ name: 'Jamie Rivers', phone: null, email: null })
     const out = await call('book_appointment', { start: SLOT, service: 'initial', phone: '+15550001111' })
@@ -194,6 +211,7 @@ describe('moving', () => {
     expect(order).toEqual(['book new', 'remove old'])
     expect(crm.create).toHaveBeenCalledWith('key1', expect.objectContaining({ calendarId: 'cal-initial', contactId: 'contact1', startTime: LATER, title: 'Jamie Rivers' }))
     expect(crm.remove).toHaveBeenCalledWith('key1', APPT.id)
+    expect(crm.update).toHaveBeenCalledWith('key1', 'contact1', { customFields: [{ id: 'field-booking-time', value: expect.stringMatching(/^Initial visit - .+/) }] })
     expect(crm.note).toHaveBeenCalledWith('key1', 'contact1', expect.stringContaining('Appointment moved from'))
     expect(crm.cancel).not.toHaveBeenCalled()
     expect(out.structuredContent).toMatchObject({ moved: true, appointmentId: 'evtNEW22222', service: 'Initial visit' })

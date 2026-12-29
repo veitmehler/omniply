@@ -31,6 +31,7 @@ import { CRM_NOT_CONNECTED, conversationOf, crmOf, isRefusal, withCrm } from './
 import { logger } from '../lib/logger'
 import { availability, looksLikePhone, type McpAccount } from '../mcp/core'
 import { labelForSlot, localDayIso, poolMemberForBooking } from '../agent/booking'
+import { bookingTimeLabel } from '../agent/booking-note'
 import { normalizePhoneE164 } from '../agent/phone'
 import { normalizeBookingMode } from '../lib/booking/providers'
 import { parseBookingServices, servicePools, servicesForMode, type BookingService, type ServicePool } from '../lib/booking/services'
@@ -40,16 +41,19 @@ import {
   createGhlContactNote,
   deleteGhlCalendarEvent,
   findGhlContactIdByPhone,
+  getBookingTimeFieldId,
   getGhlAppointment,
   getGhlContactBasics,
   listGhlAppointments,
   listPublishedGhlWorkflowNames,
+  updateGhlContact,
   type GhlAppointment,
 } from '../lib/ghl/client'
 
 const refuse = (message: string, more: Record<string, unknown> = {}): ToolResult => ({ structured: { error: message, ...more }, isError: true })
 
 export const NOT_IN_CRM = 'Appointments for this practice are not booked in your Omniply CRM calendars, so they cannot be managed from here.'
+export const BOOKING_OFF = 'Direct booking is not switched on for this practice, so there are no appointments to manage from here. It is switched on in the settings of the AI receptionist.'
 export const NO_CALENDARS = 'No calendar is set up for bookings in this account yet. That is done in the settings of the AI receptionist.'
 const NO_SUCH_APPOINTMENT = 'There is no appointment with this id in the calendars of this practice. Use list_appointments to see the ids.'
 
@@ -72,6 +76,7 @@ async function setupOf(caller: Caller): Promise<Setup | ToolResult> {
   })
   if (!row?.ownerUserId) return refuse(CRM_NOT_CONNECTED)
   const mode = normalizeBookingMode(row.agentBookingMode)
+  if (mode === 'off') return refuse(BOOKING_OFF)
   if (mode !== 'direct-ghl') return refuse(NOT_IN_CRM)
   const services = servicesForMode(parseBookingServices(row.agentBookingConfig), mode)
   const calendars = services ? services.map((s) => ({ key: s.key, label: s.label, calendarId: s.calendarId })) : row.agentBookingCalendarId ? [{ key: '', label: 'Appointments', calendarId: row.agentBookingCalendarId }] : []
@@ -231,6 +236,21 @@ async function confirmationNote(setup: Setup, contactId: string): Promise<string
     : 'No written confirmation goes out by itself for this contact: there is no working text line or no email address on file. Tell the account holder, so that they can let the person know.'
 }
 
+/**
+ * The contact's "Booking Time" field, as the AI receptionist writes it after every booking and move: the practice's
+ * confirmation email prints this field. Left unwritten, the email for a booking made here would show the time of an
+ * earlier booking, or none. A failure here does not undo the booking.
+ */
+async function writeBookingTime(setup: Setup, contactId: string, calendarId: string, startIso: string): Promise<void> {
+  try {
+    const service = setup.services ? setup.calendars.find((c) => c.calendarId === calendarId) : null
+    const fieldId = await getBookingTimeFieldId(setup.crm.apiKey, setup.crm.locationId)
+    if (fieldId) await updateGhlContact(setup.crm.apiKey, contactId, { customFields: [{ id: fieldId, value: bookingTimeLabel(service?.label, labelForSlot(startIso, setup.timezone)) }] })
+  } catch (err) {
+    logger.warn({ err, accountId: setup.account.id }, '[connector] the booking-time field could not be written (the appointment is booked)')
+  }
+}
+
 const START = { type: 'string', description: 'An exact startIso from get_free_times.' }
 
 const bookAppointment: ConnectorTool = {
@@ -279,6 +299,7 @@ const bookAppointment: ConnectorTool = {
       const basics = await getGhlContactBasics(setup.crm.apiKey, contactId)
       const event = await createGhlAppointment(setup.crm.apiKey, { calendarId: where.calendarId, locationId: setup.crm.locationId, contactId, startTime: offered.startIso, title: `${basics.name ?? 'Appointment'} — booked through the practice’s AI assistant` })
       if (!event.id) throw new Error('the calendar returned no id for the new appointment')
+      await writeBookingTime(setup, contactId, where.calendarId, offered.startIso)
       return { event, offered, where, name: basics.name, contactId }
     })
     if (isRefusal(done)) return done
@@ -335,6 +356,7 @@ const moveAppointment: ConnectorTool = {
       // New first: a move that fails half-way leaves the person with an appointment too many, never with none.
       const event = await createGhlAppointment(setup.crm.apiKey, { calendarId: calendar.calendarId, locationId: setup.crm.locationId, contactId: a.contactId, startTime: offered.startIso, title: a.title ?? undefined })
       if (!event.id) throw new Error('the calendar returned no id for the new appointment')
+      await writeBookingTime(setup, a.contactId, calendar.calendarId, offered.startIso)
       const from = labelForSlot(a.startTime, setup.timezone)
       const to = labelForSlot(offered.startIso, setup.timezone)
       let oldRemoved = true
