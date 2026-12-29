@@ -8,13 +8,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 const store = vi.hoisted(() => ({ upload: vi.fn() }))
 vi.mock('@omniply/shared', async () => ({ prisma: (await import('./memdb')).mem.prisma, brandSettingsForUser: vi.fn(async () => null), ghlSettingsForUser: vi.fn(async () => null), uploadImageToStorage: (...a: unknown[]) => store.upload(...a) }))
 vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }))
-const crm = vi.hoisted(() => ({ creds: vi.fn(), accounts: vi.fn(), files: vi.fn(), create: vi.fn(), safe: vi.fn() }))
+const crm = vi.hoisted(() => ({ creds: vi.fn(), accounts: vi.fn(), files: vi.fn(), create: vi.fn(), safe: vi.fn(), upload: vi.fn(), planner: vi.fn() }))
 vi.mock('../../lib/ghl/settings', () => ({ getGhlCredentials: (...a: unknown[]) => crm.creds(...a), getNewsletterEmailConfig: vi.fn(async () => null) }))
 vi.mock('../../lib/ghl/client', async (orig) => ({
   ...(await orig<typeof import('../../lib/ghl/client')>()),
   listGhlAccounts: (...a: unknown[]) => crm.accounts(...a),
   listGhlMediaFiles: (...a: unknown[]) => crm.files(...a),
   createGhlPost: (...a: unknown[]) => crm.create(...a),
+  uploadGhlMediaFile: (...a: unknown[]) => crm.upload(...a),
+  listGhlPlannerPosts: (...a: unknown[]) => crm.planner(...a),
 }))
 vi.mock('../../lib/ssrf', () => ({ assertSafePublicUrl: (...a: unknown[]) => crm.safe(...a), SsrfError: class extends Error {} }))
 vi.mock('../../mcp/core', () => ({ availability: vi.fn(), looksLikePhone: () => true }))
@@ -25,7 +27,7 @@ import { TOOLS, describeTool, toolsFor } from '../tools'
 import { SCOPES } from '../scopes'
 import { VENDOR_NAMES } from '../messages'
 import { CRM_NOT_CONNECTED } from '../crm-conversations'
-import { MAX_PICTURE_BYTES } from '../picture-intake'
+import { MAX_PICTURE_BYTES, sniffVideoMime } from '../picture-intake'
 import type { Caller } from '../store'
 
 const one: Caller = { connectionId: 'con1', userId: 'u1', accountId: 'acc1', clientName: 'Chat Tool', scopes: [...SCOPES] }
@@ -40,6 +42,7 @@ const IG = { id: 'acc-ig', platform: 'instagram', type: 'profile', name: 'clinic
 const LI = { id: 'acc-li', platform: 'linkedin', type: 'page', name: 'Clinic One', isExpired: true }
 const WHEN = new Date(Date.now() + 3 * 86_400_000).toISOString()
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)])
+const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypmp42', 'latin1'), Buffer.alloc(64, 2)])
 const answer = (body: Buffer | string, init: { status?: number; headers?: Record<string, string> } = {}) => new Response(typeof body === 'string' ? body : new Uint8Array(body), { status: init.status ?? 200, headers: init.headers })
 const web = vi.fn()
 
@@ -59,7 +62,10 @@ beforeEach(() => {
   crm.creds.mockResolvedValue({ apiKey: 'key1', locationId: 'loc1', ghlUserId: 'gu1', accountIds: {} })
   crm.accounts.mockResolvedValue([FB, IG, LI, { id: 'acc-gone', platform: 'facebook', deleted: true }])
   crm.files.mockResolvedValue([{ name: 'front-desk.jpg', url: 'https://files.crm.test/loc1/media/front-desk.jpg', contentType: 'image/jpeg' }, { name: 'tour.mp4', url: 'https://files.crm.test/loc1/media/tour.mp4', contentType: 'video/mp4' }])
-  crm.create.mockResolvedValue({ ghlPostId: 'post123456' })
+  let n = 0
+  crm.create.mockImplementation(async () => ({ ghlPostId: `post${++n}` }))
+  crm.upload.mockResolvedValue({ fileId: 'f1', url: 'https://files.crm.test/loc1/media/from-assistant.mp4' })
+  crm.planner.mockResolvedValue({ posts: [], total: 0 })
   crm.safe.mockResolvedValue(undefined)
   store.upload.mockResolvedValue({ url: 'https://cdn.omniply.test/u1/copy.png', path: 'u1/copy.png' })
   web.mockResolvedValue(answer(PNG))
@@ -67,9 +73,9 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('the social tools a connection is shown', () => {
-  it('are two reads and one change that reaches the public, and only with the social permission', () => {
+  it('are three reads and one change that reaches the public, and only with the social permission', () => {
     const shown = (toolsFor(['social']).map(describeTool) as Array<{ name: string; annotations: { readOnlyHint: boolean; openWorldHint: boolean } }>).filter((t) => t.name !== 'whoami')
-    expect(shown.map((t) => [t.name, t.annotations.readOnlyHint, t.annotations.openWorldHint])).toEqual([['list_social_accounts', true, false], ['list_my_pictures', true, false], ['create_post', false, true]])
+    expect(shown.map((t) => [t.name, t.annotations.readOnlyHint, t.annotations.openWorldHint])).toEqual([['list_social_accounts', true, false], ['list_my_pictures', true, false], ['list_scheduled_posts', true, false], ['create_post', false, true]])
     expect(toolsFor(['content:read', 'content:write', 'conversations', 'calendars']).some((t) => t.scope === 'social')).toBe(false)
     expect(JSON.stringify(TOOLS.map(describeTool)).match(VENDOR_NAMES)).toBeNull()
     // Nothing here holds a post back, deletes one or generates a picture.
@@ -109,17 +115,19 @@ describe('the client’s own pictures', () => {
 })
 
 describe('creating a post', () => {
-  it('schedules one post in the planner for the chosen accounts, and writes nothing into our own table of posts', async () => {
+  it('schedules a planner post per chosen account, as the planner stores them, and writes nothing into our own table of posts', async () => {
     const out = await call('create_post', { accounts: ['acc-fb', 'acc-ig'], when: WHEN, text: 'We are open on Saturday.', media: ['https://cdn.omniply.test/u2/team.jpg'] })
     expect(out.isError).toBe(false)
-    expect(crm.create).toHaveBeenCalledTimes(1)
-    expect(crm.create).toHaveBeenCalledWith({ apiKey: 'key1', locationId: 'loc1', userId: 'gu1', accountIds: ['acc-fb', 'acc-ig'], summary: 'We are open on Saturday.', type: 'post', media: [{ url: 'https://cdn.omniply.test/u2/team.jpg', type: 'image/jpeg' }], status: 'scheduled', scheduleDate: WHEN })
-    expect(out.structuredContent).toMatchObject({ created: true, postId: 'post123456', networks: 'Facebook, Instagram', kind: 'post', attached: 1 })
+    expect(crm.create).toHaveBeenCalledTimes(2)
+    const same = { apiKey: 'key1', locationId: 'loc1', userId: 'gu1', summary: 'We are open on Saturday.', type: 'post', media: [{ url: 'https://cdn.omniply.test/u2/team.jpg', type: 'image/jpeg' }], status: 'scheduled', scheduleDate: WHEN }
+    expect(crm.create).toHaveBeenNthCalledWith(1, { ...same, accountIds: ['acc-fb'] })
+    expect(crm.create).toHaveBeenNthCalledWith(2, { ...same, accountIds: ['acc-ig'] })
+    expect(out.structuredContent).toMatchObject({ created: true, posts: [{ id: 'post1', network: 'Facebook' }, { id: 'post2', network: 'Instagram' }], networks: 'Facebook, Instagram', kind: 'post', attached: 1 })
     expect(mem.tables.post).toHaveLength(0)
     // A picture of the client's own library is used where it is: nothing is fetched or copied.
     expect(web).not.toHaveBeenCalled()
     expect(store.upload).not.toHaveBeenCalled()
-    expect(mem.tables.connectorAction[0]).toMatchObject({ tool: 'create_post', kind: 'change', ok: true, targetKind: 'post', targetId: 'post123456' })
+    expect(mem.tables.connectorAction[0]).toMatchObject({ tool: 'create_post', kind: 'change', ok: true, targetKind: 'post', targetId: 'post1' })
   })
 
   it('takes a picture made in the chat by its link: fetched once, checked, and kept as our own copy in the library', async () => {
@@ -137,10 +145,45 @@ describe('creating a post', () => {
     await call('create_post', { accounts: ['acc-fb'], when: WHEN, type: 'reel', media: ['https://files.crm.test/loc1/media/tour.mp4'] })
     expect(crm.create.mock.calls[0][0]).toMatchObject({ type: 'reel', media: [{ url: 'https://files.crm.test/loc1/media/tour.mp4', type: 'video/mp4' }] })
     expect(web).not.toHaveBeenCalled()
-    // A video that merely looks like one of the storage's files, or sits anywhere else, is not taken.
-    const out = await call('create_post', { accounts: ['acc-fb'], when: WHEN, type: 'reel', media: ['https://elsewhere.test/loc1/media/other.mp4'] })
-    expect(String(out.structuredContent.error)).toContain('A video cannot be taken from a link')
+  })
+
+  it('takes a video made in the chat by its link: fetched to a temporary file, checked, and put into the CRM’s media storage', async () => {
+    web.mockResolvedValueOnce(answer(MP4))
+    const out = await call('create_post', { accounts: ['acc-fb'], when: WHEN, type: 'reel', media: ['https://export.design.test/abc/clip.mp4?sig=1'] })
+    expect(out.isError).toBe(false)
+    expect(crm.safe).toHaveBeenCalledWith('https://export.design.test/abc/clip.mp4?sig=1')
+    const [key, blob, name] = crm.upload.mock.calls[0] as [string, Blob, string]
+    expect(key).toBe('key1')
+    expect(blob.size).toBe(MP4.length)
+    expect(blob.type).toBe('video/mp4')
+    expect(name).toMatch(/^from-assistant-\d+\.mp4$/)
+    // The planner is given the CRM's own copy, never the link from the chat; nothing goes into our library.
+    expect(crm.create.mock.calls[0][0]).toMatchObject({ type: 'reel', media: [{ url: 'https://files.crm.test/loc1/media/from-assistant.mp4', type: 'video/mp4' }] })
+    expect(store.upload).not.toHaveBeenCalled()
+    // A link that ends like a video but is none is refused, and nothing is uploaded or created.
+    web.mockResolvedValueOnce(answer('<html>not a video</html>'))
+    const bad = await call('create_post', { accounts: ['acc-fb'], when: WHEN, type: 'reel', media: ['https://elsewhere.test/loc1/media/other.mp4'] })
+    expect(String(bad.structuredContent.error)).toContain('does not lead to a video')
+    expect(crm.upload).toHaveBeenCalledTimes(1)
     expect(crm.create).toHaveBeenCalledTimes(1)
+  })
+
+  it('knows a video by its first bytes, whatever the link says', () => {
+    expect(sniffVideoMime(MP4)).toEqual({ mimeType: 'video/mp4', ext: 'mp4' })
+    expect(sniffVideoMime(Buffer.concat([Buffer.from([0, 0, 0, 0x14]), Buffer.from('ftypqt  ', 'latin1'), Buffer.alloc(8)]))).toEqual({ mimeType: 'video/quicktime', ext: 'mov' })
+    expect(sniffVideoMime(Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(12)]))).toEqual({ mimeType: 'video/webm', ext: 'webm' })
+    expect(sniffVideoMime(PNG)).toBeNull()
+    expect(sniffVideoMime(Buffer.from('<html>'))).toBeNull()
+  })
+
+  it('says exactly which post is in the planner when a later account fails, so that nothing is created twice', async () => {
+    crm.create.mockResolvedValueOnce({ ghlPostId: 'postA' }).mockRejectedValueOnce(new Error('caption too long for this network'))
+    const out = await call('create_post', { accounts: ['acc-fb', 'acc-ig'], when: WHEN, text: 'x', media: ['https://cdn.omniply.test/u2/team.jpg'] })
+    expect(out.isError).toBe(true)
+    expect(String(out.structuredContent.error)).toContain('did not take the post for Instagram')
+    expect(String(out.structuredContent.error)).toContain('The post for Facebook IS in the planner')
+    expect(out.structuredContent.created).toEqual([{ id: 'postA', network: 'Facebook' }])
+    expect(mem.tables.connectorAction[0]).toMatchObject({ tool: 'create_post', targetId: 'postA' })
   })
 
   it('treats a link from the chat as hostile', async () => {
@@ -200,9 +243,52 @@ describe('creating a post', () => {
     crm.create.mockRejectedValue(new Error('GHL: media type not supported for HighLevel social planner'))
     const out = await call('create_post', { accounts: ['acc-fb'], when: WHEN, text: 'x' })
     expect(out.isError).toBe(true)
-    expect(String(out.structuredContent.error)).toContain('The planner did not take this post')
+    expect(String(out.structuredContent.error)).toContain('The planner did not take the post for Facebook')
     expect(String(out.structuredContent.error).match(VENDOR_NAMES)).toBeNull()
     crm.create.mockRejectedValue(new Error('Invalid Private Integration token'))
     expect(String((await call('create_post', { accounts: ['acc-fb'], when: WHEN, text: 'x' })).structuredContent.error)).toContain('Please contact support')
+  })
+})
+
+describe('the planner’s posts', () => {
+  const AT = new Date(Date.now() + 2 * 86_400_000).toISOString()
+  const PAST = new Date(Date.now() - 2 * 86_400_000).toISOString()
+  beforeEach(() => {
+    mem.tables.post.push({ id: 'p1', userId: 'u2', ghlPostId: 'plan-ours', status: 'scheduled' }, { id: 'p2', userId: 'stranger', ghlPostId: 'plan-hand', status: 'scheduled' })
+    crm.planner.mockResolvedValue({
+      total: 3,
+      posts: [
+        { id: 'plan-hand', platform: 'instagram', accountId: 'acc-ig', status: 'scheduled', type: 'reel', summary: 'Behind the scenes', media: [{ url: 'https://files.crm.test/loc1/media/tour.mp4', type: 'video/mp4' }], at: AT, error: null },
+        { id: 'plan-ours', platform: 'facebook', accountId: 'acc-fb', status: 'scheduled', type: 'post', summary: 'x'.repeat(500), media: [{ url: 'https://cdn.omniply.test/a.png', type: 'image/png' }, { url: 'https://cdn.omniply.test/b.png', type: 'image/png' }], at: new Date(Date.now() + 86_400_000).toISOString(), error: null },
+        { id: 'plan-old', platform: 'linkedin', accountId: 'acc-li', status: 'failed', type: 'post', summary: 'Last week', media: [], at: PAST, error: 'GHL could not reach LinkedIn' },
+      ],
+    })
+  })
+
+  it('lists every post of the period in order, the ones we wrote and the ones made by hand, in the client’s words', async () => {
+    const out = (await call('list_scheduled_posts', {})).structuredContent as { posts: Array<Record<string, unknown>>; timezone: string }
+    expect(out.timezone).toBe('America/New_York')
+    expect(out.posts.map((p) => [p.id, p.network, p.kind, p.attached, p.state, p.madeBy, p.stillToGoOut])).toEqual([
+      ['plan-old', 'LinkedIn', 'post', 'nothing', 'failed', 'made in the planner', false],
+      ['plan-ours', 'Facebook', 'post', '2 pictures', 'planned', 'Omniply', true],
+      ['plan-hand', 'Instagram', 'reel', '1 video', 'planned', 'made in the planner', true],
+    ])
+    expect(String(out.posts[1].text)).toHaveLength(401)
+    expect(out.posts[2].account).toBe('clinic.one')
+    // A failed post says why, without the vendor's name. Another practice's row with the same planner id does not make a post "ours".
+    expect(String(out.posts[0].problem)).toContain('could not reach LinkedIn')
+    expect(JSON.stringify(out).match(VENDOR_NAMES)).toBeNull()
+    const [, , period] = crm.planner.mock.calls[0] as [string, string, { from: Date; to: Date }]
+    expect(Math.round((period.to.getTime() - period.from.getTime()) / 86_400_000)).toBe(14)
+  })
+
+  it('takes a period of at most 62 days, in dates it can read, and says when the planner holds more than it shows', async () => {
+    expect((await call('list_scheduled_posts', { from: 'next week' })).isError).toBe(true)
+    expect(String((await call('list_scheduled_posts', { from: '2027-01-01', to: '2027-06-01' })).structuredContent.error)).toContain('62 days')
+    expect((await call('list_scheduled_posts', { from: '2027-02-01', to: '2027-01-01' })).isError).toBe(true)
+    crm.planner.mockResolvedValue({ total: 240, posts: [] })
+    expect(String((await call('list_scheduled_posts', { from: '2027-01-01', to: '2027-02-01' })).structuredContent.note)).toContain('holds 240 posts')
+    crm.planner.mockRejectedValue(new Error('The token is not authorized for this scope.'))
+    expect(String((await call('list_scheduled_posts', {})).structuredContent.error)).toContain('Please contact support')
   })
 })

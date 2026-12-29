@@ -1574,3 +1574,69 @@ export async function listGhlMediaFiles(apiKey: string, locationId: string, opts
     .map((f) => ({ name: text(f.name), url: text(f.url) ?? '', contentType: text(f.contentType) ?? text(f.mimeType) ?? (text(f.type) && /\//.test(String(f.type)) ? text(f.type) : null) }))
     .filter((f) => /^https:\/\//.test(f.url))
 }
+
+/**
+ * Put a file into the location's media storage (the CRM keeps its own copy). Takes pictures up to 25 MB and
+ * videos up to 500 MB. Returns the file's link in the storage. Throws on failure.
+ * Written from the CRM's own interface description (2026-12-29); not yet run against a real account.
+ */
+export async function uploadGhlMediaFile(apiKey: string, file: Blob, fileName: string): Promise<{ fileId: string | null; url: string }> {
+  const form = new FormData()
+  form.append('file', file, fileName)
+  form.append('hosted', 'false')
+  form.append('name', fileName)
+  const res = await fetch(`${GHL_BASE_URL}/medias/upload-file`, { method: 'POST', headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json', Version: GHL_API_VERSION }, body: form })
+  const text = await res.text()
+  let data: { fileId?: unknown; url?: unknown; message?: unknown } = {}
+  try {
+    data = JSON.parse(text)
+  } catch {
+    /* not JSON */
+  }
+  if (!res.ok || typeof data.url !== 'string' || !/^https:\/\//.test(data.url)) throw new Error(typeof data.message === 'string' ? data.message : `GHL API error (${res.status})`)
+  return { fileId: typeof data.fileId === 'string' ? data.fileId : null, url: data.url }
+}
+
+// ── The planner's posts (client AI connector) ────────────────────────────────
+
+export interface GhlPlannerPost {
+  id: string
+  /** The network: "facebook", "instagram", "linkedin", … */
+  platform: string | null
+  accountId: string | null
+  status: string | null
+  type: string | null
+  summary: string
+  media: Array<{ url: string; type: string | null }>
+  /** When it goes out, or went out. */
+  at: string | null
+  error: string | null
+}
+
+/**
+ * The location's planner posts whose time falls in a period, newest first. One post per network account: that is
+ * how the planner stores them (seen on the demo account, 2026-12-29). Needs the permission to view posts.
+ * The CRM takes `skip` and `limit` as text; a number is rejected.
+ */
+export async function listGhlPlannerPosts(apiKey: string, locationId: string, opts: { from: Date; to: Date; limit?: number }): Promise<{ posts: GhlPlannerPost[]; total: number }> {
+  const data = await ghlRequest<{ results?: { posts?: Array<Record<string, unknown>>; count?: number } }>(apiKey, `/social-media-posting/${locationId}/posts/list`, {
+    method: 'POST',
+    body: { type: 'all', skip: '0', limit: String(opts.limit ?? 100), fromDate: opts.from.toISOString(), toDate: opts.to.toISOString(), includeUsers: 'false' },
+  })
+  const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
+  const raw = data.results?.posts ?? []
+  const posts = raw
+    .filter((p) => p.deleted !== true && text(p._id))
+    .map((p) => ({
+      id: String(p._id),
+      platform: text(p.platform),
+      accountId: text(p.accountId) ?? (Array.isArray(p.accountIds) && typeof p.accountIds[0] === 'string' ? p.accountIds[0] : null),
+      status: text(p.status),
+      type: text(p.type),
+      summary: typeof p.summary === 'string' ? p.summary : '',
+      media: (Array.isArray(p.media) ? p.media : []).filter((m): m is { url: string; type?: unknown } => !!m && typeof (m as { url?: unknown }).url === 'string').map((m) => ({ url: m.url, type: text(m.type) })),
+      at: text(p.displayDate) ?? text(p.scheduleDate),
+      error: text(p.error),
+    }))
+  return { posts, total: typeof data.results?.count === 'number' ? data.results.count : posts.length }
+}
