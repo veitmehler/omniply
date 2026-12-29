@@ -17,6 +17,8 @@ function makeMem() {
       const t = (x: unknown) => (x instanceof Date ? x.getTime() : (x as number | string))
       if ('equals' in o) return o.mode === 'insensitive' ? String(value).toLowerCase() === String(o.equals).toLowerCase() : value === o.equals
       if ('in' in o) return (o.in as unknown[]).includes(value)
+      if ('notIn' in o) return !(o.notIn as unknown[]).includes(value)
+      if ('contains' in o) return String(value ?? '').toLowerCase().includes(String(o.contains).toLowerCase())
       if ('gt' in o && !(value != null && t(value) > t(o.gt))) return false
       if ('gte' in o && !(value != null && t(value) >= t(o.gte))) return false
       if ('lt' in o && !(value != null && t(value) < t(o.lt))) return false
@@ -124,6 +126,9 @@ function makeMem() {
     brandSettings: table('brandSettings', 'id'),
     voiceAgentConfig: table('voiceAgentConfig', 'accountId'),
     agentAppointment: table('agentAppointment', 'id'),
+    // The client's pictures, and our own table of posts (which the social tools must not write).
+    media: table('media', 'id'),
+    post: table('post', 'id'),
     // The one raw statement the connector uses: take one from today's allowance unless it is used up.
     $queryRaw: async (_strings: TemplateStringsArray, accountId: string, day: string, limit: number) => {
       const row = tables.connectorAllowance.find((r) => r.accountId === accountId && r.day === day)

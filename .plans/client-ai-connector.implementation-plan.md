@@ -15,7 +15,10 @@ Veit's rulings of 2026-12-28, after the phase 1 and 2 hand-overs. They replace w
   - CALENDARS, built: moving works as the booking assistant does it (the new time is booked first, then the old appointment is removed and a note on the contact records the move). Cancelling MARKS the appointment as cancelled, it is never deleted. Booking is only for a contact that already exists; no tool creates a contact. The calendars are the ones set up as services for the AI receptionist, and no others. Free times come from the AI receptionist's own function. Nothing is written into the AI receptionist's own record of bookings.
   - OPEN, for Veit: "a confirmation should always go out when a booking is moved or cancelled". Confirmations are sent by each practice's own CRM automations, not by the connector, so the connector cannot guarantee one. Each tool says what it knows will go out and says plainly where nothing will. How "always" is ensured is his decision.
   - Not proven against a real CRM yet: staging has no working CRM key.
-  - Social posts: not started.
+  - CANCELLATION AUTOMATION (Veit, 2026-12-29): a "Booking Cancellation" automation goes into the snapshot. `cancel_appointment` looks for an automation of exactly that name and says plainly when there is none. Email template: `.documentation/email-templates/booking-cancellation.html` (wording for his review). The CRM's workflow interface (in Labs since 2026-10-28, switched on per account under Settings > Labs) can create it once our key may edit and publish workflows; our app holds only "view workflows" today.
+  - A booking or move through the connector writes the contact's "Booking Time" field, as the AI receptionist does: the practice's confirmation email prints it.
+  - SOCIAL POSTS, his rulings of 2026-12-29: "their own pictures" = anything they made in a chat (passed as a link), uploaded, or already have in their CRM's media storage, plus the pictures of the articles we produced for them. A new post appears in the CRM's planner only. Every post in the planner may be changed, also one made by hand. Any kind the planner schedules (post, story, reel, several pictures, video). NO "hold back" tool: it was this plan's own addition and is dropped.
+  - Social, built: `list_social_accounts`, `list_my_pictures`, `create_post`. NOT built yet: `list_scheduled_posts`, `move_post`, `edit_post_caption`. Each has to read a post from the planner, which our app may not do (list AND single read are refused, checked on the demo 2026-12-29) until it has the permission to view posts; and the CRM's edit replaces a post as a whole. They are written against real answers once a key with that permission exists.
 - Phase 4: not started. Production: nothing of the connector is live yet.
 
 Decided while building phase 2 (for Veit's review, each is the stricter choice):
@@ -127,7 +130,7 @@ Not offered: rewriting a whole article, restarting the pipeline, re-enriching, "
 | `list_scheduled_posts` | read | Every post in the planner, per day, with its time and state: the ones we wrote and the ones made by hand. |
 | `list_my_pictures` | read | The pictures in the client's own media library. |
 | `create_post` | change | A new post of the client's own: the text, optionally one of their own pictures, the networks, the time. It goes into the planner. |
-| `move_post` / `hold_post` | change | Move a post to another time, or hold it back. |
+| `move_post` | change | Move a post to another time. ("Hold back" was dropped 2026-12-29.) |
 | `edit_post_caption` | change | Change the caption of a post that has not gone out. |
 
 Two notes:

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Your appointment is canceled</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f2f4f6;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f2f4f6;">
+    <tr>
+      <td align="center" style="padding:28px 12px;">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px; max-width:100%; background-color:#ffffff; border-radius:12px; overflow:hidden;">
+
+          <!-- Header band: newsletter header color + logo at the client's chosen width -->
+          <tr>
+            <td align="center" style="background-color:{{custom_values.omniply_brand_header_color}}; padding:26px 24px;">
+              <img src="{{custom_values.omniply_brand_logo_header}}" alt="{{location.name}}" width="{{custom_values.omniply_brand_logo_width}}" style="display:block; width:{{custom_values.omniply_brand_logo_width}}px; max-width:100%; height:auto; border:0;" />
+            </td>
+          </tr>
+
+          <!-- Cancellation headline -->
+          <tr>
+            <td style="padding:34px 36px 8px 36px; font-family:{{custom_values.omniply_brand_font_family}}, Helvetica, Arial, sans-serif;">
+              <p style="margin:0; font-size:13px; letter-spacing:2px; text-transform:uppercase; color:{{custom_values.omniply_brand_accent_color}}; font-weight:bold;">Appointment canceled</p>
+              <h1 style="margin:10px 0 0 0; font-size:26px; line-height:1.25; color:{{custom_values.omniply_brand_font_color}};">Your appointment is canceled, {{contact.first_name}}.</h1>
+            </td>
+          </tr>
+
+          <!-- The canceled appointment. The time comes from the appointment itself, not from the contact's Booking Time field:
+               a person with two appointments who cancels one would otherwise be shown the other one's time. -->
+          <tr>
+            <td style="padding:22px 36px 6px 36px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f7f9fb; border-left:4px solid {{custom_values.omniply_brand_accent_color}}; border-radius:8px;">
+                <tr>
+                  <td style="padding:18px 20px; font-family:{{custom_values.omniply_brand_font_family}}, Helvetica, Arial, sans-serif;">
+                    <p style="margin:0; font-size:12.5px; letter-spacing:1px; text-transform:uppercase; color:#5c6672;">Canceled appointment</p>
+                    <p style="margin:6px 0 0 0; font-size:19px; font-weight:bold; color:{{custom_values.omniply_brand_font_color}};">{{appointment.start_time}}</p>
+                    <p style="margin:10px 0 0 0; font-size:15px; line-height:1.5; color:{{custom_values.omniply_brand_font_color}};">{{location.name}}<br/>{{location.full_address}}</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Body copy -->
+          <tr>
+            <td style="padding:20px 36px 6px 36px; font-family:{{custom_values.omniply_brand_font_family}}, Helvetica, Arial, sans-serif;">
+              <p style="margin:0; font-size:15.5px; line-height:1.6; color:{{custom_values.omniply_brand_font_color}};">This appointment is canceled and the time has been released. If you would like a new time, call us and we will find one that suits you. If you did not ask for this, please call us so we can put it right.</p>
+            </td>
+          </tr>
+
+          <!-- Call button: the newsletter's button pair -->
+          <tr>
+            <td align="center" style="padding:22px 36px 30px 36px;">
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td align="center" style="background-color:{{custom_values.omniply_brand_button_color}}; border-radius:8px;">
+                    <a href="tel:{{location.phone}}" style="display:inline-block; padding:13px 30px; font-family:{{custom_values.omniply_brand_font_family}}, Helvetica, Arial, sans-serif; font-size:16px; font-weight:bold; color:{{custom_values.omniply_brand_button_text_color}}; text-decoration:none;">Call {{location.name}}</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:12px 0 0 0; font-family:{{custom_values.omniply_brand_font_family}}, Helvetica, Arial, sans-serif; font-size:13px; color:#5c6672;">{{location.phone}}</p>
+            </td>
+          </tr>
+
+          <!-- Footer band: the newsletter's FOOTER color + its computed ink -->
+          <tr>
+            <td align="center" style="background-color:{{custom_values.omniply_brand_footer_color}}; padding:20px 24px;">
+              <p style="margin:0; font-family:{{custom_values.omniply_brand_font_family}}, Helvetica, Arial, sans-serif; font-size:13px; line-height:1.6; color:{{custom_values.omniply_brand_footer_ink}};">{{location.name}} &middot; {{location.phone}}<br/>{{location.full_address}}</p>
+            </td>
+          </tr>
+
+        </table>
+        <p style="margin:14px 0 0 0; font-family:{{custom_values.omniply_brand_font_family}}, Helvetica, Arial, sans-serif; font-size:12px; color:#8a97a6;">You are receiving this because you had an appointment with {{location.name}}.</p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

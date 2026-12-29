@@ -1550,3 +1550,27 @@ export async function getGhlAppointment(apiKey: string, eventId: string): Promis
 export async function cancelGhlAppointment(apiKey: string, eventId: string): Promise<void> {
   await ghlRequest<unknown>(apiKey, `/calendars/events/appointments/${encodeURIComponent(eventId)}`, { method: 'PUT', version: CALENDARS_VERSION, body: { appointmentStatus: 'cancelled', toNotify: true } })
 }
+
+// ── Media storage (client AI connector: the practice's own pictures) ─────────
+
+export interface GhlMediaFile {
+  name: string | null
+  url: string
+  /** The file's type as the CRM gives it ("image/jpeg"), or null where it gives none. */
+  contentType: string | null
+}
+
+/**
+ * The files of the location's media storage, newest first. Folders are not listed.
+ * Field names of a file are taken defensively (the demo account's storage was empty when this was written,
+ * 2026-12-29, so no real answer has been seen): a file without a usable link is left out.
+ */
+export async function listGhlMediaFiles(apiKey: string, locationId: string, opts: { limit?: number; offset?: number; query?: string } = {}): Promise<GhlMediaFile[]> {
+  const q = new URLSearchParams({ altId: locationId, altType: 'location', sortBy: 'createdAt', sortOrder: 'desc', type: 'file', limit: String(opts.limit ?? 30), offset: String(opts.offset ?? 0) })
+  if (opts.query) q.set('query', opts.query)
+  const data = await ghlRequest<{ files?: Array<Record<string, unknown>> }>(apiKey, `/medias/files?${q.toString()}`)
+  const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null)
+  return (data.files ?? [])
+    .map((f) => ({ name: text(f.name), url: text(f.url) ?? '', contentType: text(f.contentType) ?? text(f.mimeType) ?? (text(f.type) && /\//.test(String(f.type)) ? text(f.type) : null) }))
+    .filter((f) => /^https:\/\//.test(f.url))
+}

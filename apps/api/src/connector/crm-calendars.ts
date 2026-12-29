@@ -382,8 +382,12 @@ const moveAppointment: ConnectorTool = {
   },
 }
 
-/** The name by which a practice's automation for a cancelled appointment is found. */
-const CANCEL_AUTOMATION = /cancel/i
+/**
+ * The name by which a practice's automation for a cancelled appointment is found (Veit, 2026-12-29: it is called
+ * "Booking Cancellation" in the snapshot). Any name that merely contains "cancel" is not enough: a practice may
+ * have an automation for a cancelled subscription, and the tool would then promise a message that never goes out.
+ */
+export const CANCEL_AUTOMATION = /booking cancell?ation/i
 
 const cancelAppointment: ConnectorTool = {
   name: 'cancel_appointment',

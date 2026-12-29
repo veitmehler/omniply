@@ -17,6 +17,7 @@ import { sendSettingsFor, sendsLine } from './send-time'
 import { CONTENT_TOOLS, articleState, newsletterState } from './content-tools'
 import { CONVERSATION_TOOLS } from './crm-conversations'
 import { CALENDAR_TOOLS } from './crm-calendars'
+import { SOCIAL_TOOLS } from './crm-social'
 
 export interface ToolResult {
   /** What the assistant reads. Also sent as text, for chat tools that take text only. */
@@ -118,7 +119,7 @@ const listContent: ConnectorTool = {
   },
 }
 
-export const TOOLS: ConnectorTool[] = [whoAmI, listContent, ...CONTENT_TOOLS, ...CONVERSATION_TOOLS, ...CALENDAR_TOOLS]
+export const TOOLS: ConnectorTool[] = [whoAmI, listContent, ...CONTENT_TOOLS, ...CONVERSATION_TOOLS, ...CALENDAR_TOOLS, ...SOCIAL_TOOLS]
 
 /** The tools a connection may use: those that need no permission, and those whose permission it holds. */
 export function toolsFor(scopes: Scope[]): ConnectorTool[] {

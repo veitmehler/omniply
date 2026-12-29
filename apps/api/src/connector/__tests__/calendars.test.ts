@@ -70,7 +70,7 @@ beforeEach(() => {
   crm.note.mockResolvedValue(undefined)
   crm.byPhone.mockResolvedValue('contact1')
   crm.basics.mockResolvedValue({ name: 'Jamie Rivers', phone: '+15550001111', email: 'jamie@example.test' })
-  crm.workflows.mockResolvedValue(['Appointment Confirmation', 'Appointment Cancelled: tell the patient'])
+  crm.workflows.mockResolvedValue(['Booking Confirmation', 'Booking Cancellation'])
   crm.member.mockResolvedValue(SERVICES.services[2])
   crm.search.mockResolvedValue([])
   crm.timeField.mockResolvedValue('field-booking-time')
@@ -257,7 +257,8 @@ describe('cancelling', () => {
   })
 
   it('tells the account holder when the practice has no automation for cancelled appointments', async () => {
-    crm.workflows.mockResolvedValue(['Appointment Confirmation'])
+    // An automation that merely has "cancel" in its name is not the one.
+    crm.workflows.mockResolvedValue(['Booking Confirmation', 'Membership cancelled'])
     const out = await call('cancel_appointment', { appointment_id: APPT.id })
     expect(String(out.structuredContent.messageToThePerson)).toContain('NO message goes out to the person')
   })
