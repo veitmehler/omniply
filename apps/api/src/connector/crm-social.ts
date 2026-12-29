@@ -2,8 +2,8 @@
  * Client AI connector: the practice's social posts
  * (.plans/client-ai-connector.implementation-plan.md, section 4; phase 3; Veit's rulings of 2026-12-29).
  *
- * Four tools so far: the connected networks, the client's own pictures and videos, the planner's posts, and
- * creating a post.
+ * Six tools: the connected networks, the client's own pictures and videos, the planner's posts, creating a post,
+ * moving one and changing its text.
  *
  * The rulings they follow:
  *  - WHOSE PICTURES: any picture the client made in a chat (passed as a link), uploaded, or already has in the
@@ -20,9 +20,10 @@
  * HOW THE PLANNER STORES POSTS (seen on the demo account, 2026-12-29): one post per network account. So a post
  * for three accounts is created as three planner posts, as our own pipeline does, and the list shows them as three.
  *
- * NOT BUILT YET, on purpose: moving a post and changing its caption. The CRM's "edit" may replace a post as a
- * whole; what it does with the fields we do not send is proven on a real post first (a test write, which needs
- * Veit's yes), so that an edit can never drop a post's pictures.
+ * HOW THE PLANNER EDITS (proven on the demo account with one test post, on Veit's yes, 2026-12-29): an edit that
+ * does not carry the post's accounts and media is refused and changes nothing; an edit that sends the whole post
+ * back is taken, and keeps the pictures. So moving a post and changing its text read the post, change the one
+ * thing, send everything back, and read the post again to see that nothing else moved.
  *
  * WORDING: every sentence an assistant is given here is a draft for Veit's review. Never names the CRM vendor.
  */
@@ -36,7 +37,7 @@ import { PictureRefused, takeInPicture, takeInVideo } from './picture-intake'
 import { logger } from '../lib/logger'
 import { labelForSlot } from '../agent/booking'
 import { getGhlCredentials } from '../lib/ghl/settings'
-import { createGhlPost, listGhlAccounts, listGhlMediaFiles, listGhlPlannerPosts } from '../lib/ghl/client'
+import { createGhlPost, getGhlPlannerPost, listGhlAccounts, listGhlMediaFiles, listGhlPlannerPosts, replaceGhlPlannerPost } from '../lib/ghl/client'
 import type { GhlMediaItem, GhlPostType, GhlSocialAccount } from '../lib/ghl/types'
 
 const refuse = (message: string, more: Record<string, unknown> = {}): ToolResult => ({ structured: { error: message, ...more }, isError: true })
@@ -347,4 +348,151 @@ const createPost: ConnectorTool = {
   },
 }
 
-export const SOCIAL_TOOLS: ConnectorTool[] = [listSocialAccounts, listMyPictures, listScheduledPosts, createPost]
+// ── Changing a post that has not gone out ────────────────────────────────────
+
+const POST_ID = /^[A-Za-z0-9]{12,40}$/
+const NO_SUCH_POST = 'There is no post with this id in the planner of this practice. Use list_scheduled_posts to see the ids.'
+/** The settings of a post beyond its accounts, text, media and time. Sent back with an edit only where they hold something. */
+const EXTRAS = ['followUpComment', 'tags', 'categoryId', 'ogTagsDetails', 'tiktokPostDetails', 'gmbPostDetails', 'linkedinPostDetails', 'pinterestPostDetails', 'facebookPostDetails', 'instagramPostDetails', 'youtubePostDetails', 'communityPostDetails']
+const holdsSomething = (v: unknown): boolean => {
+  if (v == null || v === '' || v === false) return false
+  if (Array.isArray(v)) return v.length > 0
+  // The planner adds its own bookkeeping ("shortenedLinks") to some of these; that alone is not a setting.
+  if (typeof v === 'object') return Object.entries(v as Record<string, unknown>).some(([k, x]) => k !== 'shortenedLinks' && holdsSomething(x))
+  return true
+}
+
+interface Planned {
+  raw: Record<string, unknown>
+  text: string
+  at: string
+  type: string
+  network: { key: string; words: string; maxText: number }
+  media: number
+}
+/** A post of this practice's planner that is still to go out, or a refusal. Another practice's id finds nothing. */
+async function plannedPost(crm: Crm, id: unknown): Promise<Planned | ToolResult> {
+  if (typeof id !== 'string' || !POST_ID.test(id)) return refuse(NO_SUCH_POST)
+  const raw = await getGhlPlannerPost(crm.apiKey, crm.locationId, id)
+  if (!raw) return refuse(NO_SUCH_POST)
+  const at = typeof raw.scheduleDate === 'string' ? raw.scheduleDate : typeof raw.displayDate === 'string' ? raw.displayDate : ''
+  if (raw.status !== 'scheduled' || !(Date.parse(at) > Date.now())) return refuse('That post has gone out already, or is not planned for a time, so it cannot be changed from here. Nothing was changed.')
+  if (!Array.isArray(raw.accountIds) || !raw.accountIds.length) return refuse('That post cannot be changed from here: change it in the social planner of your Omniply CRM. Nothing was changed.')
+  return { raw, text: typeof raw.summary === 'string' ? raw.summary : '', at, type: typeof raw.type === 'string' ? raw.type : 'post', network: networkOf({ id: '', platform: typeof raw.platform === 'string' ? raw.platform : undefined }), media: Array.isArray(raw.media) ? raw.media.length : 0 }
+}
+
+/**
+ * Send the whole post back with one thing changed, then read it again: the accounts and the media must be as
+ * they were. Returns null when all is well, or what to tell the account holder.
+ */
+async function replacePost(crm: Crm, id: string, post: Planned, change: { summary?: string; scheduleDate?: string }): Promise<string | null> {
+  const body: Record<string, unknown> = {
+    accountIds: post.raw.accountIds,
+    type: post.type,
+    userId: typeof post.raw.createdBy === 'string' && post.raw.createdBy ? post.raw.createdBy : crm.crmUserId,
+    summary: change.summary ?? post.text,
+    media: Array.isArray(post.raw.media) ? post.raw.media : [],
+    status: 'scheduled',
+    scheduleDate: change.scheduleDate ?? post.at,
+  }
+  const extras = EXTRAS.filter((k) => holdsSomething(post.raw[k]))
+  for (const k of extras) body[k] = post.raw[k]
+  try {
+    await replaceGhlPlannerPost(crm.apiKey, crm.locationId, id, body)
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    if (crmConnectionIsDown(message)) throw err
+    logger.warn({ err, extras }, '[connector] the planner did not take an edit')
+    // The planner changes nothing when it refuses. A post with settings of its own is not retried without them:
+    // that would be the one way to lose something.
+    return extras.length
+      ? 'This post has settings of its own in the planner that cannot be carried through this connection. Change it in the social planner of your Omniply CRM. Nothing was changed.'
+      : `The planner did not take the change: ${scrubbed(message).slice(0, 300)} Nothing was changed.`
+  }
+  const after = await getGhlPlannerPost(crm.apiKey, crm.locationId, id).catch(() => null)
+  const kept = after && Array.isArray(after.media) && after.media.length === post.media && Array.isArray(after.accountIds) && after.accountIds.length === (post.raw.accountIds as unknown[]).length
+  if (!kept) {
+    logger.error({ postId: id, mediaBefore: post.media, mediaAfter: after && Array.isArray(after.media) ? after.media.length : null }, '[connector] a planner post does not read back as it was after an edit')
+    return 'The change was sent, but the post does not read back as expected. Ask the account holder to look at this post in the social planner of their Omniply CRM before it goes out.'
+  }
+  return null
+}
+
+const timeZoneOf = async (caller: Caller): Promise<string | null> => {
+  const owner = await prisma.account.findUnique({ where: { id: caller.accountId }, select: { ownerUserId: true } })
+  return (await prisma.settings.findUnique({ where: { userId: owner?.ownerUserId ?? caller.userId }, select: { socialTimezone: true } }).catch(() => null))?.socialTimezone ?? null
+}
+
+const POST_ID_ARG = { type: 'string', description: 'The post’s id from list_scheduled_posts.' }
+
+const movePost: ConnectorTool = {
+  name: 'move_post',
+  title: 'Move a planned post',
+  description:
+    'Moves one post of the social planner that has not gone out yet to another time. Its text, pictures and networks stay as they are. The planner holds one post per network account: to move a post that goes to several accounts, move each of them. Before you call this, tell the account holder which post moves from when to when, and move it only after they say yes.',
+  scope: 'social',
+  kind: 'change',
+  reachesOutside: true,
+  inputSchema: {
+    type: 'object',
+    properties: { post_id: POST_ID_ARG, new_time: { type: 'string', description: 'The new date and time with its offset, for example 2027-01-14T09:30:00-05:00. At least a few minutes ahead.' } },
+    required: ['post_id', 'new_time'],
+    additionalProperties: false,
+  },
+  run: async (caller, args) => {
+    const crm = await socialCrm(caller)
+    if (isRefusal(crm)) return crm
+    const at = Date.parse(String(args.new_time ?? ''))
+    if (Number.isNaN(at) || !/([zZ]|[+-]\d{2}:?\d{2})$/.test(String(args.new_time))) return refuse('"new_time" must be a date and time with its offset, for example 2027-01-14T09:30:00-05:00. Nothing was changed.')
+    if (at < Date.now() + MIN_LEAD_MS) return refuse('The new time must be at least a few minutes ahead. Nothing was changed.')
+    if (at > Date.now() + MAX_AHEAD_MS) return refuse('The new time is more than a year ahead. Nothing was changed.')
+    const id = String(args.post_id ?? '')
+    const done = await withCrm(async () => {
+      const post = await plannedPost(crm, id)
+      if (isRefusal(post)) return post
+      const problem = await replacePost(crm, id, post, { scheduleDate: new Date(at).toISOString() })
+      return problem ? refuse(problem) : post
+    })
+    if (isRefusal(done)) return done
+    // Where the post is one we wrote, our own record of it follows.
+    await prisma.post.updateMany({ where: { ghlPostId: id, userId: { in: await memberIds(caller.accountId) } }, data: { scheduledAt: new Date(at) } }).catch((err) => logger.warn({ err }, '[connector] our own record of a moved post could not be updated'))
+    const zone = await timeZoneOf(caller)
+    const from = labelForSlot(done.at, zone)
+    const to = labelForSlot(new Date(at).toISOString(), zone)
+    return { structured: { moved: true, postId: id, network: done.network.words, from, to }, note: { summary: `Moved a ${done.network.words} post from ${from} to ${to}`, targetKind: 'post', targetId: id } }
+  },
+}
+
+const editPostCaption: ConnectorTool = {
+  name: 'edit_post_caption',
+  title: 'Change the text of a planned post',
+  description:
+    'Changes the text of one post of the social planner that has not gone out yet. Its pictures, networks and time stay as they are. The planner holds one post per network account: to change a post that goes to several accounts, change each of them. A story has no text. Before you call this, show the account holder the exact new text, and save it only after they say yes.',
+  scope: 'social',
+  kind: 'change',
+  reachesOutside: true,
+  inputSchema: { type: 'object', properties: { post_id: POST_ID_ARG, text: { type: 'string', description: 'The complete new text of the post.' } }, required: ['post_id', 'text'], additionalProperties: false },
+  run: async (caller, args) => {
+    const crm = await socialCrm(caller)
+    if (isRefusal(crm)) return crm
+    if (typeof args.text !== 'string') return refuse('Give the complete new text of the post. Nothing was changed.')
+    const text = args.text.trim()
+    const id = String(args.post_id ?? '')
+    const done = await withCrm(async () => {
+      const post = await plannedPost(crm, id)
+      if (isRefusal(post)) return post
+      if (post.type === 'story') return refuse('A story has no text. Nothing was changed.')
+      if (!text && !post.media) return refuse('This post has no picture, so it needs a text. Nothing was changed.')
+      if (text.length > post.network.maxText) return refuse(`The text has ${text.length} characters; ${post.network.words} takes at most ${post.network.maxText}. Nothing was changed.`)
+      if (text === post.text) return refuse('The post already has exactly this text.')
+      const problem = await replacePost(crm, id, post, { summary: text })
+      return problem ? refuse(problem) : post
+    })
+    if (isRefusal(done)) return done
+    await prisma.post.updateMany({ where: { ghlPostId: id, userId: { in: await memberIds(caller.accountId) } }, data: { content: text } }).catch((err) => logger.warn({ err }, '[connector] our own record of an edited post could not be updated'))
+    const when = labelForSlot(done.at, await timeZoneOf(caller))
+    return { structured: { changed: true, postId: id, network: done.network.words, goesOut: when }, note: { summary: `Changed the text of the ${done.network.words} post of ${when}`, targetKind: 'post', targetId: id, before: done.text, after: text } }
+  },
+}
+
+export const SOCIAL_TOOLS: ConnectorTool[] = [listSocialAccounts, listMyPictures, listScheduledPosts, createPost, movePost, editPostCaption]

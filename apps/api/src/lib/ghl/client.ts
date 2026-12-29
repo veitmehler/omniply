@@ -1640,3 +1640,19 @@ export async function listGhlPlannerPosts(apiKey: string, locationId: string, op
     }))
   return { posts, total: typeof data.results?.count === 'number' ? data.results.count : posts.length }
 }
+
+/** One planner post as the CRM returns it (every field, untouched), or null where there is none with this id here. */
+export async function getGhlPlannerPost(apiKey: string, locationId: string, postId: string): Promise<Record<string, unknown> | null> {
+  const data = await ghlRequest<{ results?: { post?: Record<string, unknown> } } | null>(apiKey, `/social-media-posting/${locationId}/posts/${postId}`, { nullOn: [400, 404, 422] })
+  const post = data?.results?.post
+  return post && typeof post === 'object' && post.locationId === locationId && post.deleted !== true ? post : null
+}
+
+/**
+ * Replace a planner post. The CRM refuses an edit that does not carry the accounts and the media (422, nothing
+ * changed), and takes one that sends everything back: proven on the demo account, 2026-12-29. So the body is
+ * always the whole post. Throws on failure.
+ */
+export async function replaceGhlPlannerPost(apiKey: string, locationId: string, postId: string, body: Record<string, unknown>): Promise<void> {
+  await ghlRequest<unknown>(apiKey, `/social-media-posting/${locationId}/posts/${postId}`, { method: 'PUT', body })
+}

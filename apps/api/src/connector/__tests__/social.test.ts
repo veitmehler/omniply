@@ -8,7 +8,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 const store = vi.hoisted(() => ({ upload: vi.fn() }))
 vi.mock('@omniply/shared', async () => ({ prisma: (await import('./memdb')).mem.prisma, brandSettingsForUser: vi.fn(async () => null), ghlSettingsForUser: vi.fn(async () => null), uploadImageToStorage: (...a: unknown[]) => store.upload(...a) }))
 vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }))
-const crm = vi.hoisted(() => ({ creds: vi.fn(), accounts: vi.fn(), files: vi.fn(), create: vi.fn(), safe: vi.fn(), upload: vi.fn(), planner: vi.fn() }))
+const crm = vi.hoisted(() => ({ creds: vi.fn(), accounts: vi.fn(), files: vi.fn(), create: vi.fn(), safe: vi.fn(), upload: vi.fn(), planner: vi.fn(), one: vi.fn(), replace: vi.fn() }))
 vi.mock('../../lib/ghl/settings', () => ({ getGhlCredentials: (...a: unknown[]) => crm.creds(...a), getNewsletterEmailConfig: vi.fn(async () => null) }))
 vi.mock('../../lib/ghl/client', async (orig) => ({
   ...(await orig<typeof import('../../lib/ghl/client')>()),
@@ -17,6 +17,8 @@ vi.mock('../../lib/ghl/client', async (orig) => ({
   createGhlPost: (...a: unknown[]) => crm.create(...a),
   uploadGhlMediaFile: (...a: unknown[]) => crm.upload(...a),
   listGhlPlannerPosts: (...a: unknown[]) => crm.planner(...a),
+  getGhlPlannerPost: (...a: unknown[]) => crm.one(...a),
+  replaceGhlPlannerPost: (...a: unknown[]) => crm.replace(...a),
 }))
 vi.mock('../../lib/ssrf', () => ({ assertSafePublicUrl: (...a: unknown[]) => crm.safe(...a), SsrfError: class extends Error {} }))
 vi.mock('../../mcp/core', () => ({ availability: vi.fn(), looksLikePhone: () => true }))
@@ -73,9 +75,9 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('the social tools a connection is shown', () => {
-  it('are three reads and one change that reaches the public, and only with the social permission', () => {
+  it('are three reads and three changes that reach the public, and only with the social permission', () => {
     const shown = (toolsFor(['social']).map(describeTool) as Array<{ name: string; annotations: { readOnlyHint: boolean; openWorldHint: boolean } }>).filter((t) => t.name !== 'whoami')
-    expect(shown.map((t) => [t.name, t.annotations.readOnlyHint, t.annotations.openWorldHint])).toEqual([['list_social_accounts', true, false], ['list_my_pictures', true, false], ['list_scheduled_posts', true, false], ['create_post', false, true]])
+    expect(shown.map((t) => [t.name, t.annotations.readOnlyHint, t.annotations.openWorldHint])).toEqual([['list_social_accounts', true, false], ['list_my_pictures', true, false], ['list_scheduled_posts', true, false], ['create_post', false, true], ['move_post', false, true], ['edit_post_caption', false, true]])
     expect(toolsFor(['content:read', 'content:write', 'conversations', 'calendars']).some((t) => t.scope === 'social')).toBe(false)
     expect(JSON.stringify(TOOLS.map(describeTool)).match(VENDOR_NAMES)).toBeNull()
     // Nothing here holds a post back, deletes one or generates a picture.
@@ -290,5 +292,96 @@ describe('the planner’s posts', () => {
     expect(String((await call('list_scheduled_posts', { from: '2027-01-01', to: '2027-02-01' })).structuredContent.note)).toContain('holds 240 posts')
     crm.planner.mockRejectedValue(new Error('The token is not authorized for this scope.'))
     expect(String((await call('list_scheduled_posts', {})).structuredContent.error)).toContain('Please contact support')
+  })
+})
+
+describe('changing a post that has not gone out', () => {
+  const ID = '6b0f3a2c9d1e4f5a6b7c8d9e'
+  const AT = new Date(Date.now() + 5 * 86_400_000).toISOString()
+  const NEW = new Date(Date.now() + 9 * 86_400_000).toISOString()
+  const MEDIA = [{ url: 'https://cdn.omniply.test/a.png', type: 'image/png' }, { url: 'https://cdn.omniply.test/b.png', type: 'image/png' }]
+  // A post as the planner returns it, with its own bookkeeping in the settings fields.
+  const POST = { _id: ID, locationId: 'loc1', platform: 'instagram', accountIds: ['acc-ig'], accountId: 'acc-ig', status: 'scheduled', type: 'post', summary: 'Old text', media: MEDIA, scheduleDate: AT, displayDate: AT, createdBy: 'maker1', deleted: false, tags: [], ogTagsDetails: {}, gmbPostDetails: { shortenedLinks: [] }, instagramPostDetails: {} }
+  let now: Record<string, unknown>
+  beforeEach(() => {
+    now = { ...POST }
+    crm.one.mockImplementation(async () => now)
+    crm.replace.mockImplementation(async (_k: string, _l: string, _id: string, body: Record<string, unknown>) => void (now = { ...now, summary: body.summary, scheduleDate: body.scheduleDate, displayDate: body.scheduleDate, media: body.media, accountIds: body.accountIds }))
+    mem.tables.post.push({ id: 'p1', userId: 'u2', ghlPostId: ID, status: 'scheduled', content: 'Old text', scheduledAt: new Date(AT) }, { id: 'p9', userId: 'stranger', ghlPostId: ID, status: 'scheduled', content: 'theirs', scheduledAt: new Date(AT) })
+  })
+
+  it('moves a post by sending the whole post back with only the time changed, and our own record follows', async () => {
+    const out = await call('move_post', { post_id: ID, new_time: NEW })
+    expect(out.isError).toBe(false)
+    // Exactly the form the planner was proven to take: accounts, kind, maker, text, media, state, time. Empty settings are not sent.
+    expect(crm.replace).toHaveBeenCalledWith('key1', 'loc1', ID, { accountIds: ['acc-ig'], type: 'post', userId: 'maker1', summary: 'Old text', media: MEDIA, status: 'scheduled', scheduleDate: NEW })
+    expect(out.structuredContent).toMatchObject({ moved: true, postId: ID, network: 'Instagram' })
+    expect((mem.tables.post[0].scheduledAt as Date).toISOString()).toBe(NEW)
+    // Another practice's row with the same planner id is not touched.
+    expect((mem.tables.post[1].scheduledAt as Date).toISOString()).toBe(AT)
+    expect(mem.tables.connectorAction[0]).toMatchObject({ tool: 'move_post', kind: 'change', ok: true, targetKind: 'post', targetId: ID })
+  })
+
+  it('changes the text the same way, keeps the old and the new text on record, and our own record follows', async () => {
+    const out = await call('edit_post_caption', { post_id: ID, text: '  New text.  ' })
+    expect(out.isError).toBe(false)
+    expect(crm.replace).toHaveBeenCalledWith('key1', 'loc1', ID, { accountIds: ['acc-ig'], type: 'post', userId: 'maker1', summary: 'New text.', media: MEDIA, status: 'scheduled', scheduleDate: AT })
+    expect(mem.tables.post[0].content).toBe('New text.')
+    expect(mem.tables.post[1].content).toBe('theirs')
+    expect(mem.tables.connectorAction[0]).toMatchObject({ tool: 'edit_post_caption', before: 'Old text', after: 'New text.' })
+  })
+
+  it('carries a post’s own settings along, and changes nothing where the planner will not take them', async () => {
+    now = { ...POST, followUpComment: 'Link in the first comment', instagramPostDetails: { collaborators: { 'acc-ig': ['partner'] } } }
+    await call('move_post', { post_id: ID, new_time: NEW })
+    expect(crm.replace.mock.calls[0][3]).toMatchObject({ followUpComment: 'Link in the first comment', instagramPostDetails: { collaborators: { 'acc-ig': ['partner'] } } })
+    expect(crm.replace.mock.calls[0][3]).not.toHaveProperty('gmbPostDetails')
+    // The planner refuses them: the post is NOT sent again without them, because that could lose the comment.
+    crm.replace.mockClear()
+    crm.replace.mockRejectedValue(new Error('instagramPostDetails.collaborators must be an object'))
+    const out = await call('move_post', { post_id: ID, new_time: NEW })
+    expect(String(out.structuredContent.error)).toContain('has settings of its own')
+    expect(crm.replace).toHaveBeenCalledTimes(1)
+  })
+
+  it('says so when the post does not read back as it was', async () => {
+    crm.replace.mockImplementation(async () => void (now = { ...now, media: [MEDIA[0]] }))
+    const out = await call('edit_post_caption', { post_id: ID, text: 'New text.' })
+    expect(out.isError).toBe(true)
+    expect(String(out.structuredContent.error)).toContain('does not read back as expected')
+  })
+
+  it('passes on the planner’s refusal of a plain post, without the vendor’s name', async () => {
+    crm.replace.mockRejectedValue(new Error('GHL: scheduleDate must be in the future'))
+    const out = await call('move_post', { post_id: ID, new_time: NEW })
+    expect(String(out.structuredContent.error)).toContain('The planner did not take the change')
+    expect(String(out.structuredContent.error).match(VENDOR_NAMES)).toBeNull()
+  })
+
+  it('changes nothing for a post that is gone, has gone out, is not there, or belongs elsewhere', async () => {
+    const both = async () => [await call('move_post', { post_id: ID, new_time: NEW }), await call('edit_post_caption', { post_id: ID, text: 'New text.' })]
+    now = { ...POST, status: 'published' }
+    for (const out of await both()) expect(String(out.structuredContent.error)).toContain('has gone out already')
+    now = { ...POST, scheduleDate: '2020-01-01T10:00:00Z' }
+    for (const out of await both()) expect(String(out.structuredContent.error)).toContain('has gone out already')
+    crm.one.mockResolvedValue(null)
+    for (const out of await both()) expect(String(out.structuredContent.error)).toContain('no post with this id')
+    expect(String((await call('move_post', { post_id: '../other-practice', new_time: NEW })).structuredContent.error)).toContain('no post with this id')
+    expect(crm.replace).not.toHaveBeenCalled()
+  })
+
+  it('checks the new time and the new text before anything is sent', async () => {
+    const move = async (new_time: string) => String((await call('move_post', { post_id: ID, new_time })).structuredContent.error)
+    expect(await move('Friday morning')).toContain('with its offset')
+    expect(await move('2027-01-14T09:30:00')).toContain('with its offset')
+    expect(await move(new Date(Date.now() + 20_000).toISOString())).toContain('a few minutes ahead')
+    const text = async (t: unknown) => String((await call('edit_post_caption', { post_id: ID, text: t })).structuredContent.error)
+    expect(await text('a'.repeat(2201))).toContain('Instagram takes at most 2200')
+    expect(await text('Old text')).toContain('already has exactly this text')
+    now = { ...POST, type: 'story' }
+    expect(await text('x')).toContain('A story has no text')
+    now = { ...POST, media: [] }
+    expect(await text('   ')).toContain('needs a text')
+    expect(crm.replace).not.toHaveBeenCalled()
   })
 })
