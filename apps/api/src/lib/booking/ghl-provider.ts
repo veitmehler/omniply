@@ -15,6 +15,15 @@ async function creds(ctx: ProviderCtx) {
   return c
 }
 
+/**
+ * The appointment's title in the practice's calendar: the person's name and nothing else, as the client connector
+ * writes it. Until 2026-12-30 it read "<name> — booked by AI assistant"; who booked it is in the contact note, and
+ * Veit dropped that wording from what staff see ("yes, drop it"). A family booking brings its own title.
+ */
+export function diaryTitle(args: Pick<BookArgs, 'name' | 'title'>): string {
+  return args.title?.trim() || args.name.trim()
+}
+
 export const ghlProvider: BookingProvider = {
   async freeSlots(ctx, startMs, endMs) {
     if (!ctx.calendarId) return []
@@ -35,7 +44,7 @@ export const ghlProvider: BookingProvider = {
       locationId: c.locationId,
       contactId: args.ghlContactId,
       startTime: args.slotStart,
-      title: args.title?.trim() || `${args.name} — booked by AI assistant`,
+      title: diaryTitle(args),
       assignedUserId: args.assignedUserId ?? null,
     })
     if (!event.id) throw new Error('GHL appointment creation returned no event id')

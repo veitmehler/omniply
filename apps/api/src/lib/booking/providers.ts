@@ -34,7 +34,7 @@ export interface BookArgs {
   ghlContactId: string | null
   /** direct-ghl: the team member the visitor asked for; the appointment is assigned to them. */
   assignedUserId?: string | null
-  /** The appointment's title in the diary, when it is not "<name> — booked by AI assistant" (a family booking). */
+  /** The appointment's title in the diary, when it is not the person's name alone (a family booking). */
   title?: string | null
 }
 
