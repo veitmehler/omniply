@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 // receptionist's own record of bookings.
 vi.mock('@omniply/shared', async () => ({ prisma: (await import('./memdb')).mem.prisma, brandSettingsForUser: vi.fn(async () => null), ghlSettingsForUser: vi.fn(async () => null) }))
 vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }))
-const crm = vi.hoisted(() => ({ creds: vi.fn(), search: vi.fn(), list: vi.fn(), get: vi.fn(), create: vi.fn(), cancel: vi.fn(), remove: vi.fn(), note: vi.fn(), byPhone: vi.fn(), basics: vi.fn(), workflows: vi.fn(), free: vi.fn(), member: vi.fn(), timeField: vi.fn(), update: vi.fn(), team: vi.fn() }))
+const crm = vi.hoisted(() => ({ creds: vi.fn(), search: vi.fn(), list: vi.fn(), get: vi.fn(), create: vi.fn(), cancel: vi.fn(), remove: vi.fn(), note: vi.fn(), byPhone: vi.fn(), basics: vi.fn(), workflows: vi.fn(), free: vi.fn(), member: vi.fn(), timeField: vi.fn(), update: vi.fn(), team: vi.fn(), clear: vi.fn() }))
 vi.mock('../../lib/ghl/settings', () => ({ getGhlCredentials: (...a: unknown[]) => crm.creds(...a), getNewsletterEmailConfig: vi.fn(async () => null) }))
 vi.mock('../../lib/ghl/client', async (orig) => ({
   ...(await orig<typeof import('../../lib/ghl/client')>()),
@@ -26,7 +26,7 @@ vi.mock('../../lib/ghl/client', async (orig) => ({
 }))
 vi.mock('../../mcp/core', () => ({ availability: (...a: unknown[]) => crm.free(...a), looksLikePhone: (p: string) => p.replace(/\D/g, '').length >= 7 }))
 vi.mock('../../agent/practitioners', () => ({ practitionersFor: (...a: unknown[]) => crm.team(...a) }))
-vi.mock('../../agent/booking', async (orig) => ({ ...(await orig<typeof import('../../agent/booking')>()), poolMemberForBooking: (...a: unknown[]) => crm.member(...a) }))
+vi.mock('../../agent/booking', async (orig) => ({ ...(await orig<typeof import('../../agent/booking')>()), poolMemberForBooking: (...a: unknown[]) => crm.member(...a), clearBookingCacheFor: (...a: unknown[]) => crm.clear(...a) }))
 
 import { mem } from './memdb'
 import { answerMcp } from '../protocol'
@@ -200,6 +200,56 @@ describe('booking', () => {
     crm.basics.mockResolvedValue({ name: 'Jamie Rivers', phone: null, email: null })
     const out = await call('book_appointment', { start: SLOT, service: 'initial', phone: '+15550001111' })
     expect(String(out.structuredContent.confirmation)).toContain('No written confirmation goes out by itself')
+  })
+})
+
+describe('what the 2026-12-29 test with a real assistant found', () => {
+  const WITH_LEE = { ...APPT, id: 'evtLEE33333', calendarId: 'cal-lee', title: 'Jamie Rivers' }
+
+  it('uses the same two words everywhere: the service, and whose calendar it is', async () => {
+    crm.list.mockImplementation(async (_k: string, _l: string, calendarId: string) => (calendarId === 'cal-lee' ? [WITH_LEE] : calendarId === 'cal-initial' ? [APPT] : []))
+    crm.get.mockImplementation(async (_k: string, id: string) => (id === WITH_LEE.id ? WITH_LEE : null))
+    const listed = ((await call('list_appointments', {})).structuredContent as { appointments: Array<Record<string, unknown>> }).appointments
+    expect(listed.map((a) => [a.service, a.practitioner])).toEqual(expect.arrayContaining([['Adjustment', 'Dr. Lee'], ['Initial visit', undefined]]))
+    const booked = await call('book_appointment', { start: SLOT, service: 'adjustment', practitioner: 'Dr. Lee', phone: '+15550001111' })
+    expect(booked.structuredContent).toMatchObject({ service: 'Adjustment', practitioner: 'Dr. Lee' })
+    const moved = await call('move_appointment', { appointment_id: WITH_LEE.id, new_start: LATER })
+    expect(moved.structuredContent).toMatchObject({ moved: true, service: 'Adjustment', practitioner: 'Dr. Lee' })
+    const cancelled = await call('cancel_appointment', { appointment_id: WITH_LEE.id })
+    expect(cancelled.structuredContent).toMatchObject({ cancelled: true, service: 'Adjustment', practitioner: 'Dr. Lee' })
+  })
+
+  it('forgets the remembered free times after a booking, a move and a cancellation, so a taken time is not offered again', async () => {
+    await call('get_free_times', {})
+    expect(crm.clear).not.toHaveBeenCalled()
+    await call('book_appointment', { start: SLOT, service: 'initial', phone: '+15550001111' })
+    expect(crm.clear).toHaveBeenCalledTimes(1)
+    expect(crm.clear).toHaveBeenCalledWith('acc1')
+    await call('move_appointment', { appointment_id: APPT.id, new_start: LATER })
+    expect(crm.clear).toHaveBeenCalledTimes(3) // the new time is taken, then the old one is free again
+    await call('cancel_appointment', { appointment_id: APPT.id })
+    expect(crm.clear).toHaveBeenCalledTimes(4)
+    // A refusal changes nothing, so nothing is forgotten.
+    crm.clear.mockClear()
+    await call('book_appointment', { start: '2099-01-01T10:00:00Z', service: 'initial', phone: '+15550001111' })
+    expect(crm.clear).not.toHaveBeenCalled()
+  })
+
+  it('says whose times a shared list holds, and that an empty day has no times', async () => {
+    const all = (await call('get_free_times', {})).structuredContent as { services: Array<Record<string, unknown>> }
+    expect(all.services.find((x) => x.service === 'adjustment')?.whose).toContain('at least one of the practitioners')
+    expect(all.services.find((x) => x.service === 'initial')?.whose).toBeUndefined()
+    expect(all.services.every((x) => x.noTimes === undefined)).toBe(true)
+    // One practitioner asked for, on a day their calendar is closed.
+    crm.free.mockResolvedValue({ payload: { bookable: true, timezone: 'America/New_York', services: [{ service: 'adjustment', label: 'Adjustment', practitioners: ['Dr. Lee', 'Dr. Kim'], practitioner: 'Dr. Lee', slots: [] }] }, outcome: 'ok' })
+    const none = (await call('get_free_times', { day: DAY, practitioner: 'Dr. Lee' })).structuredContent as { services: Array<Record<string, unknown>> }
+    expect(none.services[0].whose).toBeUndefined()
+    expect(String(none.services[0].noTimes)).toMatch(/^There are no free times with Dr\. Lee on this day/)
+    // One shared team calendar: the same two notes on the list itself.
+    crm.free.mockResolvedValue({ payload: { bookable: true, timezone: 'America/New_York', practitioners: ['Dr. Lee', 'Dr. Kim'], slots: [] }, outcome: 'ok' })
+    const team = (await call('get_free_times', { day: DAY })).structuredContent as Record<string, unknown>
+    expect(String(team.whose)).toContain('at least one of the practitioners')
+    expect(String(team.noTimes)).toMatch(/^There are no free times on this day/)
   })
 })
 

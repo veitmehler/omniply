@@ -173,7 +173,44 @@ function replyTargetOf(conversation: GhlConversationSummary, lines: Line[]): { l
 }
 
 const clip = (s: string | null, n: number): string | null => (s ? (s.length > n ? `${s.slice(0, n - 1)}…` : s) : null)
-const plain = (s: string | null): string | null => (s ? s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || null : null)
+const ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
+/** Each entity once (so "&amp;lt;" stays "&lt;"). */
+const decoded = (s: string): string =>
+  s.replace(/&(?:(nbsp|amp|lt|gt|quot|apos)|#(\d{2,6})|#x([0-9a-f]{2,5}));/gi, (whole, name?: string, dec?: string, hex?: string) => {
+    if (name) return ENTITIES[name.toLowerCase()]
+    const code = dec ? Number(dec) : parseInt(hex!, 16)
+    return code > 31 && code < 0x10ffff ? String.fromCodePoint(code) : whole
+  })
+/** The practice's own sending address at the CRM is not a name a client knows, and the brand replacement would cut it in two. */
+const SENDING_ADDRESS = /[^\s<>()"':,;]+@[^\s<>()"':,;]*(?:msgsndr|leadconnector|highlevel)[^\s<>()"':,;]*/gi
+/** Markup as the words a person reads: no style or script blocks, no comments, no tags, entities as characters. Pure. */
+export function plain(s: string | null): string | null {
+  if (!s) return null
+  const words = decoded(
+    s
+      .replace(/<(style|script|head|title)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ')
+      .replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(/<[^>]+>/g, ' '),
+  )
+  return words.replace(/[\u200b\u200c\u200d\ufeff]/g, '').replace(SENDING_ADDRESS, 'the practice’s sending address').replace(/\s+/g, ' ').trim() || null
+}
+
+/** Where mail programs start the earlier email they quote under a reply. */
+const QUOTE_BLOCKS = [/<blockquote\b/i, /<div[^>]+class="[^"]*(?:gmail_quote|protonmail_quote|yahoo_quoted|moz-cite-prefix)[^"]*"/i]
+const QUOTE_LINES = /\s(?:-{2,}\s*Original Message\s*-{2,}|On (?:(?!\bOn ).){8,200}? wrote:)[\s\S]*$/i
+/**
+ * An email's own words. What the sender's mail program quoted of the earlier email under their reply is left out:
+ * the thread shows that email itself, and the quote brought its links and its styling along (2026-12-29). Where
+ * leaving it out would leave nothing (an answer written under or inside the quote), the whole email is kept. Pure.
+ */
+export function emailWords(html: string | null): { text: string | null; quoteLeftOut: boolean } {
+  const whole = plain(html)
+  if (!html || !whole) return { text: whole, quoteLeftOut: false }
+  const starts = QUOTE_BLOCKS.map((re) => html.search(re)).filter((i) => i > 0)
+  const above = plain(starts.length ? html.slice(0, Math.min(...starts)) : html)
+  const own = above?.replace(QUOTE_LINES, '').trim() || null
+  return own && own.length < whole.length ? { text: own, quoteLeftOut: true } : { text: whole, quoteLeftOut: false }
+}
 const who = (direction: string | null): 'them' | 'the practice' => (direction === 'inbound' ? 'them' : 'the practice')
 
 function summaryOf(c: GhlConversationSummary): Record<string, unknown> {
@@ -256,7 +293,12 @@ const getConversation: ConnectorTool = {
         messages: read.lines
           .filter((l) => plain(l.body))
           .slice(-limit)
-          .map((l) => ({ from: who(l.direction), ...(l.subject ? { subject: l.subject } : {}), text: clip(plain(l.body), 2000), at: l.at, by: channelOf(l.messageType).words, ...(l.status === 'failed' ? { note: 'This message was not delivered.' } : {}) })),
+          .map((l) => {
+            const by = channelOf(l.messageType).words
+            const words = by === 'email' ? emailWords(l.body) : { text: plain(l.body), quoteLeftOut: false }
+            const notes = [l.status === 'failed' ? 'This message was not delivered.' : null, words.quoteLeftOut ? 'The earlier email quoted under it is left out here.' : null].filter(Boolean)
+            return { from: who(l.direction), ...(l.subject ? { subject: l.subject } : {}), text: clip(words.text, 2000), at: l.at, by, ...(notes.length ? { note: notes.join(' ') } : {}) }
+          }),
       },
     }
   },

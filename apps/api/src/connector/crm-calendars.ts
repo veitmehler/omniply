@@ -33,7 +33,7 @@ import type { ConnectorTool, ToolResult } from './tools'
 import { CRM_NOT_CONNECTED, conversationOf, crmOf, isRefusal, withCrm } from './crm-conversations'
 import { logger } from '../lib/logger'
 import { availability, looksLikePhone, type McpAccount } from '../mcp/core'
-import { labelForSlot, localDayIso, poolMemberForBooking } from '../agent/booking'
+import { clearBookingCacheFor, labelForSlot, localDayIso, poolMemberForBooking } from '../agent/booking'
 import { bookingTimeLabel } from '../agent/booking-note'
 import { practitionersFor, type Practitioner } from '../agent/practitioners'
 import { normalizePhoneE164 } from '../agent/phone'
@@ -112,6 +112,16 @@ const stillStands = (a: GhlAppointment, now: number): boolean => ['confirmed', '
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 const MAX_DAYS = 31
 
+/**
+ * How an appointment's calendar reads in every tool: the service, and where practitioners have a calendar each,
+ * whose calendar it is. The same two words as get_free_times and book_appointment use (2026-12-29: the list, a move
+ * and a cancel called the practitioner the "service", a booking called the visit type the "service").
+ */
+function calledFor(setup: Setup, calendar: { key: string; label: string }): { service: string; practitioner: string | null } {
+  const pool = setup.pools.find((p) => p.members.some((m) => m.key === calendar.key))
+  return pool ? { service: pool.label, practitioner: calendar.label } : { service: calendar.label, practitioner: null }
+}
+
 const listAppointments: ConnectorTool = {
   name: 'list_appointments',
   title: 'List appointments',
@@ -136,7 +146,7 @@ const listAppointments: ConnectorTool = {
     if (to - from > MAX_DAYS * 86_400_000) return refuse(`A period of at most ${MAX_DAYS} days can be listed at once.`)
 
     const read = await withCrm(async () => {
-      const perCalendar = await Promise.all(setup.calendars.map(async (c) => (await listGhlAppointments(setup.crm.apiKey, setup.crm.locationId, c.calendarId, from, to)).map((a) => ({ a, label: c.label }))))
+      const perCalendar = await Promise.all(setup.calendars.map(async (c) => (await listGhlAppointments(setup.crm.apiKey, setup.crm.locationId, c.calendarId, from, to)).map((a) => ({ a, called: calledFor(setup, c) }))))
       const all = perCalendar.flat().sort((x, y) => Date.parse(x.a.startTime) - Date.parse(y.a.startTime))
       // Who each one is with: the contact's name, read once per contact.
       const ids = [...new Set(all.map((x) => x.a.contactId).filter((id): id is string => !!id))].slice(0, 60)
@@ -148,12 +158,12 @@ const listAppointments: ConnectorTool = {
     return {
       structured: {
         timezone: setup.timezone,
-        appointments: read.all.map(({ a, label }) => ({
+        appointments: read.all.map(({ a, called }) => ({
           id: a.id,
           when: labelForSlot(a.startTime, setup.timezone),
           startIso: a.startTime,
-          service: label,
-          ...(setup.team.find((m) => m.userId === a.assignedUserId) ? { practitioner: setup.team.find((m) => m.userId === a.assignedUserId)!.name } : {}),
+          service: called.service,
+          ...((setup.team.find((m) => m.userId === a.assignedUserId)?.name ?? called.practitioner) ? { practitioner: setup.team.find((m) => m.userId === a.assignedUserId)?.name ?? called.practitioner } : {}),
           with: (a.contactId ? read.names.get(a.contactId) : null) ?? a.title ?? 'Unknown contact',
           state: statusWords(a.status),
           canBeMovedOrCancelled: stillStands(a, now),
@@ -162,6 +172,9 @@ const listAppointments: ConnectorTool = {
     }
   },
 }
+
+const SHARED_TIMES = 'These times are free with at least one of the practitioners listed, not with each of them. Pass practitioner to see one person’s own free times.'
+const noTimesOn = (who: string | null): string => `There are no free times${who ? ` with ${who}` : ''} on this day: the calendar is closed then, or fully booked. Leave out day to see the next days that have free times.`
 
 const getFreeTimes: ConnectorTool = {
   name: 'get_free_times',
@@ -188,7 +201,16 @@ const getFreeTimes: ConnectorTool = {
     if (out.payload.bookable === false) return { structured: { bookable: false, note: 'Direct booking is not switched on for this practice, so there are no free times to show.' } }
     // The answer was written for a patient's assistant: its two notes are replaced by ours.
     const { note: _note, hint: _hint, ...rest } = out.payload
-    return { structured: { ...rest, note: 'To book or move, use one exact startIso from these lists, with its service. Pass day (YYYY-MM-DD) to see every free time of one day.' } }
+    // Two things an assistant cannot see from a bare list: whose times these are where several practitioners share
+    // a service, and that an empty day is a day without times (not a failure).
+    const day = typeof args.day === 'string' ? args.day : null
+    type Listed = { practitioners?: unknown; practitioner?: unknown; slots?: unknown }
+    const said = (l: Listed): Record<string, string> => ({
+      ...(Array.isArray(l.practitioners) && l.practitioners.length > 1 && !l.practitioner ? { whose: SHARED_TIMES } : {}),
+      ...(day && Array.isArray(l.slots) && !l.slots.length ? { noTimes: noTimesOn(typeof l.practitioner === 'string' ? l.practitioner : null) } : {}),
+    })
+    const shown = Array.isArray(rest.services) ? { ...rest, services: (rest.services as Listed[]).map((sv) => ({ ...sv, ...said(sv) })) } : { ...rest, ...said(rest as Listed) }
+    return { structured: { ...shown, note: 'To book or move, use one exact startIso from these lists, with its service. Pass day (YYYY-MM-DD) to see every free time of one day.' } }
   },
 }
 
@@ -314,6 +336,8 @@ const bookAppointment: ConnectorTool = {
       const basics = await getGhlContactBasics(setup.crm.apiKey, contactId)
       const event = await createGhlAppointment(setup.crm.apiKey, { calendarId: where.calendarId, locationId: setup.crm.locationId, contactId, startTime: offered.startIso, title: `${basics.name ?? 'Appointment'} — booked through the practice’s AI assistant`, ...(where.assignedUserId ? { assignedUserId: where.assignedUserId } : {}) })
       if (!event.id) throw new Error('the calendar returned no id for the new appointment')
+      // The time just taken must not be offered again: the free times are kept for a minute (as the receptionist does).
+      clearBookingCacheFor(setup.account.id)
       await writeBookingTime(setup, contactId, where.calendarId, offered.startIso)
       return { event, offered, where, name: basics.name, contactId }
     })
@@ -376,6 +400,7 @@ const moveAppointment: ConnectorTool = {
       // New first: a move that fails half-way leaves the person with an appointment too many, never with none.
       const event = await createGhlAppointment(setup.crm.apiKey, { calendarId: calendar.calendarId, locationId: setup.crm.locationId, contactId: a.contactId, startTime: offered.startIso, title: a.title ?? undefined, ...(keeps ? { assignedUserId: keeps.userId } : {}) })
       if (!event.id) throw new Error('the calendar returned no id for the new appointment')
+      clearBookingCacheFor(setup.account.id)
       await writeBookingTime(setup, a.contactId, calendar.calendarId, offered.startIso)
       const from = labelForSlot(a.startTime, setup.timezone)
       const to = labelForSlot(offered.startIso, setup.timezone)
@@ -386,8 +411,10 @@ const moveAppointment: ConnectorTool = {
         oldRemoved = false
         logger.error({ err, accountId: setup.account.id, appointmentId: a.id }, '[connector] the old appointment of a move could not be removed')
       }
+      // The old time is free again.
+      clearBookingCacheFor(setup.account.id)
       await createGhlContactNote(setup.crm.apiKey, a.contactId, `🔁 Appointment moved from ${from} to ${to} through the practice’s AI assistant connection.`).catch(() => {})
-      return { event, from, to, oldRemoved, contactId: a.contactId, label: calendar.label, practitioner: keeps?.name ?? null, practitionerMayChange: !!holder && !keeps ? holder.name : null }
+      return { event, from, to, oldRemoved, contactId: a.contactId, called: calledFor(setup, calendar), practitioner: keeps?.name ?? null, practitionerMayChange: !!holder && !keeps ? holder.name : null }
     })
     if (isRefusal(done)) return done
     const note = { summary: `Moved an appointment from ${done.from} to ${done.to}`, targetKind: 'appointment' as const, targetId: done.event.id ?? undefined }
@@ -404,8 +431,8 @@ const moveAppointment: ConnectorTool = {
         appointmentId: done.event.id,
         from: done.from,
         to: done.to,
-        service: done.label,
-        ...(done.practitioner ? { practitioner: done.practitioner } : {}),
+        service: done.called.service,
+        ...((done.practitioner ?? done.called.practitioner) ? { practitioner: done.practitioner ?? done.called.practitioner } : {}),
         ...(done.practitionerMayChange ? { practitionerNote: `${done.practitionerMayChange} is not free at the new time, so the calendar assigns another practitioner. Tell the account holder.` } : {}),
         confirmation: await confirmationNote(setup, done.contactId),
       },
@@ -440,10 +467,12 @@ const cancelAppointment: ConnectorTool = {
       if (String(a.status ?? '').toLowerCase() === 'cancelled') return refuse('That appointment is already cancelled.')
       if (!stillStands(a, Date.now())) return refuse('That appointment is in the past, so it cannot be cancelled from here. Nothing was changed.')
       await cancelGhlAppointment(setup.crm.apiKey, a.id)
+      // The time is free again.
+      clearBookingCacheFor(setup.account.id)
       const when = labelForSlot(a.startTime, setup.timezone)
       if (a.contactId) await createGhlContactNote(setup.crm.apiKey, a.contactId, `❌ Appointment of ${when} cancelled through the practice’s AI assistant connection.`).catch(() => {})
       const automations = await listPublishedGhlWorkflowNames(setup.crm.apiKey, setup.crm.locationId)
-      return { a, when, label: calendar.label, tellsThePerson: automations.some((n) => CANCEL_AUTOMATION.test(n)) }
+      return { a, when, called: calledFor(setup, calendar), tellsThePerson: automations.some((n) => CANCEL_AUTOMATION.test(n)) }
     })
     if (isRefusal(done)) return done
     return {
@@ -451,7 +480,8 @@ const cancelAppointment: ConnectorTool = {
         cancelled: true,
         appointmentId: done.a.id,
         when: done.when,
-        service: done.label,
+        service: done.called.service,
+        ...(done.called.practitioner ? { practitioner: done.called.practitioner } : {}),
         messageToThePerson: done.tellsThePerson
           ? 'The practice has an automation for cancelled appointments, so its message goes out to the person.'
           : 'This practice has no automation for cancelled appointments, so NO message goes out to the person. Tell the account holder, so that they can let the person know.',

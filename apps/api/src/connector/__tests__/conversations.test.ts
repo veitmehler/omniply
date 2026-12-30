@@ -22,7 +22,7 @@ import { answerMcp } from '../protocol'
 import { TOOLS, describeTool, toolsFor } from '../tools'
 import { SCOPES } from '../scopes'
 import { TRY_AGAIN, VENDOR_NAMES } from '../messages'
-import { CRM_DOWN, CRM_NOT_CONNECTED, channelOf, emailHtml, replySubject } from '../crm-conversations'
+import { CRM_DOWN, CRM_NOT_CONNECTED, channelOf, emailHtml, emailWords, plain, replySubject } from '../crm-conversations'
 import type { Caller } from '../store'
 import { conversationMessageOf } from '../../lib/ghl/client'
 
@@ -241,6 +241,41 @@ describe('who wrote, and whether a reply is possible', () => {
     expect(read.messages.map((m) => m.text)).toEqual(['First', 'Texting you too', 'Second'])
     // The person last wrote by email, so the reply goes there.
     expect(read.channel).toBe('email')
+  })
+})
+
+describe('an email as the words a person reads', () => {
+  // Shapes taken from the demo account's emails of 2026-12-29.
+  const AUTOMATED = '<html><head><title>x</title><style>@media only screen and (max-width: 480px) { .email-col { display: block !important; } }</style></head><body><!-- preheader --><h1>Your appointment is booked</h1><p>Tuesday &amp; Thursday&nbsp;only &#8211; call 507-483-5331</p><script>track()</script></body></html>'
+  const TOP_REPLY = '<div>did this get rebooked?</div><div class="protonmail_quote">On Tuesday, December 29th, 2026 at 11:28 AM, Onboarding Demo Account &lt;team+clinic@mg.msgsndr.net&gt; wrote:<blockquote><style>.a{color:red}</style>IMPORTANT: This is a DEMO practice <a href="https://x.test/unsubscribe?token=abc">unsubscribe</a></blockquote></div>'
+  const PHONE_REPLY = 'Hello&nbsp;<br><br>Sent from Proton Mail for iOS.<br><br>-------- Original Message --------<br>On Tuesday, 12/29/26 at 15:37 Onboarding Demo Account &lt;team+clinic@mg.msgsndr.net&gt; wrote:<br>IMPORTANT: This is a DEMO practice https://x.test/unsubscribe?token=abc'
+
+  it('leaves out styling, scripts and comments, and writes entities as characters', () => {
+    expect(plain(AUTOMATED)).toBe('Your appointment is booked Tuesday & Thursday only – call 507-483-5331')
+    expect(plain('&amp;lt;b&amp;gt; stays text')).toBe('&lt;b&gt; stays text')
+    expect(plain('<p> </p>')).toBeNull()
+  })
+
+  it('leaves out the earlier email a reply quotes, and says so', () => {
+    expect(emailWords(TOP_REPLY)).toEqual({ text: 'did this get rebooked?', quoteLeftOut: true })
+    expect(emailWords(PHONE_REPLY)).toEqual({ text: 'Hello Sent from Proton Mail for iOS.', quoteLeftOut: true })
+    expect(emailWords(AUTOMATED).quoteLeftOut).toBe(false)
+    // A sentence of the person's own that starts with "On" is theirs, not the start of a quote.
+    expect(emailWords('<p>On Monday I can come. On Tuesday, Dec 29, 2026 at 11:28 AM, Clinic &lt;a@b.test&gt; wrote:</p><blockquote>old</blockquote>').text).toBe('On Monday I can come.')
+  })
+
+  it('keeps the whole email where leaving the quote out would leave nothing, and never cuts an address in two', () => {
+    const under = '<blockquote>Can you come at 3?</blockquote><p>Yes, 3 works.</p>'
+    expect(emailWords(under)).toEqual({ text: 'Can you come at 3? Yes, 3 works.', quoteLeftOut: false })
+    expect(plain('Write to team+clinic@mg.msgsndr.net, or jamie@example.test.')).toBe('Write to the practice’s sending address, or jamie@example.test.')
+  })
+
+  it('shows a reply without its quote in the conversation, with a note', async () => {
+    crm.messages.mockResolvedValue([{ id: 'entry1', direction: 'inbound', body: '', dateAdded: '2026-12-29T19:06:45Z', messageType: 'TYPE_EMAIL', source: 'app', status: null, emailMessageIds: ['e1'], subject: null }])
+    crm.email.mockResolvedValue({ subject: 'Re: Your appointment is canceled', html: TOP_REPLY, threadId: 'entry1', direction: 'inbound', dateAdded: '2026-12-29T19:06:45Z' })
+    const read = (await call('get_conversation', { id: CONV.id })).structuredContent as { messages: Array<Record<string, unknown>> }
+    expect(read.messages).toEqual([{ from: 'them', subject: 'Re: Your appointment is canceled', text: 'did this get rebooked?', at: '2026-12-29T19:06:45Z', by: 'email', note: 'The earlier email quoted under it is left out here.' }])
+    expect(JSON.stringify(read)).not.toMatch(/unsubscribe|color:red|Omniply CRM\.net/)
   })
 })
 

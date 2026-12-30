@@ -341,6 +341,23 @@ describe('the planner’s posts', () => {
     expect(Math.round((period.to.getTime() - period.from.getTime()) / 86_400_000)).toBe(14)
   })
 
+  it('names the network of a planned post by its account: the planner itself says "google" until the post is out', async () => {
+    // As the demo's planner returned the test posts of 2026-12-29: planned for a Facebook page and an Instagram
+    // account, both with platform "google" and no accountId of their own (only accountIds, which the reader maps).
+    const SOON = new Date(Date.now() + 2 * 86_400_000).toISOString()
+    crm.planner.mockResolvedValue({
+      total: 3,
+      posts: [
+        { id: 'planned-fb', platform: 'google', accountId: 'acc-fb', status: 'scheduled', type: 'post', summary: 'For Facebook', media: [], at: SOON, error: null },
+        { id: 'planned-ig', platform: 'google', accountId: 'acc-ig', status: 'scheduled', type: 'post', summary: '', media: [], at: SOON, error: null },
+        { id: 'planned-unknown', platform: 'google', accountId: 'acc-nobody', status: 'scheduled', type: 'post', summary: 'Whose?', media: [], at: SOON, error: null },
+      ],
+    })
+    const out = (await call('list_scheduled_posts', {})).structuredContent as { posts: Array<Record<string, unknown>> }
+    expect(Object.fromEntries(out.posts.map((p) => [p.id, p.network]))).toEqual({ 'planned-fb': 'Facebook', 'planned-ig': 'Instagram', 'planned-unknown': 'Unknown network' })
+    expect(JSON.stringify(out)).not.toContain('Google Business Profile')
+  })
+
   it('takes a period of at most 62 days, in dates it can read, and says when the planner holds more than it shows', async () => {
     expect((await call('list_scheduled_posts', { from: 'next week' })).isError).toBe(true)
     expect(String((await call('list_scheduled_posts', { from: '2027-01-01', to: '2027-06-01' })).structuredContent.error)).toContain('62 days')
@@ -365,6 +382,17 @@ describe('changing a post that has not gone out', () => {
     crm.one.mockImplementation(async () => now)
     crm.replace.mockImplementation(async (_k: string, _l: string, _id: string, body: Record<string, unknown>) => void (now = { ...now, summary: body.summary, scheduleDate: body.scheduleDate, displayDate: body.scheduleDate, media: body.media, accountIds: body.accountIds }))
     mem.tables.post.push({ id: 'p1', userId: 'u2', ghlPostId: ID, status: 'scheduled', content: 'Old text', scheduledAt: new Date(AT) }, { id: 'p9', userId: 'stranger', ghlPostId: ID, status: 'scheduled', content: 'theirs', scheduledAt: new Date(AT) })
+  })
+
+  it('calls a planned post by its account’s network, and applies that network’s text limit, not Google’s', async () => {
+    now = { ...POST, platform: 'google', accountIds: ['acc-fb'], accountId: undefined }
+    const moved = await call('move_post', { post_id: ID, new_time: NEW })
+    expect(moved.structuredContent).toMatchObject({ moved: true, network: 'Facebook' })
+    expect(String(mem.tables.connectorAction.at(-1)?.summary)).toMatch(/^Moved a Facebook post/)
+    // 2,000 characters is over Google's 1,500 and fine for Facebook.
+    const long = await call('edit_post_caption', { post_id: ID, text: 'x'.repeat(2000) })
+    expect(long.isError).toBe(false)
+    expect(long.structuredContent).toMatchObject({ changed: true, network: 'Facebook' })
   })
 
   it('moves a post by sending the whole post back with only the time changed, and our own record follows', async () => {

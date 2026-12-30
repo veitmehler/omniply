@@ -70,6 +70,17 @@ const networkOf = (a: GhlSocialAccount): { key: string; words: string; maxText: 
   const key = String(a.platform ?? '').toLowerCase()
   return { key, ...(NETWORKS[key] ?? { words: key ? key[0].toUpperCase() + key.slice(1) : 'Unknown network', maxText: 2_000 }) }
 }
+/**
+ * The network of a planner post. The planner names a post's own network only once the post has gone out: until then
+ * it says "google" on every post, whatever account it belongs to (seen on the demo, 2026-12-29: posts planned for a
+ * Facebook page and an Instagram account read "Google Business Profile", and the Google text limit was applied to
+ * them). So the account the post belongs to is asked first; the post's own word counts only once it is out.
+ */
+function networkOfPost(post: { accountId: string | null; platform: string | null | undefined; status: string | null | undefined }, accounts: GhlSocialAccount[]): { key: string; words: string; maxText: number } {
+  const account = post.accountId ? accounts.find((a) => a.id === post.accountId) : undefined
+  if (account?.platform) return networkOf(account)
+  return networkOf({ id: '', platform: String(post.status ?? '').toLowerCase() === 'published' ? (post.platform ?? undefined) : undefined })
+}
 type Account = GhlSocialAccount & { deleted?: boolean }
 const usable = (a: Account): boolean => !a.deleted && !a.isExpired
 
@@ -193,7 +204,7 @@ const listScheduledPosts: ConnectorTool = {
           id: p.id,
           when: p.at ? labelForSlot(p.at, settings?.socialTimezone ?? null) : null,
           at: p.at,
-          network: networkOf({ id: '', platform: p.platform ?? account?.platform }).words,
+          network: networkOfPost(p, read.accounts).words,
           ...(account?.name ? { account: account.name } : {}),
           kind: p.type ?? 'post',
           text: p.summary.length > 400 ? `${p.summary.slice(0, 400)}…` : p.summary,
@@ -431,7 +442,10 @@ async function plannedPost(crm: Crm, id: unknown): Promise<Planned | ToolResult>
   const at = typeof raw.scheduleDate === 'string' ? raw.scheduleDate : typeof raw.displayDate === 'string' ? raw.displayDate : ''
   if (raw.status !== 'scheduled' || !(Date.parse(at) > Date.now())) return refuse('That post has gone out already, or is not planned for a time, so it cannot be changed from here. Nothing was changed.')
   if (!Array.isArray(raw.accountIds) || !raw.accountIds.length) return refuse('That post cannot be changed from here: change it in the social planner of your Omniply CRM. Nothing was changed.')
-  return { raw, text: typeof raw.summary === 'string' ? raw.summary : '', at, type: typeof raw.type === 'string' ? raw.type : 'post', network: networkOf({ id: '', platform: typeof raw.platform === 'string' ? raw.platform : undefined }), media: Array.isArray(raw.media) ? raw.media.length : 0 }
+  // Which network it is for is read from its account (see networkOfPost). Without the accounts the post can still be changed.
+  const accounts = await listGhlAccounts(crm.apiKey, crm.locationId).catch(() => [] as GhlSocialAccount[])
+  const network = networkOfPost({ accountId: typeof raw.accountIds[0] === 'string' ? raw.accountIds[0] : null, platform: typeof raw.platform === 'string' ? raw.platform : null, status: 'scheduled' }, accounts)
+  return { raw, text: typeof raw.summary === 'string' ? raw.summary : '', at, type: typeof raw.type === 'string' ? raw.type : 'post', network, media: Array.isArray(raw.media) ? raw.media.length : 0 }
 }
 
 /**
