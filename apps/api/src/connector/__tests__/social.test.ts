@@ -345,10 +345,34 @@ describe('a file of the CRM’s media storage, whose real address names the vend
     expect(store.upload).not.toHaveBeenCalled()
   })
 
+  it('finds a file whose name is not the last part of its address: the storage searches by name', async () => {
+    // As the demo's storage holds Veit's upload "Essiac Tea.jpg": the address ends in "essiac-tea.jpg", and a
+    // search for "essiac-tea" finds nothing. The post was refused as "no longer in the storage" (2026-12-30).
+    const TEA = 'https://files.leadconnectorhq.com/file/6b352604b508437894def75e/essiac-tea.jpg'
+    const stored = [{ name: 'Essiac Tea.jpg', url: TEA, contentType: 'image/jpeg' }]
+    crm.files.mockImplementation(async (_k: string, _l: string, opts: { query?: string } = {}) => (opts.query ? stored.filter((f) => f.name.toLowerCase().includes(opts.query!.toLowerCase())) : stored))
+    const out = (await call('list_my_pictures', {})).structuredContent as { pictures: Array<{ url: string; from: string }> }
+    const listed = out.pictures.find((p) => p.from === 'media storage of your Omniply CRM')!
+    const made = await call('create_post', { accounts: ['acc-fb'], when: WHEN, text: 'Tea.', media: [listed.url] })
+    expect(made.isError).toBe(false)
+    expect(crm.create).toHaveBeenCalledWith(expect.objectContaining({ media: [{ url: TEA, type: 'image/jpeg' }] }))
+    // And a video of the storage is used where it is, as a post made at once: no ticket, nothing fetched.
+    const VIDEO = 'https://files.leadconnectorhq.com/file/6b352623a13ce70ecddef81a/off-seaon-on-court-warm-up.mp4'
+    stored.push({ name: 'Off-Seaon - On-Court Warm Up.mp4', url: VIDEO, contentType: 'video/mp4' })
+    const pics = (await call('list_my_pictures', {})).structuredContent as { pictures: Array<{ url: string; kind?: string }> }
+    const video = pics.pictures.find((p) => p.kind === 'video')!
+    const reel = await call('create_post', { accounts: ['acc-fb'], when: WHEN, text: 'Warm up.', type: 'reel', media: [video.url] })
+    expect(reel.isError).toBe(false)
+    expect(crm.create).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'reel', media: [{ url: VIDEO, type: 'video/mp4' }] }))
+    expect(boss.send).not.toHaveBeenCalled()
+    expect(web).not.toHaveBeenCalled()
+  })
+
   it('refuses an address of ours that we did not sign, or whose file is gone from the storage', async () => {
     const out = (await call('list_my_pictures', {})).structuredContent as { pictures: Array<{ url: string; from: string }> }
     const good = out.pictures.find((p) => p.from === 'media storage of your Omniply CRM')!.url
-    const forged = good.replace(/\.[A-Za-z0-9_-]+\/front-desk\.jpg$/, '.AAAAAAAAAAAAAAAAAAAAAAAA/front-desk.jpg')
+    const token = good.split('/files/')[1].split('/')[0]
+    const forged = good.replace(token, token.slice(0, -2) + (token.endsWith('AA') ? 'BB' : 'AA'))
     const bad = await call('create_post', { accounts: ['acc-fb'], when: WHEN, text: 'x', media: [forged] })
     expect(String(bad.structuredContent.error)).toContain('not one of the files in the media storage')
     crm.files.mockResolvedValue([])

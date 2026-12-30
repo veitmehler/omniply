@@ -42,7 +42,9 @@ export function plannedSend(issueDate: Date, settings: SendSettings, now: Date =
 export function sendsLine(nl: { status: string; scheduledFor?: Date | null; sentAt?: Date | null; issueDate: Date }, settings: SendSettings | null, now: Date = new Date()): string {
   const zone = settings?.timezone ?? 'America/New_York'
   if (nl.status === 'sent') return nl.sentAt ? `Sent on ${when(nl.sentAt, zone)}.` : nl.scheduledFor ? `Sent on ${when(nl.scheduledFor, zone)}.` : 'Sent.'
-  if (nl.scheduledFor) return `Approved. Scheduled to send on ${when(nl.scheduledFor, zone)}.`
+  // An issue that is back in review may still carry the send time of an earlier approval: it is not approved now
+  // (seen 2026-12-30: one issue read as waiting for review and as approved at once).
+  if (nl.scheduledFor && nl.status !== 'ready_for_review') return `Approved. Scheduled to send on ${when(nl.scheduledFor, zone)}.`
   if (nl.status !== 'ready_for_review') return 'Not known yet: the issue is not ready for review.'
   if (!settings) return 'Not set: newsletter delivery is not set up for this account yet.'
   const planned = plannedSend(nl.issueDate, settings, now)

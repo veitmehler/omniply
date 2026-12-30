@@ -31,7 +31,7 @@ afterEach(() => {
 })
 
 describe('the address a client is given for a storage file', () => {
-  it('is on our own name, does not name the vendor, survives the brand replacement and still ends in the file’s name', () => {
+  it('is on our own name, survives the brand replacement and still ends in the file’s name', () => {
     const link = neutralLink(REAL)
     expect(link.startsWith('https://mcp.omniply.test/files/')).toBe(true)
     expect(link.match(VENDOR_NAMES)).toBeNull()
@@ -43,18 +43,33 @@ describe('the address a client is given for a storage file', () => {
     expect(scrubbed({ url: REAL }).url).not.toBe(REAL)
   })
 
-  it('gives the real address back, and only for an address we signed', () => {
+  it('cannot be read: nothing in the address gives the real one away, however it is decoded', () => {
+    // The first version only encoded the real address, and the assistant in Veit's test decoded it and named the
+    // vendor from it (2026-12-30).
+    const link = neutralLink(REAL)
+    const token = tokenOf(link)
+    for (const read of [link, token, Buffer.from(token, 'base64url').toString('latin1'), Buffer.from(token, 'base64').toString('latin1'), decodeURIComponent(link)]) {
+      expect(read.toLowerCase()).not.toContain('leadconnector')
+      expect(read).not.toContain('6b350b26c2705b5540b99a03')
+      expect(read.match(VENDOR_NAMES)).toBeNull()
+    }
+    // The same file always gets the same address; another file gets another.
+    expect(neutralLink(REAL)).toBe(link)
+    expect(neutralLink(REAL.replace('front desk', 'back office'))).not.toBe(link)
+  })
+
+  it('gives the real address back, and only for an address we made', () => {
     const link = neutralLink(REAL)
     expect(realLinkOf(link)).toBe(REAL)
     const token = tokenOf(link)
-    const [body, signature] = token.split('.')
-    expect(realUrlOfToken(`${body}.${signature.slice(0, -1)}${signature.endsWith('A') ? 'B' : 'A'}`)).toBeNull()
-    // The same signature under another address: not ours.
-    expect(realUrlOfToken(`${Buffer.from('https://files.leadconnectorhq.com/file/other/secret.png').toString('base64url')}.${signature}`)).toBeNull()
-    expect(realUrlOfToken(body)).toBeNull()
+    // One character changed anywhere, and it is not ours any more.
+    for (const at of [0, 20, token.length - 1]) expect(realUrlOfToken(token.slice(0, at) + (token[at] === 'A' ? 'B' : 'A') + token.slice(at + 1)), `changed at ${at}`).toBeNull()
+    // The first version's form, an encoded address with a signature behind a dot, opens nothing.
+    expect(realUrlOfToken(`${Buffer.from(REAL).toString('base64url')}.AAAAAAAAAAAAAAAAAAAAAAAA`)).toBeNull()
+    expect(realUrlOfToken(Buffer.from(REAL).toString('base64url'))).toBeNull()
     expect(realUrlOfToken('')).toBeNull()
-    expect(realLinkOf('https://elsewhere.test/files/x.y/z.png')).toBeNull()
-    // A key made on another server does not open here.
+    expect(realLinkOf('https://elsewhere.test/files/' + token + '/z.png')).toBeNull()
+    // An address made on another server does not open here.
     process.env.EMBED_JWT_SECRET = 'another-server'
     expect(realLinkOf(link)).toBeNull()
   })
@@ -95,7 +110,7 @@ describe('passing a storage file through', () => {
   })
 
   it('opens nothing that we did not sign, and nothing that is not a picture or a video', async () => {
-    expect(await openStorageFile(`${Buffer.from('https://internal.test/secret').toString('base64url')}.AAAAAAAAAAAAAAAAAAAAAAAA`)).toBeNull()
+    expect(await openStorageFile(Buffer.from('https://internal.test/secret-address-that-is-long-enough-to-look-like-one').toString('base64url'))).toBeNull()
     expect(await openStorageFile('nonsense')).toBeNull()
     expect(web).not.toHaveBeenCalled()
     const token = tokenOf(neutralLink(REAL))
@@ -127,7 +142,7 @@ describe('the address itself, as a chat tool opens it', () => {
       expect(web).toHaveBeenCalledWith(REAL, expect.anything())
       // Not under any other name, and not with a signature of somebody else's.
       expect((await app.inject({ method: 'GET', url: path, headers: { host: 'svc.omniply.test' } })).statusCode).toBe(404)
-      const forged = path.replace(/\.[A-Za-z0-9_-]+\//, '.AAAAAAAAAAAAAAAAAAAAAAAA/')
+      const forged = path.replace(tokenOf(link), tokenOf(link).slice(0, -2) + (tokenOf(link).endsWith('AA') ? 'BB' : 'AA'))
       expect((await app.inject({ method: 'GET', url: forged, headers: { host: 'mcp.omniply.test' } })).statusCode).toBe(404)
       expect(web).toHaveBeenCalledTimes(1)
     } finally {

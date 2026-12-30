@@ -41,6 +41,7 @@ import { logger } from '../lib/logger'
 import { labelForSlot } from '../agent/booking'
 import { getGhlCredentials } from '../lib/ghl/settings'
 import { createGhlPost, getGhlPlannerPost, listGhlAccounts, listGhlMediaFiles, listGhlPlannerPosts, replaceGhlPlannerPost } from '../lib/ghl/client'
+import type { GhlMediaFile } from '../lib/ghl/client'
 import type { GhlMediaItem, GhlPostType, GhlSocialAccount } from '../lib/ghl/types'
 
 const refuse = (message: string, more: Record<string, unknown> = {}): ToolResult => ({ structured: { error: message, ...more }, isError: true })
@@ -244,6 +245,31 @@ const MIN_LEAD_MS = 2 * 60_000
 const MAX_AHEAD_MS = 366 * 86_400_000
 const TYPES: GhlPostType[] = ['post', 'story', 'reel']
 
+/** How far the storage's list is read to find one file: ten pages of a hundred. */
+const STORAGE_PAGE = 100
+const STORAGE_PAGES = 10
+
+/**
+ * The file of the CRM's media storage that has exactly this address, or undefined. First a search by the last part
+ * of the address, which finds a file whose name was never changed. Then the list itself, page by page: the
+ * storage searches by a file's NAME, and a file uploaded as "Essiac Tea.jpg" has the address part "essiac-tea",
+ * so the search alone called a file "no longer in the storage" that was listed right there (2026-12-30).
+ */
+async function storageFile(crm: Crm, link: string, url: URL): Promise<GhlMediaFile | undefined> {
+  const part = decodeURIComponent(url.pathname.split('/').pop() ?? '').replace(/\.[a-z0-9]+$/i, '')
+  if (part) {
+    const hit = (await listGhlMediaFiles(crm.apiKey, crm.locationId, { limit: 40, query: part }).catch(() => [] as GhlMediaFile[])).find((f) => f.url === link)
+    if (hit) return hit
+  }
+  for (let page = 0; page < STORAGE_PAGES; page++) {
+    const files = await listGhlMediaFiles(crm.apiKey, crm.locationId, { limit: STORAGE_PAGE, offset: page * STORAGE_PAGE }).catch(() => [] as GhlMediaFile[])
+    const hit = files.find((f) => f.url === link)
+    if (hit) return hit
+    if (files.length < STORAGE_PAGE) return undefined
+  }
+  return undefined
+}
+
 /**
  * A link the client already owns: a file in their Omniply library or in the media storage of their CRM, used
  * where it is. Null for anything else, which is then a picture or a video from the chat.
@@ -268,8 +294,7 @@ async function ownFile(crm: Crm, members: string[], link: string): Promise<GhlMe
   if (own) return { url: own.url, type: mimeOf(own.url, own.mimeType) }
   // A file of the CRM's media storage is used where it is, but only when the storage itself lists that exact
   // link: a link that merely looks like one of its files proves nothing.
-  const fileName = decodeURIComponent(url.pathname.split('/').pop() ?? '')
-  const inStorage = fileName ? (await listGhlMediaFiles(crm.apiKey, crm.locationId, { limit: 40, query: fileName.replace(/\.[a-z0-9]+$/i, '') }).catch(() => [])).find((f) => f.url === link) : undefined
+  const inStorage = await storageFile(crm, link, url)
   if (inStorage) return { url: link, type: mimeOf(link, inStorage.contentType) }
   // One of our own addresses whose file the storage no longer lists: it is not fetched as a picture from the chat.
   if (ours) throw new PictureRefused('That file is no longer in the media storage of your Omniply CRM. Use a url from list_my_pictures.')

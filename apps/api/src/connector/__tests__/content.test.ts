@@ -242,6 +242,8 @@ describe('the notes from Omniply that come with a piece', () => {
     const issue = { status: 'ready_for_review', issueDate: new Date('2027-01-12T00:00:00Z') }
     expect(sendsLine(issue, settings, new Date('2027-01-05T12:00:00Z'))).toBe('Planned for Tuesday, January 12, 2027 at 9:00 AM EST. The time becomes final when the account holder approves.')
     expect(sendsLine(issue, settings, new Date('2027-01-20T12:00:00Z'))).toBe('Its planned send time, Tuesday, January 12, 2027 at 9:00 AM EST, has passed. If it is approved now, it goes out within minutes.')
+    // An issue that is back in review, with the send time of an earlier approval still on it, is not called approved.
+    expect(sendsLine({ ...issue, scheduledFor: new Date('2027-01-12T14:00:00Z') }, settings, new Date('2027-01-05T12:00:00Z'))).toMatch(/^Planned for /)
     expect(plannedSend(issue.issueDate, settings, new Date('2027-01-20T12:00:00Z')).passed).toBe(true)
     // Approved, sent, not ready, and an account without delivery settings.
     expect(sendsLine({ status: 'scheduled', scheduledFor: new Date('2027-01-12T14:00:00Z'), issueDate: issue.issueDate }, settings)).toBe('Approved. Scheduled to send on Tuesday, January 12, 2027 at 9:00 AM EST.')

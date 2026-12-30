@@ -6,25 +6,28 @@
  * the brand replacement, which cut such an address in two, so the picture could be neither shown nor used. A
  * change of domain does not help: the practice's own CRM address serves the app, not the files (tried the same day).
  *
- * So a client's assistant is given an address on the connector's own name. It carries the real address, signed by
- * us: only an address we handed out is ever passed through, so this is not a way to fetch anything else through
- * our server. create_post reads the real address back out of it.
+ * So a client's assistant is given an address on the connector's own name. It carries the real address ENCRYPTED
+ * with a key only this server has. The first version carried it merely encoded, and the assistant in Veit's test
+ * decoded it and named the vendor from it (2026-12-30): what an assistant is handed, it reads. Only an address we
+ * made opens, so this is not a way to fetch anything else through our server. create_post reads the real address
+ * back out of it.
  */
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createCipheriv, createDecipheriv, createHmac } from 'node:crypto'
 import { assertSafePublicUrl } from '../lib/ssrf'
 import { connectorBase, connectorOn } from './config'
 
 export const FILES_PATH = '/files'
-/** The names the storage serves files under. A link elsewhere is never signed. */
+/** The names the storage serves files under. A link elsewhere is never taken in. */
 const STORAGE_HOSTS = new Set(['files.leadconnectorhq.com', 'storage.googleapis.com', 'assets.cdn.filesafe.space'])
 const MAX_LINK = 1500
 
-/** The signing key, drawn from a secret the server already holds for its own sign-ins. Null where there is none. */
-function key(): Buffer | null {
+/** The keys, drawn from a secret the server already holds for its own sign-ins. Null where there is none. */
+function keys(): { seal: Buffer; nonce: Buffer } | null {
   const secret = process.env.EMBED_JWT_SECRET
-  return secret ? createHmac('sha256', secret).update('connector-file-link-v1').digest() : null
+  if (!secret) return null
+  const draw = (label: string) => createHmac('sha256', secret).update(label).digest()
+  return { seal: draw('connector-file-link-v2:seal'), nonce: draw('connector-file-link-v2:nonce') }
 }
-const signatureOf = (url: string, k: Buffer): string => createHmac('sha256', k).update(url).digest('base64url').slice(0, 24)
 
 function storageUrl(link: string): URL | null {
   try {
@@ -37,37 +40,43 @@ function storageUrl(link: string): URL | null {
 
 /**
  * The address a client's assistant is given for a file of the media storage. A link that is not the storage's, or a
- * server without the connector's own name or a signing secret, gets the link back as it is.
+ * server without the connector's own name or a secret, gets the link back as it is.
+ *
+ * The same file always gets the same address (the starting value of the encryption is drawn from the address
+ * itself), so a link an assistant showed earlier still names the same file later.
  */
 export function neutralLink(realUrl: string): string {
   const u = storageUrl(realUrl)
-  const k = key()
+  const k = keys()
   if (!u || !k || !connectorOn()) return realUrl
+  const iv = createHmac('sha256', k.nonce).update(realUrl).digest().subarray(0, 12)
+  const cipher = createCipheriv('aes-256-gcm', k.seal, iv)
+  const sealed = Buffer.concat([iv, cipher.update(realUrl, 'utf8'), cipher.final(), cipher.getAuthTag()])
   // The file's own name stays readable at the end, so that a picture and a video are still told apart by it.
   const name = encodeURIComponent(decodeURIComponent(u.pathname.split('/').pop() || 'file').replace(/[^\w.\- ]+/g, '-')) || 'file'
-  return `${connectorBase()}${FILES_PATH}/${Buffer.from(realUrl).toString('base64url')}.${signatureOf(realUrl, k)}/${name}`
+  return `${connectorBase()}${FILES_PATH}/${sealed.toString('base64url')}/${name}`
 }
 
-/** Whether a link is one of our own addresses for a storage file (whatever its signature says). */
+/** Whether a link is one of our own addresses for a storage file (whatever it carries). */
 export function looksNeutral(link: string): boolean {
   return connectorOn() && link.startsWith(`${connectorBase()}${FILES_PATH}/`)
 }
 
-/** The real address inside the token of one of our own addresses, or null where we did not sign it. Pure. */
+/** The real address inside the token of one of our own addresses, or null where we did not make it. Pure. */
 export function realUrlOfToken(token: string): string | null {
-  const k = key()
-  const [body, signature, ...rest] = token.split('.')
-  if (!k || !body || !signature || rest.length) return null
-  let real: string
+  const k = keys()
+  if (!k || !/^[A-Za-z0-9_-]{40,2400}$/.test(token)) return null
+  const sealed = Buffer.from(token, 'base64url')
+  if (sealed.length < 12 + 16 + 8) return null
   try {
-    real = Buffer.from(body, 'base64url').toString('utf8')
+    const decipher = createDecipheriv('aes-256-gcm', k.seal, sealed.subarray(0, 12))
+    decipher.setAuthTag(sealed.subarray(sealed.length - 16))
+    const real = Buffer.concat([decipher.update(sealed.subarray(12, sealed.length - 16)), decipher.final()]).toString('utf8')
+    return storageUrl(real) ? real : null
   } catch {
+    // Not sealed by us, or changed on the way.
     return null
   }
-  const want = Buffer.from(signatureOf(real, k))
-  const got = Buffer.from(signature)
-  if (want.length !== got.length || !timingSafeEqual(want, got)) return null
-  return storageUrl(real) ? real : null
 }
 
 /** The real address behind one of our own addresses, or null. */
