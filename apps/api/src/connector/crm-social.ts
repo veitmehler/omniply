@@ -33,6 +33,7 @@ import type { Caller } from './store'
 import type { ConnectorTool, ToolResult } from './tools'
 import { CRM_NOT_CONNECTED, isRefusal, withCrm } from './crm-conversations'
 import { crmConnectionIsDown, scrubbed } from './messages'
+import { looksNeutral, neutralLink, realLinkOf } from './crm-files'
 import { memberIds } from './members'
 import { PictureRefused, lookAtVideoLink, takeInPicture } from './picture-intake'
 import { queueVideoPost, videoPostState } from './video-post'
@@ -149,7 +150,7 @@ const listMyPictures: ConnectorTool = {
     if (isRefusal(crm)) crmNote = 'The media storage of your Omniply CRM could not be read: the CRM is not connected.'
     else {
       try {
-        inCrm = (await listGhlMediaFiles(crm.apiKey, crm.locationId, { limit, query: search ?? undefined })).map((f) => ({ url: f.url, title: f.name, from: 'media storage of your Omniply CRM', kind: isVideo(f.url, f.contentType) ? 'video' : 'picture' }))
+        inCrm = (await listGhlMediaFiles(crm.apiKey, crm.locationId, { limit, query: search ?? undefined })).map((f) => ({ url: neutralLink(f.url), title: f.name, from: 'media storage of your Omniply CRM', kind: isVideo(f.url, f.contentType) ? 'video' : 'picture' }))
       } catch (err) {
         logger.warn({ err, accountId: caller.accountId }, '[connector] the media storage could not be read')
         crmNote = 'The media storage of your Omniply CRM could not be read just now.'
@@ -255,13 +256,24 @@ async function ownFile(crm: Crm, members: string[], link: string): Promise<GhlMe
     throw new PictureRefused('A picture or video is passed as its full https link.')
   }
   if (url.protocol !== 'https:') throw new PictureRefused('The link to a picture must start with https://.')
+  // A file of the media storage is handed out under our own address (crm-files.ts): the real one is read back.
+  const ours = looksNeutral(link)
+  if (ours) {
+    const real = realLinkOf(link)
+    if (!real) throw new PictureRefused('That link is not one of the files in the media storage of your Omniply CRM. Use a url from list_my_pictures.')
+    link = real
+    url = new URL(real)
+  }
   const own = await prisma.media.findFirst({ where: { url: link, userId: { in: members }, deletedAt: null }, select: { url: true, mimeType: true } })
   if (own) return { url: own.url, type: mimeOf(own.url, own.mimeType) }
   // A file of the CRM's media storage is used where it is, but only when the storage itself lists that exact
   // link: a link that merely looks like one of its files proves nothing.
   const fileName = decodeURIComponent(url.pathname.split('/').pop() ?? '')
   const inStorage = fileName ? (await listGhlMediaFiles(crm.apiKey, crm.locationId, { limit: 40, query: fileName.replace(/\.[a-z0-9]+$/i, '') }).catch(() => [])).find((f) => f.url === link) : undefined
-  return inStorage ? { url: link, type: mimeOf(link, inStorage.contentType) } : null
+  if (inStorage) return { url: link, type: mimeOf(link, inStorage.contentType) }
+  // One of our own addresses whose file the storage no longer lists: it is not fetched as a picture from the chat.
+  if (ours) throw new PictureRefused('That file is no longer in the media storage of your Omniply CRM. Use a url from list_my_pictures.')
+  return null
 }
 
 /** A picture for a post: the client's own file where it is one, else a picture from the chat, fetched, checked and kept in their Omniply library. */

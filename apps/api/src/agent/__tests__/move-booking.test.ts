@@ -8,6 +8,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
  */
 const h = vi.hoisted(() => ({
   steps: [] as string[],
+  marks: [] as string[],
+  bookFails: false,
   notes: [] as string[],
   alerts: [] as string[],
   appts: [] as Array<{ id: string; ghlEventId: string; startTime: Date }>,
@@ -41,7 +43,13 @@ vi.mock('../../lib/ghl/client', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   upsertGhlContact: async () => ({ contactId: 'contact1', isNew: true }),
   updateGhlContact: async () => {},
-  addGhlContactTags: async () => {},
+  // Only the mark for a moved appointment is followed here; the flow's other tags are not this file's subject.
+  addGhlContactTags: async (_k: string, _id: string, tags: string[]) => {
+    if (tags.includes('appointment-moved')) h.marks.push('mark')
+  },
+  removeGhlContactTags: async (_k: string, _id: string, tags: string[]) => {
+    if (tags.includes('appointment-moved')) h.marks.push('take the mark off')
+  },
   createGhlContactNote: async (_k: string, _id: string, body: string) => {
     h.notes.push(body)
   },
@@ -52,6 +60,8 @@ vi.mock('../../lib/booking', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   providerFor: () => ({
     book: async (_ctx: unknown, args: { slotStart: string; assignedUserId?: string | null }) => {
+      if (h.bookFails) throw new Error('the calendar refused the booking')
+      h.marks.push('book')
       const id = `ev${++h.n}`
       h.steps.push(`book ${args.slotStart}${args.assignedUserId ? ` for ${args.assignedUserId}` : ''} -> ${id}`)
       return { externalId: id }
@@ -89,6 +99,8 @@ const book = (slotStart: string, extra: Record<string, unknown> = {}) => ({ type
 
 beforeEach(() => {
   h.steps.length = 0
+  h.marks.length = 0
+  h.bookFails = false
   h.notes.length = 0
   h.alerts.length = 0
   h.appts.length = 0
@@ -109,6 +121,23 @@ describe('moving a booking of this conversation', () => {
     expect(h.notes[1]).toContain('Moved from: Thursday, December 10 at 9:00 AM')
     expect(h.notes[1]).toContain('The old appointment was removed from the calendar.')
     expect(h.alerts).toEqual([])
+  })
+  it('marks the contact before the new time is booked, so the practice tells a move and not a second booking', async () => {
+    await executeBooking(ctx, 'c1', book(NINE))
+    // A first booking is never told as a move: a mark left over is taken off before it.
+    expect(h.marks).toEqual(['take the mark off', 'book'])
+    h.marks.length = 0
+    await executeBooking(ctx, 'c1', book(ELEVEN, { replaces: new Date(NINE).toISOString() }))
+    expect(h.marks).toEqual(['mark', 'book'])
+  })
+  it('takes the mark off again when the new time cannot be booked', async () => {
+    await executeBooking(ctx, 'c1', book(NINE))
+    h.marks.length = 0
+    h.bookFails = true
+    await expect(executeBooking(ctx, 'c1', book(ELEVEN, { replaces: new Date(NINE).toISOString() }))).rejects.toThrow(/refused the booking/)
+    expect(h.marks).toEqual(['mark', 'take the mark off'])
+    // The old appointment still stands.
+    expect(h.steps).toEqual([`book ${NINE} -> ev1`])
   })
   it('keeps the new booking, alerts us and tells the practice when the old appointment cannot be removed', async () => {
     await executeBooking(ctx, 'c1', book(NINE))

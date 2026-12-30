@@ -33,7 +33,7 @@ import type { ConnectorTool, ToolResult } from './tools'
 import { CRM_NOT_CONNECTED, conversationOf, crmOf, isRefusal, withCrm } from './crm-conversations'
 import { logger } from '../lib/logger'
 import { availability, looksLikePhone, type McpAccount } from '../mcp/core'
-import { clearBookingCacheFor, labelForSlot, localDayIso, poolMemberForBooking } from '../agent/booking'
+import { MOVED_TAG, clearBookingCacheFor, labelForSlot, localDayIso, poolMemberForBooking } from '../agent/booking'
 import { crmConnectionIsDown } from './messages'
 import { bookingTimeLabel } from '../agent/booking-note'
 import { practitionersFor, type Practitioner } from '../agent/practitioners'
@@ -376,13 +376,8 @@ async function appointmentOf(setup: Setup, id: unknown): Promise<{ a: GhlAppoint
   return a && calendar ? { a, calendar } : null
 }
 
-/**
- * The mark on a contact whose appointment is being moved. The practice's "Booking Confirmation" automation reads it:
- * with the mark it tells the person the appointment has moved and takes the mark off; without it, it confirms a
- * booking. The CRM itself has no signal for a move (asked 2026-12-30: an appointment's states are new, confirmed,
- * cancelled, showed, noshow and invalid, and a changed time runs the confirmation again).
- */
-export const MOVED_TAG = 'appointment-moved'
+/** The mark on a contact whose appointment is being moved (agent/booking.ts). */
+export { MOVED_TAG }
 
 /** A time some milliseconds after another, written with the same offset as that one. Pure. */
 export function laterIso(startIso: string, addMs: number): string {

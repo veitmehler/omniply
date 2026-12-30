@@ -140,6 +140,15 @@ export interface AskedTime {
   others?: Array<{ key: string; name: string }>
 }
 
+/**
+ * The mark on a contact whose appointment is being moved. The practice's "Booking Confirmation" automation reads it:
+ * with the mark it tells the person (and the staff) that the appointment has moved, and takes the mark off;
+ * without it, it confirms a booking. The CRM itself has no signal for a move (asked 2026-12-30: an appointment's
+ * states are new, confirmed, cancelled, showed, noshow and invalid, and a changed time, like a new appointment,
+ * runs the confirmation again, also when asked not to notify).
+ */
+export const MOVED_TAG = 'appointment-moved'
+
 const DISABLED: BookingInfo = { mode: 'off', bookable: false, slots: [], services: null }
 
 // Short cache: a live call makes a turn every few seconds — don't hit the

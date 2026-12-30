@@ -41,7 +41,7 @@ import {
   updateGhlContact,
   upsertGhlContact,
 } from '../lib/ghl/client'
-import { clearBookingCacheFor, labelForSlot, memberFreeTimes, poolMemberForBooking } from './booking'
+import { MOVED_TAG, clearBookingCacheFor, labelForSlot, memberFreeTimes, poolMemberForBooking } from './booking'
 import { bookingNoteOrigin, bookingTimeLabel } from './booking-note'
 import { conversationPractitioner, practitionersFor, type Practitioner } from './practitioners'
 import { buildBookingSms, buildGuideSms, SMS_PER_CONVERSATION_CAP } from './sms'
@@ -950,6 +950,14 @@ export async function executeBooking(
   }
   const source = opts.source ?? (await conversationMeta(conversationId).then((m) => (m.channel === 'web' ? 'widget' : m.channel)).catch(() => null))
 
+  // A move is told as a move (Veit, 2026-12-30). The new appointment in the CRM calendar runs the practice's
+  // "Booking Confirmation", which until now told the person "you're booked" a second time. With the mark on the
+  // appointment's contact it says "moved" instead and takes the mark off. A new booking takes a left-over mark off
+  // first, so that it is never told as a move. Only where the appointment is in the CRM calendar.
+  const marksMoves = mode === 'direct-ghl'
+  if (marksMoves && replaced) await addGhlContactTags(creds.apiKey, patientContactId, [MOVED_TAG]).catch((err) => logger.warn({ err, conversationId }, '[agent] the mark for a moved appointment could not be set'))
+  else if (marksMoves) await removeGhlContactTags(creds.apiKey, patientContactId, [MOVED_TAG]).catch(() => {})
+
   // Provider-side booking (ghl calendar / Cliniko diary / …). The GHL CRM
   // contact above is universal; the provider owns its own system's records.
   const booked = await provider.book(
@@ -963,7 +971,11 @@ export async function executeBooking(
       assignedUserId: practitioner?.userId ?? null,
       title: memberName ? `${memberName} (family)${bookedBy || !replaced ? ` · booked by ${bookedBy ?? action.name}` : ''}` : null,
     },
-  )
+  ).catch(async (err) => {
+    // Nothing was booked, so nothing moved: the mark comes off again.
+    if (marksMoves && replaced) await removeGhlContactTags(creds.apiKey, patientContactId, [MOVED_TAG]).catch(() => {})
+    throw err
+  })
 
   const facts = { phoneE164: phone, patientName, serviceKey: service?.key ?? null, practitioner: withWhom, guardianContactId }
   let appointmentId: string

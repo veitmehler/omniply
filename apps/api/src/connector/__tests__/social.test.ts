@@ -319,6 +319,46 @@ describe('creating a post', () => {
   })
 })
 
+describe('a file of the CRM’s media storage, whose real address names the vendor', () => {
+  const REAL = 'https://files.leadconnectorhq.com/file/6b350b26c2705b5540b99a03/front-desk.jpg'
+  beforeEach(() => {
+    process.env.CONNECTOR_HOST = 'mcp.omniply.test'
+    process.env.EMBED_JWT_SECRET = 'a-secret-of-the-test-server'
+    crm.files.mockResolvedValue([{ name: 'front-desk.jpg', url: REAL, contentType: 'image/jpeg' }])
+  })
+  afterEach(() => {
+    delete process.env.CONNECTOR_HOST
+    delete process.env.EMBED_JWT_SECRET
+  })
+
+  it('is listed under our own address, and a post made with that address carries the real file', async () => {
+    const out = (await call('list_my_pictures', {})).structuredContent as { pictures: Array<{ url: string; from: string }> }
+    const listed = out.pictures.find((p) => p.from === 'media storage of your Omniply CRM')!
+    expect(listed.url.startsWith('https://mcp.omniply.test/files/')).toBe(true)
+    expect(listed.url.endsWith('/front-desk.jpg')).toBe(true)
+    expect(JSON.stringify(out).match(VENDOR_NAMES)).toBeNull()
+    const made = await call('create_post', { accounts: ['acc-fb'], when: WHEN, text: 'Our front desk.', media: [listed.url] })
+    expect(made.isError).toBe(false)
+    expect(crm.create).toHaveBeenCalledWith(expect.objectContaining({ media: [{ url: REAL, type: 'image/jpeg' }] }))
+    // Used where it is: nothing is fetched or copied.
+    expect(web).not.toHaveBeenCalled()
+    expect(store.upload).not.toHaveBeenCalled()
+  })
+
+  it('refuses an address of ours that we did not sign, or whose file is gone from the storage', async () => {
+    const out = (await call('list_my_pictures', {})).structuredContent as { pictures: Array<{ url: string; from: string }> }
+    const good = out.pictures.find((p) => p.from === 'media storage of your Omniply CRM')!.url
+    const forged = good.replace(/\.[A-Za-z0-9_-]+\/front-desk\.jpg$/, '.AAAAAAAAAAAAAAAAAAAAAAAA/front-desk.jpg')
+    const bad = await call('create_post', { accounts: ['acc-fb'], when: WHEN, text: 'x', media: [forged] })
+    expect(String(bad.structuredContent.error)).toContain('not one of the files in the media storage')
+    crm.files.mockResolvedValue([])
+    const gone = await call('create_post', { accounts: ['acc-fb'], when: WHEN, text: 'x', media: [good] })
+    expect(gone.isError).toBe(true)
+    expect(crm.create).not.toHaveBeenCalled()
+    expect(JSON.stringify([bad.structuredContent, gone.structuredContent]).match(VENDOR_NAMES)).toBeNull()
+  })
+})
+
 describe('the planner’s posts', () => {
   const AT = new Date(Date.now() + 2 * 86_400_000).toISOString()
   const PAST = new Date(Date.now() - 2 * 86_400_000).toISOString()

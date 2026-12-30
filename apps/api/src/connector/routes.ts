@@ -18,6 +18,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { logger } from '../lib/logger'
 import { sendTransactionalEmail } from '../lib/alerts'
+import { Readable } from 'node:stream'
+import { FILES_PATH, openStorageFile } from './crm-files'
 import { INTERNAL_PREFIX, MCP_PATH, connectionAddress, connectorBase, connectorOn, isConnectorHost } from './config'
 import { SCOPES, parseScopes, scopesAsked } from './scopes'
 import { clientFor } from './clients'
@@ -480,6 +482,17 @@ export async function connectorRoutes(app: FastifyInstance) {
   })
 
   // A person who opens the address in a browser.
+  // A file of a practice's CRM media storage, under our own name (crm-files.ts). Only an address we signed opens.
+  app.get<{ Params: { token: string; name: string } }>(`${FILES_PATH}/:token/:name`, async (request, reply) => {
+    const file = await openStorageFile(request.params.token, typeof request.headers.range === 'string' ? request.headers.range : undefined).catch((err) => {
+      logger.warn({ err }, '[connector] a storage file could not be passed through')
+      return null
+    })
+    if (!file) return reply.status(404).send({ error: 'Not found' })
+    reply.status(file.status).headers(file.headers)
+    return reply.send(file.body ? Readable.fromWeb(file.body as never) : '')
+  })
+
   app.get('/', async (_request, reply) =>
     page(reply, problemPage({ title: 'Omniply connection for AI assistants', text: `To connect your chat tool, add this address as a custom connection: ${connectionAddress()}` })),
   )
