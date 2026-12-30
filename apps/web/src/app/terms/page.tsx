@@ -61,6 +61,30 @@ export default function TermsPage() {
         provider, gives no medical advice, and is not a party to the care or to any payment between a
         practice and its patients.
       </P>
+      <H3>Working with your own AI assistant</H3>
+      <P>
+        You can connect an AI chat tool of your choice to your Omniply account. The connection is off until
+        you switch it on in your Settings, and you can remove it at any time. You choose which chat tool you
+        connect and what it may do.
+      </P>
+      <P>
+        An assistant you connect acts on your instructions. What it changes, sends, books or plans through
+        the connection is done by you, in the same way as if you had done it in the app. Articles and
+        newsletters are approved only by you, on an Omniply page. A reply to a contact, an appointment and a
+        social post take effect when your assistant carries out your instruction.
+      </P>
+      <P>
+        The chat tool and the company that runs it are not part of Omniply. When your assistant looks
+        something up, that company receives what it looked up, which can include your contacts&#39; names,
+        their messages and your appointment times. It handles this under its own terms and privacy policy.
+        You are responsible for choosing a chat tool that is suitable for your practice and for your
+        obligations toward your contacts.
+      </P>
+      <P>
+        Azavea Inc. keeps a record of what was done through the connection and shows it to you in your
+        Settings. Azavea Inc. is not responsible for what an AI assistant does on your instructions, or for
+        how a chat tool handles what it receives.
+      </P>
       <H3>Liability</H3>
       <P>
         Omniply is provided with reasonable skill and care. To the extent permitted by law, Azavea Inc.&#39;s

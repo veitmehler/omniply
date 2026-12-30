@@ -8,10 +8,10 @@ export type Scope = (typeof SCOPES)[number]
 /** The switches as the client reads them. Customer-facing: wording is Veit's to review. */
 export const SCOPE_LABELS: Record<Scope, { title: string; detail: string; group: 'content' | 'crm' }> = {
   'content:read': { title: 'Read your articles and newsletters', detail: 'See what is waiting for your review, with its sources and checks.', group: 'content' },
-  'content:write': { title: 'Edit your articles and newsletters', detail: 'Change text, regenerate a section, undo an edit. Approving still needs your own sign-off.', group: 'content' },
+  'content:write': { title: 'Edit your articles and newsletters', detail: 'Change text and undo an edit. Approving still needs your own sign-off.', group: 'content' },
   conversations: { title: 'Read and answer conversations', detail: 'See messages from your contacts and send a reply when you ask for one.', group: 'crm' },
   calendars: { title: 'See and change appointments', detail: 'See your calendar and free times, and book, move or cancel when you ask.', group: 'crm' },
-  social: { title: 'See and change social posts', detail: 'See what is scheduled, move or hold a post, and create posts of your own.', group: 'crm' },
+  social: { title: 'See and change social posts', detail: 'See what is planned, create posts with your own pictures and videos, and move a post or change its text.', group: 'crm' },
 }
 
 export function isScope(v: unknown): v is Scope {

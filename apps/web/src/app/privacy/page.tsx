@@ -46,6 +46,24 @@ export default function PrivacyPage() {
         and requests about them go to the practice. The company that runs your AI assistant handles your data
         under its own privacy policy.
       </P>
+      <H3>When a practice works with its own AI assistant</H3>
+      <P>
+        A practice that uses Omniply can connect an AI chat tool of its own choice to its account, to work on
+        its content and on its contact and appointment records. When the practice asks that assistant about a
+        conversation or an appointment, the chat tool receives what was asked for: this can be a
+        contact&#39;s name, the messages exchanged with the practice, and appointment times. We do not hold
+        patient records, and the connection gives access to none.
+      </P>
+      <P>
+        The practice decides whether to connect a chat tool and which one. The company that runs the chat
+        tool handles what it receives under its own privacy policy, and requests about that go to the
+        practice.
+      </P>
+      <P>
+        We keep a record of what was done through a connection: what was changed, sent, booked or planned,
+        by which chat tool and when. We do not keep what an assistant read. The record is deleted after 180
+        days.
+      </P>
       <H3>AI processing... and what we never do</H3>
       <P>
         Content generation and the website assistant use enterprise AI providers, principally Anthropic.
@@ -57,8 +75,9 @@ export default function PrivacyPage() {
         Anthropic, Google, and OpenAI (AI processing), ElevenLabs (the voice of the AI phone assistant),
         Twilio (phone numbers and calls of the AI phone assistant), HighLevel (CRM, email, SMS and billing
         platform), DigitalOcean and Amazon Web Services (hosting and storage), Vercel (website hosting),
-        Cloudflare (domain services and forwarding of our email), Sentry (error monitoring), Clerk
-        (authentication), and Stripe via our billing platform (payments). Each processes data only to provide
+        Cloudflare (domain services and forwarding of our email), Resend (sign-in codes and other service
+        emails), Sentry (error monitoring), Clerk (authentication), and Stripe via our billing platform
+        (payments). Each processes data only to provide
         its service to us.
       </P>
       <H3>Cookies and analytics</H3>

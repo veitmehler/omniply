@@ -110,7 +110,7 @@ export function consentPage(input: { requestId: string; clientName: string; acco
 <form method="post" action="/consent">${hidden('request', input.requestId)}
 ${content ? `<fieldset><legend>Your content</legend>${content}</fieldset>` : ''}
 ${crm ? `<fieldset><legend>Your Omniply CRM</legend>${crm}</fieldset><p class="note">With these on, ${esc(input.clientName)} and the company behind it can read your contacts' names, their messages and your appointments when you ask about them.</p>` : ''}
-<p class="note">Approving or publishing always needs your own sign-off on an Omniply page. The assistant cannot do it for you.</p>
+<p class="note">Approving or publishing an article or a newsletter always needs your own sign-off on an Omniply page. A reply, an appointment and a social post take effect as soon as you tell your assistant to go ahead.</p>
 <div class="row"><button type="submit" name="decision" value="allow">Allow</button><button class="quiet" type="submit" name="decision" value="deny">Cancel</button></div></form>
 <form method="post" action="/signin/other" style="margin-top:14px">${hidden('request', input.requestId)}<button class="quiet" type="submit">Use a different email address</button></form>`,
   )

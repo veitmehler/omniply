@@ -52,6 +52,7 @@ const isPublicRoute = createRouteMatcher([
   '/terms(.*)',
   '/privacy(.*)',
   '/refund-policy(.*)',
+  '/connect-your-assistant(.*)',
   '/articles(.*)',
   '/api/marketing-contact',
   // Practice X-Ray funnel (static pages in public/, clean URLs via rewrites).
