@@ -69,7 +69,7 @@ export async function runVideoPost(job: VideoPostJob): Promise<VideoPostOutcome>
       tool: 'create_post',
       kind: 'change',
       ok: outcome.ok,
-      note: { summary: outcome.ok ? `Created a ${job.type === 'post' ? 'post' : job.type} with a video for ${job.when} on ${where}` : `The post with a video for ${job.when} could not be created: ${outcome.error}`.slice(0, 300), targetKind: 'post', targetId: made[0]?.id, after: outcome.ok ? job.text || undefined : undefined },
+      note: { summary: outcome.ok ? `Created a ${job.type === 'post' ? 'post' : job.type} with a video for ${job.when} on ${where}` : `The post with a video for ${job.when} could not be created: ${outcome.error}`.slice(0, 300), targetKind: 'post', targetId: made.map((m) => m.id).join(',') || undefined, after: outcome.ok ? job.text || undefined : undefined },
     })
     return outcome
   }

@@ -262,14 +262,14 @@ async function calendarFor(setup: Setup, offered: Offered, practitioner: string 
 }
 
 /** What the practice's own automations send after a booking, said as what we know (as the booking connector does). */
-async function confirmationNote(setup: Setup, contactId: string): Promise<string> {
+async function confirmationNote(setup: Setup, contactId: string, moved = false): Promise<string> {
   const [voice, basics] = await Promise.all([
     prisma.voiceAgentConfig.findUnique({ where: { accountId: setup.account.id }, select: { voiceSmsAvailable: true } }).catch(() => null),
     getGhlContactBasics(setup.crm.apiKey, contactId),
   ])
   const parts = [voice?.voiceSmsAvailable && basics.phone ? 'a text to the phone number on file' : null, basics.email ? 'an email to the address on file' : null].filter(Boolean)
   return parts.length
-    ? `The practice’s own confirmation goes out for the new time: ${parts.join(' and ')}.`
+    ? `The practice’s own confirmation goes out ${moved ? 'for the new time' : 'to the person'}: ${parts.join(' and ')}.`
     : 'No written confirmation goes out by itself for this contact: there is no working text line or no email address on file. Tell the account holder, so that they can let the person know.'
 }
 
@@ -334,11 +334,14 @@ const bookAppointment: ConnectorTool = {
       const where = await calendarFor(setup, offered, practitioner)
       if ('error' in where) return refuse(`${where.error} Nothing was booked.`)
       const basics = await getGhlContactBasics(setup.crm.apiKey, contactId)
-      const event = await createGhlAppointment(setup.crm.apiKey, { calendarId: where.calendarId, locationId: setup.crm.locationId, contactId, startTime: offered.startIso, title: `${basics.name ?? 'Appointment'} — booked through the practice’s AI assistant`, ...(where.assignedUserId ? { assignedUserId: where.assignedUserId } : {}) })
+      const event = await createGhlAppointment(setup.crm.apiKey, { calendarId: where.calendarId, locationId: setup.crm.locationId, contactId, startTime: offered.startIso, title: basics.name ?? 'Appointment', ...(where.assignedUserId ? { assignedUserId: where.assignedUserId } : {}) })
       if (!event.id) throw new Error('the calendar returned no id for the new appointment')
       // The time just taken must not be offered again: the free times are kept for a minute (as the receptionist does).
       clearBookingCacheFor(setup.account.id)
       await writeBookingTime(setup, contactId, where.calendarId, offered.startIso)
+      // Where a booking came from is a note on the contact (Veit, 2026-12-30), not part of the appointment's name,
+      // which the calendar and every message about the appointment would repeat.
+      await createGhlContactNote(setup.crm.apiKey, contactId, `📅 Appointment booked for ${labelForSlot(offered.startIso, setup.timezone)} through the practice’s AI assistant connection.`).catch(() => {})
       return { event, offered, where, name: basics.name, contactId }
     })
     if (isRefusal(done)) return done
@@ -434,7 +437,7 @@ const moveAppointment: ConnectorTool = {
         service: done.called.service,
         ...((done.practitioner ?? done.called.practitioner) ? { practitioner: done.practitioner ?? done.called.practitioner } : {}),
         ...(done.practitionerMayChange ? { practitionerNote: `${done.practitionerMayChange} is not free at the new time, so the calendar assigns another practitioner. Tell the account holder.` } : {}),
-        confirmation: await confirmationNote(setup, done.contactId),
+        confirmation: await confirmationNote(setup, done.contactId, true),
       },
       note,
     }

@@ -88,7 +88,7 @@ const listSocialAccounts: ConnectorTool = {
   name: 'list_social_accounts',
   title: 'List connected social networks',
   description:
-    'Lists the social network accounts connected to the planner of the practice’s Omniply CRM: the network, the account’s name, whether it is a page or a personal profile, and whether it has to be reconnected. create_post needs the ids from this list.',
+    'Lists the social network accounts connected to the planner of the practice’s Omniply CRM: the network, the account’s name, whether it is a page, an account or a personal profile, and whether it has to be reconnected. create_post needs the ids from this list.',
   scope: 'social',
   kind: 'read',
   inputSchema: { type: 'object', properties: {}, additionalProperties: false },
@@ -100,7 +100,7 @@ const listSocialAccounts: ConnectorTool = {
     const shown = (accounts as Account[]).filter((a) => !a.deleted)
     return {
       structured: {
-        accounts: shown.map((a) => ({ id: a.id, network: networkOf(a).words, name: a.name ?? null, kind: a.type === 'profile' ? 'personal profile' : a.type === 'page' ? 'page' : a.type ?? null, ...(a.isExpired ? { needsReconnecting: true } : {}) })),
+        accounts: shown.map((a) => ({ id: a.id, network: networkOf(a).words, name: a.name ?? null, kind: a.type === 'page' ? 'page' : a.type === 'profile' ? (networkOf(a).key === 'instagram' ? 'account' : 'personal profile') : a.type ?? null, ...(a.isExpired ? { needsReconnecting: true } : {}) })),
         ...(shown.length ? {} : { note: 'No social network is connected yet. That is done in the social planner of your Omniply CRM.' }),
         ...(shown.some((a) => a.isExpired) ? { reconnect: 'An account marked needsReconnecting cannot be posted to until it is reconnected in the social planner of your Omniply CRM.' } : {}),
       },
@@ -140,6 +140,7 @@ const listMyPictures: ConnectorTool = {
       select: { url: true, title: true, altText: true, source: true, createdAt: true },
     })
     const library = rows.map((m) => ({ url: m.url, title: m.title ?? m.altText ?? null, from: m.source === 'upload' ? 'uploaded to Omniply' : 'made by Omniply for your content', added: m.createdAt.toISOString().slice(0, 10) }))
+    const inLibrary = await prisma.media.count({ where: { userId: { in: members }, deletedAt: null, source: { notIn: NOT_PICTURES }, ...(search ? { OR: [{ title: { contains: search, mode: 'insensitive' } }, { altText: { contains: search, mode: 'insensitive' } }] } : {}) } })
 
     // The CRM's media storage. A failure there does not hide the library.
     let inCrm: Array<Record<string, unknown>> = []
@@ -154,10 +155,16 @@ const listMyPictures: ConnectorTool = {
         crmNote = 'The media storage of your Omniply CRM could not be read just now.'
       }
     }
-    return { structured: { pictures: [...library, ...inCrm], ...(crmNote ? { note: crmNote } : {}), use: 'Pass a picture’s url to create_post.' } }
+    // How many there are, and where there are none: an assistant cannot tell "that is all" from "the newest few".
+    const found = search ? ' that match' : ''
+    const libraryNote = inLibrary > library.length ? `${inLibrary} in your Omniply library${found}, the newest ${library.length} shown. Pass a higher limit (at most 40) or search to see others.` : `${inLibrary} in your Omniply library${found}, all shown.`
+    const storageNote = crmNote ?? (inCrm.length ? `${inCrm.length} from the media storage of your Omniply CRM shown${inCrm.length >= limit ? ', there may be more' : ''}.` : `The media storage of your Omniply CRM holds no files${found}.`)
+    return { structured: { pictures: [...library, ...inCrm], howMany: `${libraryNote} ${storageNote}`, ...(crmNote ? { note: crmNote } : {}), use: 'Pass a picture’s url to create_post.' } }
   },
 }
 
+/** A post's text is shown whole, so that it can be read before it is changed. Past this it is cut, and said so. */
+const MAX_SHOWN_TEXT = 3_000
 const STATE_WORDS: Record<string, string> = { scheduled: 'planned', published: 'went out', failed: 'failed', draft: 'draft, not planned', in_review: 'waiting for approval', in_progress: 'going out now', pending: 'going out now', notification_sent: 'reminder sent' }
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 const MAX_LIST_DAYS = 62
@@ -166,7 +173,7 @@ const listScheduledPosts: ConnectorTool = {
   name: 'list_scheduled_posts',
   title: 'List planned posts',
   description:
-    'Lists the posts in the social planner of the practice’s Omniply CRM for a period: when each goes out, on which network, what kind it is, its text and how many pictures or videos it carries, and its state. It shows every post, the ones Omniply wrote and the ones made by hand. The planner holds one post per network account, so a post that goes to three accounts appears three times. Default is today and the next 14 days; at most 62 days. Pass earlier dates to see what went out.',
+    'Lists the posts in the social planner of the practice’s Omniply CRM for a period: when each goes out, on which network, what kind it is, its text and how many pictures or videos it carries, and its state. It shows every post: the ones Omniply wrote, the ones made through this connection and the ones made by hand in the planner. The planner holds one post per network account, so a post that goes to three accounts appears three times. Default is today and the next 14 days; at most 62 days. Pass earlier dates to see what went out.',
   scope: 'social',
   kind: 'read',
   inputSchema: {
@@ -192,6 +199,11 @@ const listScheduledPosts: ConnectorTool = {
     // Which of them Omniply wrote: the ones our own table of posts knows by the planner's id.
     const members = await memberIds(caller.accountId)
     const ours = new Set((await prisma.post.findMany({ where: { userId: { in: members }, ghlPostId: { in: read.list.posts.map((p) => p.id) } }, select: { ghlPostId: true } })).map((p) => p.ghlPostId))
+    // And which were made through a connection like this one: our record of the tool calls knows them by the same id.
+    // A post for several accounts is several planner posts; the record of that one call holds all their ids.
+    const viaConnection = new Set(
+      (await prisma.connectorAction.findMany({ where: { accountId: caller.accountId, tool: 'create_post', targetKind: 'post' }, orderBy: { at: 'desc' }, take: 1000, select: { targetId: true } }).catch(() => [] as Array<{ targetId: string | null }>)).flatMap((a) => String(a.targetId ?? '').split(',')).filter(Boolean),
+    )
     const owner = await prisma.account.findUnique({ where: { id: caller.accountId }, select: { ownerUserId: true } })
     const settings = await prisma.settings.findUnique({ where: { userId: owner?.ownerUserId ?? caller.userId }, select: { socialTimezone: true } }).catch(() => null)
     const now = Date.now()
@@ -207,11 +219,12 @@ const listScheduledPosts: ConnectorTool = {
           network: networkOfPost(p, read.accounts).words,
           ...(account?.name ? { account: account.name } : {}),
           kind: p.type ?? 'post',
-          text: p.summary.length > 400 ? `${p.summary.slice(0, 400)}…` : p.summary,
+          text: p.summary.length > MAX_SHOWN_TEXT ? `${p.summary.slice(0, MAX_SHOWN_TEXT)}…` : p.summary,
+          ...(p.summary.length > MAX_SHOWN_TEXT ? { textCut: `The text is ${p.summary.length} characters long; the first ${MAX_SHOWN_TEXT} are shown.` } : {}),
           attached: videos ? `${videos} video` : p.media.length ? `${p.media.length} picture${p.media.length === 1 ? '' : 's'}` : 'nothing',
           state: STATE_WORDS[String(p.status ?? '').toLowerCase()] ?? p.status ?? 'unknown',
           ...(p.status === 'failed' && p.error ? { problem: scrubbed(p.error).slice(0, 200) } : {}),
-          madeBy: ours.has(p.id) ? 'Omniply' : 'made in the planner',
+          madeBy: ours.has(p.id) ? 'Omniply' : viaConnection.has(p.id) ? 'made through this connection' : 'made in the planner',
           stillToGoOut: p.status === 'scheduled' && !!p.at && Date.parse(p.at) > now,
         }
       })
@@ -275,7 +288,7 @@ const createPost: ConnectorTool = {
     properties: {
       accounts: { type: 'array', items: { type: 'string' }, description: 'The ids of the accounts to post to, from list_social_accounts.' },
       when: { type: 'string', description: 'When it goes out: a date and time with its offset, for example 2027-01-14T09:30:00-05:00. At least a few minutes ahead.' },
-      text: { type: 'string', description: 'The text of the post. A story takes none.' },
+      text: { type: 'string', description: 'The text of the post. A story takes none. Where no text is given for a post or a reel, ask the account holder whether it should go out without one.' },
       media: { type: 'array', items: { type: 'string' }, description: 'https links of the pictures, or of one video. At most 10.' },
       type: { type: 'string', enum: TYPES, description: 'post (default), story or reel.' },
     },
@@ -383,7 +396,7 @@ const createPost: ConnectorTool = {
       }
     }
     const where = [...new Set(done.made.map((m) => m.network))].join(', ')
-    const note = { summary: `Created a ${type === 'post' ? 'post' : type} for ${when} on ${where}`, targetKind: 'post' as const, targetId: done.made[0].id, after: text || undefined }
+    const note = { summary: `Created a ${type === 'post' ? 'post' : type} for ${when} on ${where}`, targetKind: 'post' as const, targetId: done.made.map((m) => m.id).join(','), after: text || undefined }
     if (done.failed) return { structured: { error: done.failed, created: done.made, when }, isError: true, note }
     return {
       structured: { created: true, posts: done.made, when, networks: where, kind: type, attached: done.media.length, note: 'The post is in the social planner of your Omniply CRM and goes out by itself at that time. It can be changed or removed there until then.' },

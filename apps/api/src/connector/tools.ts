@@ -61,7 +61,7 @@ const whoAmI: ConnectorTool = {
         connectedBy: user?.name || user?.email || 'a seat of this account',
         connectedFrom: caller.clientName,
         allowed: caller.scopes.map((s) => SCOPE_LABELS[s].title),
-        note: 'Approving or publishing always needs the account holder’s own sign-off on an Omniply page.',
+        note: 'Approving, publishing or sending an article or a newsletter always needs the account holder’s own sign-off on an Omniply page. A reply, an appointment and a social post take effect at once: ask the account holder for a yes first.',
       },
     }
   },

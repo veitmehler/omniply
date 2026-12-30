@@ -92,7 +92,7 @@ describe('the social tools a connection is shown', () => {
 describe('connected networks', () => {
   it('lists them in the client’s words, marks the one to reconnect, and leaves out removed ones', async () => {
     const out = (await call('list_social_accounts', {})).structuredContent as { accounts: Array<Record<string, unknown>>; reconnect?: string }
-    expect(out.accounts).toEqual([{ id: 'acc-fb', network: 'Facebook', name: 'Clinic One', kind: 'page' }, { id: 'acc-ig', network: 'Instagram', name: 'clinic.one', kind: 'personal profile' }, { id: 'acc-li', network: 'LinkedIn', name: 'Clinic One', kind: 'page', needsReconnecting: true }])
+    expect(out.accounts).toEqual([{ id: 'acc-fb', network: 'Facebook', name: 'Clinic One', kind: 'page' }, { id: 'acc-ig', network: 'Instagram', name: 'clinic.one', kind: 'account' }, { id: 'acc-li', network: 'LinkedIn', name: 'Clinic One', kind: 'page', needsReconnecting: true }])
     expect(out.reconnect).toContain('reconnected')
     crm.creds.mockResolvedValue(null)
     expect((await call('list_social_accounts', {})).structuredContent).toEqual({ error: CRM_NOT_CONNECTED })
@@ -110,6 +110,16 @@ describe('the client’s own pictures', () => {
     ])
     expect(JSON.stringify(out)).not.toContain('theirs.jpg')
     expect(JSON.stringify(out)).not.toContain('slide.png')
+    expect((out as unknown as { howMany: string }).howMany).toBe('2 in your Omniply library, all shown. 2 from the media storage of your Omniply CRM shown.')
+  })
+
+  it('says how many there are when it shows only the newest, and that a place is empty', async () => {
+    crm.files.mockResolvedValue([])
+    const out = (await call('list_my_pictures', { limit: 1 })).structuredContent as { pictures: unknown[]; howMany: string }
+    expect(out.pictures).toHaveLength(1)
+    expect(out.howMany).toBe('2 in your Omniply library, the newest 1 shown. Pass a higher limit (at most 40) or search to see others. The media storage of your Omniply CRM holds no files.')
+    const none = (await call('list_my_pictures', { search: 'zebra' })).structuredContent as { pictures: unknown[]; howMany: string }
+    expect(none.howMany).toBe('0 in your Omniply library that match, all shown. The media storage of your Omniply CRM holds no files that match.')
   })
 
   it('still shows the library when the CRM’s storage cannot be read', async () => {
@@ -133,7 +143,7 @@ describe('creating a post', () => {
     // A picture of the client's own library is used where it is: nothing is fetched or copied.
     expect(web).not.toHaveBeenCalled()
     expect(store.upload).not.toHaveBeenCalled()
-    expect(mem.tables.connectorAction[0]).toMatchObject({ tool: 'create_post', kind: 'change', ok: true, targetKind: 'post', targetId: 'post1' })
+    expect(mem.tables.connectorAction[0]).toMatchObject({ tool: 'create_post', kind: 'change', ok: true, targetKind: 'post', targetId: 'post1,post2' })
   })
 
   it('takes a picture made in the chat by its link: fetched once, checked, and kept as our own copy in the library', async () => {
@@ -194,7 +204,7 @@ describe('creating a post', () => {
     expect(name).toMatch(/^from-assistant-\d+\.mp4$/)
     // The planner is given the CRM's own copy, never the link from the chat.
     expect(crm.create).toHaveBeenNthCalledWith(1, expect.objectContaining({ accountIds: ['acc-fb'], type: 'reel', summary: 'Our new room', scheduleDate: WHEN, media: [{ url: 'https://files.crm.test/loc1/media/from-assistant.mp4', type: 'video/mp4' }] }))
-    expect(mem.tables.connectorAction.at(-1)).toMatchObject({ tool: 'create_post', kind: 'change', ok: true, targetId: 'post1', summary: 'Created a reel with a video for Friday, January 1 at 9:00 AM on Facebook, Instagram' })
+    expect(mem.tables.connectorAction.at(-1)).toMatchObject({ tool: 'create_post', kind: 'change', ok: true, targetId: 'post1,post2', summary: 'Created a reel with a video for Friday, January 1 at 9:00 AM on Facebook, Instagram' })
     // A video that is ready only after the time asked for goes out as soon as the planner allows, and says so.
     web.mockResolvedValueOnce(answer(MP4))
     const late = await runVideoPost({ ...job, at: new Date(Date.now() - 60_000).toISOString() })
@@ -332,7 +342,9 @@ describe('the planner’s posts', () => {
       ['plan-ours', 'Facebook', 'post', '2 pictures', 'planned', 'Omniply', true],
       ['plan-hand', 'Instagram', 'reel', '1 video', 'planned', 'made in the planner', true],
     ])
-    expect(String(out.posts[1].text)).toHaveLength(401)
+    // The text is shown whole, so that it can be read before it is changed.
+    expect(String(out.posts[1].text)).toHaveLength(500)
+    expect(out.posts[1].textCut).toBeUndefined()
     expect(out.posts[2].account).toBe('clinic.one')
     // A failed post says why, without the vendor's name. Another practice's row with the same planner id does not make a post "ours".
     expect(String(out.posts[0].problem)).toContain('could not reach LinkedIn')
@@ -356,6 +368,29 @@ describe('the planner’s posts', () => {
     const out = (await call('list_scheduled_posts', {})).structuredContent as { posts: Array<Record<string, unknown>> }
     expect(Object.fromEntries(out.posts.map((p) => [p.id, p.network]))).toEqual({ 'planned-fb': 'Facebook', 'planned-ig': 'Instagram', 'planned-unknown': 'Unknown network' })
     expect(JSON.stringify(out)).not.toContain('Google Business Profile')
+  })
+
+  it('says which posts were made through this connection, every one of a post for several accounts, and cuts only a very long text', async () => {
+    const SOON = new Date(Date.now() + 2 * 86_400_000).toISOString()
+    crm.planner.mockResolvedValue({
+      total: 3,
+      posts: [
+        { id: 'viaA', platform: 'google', accountId: 'acc-fb', status: 'scheduled', type: 'post', summary: 'y'.repeat(3500), media: [], at: SOON, error: null },
+        { id: 'viaB', platform: 'google', accountId: 'acc-ig', status: 'scheduled', type: 'post', summary: 'Same post', media: [], at: SOON, error: null },
+        { id: 'byHand', platform: 'google', accountId: 'acc-fb', status: 'scheduled', type: 'post', summary: 'By hand', media: [], at: SOON, error: null },
+      ],
+    })
+    mem.tables.connectorAction.push(
+      { id: 'a1', accountId: 'acc1', tool: 'create_post', kind: 'change', ok: true, targetKind: 'post', targetId: 'viaA,viaB', at: new Date() },
+      // A post that was only moved through a connection is still one made by hand; another practice's record does not count.
+      { id: 'a2', accountId: 'acc1', tool: 'move_post', kind: 'change', ok: true, targetKind: 'post', targetId: 'byHand', at: new Date() },
+      { id: 'a3', accountId: 'acc2', tool: 'create_post', kind: 'change', ok: true, targetKind: 'post', targetId: 'byHand', at: new Date() },
+    )
+    const out = (await call('list_scheduled_posts', {})).structuredContent as { posts: Array<Record<string, unknown>> }
+    expect(Object.fromEntries(out.posts.map((p) => [p.id, p.madeBy]))).toEqual({ viaA: 'made through this connection', viaB: 'made through this connection', byHand: 'made in the planner' })
+    const long = out.posts.find((p) => p.id === 'viaA')!
+    expect(String(long.text)).toHaveLength(3001)
+    expect(long.textCut).toBe('The text is 3500 characters long; the first 3000 are shown.')
   })
 
   it('takes a period of at most 62 days, in dates it can read, and says when the planner holds more than it shows', async () => {

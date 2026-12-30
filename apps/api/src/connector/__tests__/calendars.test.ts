@@ -150,7 +150,10 @@ describe('booking', () => {
     expect(out.isError).toBe(false)
     expect(crm.create).toHaveBeenCalledWith('key1', expect.objectContaining({ calendarId: 'cal-initial', locationId: 'loc1', contactId: 'contact1', startTime: SLOT }))
     expect(out.structuredContent).toMatchObject({ booked: true, appointmentId: 'evtNEW22222', service: 'Initial visit', for: 'Jamie Rivers' })
-    expect(String(out.structuredContent.confirmation)).toContain('a text to the phone number on file and an email to the address on file')
+    expect(out.structuredContent.confirmation).toBe('The practice’s own confirmation goes out to the person: a text to the phone number on file and an email to the address on file.')
+    // The appointment is called by the person's name alone; where it came from is a note on the contact.
+    expect((crm.create.mock.calls[0][1] as { title: string }).title).toBe('Jamie Rivers')
+    expect(crm.note).toHaveBeenCalledWith('key1', 'contact1', expect.stringMatching(/^📅 Appointment booked for .+ through the practice’s AI assistant connection\.$/))
     // The contact's Booking Time field is written as the AI receptionist writes it: the practice's confirmation email prints it.
     expect(crm.update).toHaveBeenCalledWith('key1', 'contact1', { customFields: [{ id: 'field-booking-time', value: expect.stringMatching(/^Initial visit - .+/) }] })
     // The record keeps what was booked and when, not for whom.
