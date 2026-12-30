@@ -1543,6 +1543,18 @@ function appointmentFrom(e: Record<string, unknown>): GhlAppointment | null {
   return { id: e.id, calendarId: text(e.calendarId), contactId: text(e.contactId), title: text(e.title), startTime: e.startTime, endTime: text(e.endTime), status: text(e.appointmentStatus), assignedUserId: text(e.assignedUserId) }
 }
 
+/**
+ * Change the time of an appointment in place: it stays the same appointment, with its id and its history. The CRM
+ * then runs the practice's automations for a confirmed appointment again (seen on the demo, 2026-12-30). Throws.
+ */
+export async function moveGhlAppointment(apiKey: string, eventId: string, input: { startTime: string; endTime: string; assignedUserId?: string }): Promise<void> {
+  await ghlRequest<unknown>(apiKey, `/calendars/events/appointments/${encodeURIComponent(eventId)}`, {
+    method: 'PUT',
+    version: CALENDARS_VERSION,
+    body: { startTime: input.startTime, endTime: input.endTime, toNotify: true, ...(input.assignedUserId ? { assignedUserId: input.assignedUserId } : {}) },
+  })
+}
+
 /** The appointments of one calendar in a range (whole days in the location's time zone), with who and what. */
 export async function listGhlAppointments(apiKey: string, locationId: string, calendarId: string, startMs: number, endMs: number): Promise<GhlAppointment[]> {
   const data = await ghlRequest<{ events?: Array<Record<string, unknown>> }>(

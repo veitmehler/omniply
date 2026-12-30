@@ -34,6 +34,7 @@ import { CRM_NOT_CONNECTED, conversationOf, crmOf, isRefusal, withCrm } from './
 import { logger } from '../lib/logger'
 import { availability, looksLikePhone, type McpAccount } from '../mcp/core'
 import { clearBookingCacheFor, labelForSlot, localDayIso, poolMemberForBooking } from '../agent/booking'
+import { crmConnectionIsDown } from './messages'
 import { bookingTimeLabel } from '../agent/booking-note'
 import { practitionersFor, type Practitioner } from '../agent/practitioners'
 import { normalizePhoneE164 } from '../agent/phone'
@@ -42,7 +43,10 @@ import { parseBookingServices, servicePools, servicesForMode, type BookingServic
 import {
   cancelGhlAppointment,
   createGhlAppointment,
+  addGhlContactTags,
   createGhlContactNote,
+  moveGhlAppointment,
+  removeGhlContactTags,
   deleteGhlCalendarEvent,
   findGhlContactIdByPhone,
   getBookingTimeFieldId,
@@ -334,6 +338,8 @@ const bookAppointment: ConnectorTool = {
       const where = await calendarFor(setup, offered, practitioner)
       if ('error' in where) return refuse(`${where.error} Nothing was booked.`)
       const basics = await getGhlContactBasics(setup.crm.apiKey, contactId)
+      // A new booking is never told as a move: a mark left over from an earlier move is taken off first.
+      await removeGhlContactTags(setup.crm.apiKey, contactId, [MOVED_TAG]).catch(() => {})
       const event = await createGhlAppointment(setup.crm.apiKey, { calendarId: where.calendarId, locationId: setup.crm.locationId, contactId, startTime: offered.startIso, title: basics.name ?? 'Appointment', ...(where.assignedUserId ? { assignedUserId: where.assignedUserId } : {}) })
       if (!event.id) throw new Error('the calendar returned no id for the new appointment')
       // The time just taken must not be offered again: the free times are kept for a minute (as the receptionist does).
@@ -370,13 +376,30 @@ async function appointmentOf(setup: Setup, id: unknown): Promise<{ a: GhlAppoint
   return a && calendar ? { a, calendar } : null
 }
 
+/**
+ * The mark on a contact whose appointment is being moved. The practice's "Booking Confirmation" automation reads it:
+ * with the mark it tells the person the appointment has moved and takes the mark off; without it, it confirms a
+ * booking. The CRM itself has no signal for a move (asked 2026-12-30: an appointment's states are new, confirmed,
+ * cancelled, showed, noshow and invalid, and a changed time runs the confirmation again).
+ */
+export const MOVED_TAG = 'appointment-moved'
+
+/** A time some milliseconds after another, written with the same offset as that one. Pure. */
+export function laterIso(startIso: string, addMs: number): string {
+  const at = Date.parse(startIso) + addMs
+  const m = /([+-])(\d{2}):?(\d{2})$/.exec(startIso)
+  if (!m) return new Date(at).toISOString()
+  const offsetMin = (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3]))
+  return `${new Date(at + offsetMin * 60_000).toISOString().slice(0, 19)}${m[1]}${m[2]}:${m[3]}`
+}
+
 const APPOINTMENT_ID = { type: 'string', description: 'The appointment’s id from list_appointments.' }
 
 const moveAppointment: ConnectorTool = {
   name: 'move_appointment',
   title: 'Move an appointment',
   description:
-    'Moves one appointment of the practice’s booking calendars to another free time of the same service. The new time is booked first, so the practice’s own confirmation goes out to the person for it; then the old appointment is removed. The new time must be an exact startIso from get_free_times. Before you call this, tell the account holder which appointment moves from when to when, and that the person is sent a confirmation, and move it only after they say yes.',
+    'Moves one appointment of the practice’s booking calendars to another free time of the same service. It stays the same appointment; only its time changes. The practice’s own message about the new time then goes out to the person. The new time must be an exact startIso from get_free_times. Before you call this, tell the account holder which appointment moves from when to when, and that the person is sent a message about it, and move it only after they say yes.',
   scope: 'calendars',
   kind: 'change',
   reachesOutside: true,
@@ -400,30 +423,63 @@ const moveAppointment: ConnectorTool = {
       if ('error' in offered) return refuse(`${offered.error} Nothing was changed.`)
       const keeps = holder && offered.teamMember === holder.name ? holder : null
       if (Date.parse(offered.startIso) === Date.parse(a.startTime)) return refuse('The appointment is already at that time.')
-      // New first: a move that fails half-way leaves the person with an appointment too many, never with none.
-      const event = await createGhlAppointment(setup.crm.apiKey, { calendarId: calendar.calendarId, locationId: setup.crm.locationId, contactId: a.contactId, startTime: offered.startIso, title: a.title ?? undefined, ...(keeps ? { assignedUserId: keeps.userId } : {}) })
-      if (!event.id) throw new Error('the calendar returned no id for the new appointment')
-      clearBookingCacheFor(setup.account.id)
-      await writeBookingTime(setup, a.contactId, calendar.calendarId, offered.startIso)
       const from = labelForSlot(a.startTime, setup.timezone)
       const to = labelForSlot(offered.startIso, setup.timezone)
-      let oldRemoved = true
-      try {
-        await deleteGhlCalendarEvent(setup.crm.apiKey, a.id)
-      } catch (err) {
-        oldRemoved = false
-        logger.error({ err, accountId: setup.account.id, appointmentId: a.id }, '[connector] the old appointment of a move could not be removed')
+      const called = calledFor(setup, calendar)
+      // The mark by which the practice's automation tells a move from a first booking (Veit, 2026-12-30): with it
+      // the person is told "moved", not "you're booked" a second time. The automation takes the mark off again.
+      await addGhlContactTags(setup.crm.apiKey, a.contactId, [MOVED_TAG]).catch((err) => logger.warn({ err, accountId: setup.account.id }, '[connector] the mark for a moved appointment could not be set'))
+      const unmark = () => removeGhlContactTags(setup.crm.apiKey, a.contactId!, [MOVED_TAG]).catch(() => {})
+
+      if (holder && !keeps) {
+        // One shared calendar, and the practitioner is not free then: only a new booking lets the calendar assign
+        // somebody else. New first: a move that fails half-way leaves an appointment too many, never none.
+        let event: { id: string | null }
+        try {
+          event = await createGhlAppointment(setup.crm.apiKey, { calendarId: calendar.calendarId, locationId: setup.crm.locationId, contactId: a.contactId, startTime: offered.startIso, title: a.title ?? undefined })
+        } catch (err) {
+          await unmark()
+          throw err
+        }
+        if (!event.id) throw new Error('the calendar returned no id for the new appointment')
+        clearBookingCacheFor(setup.account.id)
+        await writeBookingTime(setup, a.contactId, calendar.calendarId, offered.startIso)
+        let oldRemoved = true
+        try {
+          await deleteGhlCalendarEvent(setup.crm.apiKey, a.id)
+        } catch (err) {
+          oldRemoved = false
+          logger.error({ err, accountId: setup.account.id, appointmentId: a.id }, '[connector] the old appointment of a move could not be removed')
+        }
+        clearBookingCacheFor(setup.account.id)
+        await createGhlContactNote(setup.crm.apiKey, a.contactId, `🔁 Appointment moved from ${from} to ${to} through the practice’s AI assistant connection.`).catch(() => {})
+        return { id: event.id, from, to, oldRemoved, contactId: a.contactId, called, practitioner: null as string | null, practitionerMayChange: holder.name as string | null }
       }
-      // The old time is free again.
+
+      // The usual way: the one appointment keeps its place in the calendar, only its time changes. The time the
+      // practice's email prints is written first, so that the message about the move carries the new time.
+      const length = a.endTime && Date.parse(a.endTime) > Date.parse(a.startTime) ? Date.parse(a.endTime) - Date.parse(a.startTime) : 30 * 60_000
+      await writeBookingTime(setup, a.contactId, calendar.calendarId, offered.startIso)
+      try {
+        await moveGhlAppointment(setup.crm.apiKey, a.id, { startTime: offered.startIso, endTime: laterIso(offered.startIso, length), ...(keeps ? { assignedUserId: keeps.userId } : {}) })
+      } catch (err) {
+        // Nothing moved: the mark comes off and the old time is written back, so that nothing later reads as a move.
+        await unmark()
+        await writeBookingTime(setup, a.contactId, calendar.calendarId, a.startTime)
+        if (crmConnectionIsDown(err instanceof Error ? err.message : String(err))) throw err
+        logger.warn({ err, accountId: setup.account.id, appointmentId: a.id }, '[connector] the calendar did not take a new time for an appointment')
+        return refuse('The calendar did not take the new time: it may have been taken a moment ago. Nothing was changed. Call get_free_times again.')
+      }
+      // The old time is free again, the new one is taken.
       clearBookingCacheFor(setup.account.id)
       await createGhlContactNote(setup.crm.apiKey, a.contactId, `🔁 Appointment moved from ${from} to ${to} through the practice’s AI assistant connection.`).catch(() => {})
-      return { event, from, to, oldRemoved, contactId: a.contactId, called: calledFor(setup, calendar), practitioner: keeps?.name ?? null, practitionerMayChange: !!holder && !keeps ? holder.name : null }
+      return { id: a.id, from, to, oldRemoved: true, contactId: a.contactId, called, practitioner: keeps?.name ?? null, practitionerMayChange: null as string | null }
     })
     if (isRefusal(done)) return done
-    const note = { summary: `Moved an appointment from ${done.from} to ${done.to}`, targetKind: 'appointment' as const, targetId: done.event.id ?? undefined }
+    const note = { summary: `Moved an appointment from ${done.from} to ${done.to}`, targetKind: 'appointment' as const, targetId: done.id }
     if (!done.oldRemoved) {
       return {
-        structured: { error: `The new time (${done.to}) is booked, but the old appointment (${done.from}) could not be removed and still stands. Tell the account holder to remove it in the calendar.`, newAppointmentId: done.event.id },
+        structured: { error: `The new time (${done.to}) is booked, but the old appointment (${done.from}) could not be removed and still stands. Tell the account holder to remove it in the calendar.`, newAppointmentId: done.id },
         isError: true,
         note,
       }
@@ -431,7 +487,7 @@ const moveAppointment: ConnectorTool = {
     return {
       structured: {
         moved: true,
-        appointmentId: done.event.id,
+        appointmentId: done.id,
         from: done.from,
         to: done.to,
         service: done.called.service,

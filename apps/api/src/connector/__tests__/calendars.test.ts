@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 // receptionist's own record of bookings.
 vi.mock('@omniply/shared', async () => ({ prisma: (await import('./memdb')).mem.prisma, brandSettingsForUser: vi.fn(async () => null), ghlSettingsForUser: vi.fn(async () => null) }))
 vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }))
-const crm = vi.hoisted(() => ({ creds: vi.fn(), search: vi.fn(), list: vi.fn(), get: vi.fn(), create: vi.fn(), cancel: vi.fn(), remove: vi.fn(), note: vi.fn(), byPhone: vi.fn(), basics: vi.fn(), workflows: vi.fn(), free: vi.fn(), member: vi.fn(), timeField: vi.fn(), update: vi.fn(), team: vi.fn(), clear: vi.fn() }))
+const crm = vi.hoisted(() => ({ creds: vi.fn(), search: vi.fn(), list: vi.fn(), get: vi.fn(), create: vi.fn(), cancel: vi.fn(), remove: vi.fn(), note: vi.fn(), byPhone: vi.fn(), basics: vi.fn(), workflows: vi.fn(), free: vi.fn(), member: vi.fn(), timeField: vi.fn(), update: vi.fn(), team: vi.fn(), clear: vi.fn(), move: vi.fn(), tag: vi.fn(), untag: vi.fn() }))
 vi.mock('../../lib/ghl/settings', () => ({ getGhlCredentials: (...a: unknown[]) => crm.creds(...a), getNewsletterEmailConfig: vi.fn(async () => null) }))
 vi.mock('../../lib/ghl/client', async (orig) => ({
   ...(await orig<typeof import('../../lib/ghl/client')>()),
@@ -23,6 +23,9 @@ vi.mock('../../lib/ghl/client', async (orig) => ({
   listPublishedGhlWorkflowNames: (...a: unknown[]) => crm.workflows(...a),
   getBookingTimeFieldId: (...a: unknown[]) => crm.timeField(...a),
   updateGhlContact: (...a: unknown[]) => crm.update(...a),
+  moveGhlAppointment: (...a: unknown[]) => crm.move(...a),
+  addGhlContactTags: (...a: unknown[]) => crm.tag(...a),
+  removeGhlContactTags: (...a: unknown[]) => crm.untag(...a),
 }))
 vi.mock('../../mcp/core', () => ({ availability: (...a: unknown[]) => crm.free(...a), looksLikePhone: (p: string) => p.replace(/\D/g, '').length >= 7 }))
 vi.mock('../../agent/practitioners', () => ({ practitionersFor: (...a: unknown[]) => crm.team(...a) }))
@@ -33,7 +36,7 @@ import { answerMcp } from '../protocol'
 import { TOOLS, describeTool, toolsFor } from '../tools'
 import { SCOPES } from '../scopes'
 import { VENDOR_NAMES } from '../messages'
-import { BOOKING_OFF, NOT_IN_CRM, NO_CALENDARS } from '../crm-calendars'
+import { BOOKING_OFF, MOVED_TAG, NOT_IN_CRM, NO_CALENDARS, laterIso } from '../crm-calendars'
 import { CRM_NOT_CONNECTED } from '../crm-conversations'
 import type { Caller } from '../store'
 
@@ -68,6 +71,9 @@ beforeEach(() => {
   crm.create.mockResolvedValue({ id: 'evtNEW22222' })
   crm.cancel.mockResolvedValue(undefined)
   crm.remove.mockResolvedValue(undefined)
+  crm.move.mockResolvedValue(undefined)
+  crm.tag.mockResolvedValue(undefined)
+  crm.untag.mockResolvedValue(undefined)
   crm.note.mockResolvedValue(undefined)
   crm.byPhone.mockResolvedValue('contact1')
   crm.basics.mockResolvedValue({ name: 'Jamie Rivers', phone: '+15550001111', email: 'jamie@example.test' })
@@ -229,9 +235,9 @@ describe('what the 2026-12-29 test with a real assistant found', () => {
     expect(crm.clear).toHaveBeenCalledTimes(1)
     expect(crm.clear).toHaveBeenCalledWith('acc1')
     await call('move_appointment', { appointment_id: APPT.id, new_start: LATER })
-    expect(crm.clear).toHaveBeenCalledTimes(3) // the new time is taken, then the old one is free again
+    expect(crm.clear).toHaveBeenCalledTimes(2)
     await call('cancel_appointment', { appointment_id: APPT.id })
-    expect(crm.clear).toHaveBeenCalledTimes(4)
+    expect(crm.clear).toHaveBeenCalledTimes(3)
     // A refusal changes nothing, so nothing is forgotten.
     crm.clear.mockClear()
     await call('book_appointment', { start: '2099-01-01T10:00:00Z', service: 'initial', phone: '+15550001111' })
@@ -257,27 +263,44 @@ describe('what the 2026-12-29 test with a real assistant found', () => {
 })
 
 describe('moving', () => {
-  it('books the new time first, on the same calendar and for the same contact, then removes the old one and notes the move', async () => {
+  it('marks the contact as moved, then changes the time of the one appointment in place: nothing is booked anew or removed', async () => {
     const order: string[] = []
-    crm.create.mockImplementation(async () => (order.push('book new'), { id: 'evtNEW22222' }))
-    crm.remove.mockImplementation(async () => void order.push('remove old'))
+    crm.tag.mockImplementation(async () => void order.push('mark'))
+    crm.update.mockImplementation(async () => void order.push('write the time the email prints'))
+    crm.move.mockImplementation(async () => void order.push('change the time'))
     const out = await call('move_appointment', { appointment_id: APPT.id, new_start: LATER })
     expect(out.isError).toBe(false)
-    expect(order).toEqual(['book new', 'remove old'])
-    expect(crm.create).toHaveBeenCalledWith('key1', expect.objectContaining({ calendarId: 'cal-initial', contactId: 'contact1', startTime: LATER, title: 'Jamie Rivers' }))
-    expect(crm.remove).toHaveBeenCalledWith('key1', APPT.id)
+    expect(order).toEqual(['mark', 'write the time the email prints', 'change the time'])
+    expect(crm.tag).toHaveBeenCalledWith('key1', 'contact1', [MOVED_TAG])
+    expect(MOVED_TAG).toBe('appointment-moved')
+    // The same length as before; the fixture has no end, so half an hour.
+    expect(crm.move).toHaveBeenCalledWith('key1', APPT.id, { startTime: LATER, endTime: new Date(Date.parse(LATER) + 30 * 60_000).toISOString() })
     expect(crm.update).toHaveBeenCalledWith('key1', 'contact1', { customFields: [{ id: 'field-booking-time', value: expect.stringMatching(/^Initial visit - .+/) }] })
     expect(crm.note).toHaveBeenCalledWith('key1', 'contact1', expect.stringContaining('Appointment moved from'))
+    expect(crm.create).not.toHaveBeenCalled()
+    expect(crm.remove).not.toHaveBeenCalled()
     expect(crm.cancel).not.toHaveBeenCalled()
-    expect(out.structuredContent).toMatchObject({ moved: true, appointmentId: 'evtNEW22222', service: 'Initial visit' })
-    expect(String(out.structuredContent.confirmation)).toContain('confirmation goes out for the new time')
+    // It is the same appointment: its id does not change.
+    expect(out.structuredContent).toMatchObject({ moved: true, appointmentId: APPT.id, service: 'Initial visit' })
+    expect(String(out.structuredContent.confirmation)).toContain('goes out for the new time')
+    expect(mem.tables.connectorAction[0]).toMatchObject({ tool: 'move_appointment', kind: 'change', ok: true, targetId: APPT.id })
+  })
+
+  it('keeps the appointment’s own length, and writes the end with the same offset as the start', async () => {
+    crm.get.mockResolvedValue({ ...APPT, endTime: new Date(Date.parse(SLOT) + 45 * 60_000).toISOString() })
+    await call('move_appointment', { appointment_id: APPT.id, new_start: LATER })
+    expect((crm.move.mock.calls[0][2] as { endTime: string }).endTime).toBe(new Date(Date.parse(LATER) + 45 * 60_000).toISOString())
+    expect(laterIso('2027-01-12T14:00:00-07:00', 30 * 60_000)).toBe('2027-01-12T14:30:00-07:00')
+    expect(laterIso('2027-01-12T23:45:00+05:30', 30 * 60_000)).toBe('2027-01-13T00:15:00+05:30')
+    expect(laterIso('2027-01-12T21:00:00.000Z', 30 * 60_000)).toBe('2027-01-12T21:30:00.000Z')
   })
 
   it('keeps the practitioner where practitioners have a calendar each', async () => {
     crm.get.mockResolvedValue({ ...APPT, calendarId: 'cal-lee' })
     await call('move_appointment', { appointment_id: APPT.id, new_start: LATER })
     expect(crm.free).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ service: 'adjustment', practitioner: 'Dr. Lee' }))
-    expect(crm.create).toHaveBeenCalledWith('key1', expect.objectContaining({ calendarId: 'cal-lee' }))
+    expect(crm.move).toHaveBeenCalledWith('key1', APPT.id, expect.objectContaining({ startTime: LATER }))
+    expect(crm.create).not.toHaveBeenCalled()
   })
 
   it('changes nothing where the new time is not free, is the same, or the appointment no longer stands', async () => {
@@ -286,16 +309,34 @@ describe('moving', () => {
     expect(String((await call('move_appointment', { appointment_id: APPT.id, new_start: SLOT })).structuredContent.error)).toContain('already at that time')
     crm.get.mockResolvedValue({ ...APPT, status: 'cancelled' })
     expect(String((await call('move_appointment', { appointment_id: APPT.id, new_start: LATER })).structuredContent.error)).toContain('cancelled or in the past')
+    expect(crm.move).not.toHaveBeenCalled()
+    expect(crm.tag).not.toHaveBeenCalled()
     expect(crm.create).not.toHaveBeenCalled()
     expect(crm.remove).not.toHaveBeenCalled()
   })
 
-  it('says so when the new time is booked but the old appointment could not be removed', async () => {
-    crm.remove.mockRejectedValue(new Error('500'))
+  it('takes the mark off again and writes the old time back when the calendar does not take the new time', async () => {
+    crm.move.mockRejectedValue(new Error('GHL API error (400): slot is no longer available'))
     const out = await call('move_appointment', { appointment_id: APPT.id, new_start: LATER })
     expect(out.isError).toBe(true)
-    expect(String(out.structuredContent.error)).toContain('could not be removed and still stands')
-    expect(out.structuredContent.newAppointmentId).toBe('evtNEW22222')
+    expect(String(out.structuredContent.error)).toContain('did not take the new time')
+    expect(String(out.structuredContent.error)).toContain('Nothing was changed')
+    expect(JSON.stringify(out.structuredContent).match(VENDOR_NAMES)).toBeNull()
+    expect(crm.untag).toHaveBeenCalledWith('key1', 'contact1', [MOVED_TAG])
+    // The time the email prints: first the new one, then the old one again.
+    expect(crm.update).toHaveBeenCalledTimes(2)
+    expect(crm.note).not.toHaveBeenCalled()
+    expect(crm.clear).not.toHaveBeenCalled()
+  })
+
+  it('never tells a new booking as a move: a mark left over is taken off before the booking', async () => {
+    const order: string[] = []
+    crm.untag.mockImplementation(async () => void order.push('take the mark off'))
+    crm.create.mockImplementation(async () => (order.push('book'), { id: 'evtNEW22222' }))
+    await call('book_appointment', { start: SLOT, service: 'initial', phone: '+15550001111' })
+    expect(order).toEqual(['take the mark off', 'book'])
+    expect(crm.untag).toHaveBeenCalledWith('key1', 'contact1', [MOVED_TAG])
+    expect(crm.tag).not.toHaveBeenCalled()
   })
 })
 
@@ -358,8 +399,10 @@ describe('several practitioners on one shared calendar', () => {
     const out = await call('move_appointment', { appointment_id: APPT.id, new_start: LATER })
     expect(out.isError).toBe(false)
     expect(crm.free).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ practitioner: 'Dr. Jo Kim' }))
-    expect(crm.create).toHaveBeenCalledWith('key1', expect.objectContaining({ calendarId: 'cal-team', assignedUserId: 'user-kim', startTime: LATER }))
-    expect(out.structuredContent).toMatchObject({ moved: true, practitioner: 'Dr. Jo Kim' })
+    // In place, and still with the same practitioner.
+    expect(crm.move).toHaveBeenCalledWith('key1', APPT.id, expect.objectContaining({ startTime: LATER, assignedUserId: 'user-kim' }))
+    expect(crm.create).not.toHaveBeenCalled()
+    expect(out.structuredContent).toMatchObject({ moved: true, appointmentId: APPT.id, practitioner: 'Dr. Jo Kim' })
     expect(out.structuredContent).not.toHaveProperty('practitionerNote')
   })
 
@@ -368,7 +411,22 @@ describe('several practitioners on one shared calendar', () => {
     crm.free.mockImplementation(async (_acc: unknown, args: { practitioner?: string }) => (args.practitioner ? flat('Dr. Jo Kim', []) : flat()))
     const out = await call('move_appointment', { appointment_id: APPT.id, new_start: LATER })
     expect(out.isError).toBe(false)
+    // Only a new booking lets the calendar pick somebody else: new first, then the old one is removed. The contact
+    // is marked all the same, so the person is told of a move.
+    expect(crm.tag).toHaveBeenCalledWith('key1', 'contact1', [MOVED_TAG])
+    expect(crm.move).not.toHaveBeenCalled()
     expect(crm.create.mock.calls.at(-1)![1]).not.toHaveProperty('assignedUserId')
+    expect(crm.remove).toHaveBeenCalledWith('key1', APPT.id)
+    expect(out.structuredContent).toMatchObject({ moved: true, appointmentId: 'evtNEW22222' })
     expect(String(out.structuredContent.practitionerNote)).toContain('Dr. Jo Kim is not free at the new time')
+  })
+
+  it('says so when, on that way, the new time is booked but the old appointment could not be removed', async () => {
+    crm.free.mockImplementation(async (_acc: unknown, args: { practitioner?: string }) => (args.practitioner ? flat('Dr. Jo Kim', []) : flat()))
+    crm.remove.mockRejectedValue(new Error('500'))
+    const out = await call('move_appointment', { appointment_id: APPT.id, new_start: LATER })
+    expect(out.isError).toBe(true)
+    expect(String(out.structuredContent.error)).toContain('could not be removed and still stands')
+    expect(out.structuredContent.newAppointmentId).toBe('evtNEW22222')
   })
 })
