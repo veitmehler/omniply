@@ -483,8 +483,11 @@ export async function connectorRoutes(app: FastifyInstance) {
 
   // A person who opens the address in a browser.
   // A file of a practice's CRM media storage, under our own name (crm-files.ts). Only an address we signed opens.
-  app.get<{ Params: { token: string; name: string } }>(`${FILES_PATH}/:token/:name`, async (request, reply) => {
-    const file = await openStorageFile(request.params.token, typeof request.headers.range === 'string' ? request.headers.range : undefined).catch((err) => {
+  // A catch-all, not named parts: the signed part is longer than the router lets a named part be (100 characters),
+  // and such an address was simply "not found" (seen on staging, 2026-12-30).
+  app.get<{ Params: { '*': string } }>(`${FILES_PATH}/*`, async (request, reply) => {
+    const token = String(request.params['*'] ?? '').split('/')[0]
+    const file = await openStorageFile(token, typeof request.headers.range === 'string' ? request.headers.range : undefined).catch((err) => {
       logger.warn({ err }, '[connector] a storage file could not be passed through')
       return null
     })

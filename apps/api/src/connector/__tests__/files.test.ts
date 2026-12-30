@@ -4,8 +4,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 // from the CRM vendor's domain; a client is never shown that name, and the brand replacement would cut such an
 // address in two. Only an address we signed is ever passed through.
 vi.mock('../../lib/ssrf', () => ({ assertSafePublicUrl: vi.fn(async () => undefined), SsrfError: class extends Error {} }))
+vi.mock('@omniply/shared', async () => ({ prisma: (await import('./memdb')).mem.prisma }))
+vi.mock('../../lib/logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }))
+vi.mock('../../lib/alerts', () => ({ sendTransactionalEmail: async () => true }))
 
+import Fastify from 'fastify'
 import { FILES_PATH, looksNeutral, neutralLink, openStorageFile, realLinkOf, realUrlOfToken } from '../crm-files'
+import { connectorRoutes } from '../routes'
+import { INTERNAL_PREFIX } from '../config'
 import { VENDOR_NAMES, scrubbed } from '../messages'
 
 // The address of the first picture uploaded to the demo account's storage (2026-12-30), with another id.
@@ -99,5 +105,33 @@ describe('passing a storage file through', () => {
     expect(await openStorageFile(token)).toBeNull()
     web.mockResolvedValue(picture({ status: 404 }))
     expect(await openStorageFile(token)).toBeNull()
+  })
+})
+
+describe('the address itself, as a chat tool opens it', () => {
+  it('answers with the file under the connector’s own name, however long the signed part is', async () => {
+    const app = Fastify()
+    await app.register(connectorRoutes, { prefix: INTERNAL_PREFIX })
+    await app.ready()
+    try {
+      web.mockImplementation(async () => new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { 'content-type': 'image/png', 'content-length': '3' } }))
+      const link = neutralLink(REAL)
+      const path = INTERNAL_PREFIX + new URL(link).pathname
+      // The signed part alone is longer than the 100 characters a router lets a named part be.
+      expect(tokenOf(link).length).toBeGreaterThan(100)
+      const ok = await app.inject({ method: 'GET', url: path, headers: { host: 'mcp.omniply.test' } })
+      expect(ok.statusCode).toBe(200)
+      expect(ok.headers['content-type']).toBe('image/png')
+      expect(ok.headers['cache-control']).toBe('public, max-age=3600')
+      expect(ok.rawPayload.length).toBe(3)
+      expect(web).toHaveBeenCalledWith(REAL, expect.anything())
+      // Not under any other name, and not with a signature of somebody else's.
+      expect((await app.inject({ method: 'GET', url: path, headers: { host: 'svc.omniply.test' } })).statusCode).toBe(404)
+      const forged = path.replace(/\.[A-Za-z0-9_-]+\//, '.AAAAAAAAAAAAAAAAAAAAAAAA/')
+      expect((await app.inject({ method: 'GET', url: forged, headers: { host: 'mcp.omniply.test' } })).statusCode).toBe(404)
+      expect(web).toHaveBeenCalledTimes(1)
+    } finally {
+      await app.close()
+    }
   })
 })
