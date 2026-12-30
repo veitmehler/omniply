@@ -28,6 +28,7 @@
  *
  * WORDING: every sentence an assistant is given here is a draft for Veit's review. Never names the CRM vendor.
  */
+import { createHash, createHmac } from 'node:crypto'
 import { prisma } from '@omniply/shared'
 import type { Caller } from './store'
 import type { ConnectorTool, ToolResult } from './tools'
@@ -78,6 +79,23 @@ const networkOf = (a: GhlSocialAccount): { key: string; words: string; maxText: 
  * Facebook page and an Instagram account read "Google Business Profile", and the Google text limit was applied to
  * them). So the account the post belongs to is asked first; the post's own word counts only once it is out.
  */
+/**
+ * The id a client's assistant is given for a social account. The planner's own id carries the CRM's code for the
+ * practice's account, the same code in every one of them, and an assistant in Veit's test named the vendor from
+ * exactly that (2026-12-30: "the strongest clue"). So what leaves is a short id of our own, drawn from the real one
+ * with a key only this server has. It is the same every time, so an id an assistant listed earlier still works.
+ */
+export function ownAccountId(realId: string): string {
+  const secret = process.env.EMBED_JWT_SECRET
+  const drawn = secret ? createHmac('sha256', secret).update(`connector-social-account-v1:${realId}`).digest() : createHash('sha256').update(`connector-social-account-v1:${realId}`).digest()
+  return `acct_${drawn.toString('base64url').slice(0, 16)}`
+}
+
+/** The connected account an assistant means: by our own id, or by the planner's (a chat that listed them before 2026-12-30 holds those). */
+function accountMeant<T extends { id: string }>(accounts: T[], given: string): T | undefined {
+  return accounts.find((a) => ownAccountId(a.id) === given) ?? accounts.find((a) => a.id === given)
+}
+
 function networkOfPost(post: { accountId: string | null; platform: string | null | undefined; status: string | null | undefined }, accounts: GhlSocialAccount[]): { key: string; words: string; maxText: number } {
   const account = post.accountId ? accounts.find((a) => a.id === post.accountId) : undefined
   if (account?.platform) return networkOf(account)
@@ -102,7 +120,7 @@ const listSocialAccounts: ConnectorTool = {
     const shown = (accounts as Account[]).filter((a) => !a.deleted)
     return {
       structured: {
-        accounts: shown.map((a) => ({ id: a.id, network: networkOf(a).words, name: a.name ?? null, kind: a.type === 'page' ? 'page' : a.type === 'profile' ? (networkOf(a).key === 'instagram' ? 'account' : 'personal profile') : a.type ?? null, ...(a.isExpired ? { needsReconnecting: true } : {}) })),
+        accounts: shown.map((a) => ({ id: ownAccountId(a.id), network: networkOf(a).words, name: a.name ?? null, kind: a.type === 'page' ? 'page' : a.type === 'profile' ? (networkOf(a).key === 'instagram' ? 'account' : 'personal profile') : a.type ?? null, ...(a.isExpired ? { needsReconnecting: true } : {}) })),
         ...(shown.length ? {} : { note: 'No social network is connected yet. That is done in the social planner of your Omniply CRM.' }),
         ...(shown.some((a) => a.isExpired) ? { reconnect: 'An account marked needsReconnecting cannot be posted to until it is reconnected in the social planner of your Omniply CRM.' } : {}),
       },
@@ -316,7 +334,7 @@ const createPost: ConnectorTool = {
   name: 'create_post',
   title: 'Create a social post',
   description:
-    'Creates a post of the practice’s own in the social planner of their Omniply CRM and schedules it: the text, the pictures or the video, the networks and the time. It then goes out by itself at that time. Use the account ids from list_social_accounts. Pictures and videos are the practice’s own: a url from list_my_pictures, or the https link of a picture or video made in this chat (a link that ends in .mp4, .mov or .webm is taken as a video, up to 500 MB). A video from a link is fetched in the background: the answer then carries a ticket instead of the finished post, and the time must be at least 15 minutes ahead; check_video_post says when the post is in the planner. This tool does not generate pictures. A post for several accounts is stored as one planner post per account. Before you call it, show the account holder the exact text, the pictures, the networks and the time, and create it only after they say yes.',
+    'Creates a post of the practice’s own in the social planner of their Omniply CRM and schedules it: the text, the pictures or the video, the networks and the time. It then goes out by itself at that time. Use the account ids from list_social_accounts. Pictures and videos are the practice’s own: a url from list_my_pictures, or the https link of a picture or video made in this chat (a link that ends in .mp4, .mov or .webm is taken as a video, up to 500 MB). A picture made with another tool is passed as the direct link of the picture file itself, at full size: a link that opens a page of that tool is not a picture, so export the picture there first and pass the link of the exported file. A video from a link is fetched in the background: the answer then carries a ticket instead of the finished post, and the time must be at least 15 minutes ahead; check_video_post says when the post is in the planner. This tool does not generate pictures. A post for several accounts is stored as one planner post per account. Before you call it, show the account holder the exact text, the pictures, the networks and the time, and create it only after they say yes.',
   scope: 'social',
   kind: 'change',
   reachesOutside: true,
@@ -326,7 +344,7 @@ const createPost: ConnectorTool = {
       accounts: { type: 'array', items: { type: 'string' }, description: 'The ids of the accounts to post to, from list_social_accounts.' },
       when: { type: 'string', description: 'When it goes out: a date and time with its offset, for example 2027-01-14T09:30:00-05:00. At least a few minutes ahead.' },
       text: { type: 'string', description: 'The text of the post. A story takes none. Where no text is given for a post or a reel, ask the account holder whether it should go out without one.' },
-      media: { type: 'array', items: { type: 'string' }, description: 'https links of the pictures, or of one video. At most 10.' },
+      media: { type: 'array', items: { type: 'string' }, description: 'https links of the pictures, or of one video. At most 10. Each is the direct link of a file, not of a page that shows it.' },
       type: { type: 'string', enum: TYPES, description: 'post (default), story or reel.' },
     },
     required: ['accounts', 'when'],
@@ -350,7 +368,7 @@ const createPost: ConnectorTool = {
 
     const done = await withCrm(async () => {
       const connected = (await listGhlAccounts(crm.apiKey, crm.locationId)) as Account[]
-      const chosen = wanted.map((id) => connected.find((a) => a.id === id && !a.deleted))
+      const chosen = wanted.map((id) => accountMeant(connected.filter((a) => !a.deleted), id))
       if (chosen.some((a) => !a)) return refuse(`At least one of these accounts is not connected to this practice’s planner. Use the ids from list_social_accounts.${nothing}`)
       const accounts = chosen as Account[]
       const expired = accounts.filter((a) => !usable(a))

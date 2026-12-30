@@ -34,6 +34,7 @@ import { CRM_NOT_CONNECTED } from '../crm-conversations'
 import { MAX_PICTURE_BYTES, sniffVideoMime } from '../picture-intake'
 import { runVideoPost, type VideoPostJob } from '../video-post'
 import type { Caller } from '../store'
+import { ownAccountId } from '../crm-social'
 
 const one: Caller = { connectionId: 'con1', userId: 'u1', accountId: 'acc1', clientName: 'Chat Tool', scopes: [...SCOPES] }
 type Answer = { isError: boolean; structuredContent: Record<string, unknown> }
@@ -92,10 +93,27 @@ describe('the social tools a connection is shown', () => {
 describe('connected networks', () => {
   it('lists them in the client’s words, marks the one to reconnect, and leaves out removed ones', async () => {
     const out = (await call('list_social_accounts', {})).structuredContent as { accounts: Array<Record<string, unknown>>; reconnect?: string }
-    expect(out.accounts).toEqual([{ id: 'acc-fb', network: 'Facebook', name: 'Clinic One', kind: 'page' }, { id: 'acc-ig', network: 'Instagram', name: 'clinic.one', kind: 'account' }, { id: 'acc-li', network: 'LinkedIn', name: 'Clinic One', kind: 'page', needsReconnecting: true }])
+    expect(out.accounts).toEqual([{ id: ownAccountId('acc-fb'), network: 'Facebook', name: 'Clinic One', kind: 'page' }, { id: ownAccountId('acc-ig'), network: 'Instagram', name: 'clinic.one', kind: 'account' }, { id: ownAccountId('acc-li'), network: 'LinkedIn', name: 'Clinic One', kind: 'page', needsReconnecting: true }])
     expect(out.reconnect).toContain('reconnected')
     crm.creds.mockResolvedValue(null)
     expect((await call('list_social_accounts', {})).structuredContent).toEqual({ error: CRM_NOT_CONNECTED })
+  })
+
+  it('hands out ids of our own: the planner’s id, which carries the CRM’s code for the account, never leaves', async () => {
+    // The shape the planner really uses: the same account code at the front of every id (Veit's test, 2026-12-30).
+    crm.accounts.mockResolvedValue([{ ...FB, id: 'LOCATIONCODE123456789_aaa_111_page' }, { ...IG, id: 'LOCATIONCODE123456789_bbb_222_profile' }])
+    const out = (await call('list_social_accounts', {})).structuredContent as { accounts: Array<{ id: string }> }
+    expect(JSON.stringify(out)).not.toContain('LOCATIONCODE')
+    expect(out.accounts.map((a) => a.id)).toEqual([ownAccountId('LOCATIONCODE123456789_aaa_111_page'), ownAccountId('LOCATIONCODE123456789_bbb_222_profile')])
+    expect(out.accounts.every((a) => /^acct_[A-Za-z0-9_-]{16}$/.test(a.id))).toBe(true)
+    expect(new Set(out.accounts.map((a) => a.id)).size).toBe(2)
+    // The same id every time, and create_post takes it.
+    expect(((await call('list_social_accounts', {})).structuredContent as { accounts: Array<{ id: string }> }).accounts[0].id).toBe(out.accounts[0].id)
+    const made = await call('create_post', { accounts: [out.accounts[0].id], when: WHEN, text: 'Hello' })
+    expect(made.structuredContent).toMatchObject({ created: true })
+    expect(crm.create.mock.calls.at(-1)?.[0]).toMatchObject({ accountIds: ['LOCATIONCODE123456789_aaa_111_page'] })
+    // An id that is neither ours nor the planner's is refused.
+    expect(JSON.stringify((await call('create_post', { accounts: ['acct_notOneOfOurs000'], when: WHEN, text: 'Hello' })).structuredContent)).toContain('not connected')
   })
 })
 

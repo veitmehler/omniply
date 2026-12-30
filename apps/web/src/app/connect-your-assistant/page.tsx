@@ -115,6 +115,7 @@ export default function ConnectYourAssistantPage() {
         <li>Plan a post with your own pictures or videos.</li>
         <li>Move a planned post or change its text.</li>
       </ul>
+      <P>Your assistant shows your pictures as a list of links. Click a link to open the picture.</P>
       <p className="om-p om-try">Try: &quot;What goes out next week?&quot;</p>
 
       <H3>What it cannot do</H3>
