@@ -96,7 +96,7 @@ describe('how a chat tool finds the sign-in', () => {
   it('is told to sign in, and where, when it calls without a key', async () => {
     const res = await rpc(null, { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} })
     expect(res.statusCode).toBe(401)
-    expect(res.headers['www-authenticate']).toBe(`Bearer resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp", scope="content:read content:write conversations calendars social"`)
+    expect(res.headers['www-authenticate']).toBe(`Bearer resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp", scope="content:read content:write conversations calendars social settings"`)
   })
 
   it('is told its key is no good when it sends one that opens nothing', async () => {

@@ -15,7 +15,7 @@ const MAX_TEXT = 60_000
 export interface ActionNote {
   /** One plain line for the client's own list. */
   summary?: string
-  targetKind?: 'article' | 'newsletter' | 'conversation' | 'appointment' | 'post'
+  targetKind?: 'article' | 'newsletter' | 'conversation' | 'appointment' | 'post' | 'setting' | 'story'
   targetId?: string
   before?: string
   after?: string

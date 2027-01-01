@@ -9,6 +9,7 @@
  */
 import { PAGE_HEADERS, esc, hidden, page } from './pages'
 import type { ApprovalView } from './approval-view'
+import type { SettingView } from './setting-signoff'
 
 /** The sign-off page may show one frame from this same server (the piece), and nothing else. */
 export const SIGN_OFF_HEADERS: Record<string, string> = {
@@ -60,6 +61,39 @@ ${
 <form method="post" action="${esc(path)}/other" style="margin-top:14px"><button class="quiet" type="submit">Use a different email address</button></form>`,
     true,
   )
+}
+
+/**
+ * The sign-off page for a change to the settings: what stands now, what it would become, and what that means for
+ * patients, with one button. Nothing is loaded into it.
+ */
+export function settingSignOffPage(input: { token: string; view: SettingView; email: string; accountName: string | null; askedFrom: string; error?: string }): string {
+  const { view } = input
+  const path = `/approve/${encodeURIComponent(input.token)}`
+  const change = (l: SettingView['lines'][number]) =>
+    `<div class="note" style="margin:0 0 12px"><p style="margin:0 0 6px"><b>${esc(l.label)}</b></p><p class="muted" style="margin:0 0 4px">Now: ${esc(l.now)}</p><p style="margin:0 0 6px">New: <b>${esc(l.next)}</b></p><p class="muted" style="margin:0">${esc(l.effect)}</p></div>`
+  return page(
+    'Confirm this change',
+    `<h1>Change ${view.lines.length === 1 ? 'this setting' : 'these settings'}?</h1>
+<p class="muted">Signed in as ${esc(input.email)}${input.accountName ? ` for ${esc(input.accountName)}` : ''}. Your assistant in ${esc(input.askedFrom)} asked for this change. Nothing has changed yet.</p>
+${input.error ? `<p class="err">${esc(input.error)}</p>` : ''}
+${
+  view.blocked
+    ? `<p class="note">${esc(view.blocked)}</p>`
+    : `${view.lines.map(change).join('')}
+<h2>What happens when you confirm</h2>
+<ul class="plain"><li>The change takes effect at once.</li><li>You can change it again at any time in the Omniply app, under Settings.</li></ul>
+<p class="note"><b>Only confirm a change you asked your assistant for yourself.</b> If you did not ask for it, close this page and nothing changes.</p>
+<form method="post" action="${esc(path)}">${hidden('decision', 'approve')}<div class="row"><button type="submit">Confirm this change</button></div></form>
+<p class="muted" style="margin-top:14px">Not sure? Close this page. Nothing happens until you press the button, and this link stops working after 24 hours.</p>`
+}
+<form method="post" action="${esc(path)}/other" style="margin-top:14px"><button class="quiet" type="submit">Use a different email address</button></form>`,
+    true,
+  )
+}
+
+export function settingDonePage(done: string): string {
+  return page('Changed', `<h1>Changed.</h1><p>${esc(done)}</p><p class="muted">You can close this page and go back to your assistant.</p>`)
 }
 
 /** Signed in, but for another account than the one the request belongs to. */

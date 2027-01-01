@@ -139,6 +139,24 @@ Two notes:
 - Reading the planner's full list needs one more permission on our app ("read posts"). Veit adds it in the app's settings and the grant is renewed once. Until then the connector can show our own posts only.
 - A post without a picture works on Facebook and LinkedIn. Instagram needs a picture, so there the client picks one of their own. Our picture generator is not part of this connector.
 
+### Settings (added 2027-01-01, on Veit's rulings of that day)
+
+Rulings: the first and only round is the stories, the business info and chat knowledge, and the social messaging replies. Writing style, brand profile and social post settings are changed in the Settings page only, never in the chat. A fifth permission, `settings`, is its own switch on the connect page. The practice phone, the booking link and turning a channel's replies up "need a proper sign-off. That can't be easy to change. It has to be protected."
+
+| Tool | Kind | What it does |
+|---|---|---|
+| `get_settings` | read | Practice phone, booking link, opening hours, questions and answers, the notes, and the reply setting per channel. |
+| `update_practice_info` | change | Opening hours, questions and answers, notes. At once, on the client's yes. Refuses the phone, the link, and any text with a web address or phone number the practice does not use yet. |
+| `reduce_message_replies` | change | Turns a channel's replies down or off, at once. Never up. |
+| `request_settings_change` | change | Changes nothing. Makes a sign-off page for the phone, the link, turning a channel up, or a text with a new web address or phone number. |
+| `list_stories` | read | The story bank, without what the owner originally said. |
+| `add_story`, `edit_story`, `remove_story` | change | With the same check as the Settings page (no names, no exact ages, no cure claims). |
+| `undo_settings_change` | change | Puts back the last at-once change to the practice info or the stories, while nothing has changed since. |
+
+The sign-off is the same page, link and fresh email code as for content (section 6). The request carries the change; the page reads the settings as they stand when it is opened and applies exactly what it showed. The check for a new web address or phone number in a text is there so the protected fields cannot be walked around through a question and answer; it reads written addresses and numbers, not ones spelled out in words.
+
+Never offered: auto-generate, booking calendars, voice assistant, practice system, WordPress, connected accounts, team, the AI directory listing, the connector's own switch, and anything about looks.
+
 ## 5. Signing in from a chat tool
 
 The standard all chat tools share: the client pastes our connection address into their chat tool, the tool opens an Omniply page in the browser, the client proves who they are and agrees to what the connection may do, and the tool receives a key that works only for that client's account. No password or key is ever typed into the chat.

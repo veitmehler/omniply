@@ -116,8 +116,10 @@ export function AiConnectorSection() {
       <p className="text-sm text-muted-foreground mb-4">
         Connect the AI chat tool you already use to your Omniply account. You can then go through your articles and
         newsletters in a conversation with your assistant. In your Omniply CRM it can answer messages, manage
-        appointments and plan social posts when you ask it to. Approving and publishing an article or a newsletter
-        always stays with you: the assistant prepares it, and you sign it off on an Omniply page.
+        appointments and plan social posts when you ask it to. It can also work on your stories and on what your AI
+        receptionist knows. Approving and publishing an article or a newsletter always stays with you: the assistant
+        prepares it, and you sign it off on an Omniply page. The same goes for a new practice phone, a new booking
+        link, and switching your AI receptionist&apos;s replies on.
       </p>
 
       <div className="flex items-start justify-between gap-4 rounded-lg border border-border bg-muted/30 p-4">

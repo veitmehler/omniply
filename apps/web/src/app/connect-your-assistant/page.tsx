@@ -117,6 +117,20 @@ export default function ConnectYourAssistantPage() {
       </ul>
       <P>Your assistant shows your pictures as a list of links. Click a link to open the picture.</P>
       <p className="om-p om-try">Try: &quot;What goes out next week?&quot;</p>
+      <p className="om-sub">Settings</p>
+      <ul>
+        <li>Show your stories, your business info and what your AI receptionist knows.</li>
+        <li>Add, change or remove a story.</li>
+        <li>Change your opening hours, a question and its answer, or a note for your AI receptionist.</li>
+        <li>Turn your AI receptionist&#39;s replies on a social channel down or off.</li>
+        <li>
+          Prepare a new practice phone, a new booking link, or switching those replies on, for you to confirm on
+          an Omniply page.
+        </li>
+      </ul>
+      <p className="om-p om-try">
+        Try: &quot;Add to what my receptionist knows that we have free parking behind the building.&quot;
+      </p>
 
       <H3>What it cannot do</H3>
       <ul>
@@ -125,6 +139,14 @@ export default function ConnectYourAssistantPage() {
           approve there.
         </li>
         <li>Write a new article or newsletter. It works on the ones Omniply produced for you.</li>
+        <li>
+          Change your practice phone or your booking link, or switch your AI receptionist&#39;s replies on, by
+          itself. It gives you a link to an Omniply page, and you confirm there.
+        </li>
+        <li>
+          Change your writing style, brand profile, social post settings, team or connected accounts. You change
+          those in Settings in the app.
+        </li>
         <li>Start a conversation with somebody who has not written to you, or add a new contact.</li>
         <li>Delete a post. You remove a post in the social planner of your Omniply CRM.</li>
         <li>Make pictures. It uses the ones you have, or one you give it a link to.</li>
@@ -132,7 +154,11 @@ export default function ConnectYourAssistantPage() {
 
       <H3>What takes effect right away</H3>
       <P>An article or a newsletter is only approved on the Omniply page, by you.</P>
-      <P>These three take effect as soon as you tell your assistant to go ahead:</P>
+      <P>
+        The same goes for a new practice phone, a new booking link, and switching your AI receptionist&#39;s
+        replies on or up: you confirm them on the Omniply page, with a code from your email.
+      </P>
+      <P>These four take effect as soon as you tell your assistant to go ahead:</P>
       <ul>
         <li>
           <strong>A reply</strong> goes to the person and cannot be taken back.
@@ -143,6 +169,10 @@ export default function ConnectYourAssistantPage() {
         </li>
         <li>
           <strong>A post</strong> goes into your planner and goes out by itself at its time.
+        </li>
+        <li>
+          <strong>A change to what your AI receptionist knows</strong> (opening hours, questions and answers,
+          notes) is used in its next answer. Your assistant can put it back.
         </li>
       </ul>
       <P>

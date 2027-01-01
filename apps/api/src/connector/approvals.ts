@@ -8,6 +8,7 @@
  * A request works once and for 24 hours, and a newer request for the same piece ends the older ones. Only a
  * fingerprint of the link is stored.
  */
+import type { Prisma } from '@prisma/client'
 import { prisma } from '@omniply/shared'
 import type { Caller } from './store'
 import { connectorBase } from './config'
@@ -16,13 +17,18 @@ import { newSecret, sha256 } from './secrets'
 export const APPROVAL_HOURS = 24
 export const KEEP_APPROVALS_DAYS = 30
 
-export type ApprovalKind = 'article' | 'newsletter'
+/** A piece of content, or a change to the account's settings (practice-settings.ts). */
+export type ApprovalKind = 'article' | 'newsletter' | 'setting'
+const KINDS: readonly string[] = ['article', 'newsletter', 'setting']
 
 export const approvalLink = (token: string): string => `${connectorBase()}/approve/${token}`
 const TOKEN = /^omp_[A-Za-z0-9_-]{20,80}$/
 
-/** A new sign-off request for one piece. Returns the secret that goes into the link. */
-export async function newApproval(caller: Caller, kind: ApprovalKind, targetId: string, now: Date = new Date()): Promise<string> {
+/**
+ * A new sign-off request for one piece, or for a change to the settings (then `payload` is the change that was
+ * asked for, and the page applies exactly that). Returns the secret that goes into the link.
+ */
+export async function newApproval(caller: Caller, kind: ApprovalKind, targetId: string, now: Date = new Date(), payload?: Record<string, unknown>): Promise<string> {
   // Only the newest link for a piece works.
   await prisma.connectorApproval.updateMany({ where: { accountId: caller.accountId, targetKind: kind, targetId, usedAt: null, expiresAt: { gt: now } }, data: { expiresAt: now } })
   const token = newSecret('omp')
@@ -35,6 +41,7 @@ export async function newApproval(caller: Caller, kind: ApprovalKind, targetId: 
       clientName: caller.clientName.slice(0, 80),
       targetKind: kind,
       targetId,
+      ...(payload ? { payload: payload as Prisma.InputJsonValue } : {}),
       createdAt: now,
       expiresAt: new Date(now.getTime() + APPROVAL_HOURS * 3_600_000),
     },
@@ -50,6 +57,8 @@ export interface Approval {
   clientName: string
   kind: ApprovalKind
   targetId: string
+  /** For a setting: the change that was asked for. */
+  payload: Record<string, unknown> | null
   createdAt: Date
   /** Why it can no longer be used; null while it can. */
   closed: 'used' | 'expired' | null
@@ -59,15 +68,19 @@ export interface Approval {
 export async function approvalFor(token: string | undefined, now: Date = new Date()): Promise<Approval | null> {
   if (!token || !TOKEN.test(token)) return null
   const row = await prisma.connectorApproval.findUnique({ where: { tokenHash: sha256(token) } })
-  if (!row || (row.targetKind !== 'article' && row.targetKind !== 'newsletter')) return null
+  if (!row || !KINDS.includes(row.targetKind)) return null
+  const payload = row.payload && typeof row.payload === 'object' && !Array.isArray(row.payload) ? (row.payload as Record<string, unknown>) : null
+  // A request for a settings change is nothing without the change itself.
+  if (row.targetKind === 'setting' && !payload) return null
   return {
     tokenHash: row.tokenHash,
     accountId: row.accountId,
     userId: row.userId,
     connectionId: row.connectionId,
     clientName: row.clientName,
-    kind: row.targetKind,
+    kind: row.targetKind as ApprovalKind,
     targetId: row.targetId,
+    payload,
     createdAt: row.createdAt,
     closed: row.usedAt ? 'used' : row.expiresAt <= now ? 'expired' : null,
   }

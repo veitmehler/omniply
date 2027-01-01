@@ -127,6 +127,8 @@ function makeMem() {
     voiceAgentConfig: table('voiceAgentConfig', 'accountId'),
     agentAppointment: table('agentAppointment', 'id'),
     // The client's pictures, and our own table of posts (which the social tools must not write).
+    // The practice's stories, which the settings tools read and change.
+    clientStory: table('clientStory', 'id'),
     media: table('media', 'id'),
     post: table('post', 'id'),
     // The one raw statement the connector uses: take one from today's allowance unless it is used up.

@@ -354,8 +354,10 @@ model ConnectorApproval {
   userId       String // the seat whose connection asked
   connectionId String
   clientName   String // the chat tool, as it named itself
-  targetKind   String // article | newsletter
+  targetKind   String // article | newsletter | setting
   targetId     String
+  /// For a setting: the change that was asked for. The page shows it, and applies exactly this when confirmed.
+  payload      Json?
   createdAt    DateTime  @default(now())
   expiresAt    DateTime
   usedAt       DateTime?

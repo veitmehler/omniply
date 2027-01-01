@@ -6,7 +6,7 @@
  * use.
  *
  * Here: who is connected and the list of content. The tools that read and change one article or newsletter are in
- * content-tools.ts. The CRM tools follow in the plan's phase 3.
+ * content-tools.ts, the CRM tools in the crm-*.ts files, and the settings tools in settings-tools.ts.
  */
 import { prisma } from '@omniply/shared'
 import type { Caller } from './store'
@@ -18,6 +18,7 @@ import { CONTENT_TOOLS, articleState, newsletterState } from './content-tools'
 import { CONVERSATION_TOOLS } from './crm-conversations'
 import { CALENDAR_TOOLS } from './crm-calendars'
 import { SOCIAL_TOOLS } from './crm-social'
+import { SETTINGS_TOOLS } from './settings-tools'
 
 export interface ToolResult {
   /** What the assistant reads. Also sent as text, for chat tools that take text only. */
@@ -61,7 +62,7 @@ const whoAmI: ConnectorTool = {
         connectedBy: user?.name || user?.email || 'a seat of this account',
         connectedFrom: caller.clientName,
         allowed: caller.scopes.map((s) => SCOPE_LABELS[s].title),
-        note: 'Approving, publishing or sending an article or a newsletter always needs the account holder’s own sign-off on an Omniply page. A reply, an appointment and a social post take effect at once: ask the account holder for a yes first.',
+        note: 'Approving, publishing or sending an article or a newsletter always needs the account holder’s own sign-off on an Omniply page. A new practice phone, a new booking link and turning the AI receptionist’s replies up need that sign-off too. A reply, an appointment, a social post and the other settings changes take effect at once: ask the account holder for a yes first.',
       },
     }
   },
@@ -119,7 +120,7 @@ const listContent: ConnectorTool = {
   },
 }
 
-export const TOOLS: ConnectorTool[] = [whoAmI, listContent, ...CONTENT_TOOLS, ...CONVERSATION_TOOLS, ...CALENDAR_TOOLS, ...SOCIAL_TOOLS]
+export const TOOLS: ConnectorTool[] = [whoAmI, listContent, ...CONTENT_TOOLS, ...CONVERSATION_TOOLS, ...CALENDAR_TOOLS, ...SOCIAL_TOOLS, ...SETTINGS_TOOLS]
 
 /** The tools a connection may use: those that need no permission, and those whose permission it holds. */
 export function toolsFor(scopes: Scope[]): ConnectorTool[] {

@@ -96,13 +96,14 @@ ${input.error ? `<p class="err">${esc(input.error)}</p>` : ''}
 
 /** Step 3: what the connection may do. Every switch is on unless the chat tool asked for less. */
 export function consentPage(input: { requestId: string; clientName: string; accountName: string | null; email: string; scopes: Scope[] }): string {
-  const group = (g: 'content' | 'crm') =>
+  const group = (g: 'content' | 'crm' | 'settings') =>
     input.scopes
       .filter((s) => SCOPE_LABELS[s].group === g)
       .map((s) => `<label class="opt"><input type="checkbox" name="scope" value="${esc(s)}" checked><span><b>${esc(SCOPE_LABELS[s].title)}</b><span>${esc(SCOPE_LABELS[s].detail)}</span></span></label>`)
       .join('')
   const content = group('content')
   const crm = group('crm')
+  const settings = group('settings')
   return page(
     'Allow this connection',
     `<h1>Allow ${esc(input.clientName)} to work with ${esc(input.accountName ?? 'your Omniply account')}?</h1>
@@ -110,7 +111,8 @@ export function consentPage(input: { requestId: string; clientName: string; acco
 <form method="post" action="/consent">${hidden('request', input.requestId)}
 ${content ? `<fieldset><legend>Your content</legend>${content}</fieldset>` : ''}
 ${crm ? `<fieldset><legend>Your Omniply CRM</legend>${crm}</fieldset><p class="note">With these on, ${esc(input.clientName)} and the company behind it can read your contacts' names, their messages and your appointments when you ask about them.</p>` : ''}
-<p class="note">Approving or publishing an article or a newsletter always needs your own sign-off on an Omniply page. A reply, an appointment and a social post take effect as soon as you tell your assistant to go ahead.</p>
+${settings ? `<fieldset><legend>Your settings</legend>${settings}</fieldset>` : ''}
+<p class="note">Approving or publishing an article or a newsletter always needs your own sign-off on an Omniply page.${settings ? ' So does a new practice phone, a new booking link, and switching your AI receptionist’s replies on or up.' : ''} A reply, an appointment and a social post take effect as soon as you tell your assistant to go ahead.</p>
 <div class="row"><button type="submit" name="decision" value="allow">Allow</button><button class="quiet" type="submit" name="decision" value="deny">Cancel</button></div></form>
 <form method="post" action="/signin/other" style="margin-top:14px">${hidden('request', input.requestId)}<button class="quiet" type="submit">Use a different email address</button></form>`,
   )
@@ -127,10 +129,15 @@ export function problemPage(input: { title: string; text: string }): string {
 }
 
 /** The email with the code. Plain text and a simple HTML twin. */
-export function codeEmail(code: string, purpose: 'connect' | 'approve' = 'connect'): { subject: string; text: string; html: string } {
+export function codeEmail(code: string, purpose: 'connect' | 'approve' | 'setting' = 'connect'): { subject: string; text: string; html: string } {
   const spaced = `${code.slice(0, 3)} ${code.slice(3)}`
-  const why = purpose === 'approve' ? 'You asked for it while opening a sign-off page for your Omniply content.' : 'You asked for it while connecting an AI assistant to your Omniply account.'
-  const harmless = purpose === 'approve' ? 'without the code nothing is approved' : 'without the code nothing is connected'
+  const why =
+    purpose === 'approve'
+      ? 'You asked for it while opening a sign-off page for your Omniply content.'
+      : purpose === 'setting'
+        ? 'You asked for it while opening a sign-off page for a change to your Omniply settings.'
+        : 'You asked for it while connecting an AI assistant to your Omniply account.'
+  const harmless = purpose === 'approve' ? 'without the code nothing is approved' : purpose === 'setting' ? 'without the code nothing is changed' : 'without the code nothing is connected'
   return {
     subject: `Your Omniply code: ${spaced}`,
     text: `Your Omniply sign-in code is ${spaced}\n\nIt is valid for ten minutes. ${why}\n\nIf this was not you, ignore this email: ${harmless}.`,
