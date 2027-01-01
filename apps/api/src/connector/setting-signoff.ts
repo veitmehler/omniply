@@ -2,8 +2,7 @@
  * Client AI connector: the sign-off on a settings change (Veit's ruling, 2027-01-01: "they need a proper
  * sign-off. That can't be easy to change. It has to be protected.").
  *
- * A new practice phone, a new booking link, turning the AI receptionist's replies up, and a text with a new web
- * address or phone number are never saved by a tool. The assistant asks; this is what the page behind the link
+ * A new practice phone, a new booking link and turning the AI receptionist's replies up are never saved by a tool. The assistant asks; this is what the page behind the link
  * shows and what it does when the account holder, signed in with a fresh code from their email, presses the
  * button. The page reads the settings as they stand at that moment, so it never shows an old "now".
  *

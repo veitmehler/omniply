@@ -146,16 +146,22 @@ Rulings: the first and only round is the stories, the business info and chat kno
 | Tool | Kind | What it does |
 |---|---|---|
 | `get_settings` | read | Practice phone, booking link, opening hours, questions and answers, the notes, and the reply setting per channel. |
+| `get_booking_setup` | read | How the AI receptionist books and which appointment types it offers. To look at only. |
 | `update_practice_info` | change | Opening hours, questions and answers, notes. At once, on the client's yes. Refuses the phone, the link, and any text with a web address or phone number the practice does not use yet. |
 | `reduce_message_replies` | change | Turns a channel's replies down or off, at once. Never up. |
-| `request_settings_change` | change | Changes nothing. Makes a sign-off page for the phone, the link, turning a channel up, or a text with a new web address or phone number. |
+| `request_settings_change` | change | Changes nothing. Makes a sign-off page for the phone, the link or turning a channel up. Nothing else. |
 | `list_stories` | read | The story bank, without what the owner originally said. |
 | `add_story`, `edit_story`, `remove_story` | change | With the same check as the Settings page (no names, no exact ages, no cure claims). |
 | `undo_settings_change` | change | Puts back the last at-once change to the practice info or the stories, while nothing has changed since. |
 
-The sign-off is the same page, link and fresh email code as for content (section 6). The request carries the change; the page reads the settings as they stand when it is opened and applies exactly what it showed. The check for a new web address or phone number in a text is there so the protected fields cannot be walked around through a question and answer; it reads written addresses and numbers, not ones spelled out in words.
+The sign-off is the same page, link and fresh email code as for content (section 6). The request carries the change; the page reads the settings as they stand when it is opened and applies exactly what it showed.
 
-Never offered: auto-generate, booking calendars, voice assistant, practice system, WordPress, connected accounts, team, the AI directory listing, the connector's own switch, and anything about looks.
+Three more rulings of the same day:
+- "A new phone number or web address should only ever be added in the actual settings page." A text (hours, an answer, the notes) that brings one in is refused outright, with no sign-off for it. The check is there so the protected fields cannot be walked around through a question and answer; it reads written addresses and numbers, not ones spelled out in words.
+- "The Google listings link should only be ever edited in the settings page. It has to be very purposeful to make that change." It is not a field of any tool.
+- "The booking calendars can be in see-only mode, but not be written from the chat."
+
+Never offered: auto-generate, changing the booking calendars, the Google listing link, voice assistant, practice system, WordPress, connected accounts, team, the AI directory listing, the connector's own switch, and anything about looks.
 
 ## 5. Signing in from a chat tool
 

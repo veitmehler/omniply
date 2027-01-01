@@ -120,6 +120,7 @@ export default function ConnectYourAssistantPage() {
       <p className="om-sub">Settings</p>
       <ul>
         <li>Show your stories, your business info and what your AI receptionist knows.</li>
+        <li>Show how your AI receptionist books and which appointment types it offers.</li>
         <li>Add, change or remove a story.</li>
         <li>Change your opening hours, a question and its answer, or a note for your AI receptionist.</li>
         <li>Turn your AI receptionist&#39;s replies on a social channel down or off.</li>
@@ -144,8 +145,12 @@ export default function ConnectYourAssistantPage() {
           itself. It gives you a link to an Omniply page, and you confirm there.
         </li>
         <li>
-          Change your writing style, brand profile, social post settings, team or connected accounts. You change
-          those in Settings in the app.
+          Add a phone number or a web address that your practice does not use yet to what your AI receptionist
+          knows. You add those in Settings in the app.
+        </li>
+        <li>
+          Change your Google listing link, your booking calendars, your writing style, brand profile, social post
+          settings, team or connected accounts. You change those in Settings in the app.
         </li>
         <li>Start a conversation with somebody who has not written to you, or add a new contact.</li>
         <li>Delete a post. You remove a post in the social planner of your Omniply CRM.</li>

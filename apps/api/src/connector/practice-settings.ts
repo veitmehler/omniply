@@ -3,15 +3,20 @@
  *
  * Three parts of the Settings page, and nothing else: the practice's stories, its business info and chat
  * knowledge, and on which social channels the AI receptionist answers. Writing style, brand profile and social
- * post settings stay in the app only.
+ * post settings stay in the app only, and so do the Google listing link and the booking calendars (which can be
+ * seen here, not changed).
  *
- * Two kinds of change:
+ * Three kinds of change:
  *  - AT ONCE, on the account holder's word in the chat: opening hours, questions and answers, the notes, and
  *    turning a channel down or off. Recorded, and the text changes can be put back.
  *  - ONLY AFTER SIGN-OFF on our own page (the same page and fresh email code as approving content): the practice
- *    phone, the booking link, turning a channel up, and any text that brings in a web address or a phone number
- *    the practice does not use yet. These reach patients and cannot be taken back, and they are what somebody
- *    who writes to the practice to mislead the assistant would aim for. An assistant can only ask for them.
+ *    phone, the booking link and turning a channel up. These reach patients and cannot be taken back, and they
+ *    are what somebody who writes to the practice to mislead the assistant would aim for. An assistant can only
+ *    ask for them.
+ *  - NEVER THROUGH THE ASSISTANT: a text (hours, an answer, the notes) that brings in a web address or a phone
+ *    number the practice does not use yet. "A new phone number or web address should only ever be added in the
+ *    actual settings page" (Veit, 2027-01-01). Otherwise the protected fields could be walked around through a
+ *    question and its answer.
  *
  * This file is the rules and the saving. The tools are in settings-tools.ts, the page in approval-pages.ts.
  *
@@ -162,15 +167,19 @@ export function parseChange(args: Record<string, unknown>, allow: Array<keyof Se
   return { change }
 }
 
-export const EVERY_PART: Array<keyof SettingsChange> = ['practicePhone', 'bookingLink', 'messageReplies', 'openingHours', 'notes', 'setAnswers', 'removeQuestions']
+/** What a tool saves at once, and what a sign-off request may carry. Nothing is in both. */
+export const AT_ONCE_PARTS: Array<keyof SettingsChange> = ['openingHours', 'notes', 'setAnswers', 'removeQuestions']
+export const SIGN_OFF_PARTS: Array<keyof SettingsChange> = ['practicePhone', 'bookingLink', 'messageReplies']
 
 /** A change as a sign-off request keeps it. Pure. */
-export const storedChange = (change: SettingsChange): Record<string, unknown> => ({ ...change, ...(change.setAnswers ? { setAnswers: change.setAnswers.map((f) => ({ question: f.q, answer: f.a })) } : {}) })
+export const storedChange = (change: SettingsChange): Record<string, unknown> => ({ ...change })
 
 /** The change out of a sign-off request, checked again as if it had just been asked for. Null where it is not one. Pure. */
 export function changeFromStored(stored: unknown): SettingsChange | null {
   if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return null
-  const parsed = parseChange(stored as Record<string, unknown>, EVERY_PART)
+  // A request that carries anything but the three things a sign-off is for is not one of ours.
+  if (Object.keys(stored as Record<string, unknown>).some((k) => !(SIGN_OFF_PARTS as string[]).includes(k))) return null
+  const parsed = parseChange(stored as Record<string, unknown>, SIGN_OFF_PARTS)
   return 'error' in parsed ? null : parsed.change
 }
 
@@ -229,7 +238,7 @@ export function placesIn(text: string): { hosts: string[]; numbers: string[] } {
 const everyText = (info: PracticeInfo): string => [info.practicePhone, info.bookingLink, info.openingHours, info.notes, ...info.questions.flatMap((f) => [f.q, f.a])].join('\n')
 
 export interface ProtectedPart {
-  what: 'practicePhone' | 'bookingLink' | 'messageReplies' | 'newPlace'
+  what: 'practicePhone' | 'bookingLink' | 'messageReplies'
   /** In words, for the assistant and the record. */
   why: string
 }
@@ -245,14 +254,20 @@ export function protectedParts(state: SettingsState, change: SettingsChange): Pr
   for (const [k, mode] of Object.entries(change.messageReplies ?? {}) as Array<[DmChannelKey, DmChannelMode]>) {
     if (RANK[mode] > RANK[state.replies[k]]) parts.push({ what: 'messageReplies', why: `turning ${CHANNEL_NAMES[k]} up to “${MODE_WORDS[mode]}”` })
   }
-  // A text that sends a patient somewhere the practice does not send them today.
+  return parts
+}
+
+/**
+ * What a text would send patients to that the practice does not send them to today: a web or email address, or a
+ * phone number, that stands nowhere in its business info yet. Such a text is never saved through an assistant.
+ * In words, for the refusal; empty = nothing new. Pure.
+ */
+export function newPlaces(state: SettingsState, change: SettingsChange): string[] {
   const known = placesIn(everyText(state.info))
   const added = placesIn([change.openingHours ?? '', change.notes ?? '', ...(change.setAnswers ?? []).flatMap((f) => [f.q, f.a])].join('\n'))
   const hosts = added.hosts.filter((h) => !known.hosts.includes(h))
   const numbers = added.numbers.filter((n) => !known.numbers.some((k) => k.endsWith(n) || n.endsWith(k)))
-  if (hosts.length) parts.push({ what: 'newPlace', why: `a web or email address the practice does not use yet (${hosts.slice(0, 3).join(', ')})` })
-  if (numbers.length) parts.push({ what: 'newPlace', why: `a phone number the practice does not use yet (${numbers.slice(0, 3).join(', ')})` })
-  return parts
+  return [...(hosts.length ? [`a web or email address the practice does not use yet (${hosts.slice(0, 3).join(', ')})`] : []), ...(numbers.length ? [`a phone number the practice does not use yet (${numbers.slice(0, 3).join(', ')})`] : [])]
 }
 
 // ── The change in words ──
